@@ -18,6 +18,12 @@
 
 ## Install
 
+<a href='https://flathub.org/apps/org.quadrahq.Quadra'>
+  <img width='180' alt='Get it on Flathub' src='https://flathub.org/api/badge?locale=en'/>
+</a>
+
+or via the installation script:
+
 ```
 curl -fsSL https://quadrahq.org/install.sh | bash
 ```
