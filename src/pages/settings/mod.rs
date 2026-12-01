@@ -16,6 +16,7 @@ mod mangohud;
 mod mods;
 mod network;
 mod privacy;
+mod roblox_settings;
 mod rosemary_options;
 mod rosemary_runtime;
 mod runtime;
@@ -25,16 +26,21 @@ mod updates;
 mod vr;
 mod vr_access;
 
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use crate::utils::{
     is_running_in_flatpak, scrollable, show_only_while_roblox_is_selected, unfocus_on_outside_click,
 };
 use advanced::advanced_section;
 use adw::prelude::*;
 use general::general_section;
+use gtk::glib;
 use integration::integration_section;
 use mods::mods_section;
+use roblox_settings::roblox_settings_section;
 use vr::vr_section;
+
+const PROPERTIES_THAT_DECIDE_ROBLOX_SETTINGS_VISIBILITY: [&str; 2] =
+    ["advanced-settings-visible", "selected-client"];
 
 pub fn settings_page(state: &AppState) -> gtk::Widget {
     let stack = adw::ViewStack::new();
@@ -45,6 +51,12 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         Some("general"),
         "General",
         "preferences-system-symbolic",
+    );
+    let roblox = stack.add_titled_with_icon(
+        &scrollable(&roblox_settings_section(state)),
+        Some("roblox"),
+        "Roblox",
+        "video-display-symbolic",
     );
     let mods = stack.add_titled_with_icon(
         &scrollable(&mods_section(state)),
@@ -80,6 +92,7 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         .sync_create()
         .build();
 
+    show_only_for_advanced_roblox_settings(&roblox, state);
     show_only_while_roblox_is_selected(&mods, state);
     show_only_while_roblox_is_selected(&vr, state);
 
@@ -97,4 +110,17 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     unfocus_on_outside_click(&page);
 
     page.upcast()
+}
+
+fn show_only_for_advanced_roblox_settings(page: &adw::ViewStackPage, state: &AppState) {
+    state.follow_properties(
+        &PROPERTIES_THAT_DECIDE_ROBLOX_SETTINGS_VISIBILITY,
+        glib::clone!(
+            #[weak]
+            page,
+            move |state| page.set_visible(
+                state.advanced_settings_visible() && state.selected_client() == Client::Player
+            )
+        ),
+    );
 }

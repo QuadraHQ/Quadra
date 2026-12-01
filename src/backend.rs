@@ -31,6 +31,7 @@ mod regions;
 mod release_channel;
 mod req_agent;
 mod roblox;
+mod roblox_settings;
 mod runners;
 mod server_history;
 mod server_location;
@@ -56,7 +57,9 @@ pub use vr_access::missing as missing_vr_access;
 
 pub const ROVALRA_IS_ENABLED: bool = false;
 
-use crate::state::{AppState, Client, QUADRA_PREFIX, QUADRA_RUNNER, Regions};
+use crate::state::{
+    AppState, Client, QUADRA_PREFIX, QUADRA_RUNNER, Regions, RobloxSetting, SettingValue,
+};
 use crate::utils::is_executable_file;
 use background::{Progress, run_quietly, run_task};
 use destination::Destination;
@@ -72,7 +75,10 @@ pub fn initialize(state: &AppState) {
         &PROPERTIES_THAT_DECIDE_SELECTED_RUNNER,
         refresh_selected_runner_status,
     );
-    state.connect_notify_local(Some("prefix"), |state, _| account::refresh(state));
+    state.connect_notify_local(Some("prefix"), |state, _| {
+        account::refresh(state);
+        roblox_settings::refresh(state);
+    });
     updater::initialize(state);
     quadra_rosemary::look_for_update(state);
     fast_flag_allowlist::initialize();
@@ -116,6 +122,7 @@ pub fn refresh(state: &AppState) {
     );
 
     account::refresh(state);
+    roblox_settings::refresh(state);
 }
 
 fn look_for_newer_darwin_base(state: &AppState) {
@@ -322,6 +329,14 @@ pub fn load_regions(state: &AppState) {
         Ok(regions) => state.set_regions(Regions(regions)),
         Err(error) => eprintln!("Couldn't get the list of regions: {error:#}"),
     });
+}
+
+pub fn reload_roblox_settings(state: &AppState) {
+    roblox_settings::refresh(state);
+}
+
+pub fn change_roblox_setting(state: &AppState, setting: RobloxSetting, value: SettingValue) {
+    roblox_settings::change(state, setting, value);
 }
 
 pub fn flag_is_ignored(name: &str) -> bool {

@@ -5,6 +5,7 @@ mod fast_flags;
 mod launch_mode;
 mod mods;
 mod regions;
+mod roblox_settings;
 mod rosemary_options;
 mod server_history;
 
@@ -15,6 +16,7 @@ pub use fast_flags::{FastFlagValue, FastFlags};
 pub use launch_mode::LaunchMode;
 pub use mods::{CursorStyle, DeathSound};
 pub use regions::{Region, Regions, country_and_city_of};
+pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
 pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
 
@@ -314,6 +316,7 @@ mod imp {
             fast_flags: FastFlags,
             preferred_region: String,
             regions: Regions,
+            roblox_settings: RobloxSettings,
             server_history: ServerHistory,
             vr: bool,
             vr_mirror: bool,

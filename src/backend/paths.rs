@@ -23,6 +23,13 @@ pub fn quadra_prefix_directory() -> PathBuf {
     quadra_data_directory().join("prefix")
 }
 
+pub fn rosemary_default_prefix_directory() -> PathBuf {
+    glib::user_data_dir()
+        .join("rosemary")
+        .join("prefixes")
+        .join("default")
+}
+
 pub fn roblox_directory() -> PathBuf {
     quadra_data_directory().join("roblox")
 }

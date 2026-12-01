@@ -1,6 +1,6 @@
 use super::background::Progress;
 use super::paths;
-use crate::state::QUADRA_PREFIX;
+use crate::state::{QUADRA_PREFIX, ROSEMARY_DEFAULT_PREFIX};
 use anyhow::{Context, bail};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -16,6 +16,12 @@ const HOST_ROOT_SEEN_FROM_MACOS: &str = "/Volumes/Host";
 
 pub fn directory_for(prefix_name: &str) -> Option<PathBuf> {
     (prefix_name == QUADRA_PREFIX).then(paths::quadra_prefix_directory)
+}
+
+pub fn location_of(prefix_name: &str) -> Option<PathBuf> {
+    directory_for(prefix_name).or_else(|| {
+        (prefix_name == ROSEMARY_DEFAULT_PREFIX).then(paths::rosemary_default_prefix_directory)
+    })
 }
 
 pub fn path_seen_from_macos(prefix_directory: Option<&Path>, host_path: &Path) -> PathBuf {
