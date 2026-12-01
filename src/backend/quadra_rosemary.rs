@@ -16,12 +16,12 @@ use std::cell::RefCell;
 use std::fs::{self, File};
 use std::path::PathBuf;
 
-pub const VERSION: &str = "v0.5.0-quadra.5";
+pub const VERSION: &str = "v0.5.0-quadra.6";
 
 const SUPPORTED_ARCHITECTURE: &str = "x86_64";
-const ARCHIVE_NAME: &str = "rosemary-steam-tool-0.5.0-quadra.5-x86_64.tar.gz";
-const ARCHIVE_URL: &str = "https://github.com/QuadraHQ/rosemary-fork/releases/download/v0.5.0-quadra.5/rosemary-steam-tool-0.5.0-quadra.5-x86_64.tar.gz";
-const ARCHIVE_SHA256: &str = "944c4d73c7bdc011fa7c74c398ee12210ee56e0d839e1cfbb5c1d21532a716b1";
+const ARCHIVE_NAME: &str = "rosemary-steam-tool-0.5.0-quadra.6-x86_64.tar.gz";
+const ARCHIVE_URL: &str = "https://github.com/QuadraHQ/rosemary-fork/releases/download/v0.5.0-quadra.6/rosemary-steam-tool-0.5.0-quadra.6-x86_64.tar.gz";
+const ARCHIVE_SHA256: &str = "bc10134102b415f98e3091339e7b5c90e0a0ba1a4d3c6629de79a69f67d7b273";
 const EXECUTABLE_INSIDE_ARCHIVE: &str = "Rosemary/bin/rosemary";
 
 thread_local! {
