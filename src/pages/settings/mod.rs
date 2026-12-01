@@ -96,16 +96,16 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     show_only_while_roblox_is_selected(&mods, state);
     show_only_while_roblox_is_selected(&vr, state);
 
-    let switcher = adw::ViewSwitcher::builder()
+    stack.set_hexpand(true);
+
+    let sidebar = adw::ViewSwitcherSidebar::builder()
         .stack(&stack)
-        .policy(adw::ViewSwitcherPolicy::Wide)
-        .halign(gtk::Align::Center)
-        .margin_top(12)
-        .margin_bottom(12)
+        .width_request(200)
         .build();
 
-    let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    page.append(&switcher);
+    let page = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    page.append(&sidebar);
+    page.append(&gtk::Separator::new(gtk::Orientation::Vertical));
     page.append(&stack);
     unfocus_on_outside_click(&page);
 
