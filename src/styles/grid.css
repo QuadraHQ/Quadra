@@ -262,7 +262,7 @@ preferencespage > scrolledwindow > viewport > clamp > box > label.description {
 }
 
 list.boxed-list, list.boxed-list-separate > row, .card {
-  background-color: rgba(30, 30, 30, 0.4);
+  background-color: rgba(24, 33, 44, 0.6);
   border: 1px solid #263343;
   box-shadow: none;
   color: #edf2f8;
@@ -523,6 +523,25 @@ button.suggested-action:disabled { background-color: transparent; border-color: 
 .launcher-sidebar .navigation-sidebar row:selected { background-color: rgba(156, 195, 255, 0.10); border-color: #344458; }
 .launcher-sidebar .navigation-sidebar row:selected label,
 .launcher-sidebar .navigation-sidebar row:selected image { color: #b7d4ff; }
+sidebar .navigation-sidebar > row { border: 1px solid transparent; }
+sidebar .navigation-sidebar > row.activatable:hover { background-color: rgba(156, 195, 255, 0.06); }
+sidebar .navigation-sidebar > row.activatable:active { background-color: rgba(156, 195, 255, 0.16); }
+sidebar .navigation-sidebar > row:selected,
+sidebar .navigation-sidebar > row:selected:focus { background-color: rgba(156, 195, 255, 0.10); border-color: #344458; }
+sidebar .navigation-sidebar > row.activatable:selected:hover { background-color: rgba(156, 195, 255, 0.14); }
+sidebar .navigation-sidebar > row.activatable:selected:active { background-color: rgba(156, 195, 255, 0.19); }
+sidebar .navigation-sidebar > row:selected label,
+sidebar .navigation-sidebar > row:selected image { color: #b7d4ff; }
+viewswitcher button.toggle { border-color: transparent; background-color: transparent; color: #acb9ca; }
+viewswitcher button.toggle:hover { background-color: rgba(156, 195, 255, 0.06); color: #edf2f8; }
+viewswitcher button.toggle:checked { background-color: rgba(156, 195, 255, 0.10); border-color: #344458; color: #b7d4ff; }
+viewswitcher button.toggle:checked:hover { background-color: rgba(156, 195, 255, 0.14); }
+inline-view-switcher toggle-group { background-color: rgba(156, 195, 255, 0.05); border: 1px solid #263343; }
+inline-view-switcher toggle-group > toggle { color: #acb9ca; border: 1px solid transparent; }
+inline-view-switcher toggle-group > toggle:hover { background-color: rgba(156, 195, 255, 0.08); color: #edf2f8; }
+inline-view-switcher toggle-group > toggle:active { background-color: rgba(156, 195, 255, 0.16); }
+inline-view-switcher toggle-group > toggle:checked { background-color: rgba(156, 195, 255, 0.14); border-color: #344458; color: #b7d4ff; box-shadow: none; }
+inline-view-switcher toggle-group > toggle:checked:hover { background-color: rgba(156, 195, 255, 0.18); }
 .dot.on { background-color: #a6c8ff; border-color: #a6c8ff; box-shadow: none; }
 .play-hero-head image { color: #a6c8ff; }
 :root {
