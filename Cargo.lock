@@ -1356,7 +1356,7 @@ dependencies = [
 
 [[package]]
 name = "quadra"
-version = "0.52.0"
+version = "0.53.0"
 dependencies = [
  "anyhow",
  "async-channel",
@@ -1380,7 +1380,7 @@ dependencies = [
 
 [[package]]
 name = "quadra-web-window"
-version = "0.52.0"
+version = "0.53.0"
 dependencies = [
  "anyhow",
  "async-channel",
