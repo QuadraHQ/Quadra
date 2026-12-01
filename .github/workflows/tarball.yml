@@ -20,7 +20,7 @@ jobs:
     if: ${{ inputs.release || !startsWith(github.event.head_commit.message, 'release:') }}
     runs-on: ${{ inputs.release && 'ubuntu-24.04' || 'kvm' }}
     container:
-      image: debian:trixie
+      image: debian:forky
     steps:
       - name: Install build dependencies
         run: |
