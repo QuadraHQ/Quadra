@@ -94,24 +94,6 @@ const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
 ];
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
-#[enum_type(name = "QuadraRuntime")]
-#[serde(rename_all = "lowercase")]
-pub enum Runtime {
-    #[default]
-    Rosemary,
-}
-
-impl Choice for Runtime {
-    const ALL: &'static [Self] = &[Self::Rosemary];
-
-    fn label(self) -> &'static str {
-        match self {
-            Self::Rosemary => "Rosemary",
-        }
-    }
-}
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
 #[enum_type(name = "QuadraTheme")]
 #[serde(rename_all = "lowercase")]
 pub enum Theme {
@@ -139,7 +121,6 @@ struct SavedSettings {
     launch_mode: LaunchMode,
     run_in_background: bool,
     discord_rich_presence: bool,
-    runtime: Runtime,
     runner: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     custom_runner_path: String,
@@ -200,7 +181,6 @@ impl Default for SavedSettings {
             launch_mode: LaunchMode::default(),
             run_in_background: false,
             discord_rich_presence: false,
-            runtime: Runtime::default(),
             runner: QUADRA_RUNNER.to_owned(),
             custom_runner_path: String::new(),
             prefix: QUADRA_PREFIX.to_owned(),
@@ -292,7 +272,6 @@ mod imp {
             launch_mode: LaunchMode = LaunchMode::default(),
             run_in_background: bool,
             discord_rich_presence: bool,
-            runtime: Runtime = Runtime::default(),
             runner: String,
             custom_runner_path: String,
             available_runners: Vec<String>,
@@ -410,7 +389,6 @@ impl AppState {
             .property("launch-mode", settings.launch_mode)
             .property("run-in-background", settings.run_in_background)
             .property("discord-rich-presence", settings.discord_rich_presence)
-            .property("runtime", settings.runtime)
             .property("runner", settings.runner)
             .property("custom-runner-path", settings.custom_runner_path)
             .property("available-runners", vec![QUADRA_RUNNER.to_owned()])
@@ -630,7 +608,6 @@ impl AppState {
             launch_mode: self.launch_mode(),
             run_in_background: self.run_in_background(),
             discord_rich_presence: self.discord_rich_presence(),
-            runtime: self.runtime(),
             runner: self.runner(),
             custom_runner_path: self.custom_runner_path(),
             prefix: self.prefix(),
