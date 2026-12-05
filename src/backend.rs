@@ -58,7 +58,8 @@ pub use vr_access::missing as missing_vr_access;
 pub const ROVALRA_IS_ENABLED: bool = false;
 
 use crate::state::{
-    AppState, Client, QUADRA_PREFIX, QUADRA_RUNNER, Regions, RobloxSetting, SettingValue,
+    AppState, Client, QUADRA_PREFIX, QUADRA_RUNNER, Regions, RobloxSetting, SAME_RUNNER_AS_PLAYER,
+    SettingValue,
 };
 use crate::utils::is_executable_file;
 use background::{Progress, run_quietly, run_task};
@@ -449,8 +450,10 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
     if state.busy() || state.running() {
         return;
     }
-    let Some(runner) = selected_runner(state) else {
-        state.report_error("The selected runner can't be found. Choose another one in Settings.");
+    let Some(runner) = studio_runner(state) else {
+        state.report_error(
+            "The runner chosen for Studio can't be found. Choose another one in Settings.",
+        );
         return;
     };
     let should_install_quadra_rosemary = runner.is_quadra() && !runner.is_installed();
@@ -581,6 +584,13 @@ fn refresh_desktop_entries() {
 
 fn selected_runner(state: &AppState) -> Option<Runner> {
     runners::find(&state.runner(), &state.custom_runner_path())
+}
+
+fn studio_runner(state: &AppState) -> Option<Runner> {
+    match state.studio_runner().as_str() {
+        SAME_RUNNER_AS_PLAYER => selected_runner(state),
+        name => runners::find(name, &state.custom_runner_path()),
+    }
 }
 
 fn run_prefix_task(

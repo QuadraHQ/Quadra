@@ -1,4 +1,4 @@
-use super::custom_flags::custom_flags_group;
+use super::custom_flags::{FlagsFor, custom_flags_group};
 use super::fast_flag_allowlist::{
     ALLOWLIST, ALLOWLIST_SOURCE, AllowlistedFlag, FlagCategory, FlagKind,
 };
@@ -65,7 +65,7 @@ pub fn fast_flags_section(state: &AppState) -> gtk::Box {
     for category in ALLOWLIST {
         section.append(&category_group(state, category));
     }
-    section.append(&custom_flags_group(state));
+    section.append(&custom_flags_group(state, FlagsFor::Player));
 
     section
 }
