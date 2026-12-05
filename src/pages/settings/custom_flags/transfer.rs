@@ -1,3 +1,4 @@
+use super::FlagsFor;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::{gio, glib};
@@ -11,6 +12,7 @@ const EXPORT_FILE_NAME: &str = "ClientAppSettings.json";
 pub fn show_import(
     parent: &impl IsA<gtk::Widget>,
     state: &AppState,
+    flags_for: FlagsFor,
     when_imported: impl Fn(&AppState) + 'static,
 ) {
     let (view, scroller) = text_box(true);
@@ -35,9 +37,9 @@ pub fn show_import(
                     &view.buffer().end_iter(),
                     false,
                 );
-                match state.fast_flags().merged_with_json(&text) {
+                match flags_for.flags(&state).merged_with_json(&text) {
                     Ok((flags, _)) => {
-                        state.set_fast_flags(flags);
+                        flags_for.set_flags(&state, flags);
                         when_imported(&state);
                     }
                     Err(error) => {
@@ -51,8 +53,8 @@ pub fn show_import(
     dialog.present(Some(parent));
 }
 
-pub fn show_export(parent: &impl IsA<gtk::Widget>, state: &AppState) {
-    let json = state.fast_flags().as_json();
+pub fn show_export(parent: &impl IsA<gtk::Widget>, state: &AppState, flags_for: FlagsFor) {
+    let json = flags_for.flags(state).as_json();
     let (view, scroller) = text_box(false);
     view.buffer().set_text(&json);
 

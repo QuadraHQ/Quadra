@@ -58,12 +58,12 @@ pub fn start_roblox(
         release_channel::keep_player_on_production(&prefix_directory);
     }
 
-    let mut command = rosemary_command(state, &runner.executable)?;
+    let mut command = rosemary_command(state, Client::Player, &runner.executable)?;
     command.arg(roblox::app_path(Client::Player));
     if let Some(launch_uri) = launch_uri {
         command.args([PROTOCOL_STRING_ARGUMENT, launch_uri]);
     }
-    command.envs(rosemary_environment(state, vr_session));
+    command.envs(rosemary_environment(state, Client::Player, vr_session));
     let web_window = state
         .web_window()
         .then(|| WebWindow::for_prefix(prefix::directory_for(&state.prefix()).as_deref()))
@@ -84,11 +84,12 @@ pub fn start_studio(
     runner: &Runner,
     target: &StudioTarget,
 ) -> anyhow::Result<()> {
-    let mut command = rosemary_command(state, &runner.executable)?;
+    fast_flags::write_studio_client_settings(&state.studio_fast_flags())?;
+    let mut command = rosemary_command(state, Client::Studio, &runner.executable)?;
     command
         .arg(roblox::app_path(Client::Studio))
         .args(studio_arguments(state, target))
-        .envs(rosemary_environment(state, None));
+        .envs(rosemary_environment(state, Client::Studio, None));
 
     run(state, Client::Studio, runner, command, None, None)
 }
@@ -295,14 +296,21 @@ pub fn launch_wrapper_problem(wrapper: &str) -> Option<String> {
     }
 }
 
-fn rosemary_command(state: &AppState, rosemary: &Path) -> anyhow::Result<Command> {
-    let mut command = wrapped_command(state, rosemary)?;
+fn rosemary_command(state: &AppState, client: Client, rosemary: &Path) -> anyhow::Result<Command> {
+    let mut command = wrapped_command(&launch_wrapper_for(state, client), rosemary)?;
     command.env_remove(GIO_MODULES_VARIABLE);
     Ok(command)
 }
 
-fn wrapped_command(state: &AppState, rosemary: &Path) -> anyhow::Result<Command> {
-    let words = launch_wrapper_words(&state.launch_wrapper())?;
+fn launch_wrapper_for(state: &AppState, client: Client) -> String {
+    match client {
+        Client::Player => state.launch_wrapper(),
+        Client::Studio => state.studio_launch_wrapper(),
+    }
+}
+
+fn wrapped_command(wrapper: &str, rosemary: &Path) -> anyhow::Result<Command> {
+    let words = launch_wrapper_words(wrapper)?;
     let Some((program, arguments)) = words.split_first() else {
         return Ok(Command::new(rosemary));
     };
@@ -335,7 +343,11 @@ fn video_memory_value(megabytes: u32) -> Option<String> {
     (megabytes > 0).then(|| megabytes.to_string())
 }
 
-fn rosemary_environment(state: &AppState, vr_session: Option<&VrSession>) -> Vec<(String, String)> {
+fn rosemary_environment(
+    state: &AppState,
+    client: Client,
+    vr_session: Option<&VrSession>,
+) -> Vec<(String, String)> {
     let mut environment: Vec<(&str, String)> = Vec::new();
 
     if let Some(prefix_directory) = prefix::directory_for(&state.prefix()) {
@@ -389,15 +401,21 @@ fn rosemary_environment(state: &AppState, vr_session: Option<&VrSession>) -> Vec
         "ROSEMARY_PLAIN_CTRL_CLICK",
         if state.plain_ctrl_click() { "1" } else { "0" }.to_owned(),
     ));
+    if state.web_compositing() {
+        environment.push(("WEBKIT_FORCE_COMPOSITING_MODE", "1".to_owned()));
+    }
 
     let mut environment: Vec<(String, String)> = environment
         .into_iter()
         .map(|(name, value)| (name.to_owned(), value))
         .collect();
 
+    let user_variables = match client {
+        Client::Player => state.environment_variables(),
+        Client::Studio => state.studio_environment_variables(),
+    };
     environment.extend(
-        state
-            .environment_variables()
+        user_variables
             .enabled()
             .map(|variable| (variable.name.clone(), variable.value.clone())),
     );

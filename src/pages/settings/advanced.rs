@@ -20,8 +20,8 @@ pub fn advanced_section(state: &AppState) -> gtk::Box {
         .build();
     section.append(&warning);
 
-    section.append(&launch_wrapper_group(state));
-    section.append(&environment_variables_group(state));
+    section.append(&launch_wrapper_group(state, "launch-wrapper"));
+    section.append(&environment_variables_group(state, "environment-variables"));
     section.append(&network_section(state));
     section.append(&fast_flags_section(state));
     section

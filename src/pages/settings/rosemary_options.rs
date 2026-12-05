@@ -106,6 +106,7 @@ pub fn input_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&ctrl_for_edit_shortcuts_row);
     group.add(&plain_ctrl_click_row);
     group.add(&web_window_row(state));
+    group.add(&web_compositing_row(state));
     if let Some(controller_access_row) = controller_access_row() {
         group.add(&controller_access_row);
     }
@@ -122,6 +123,12 @@ fn web_window_row(state: &AppState) -> adw::SwitchRow {
     } else {
         "This build of Quadra doesn't include the web page window."
     });
+    row
+}
+
+fn web_compositing_row(state: &AppState) -> adw::SwitchRow {
+    let row = switch_row(state, "web-compositing", "Force web page compositing");
+    row.set_subtitle("Try this if Roblox's web pages are blank or flicker.");
     row
 }
 
