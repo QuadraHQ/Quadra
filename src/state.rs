@@ -41,7 +41,7 @@ pub const QUADRA_PREFIX: &str = "Quadra";
 pub const ROSEMARY_DEFAULT_PREFIX: &str = "Rosemary default";
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
-const SAVED_PROPERTIES: [&str; 43] = [
+const SAVED_PROPERTIES: [&str; 44] = [
     "launch-mode",
     "run-in-background",
     "discord-rich-presence",
@@ -83,6 +83,7 @@ const SAVED_PROPERTIES: [&str; 43] = [
     "video-memory-mb",
     "block-telemetry",
     "web-window",
+    "web-compositing",
     "theme",
     "advanced-settings-visible",
 ];
@@ -190,6 +191,7 @@ struct SavedSettings {
     video_memory_mb: u32,
     block_telemetry: bool,
     web_window: bool,
+    web_compositing: bool,
     theme: Theme,
     advanced_settings_visible: bool,
 }
@@ -240,6 +242,7 @@ impl Default for SavedSettings {
             video_memory_mb: 0,
             block_telemetry: false,
             web_window: false,
+            web_compositing: false,
             theme: Theme::default(),
             advanced_settings_visible: false,
         }
@@ -339,6 +342,7 @@ mod imp {
             signed_in: bool,
             block_telemetry: bool,
             web_window: bool,
+            web_compositing: bool,
             advanced_settings_visible: bool,
             available_update: String,
             update_status: String,
@@ -461,6 +465,7 @@ impl AppState {
             .property("video-memory-mb", settings.video_memory_mb)
             .property("block-telemetry", settings.block_telemetry)
             .property("web-window", settings.web_window)
+            .property("web-compositing", settings.web_compositing)
             .property(
                 "advanced-settings-visible",
                 settings.advanced_settings_visible,
@@ -670,6 +675,7 @@ impl AppState {
             video_memory_mb: self.video_memory_mb(),
             block_telemetry: self.block_telemetry(),
             web_window: self.web_window(),
+            web_compositing: self.web_compositing(),
             theme: self.theme(),
             advanced_settings_visible: self.advanced_settings_visible(),
         };

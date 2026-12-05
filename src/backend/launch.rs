@@ -389,6 +389,9 @@ fn rosemary_environment(state: &AppState, vr_session: Option<&VrSession>) -> Vec
         "ROSEMARY_PLAIN_CTRL_CLICK",
         if state.plain_ctrl_click() { "1" } else { "0" }.to_owned(),
     ));
+    if state.web_compositing() {
+        environment.push(("WEBKIT_FORCE_COMPOSITING_MODE", "1".to_owned()));
+    }
 
     let mut environment: Vec<(String, String)> = environment
         .into_iter()
