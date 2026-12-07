@@ -39,9 +39,10 @@ pub const VR_RENDER_SCALE_RANGE: RangeInclusive<u32> = 40..=150;
 pub const QUADRA_RUNNER: &str = "Quadra";
 pub const QUADRA_PREFIX: &str = "Quadra";
 pub const ROSEMARY_DEFAULT_PREFIX: &str = "Rosemary default";
+pub const SAME_RUNNER_AS_PLAYER: &str = "Same as Player";
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
-const SAVED_PROPERTIES: [&str; 43] = [
+const SAVED_PROPERTIES: [&str; 48] = [
     "launch-mode",
     "run-in-background",
     "discord-rich-presence",
@@ -62,6 +63,10 @@ const SAVED_PROPERTIES: [&str; 43] = [
     "environment-variables",
     "launch-wrapper",
     "fast-flags",
+    "studio-runner",
+    "studio-environment-variables",
+    "studio-launch-wrapper",
+    "studio-fast-flags",
     "preferred-region",
     "vr",
     "vr-mirror",
@@ -83,6 +88,7 @@ const SAVED_PROPERTIES: [&str; 43] = [
     "video-memory-mb",
     "block-telemetry",
     "web-window",
+    "web-compositing",
     "theme",
     "advanced-settings-visible",
 ];
@@ -146,6 +152,10 @@ struct SavedSettings {
     #[serde(skip_serializing_if = "String::is_empty")]
     launch_wrapper: String,
     fast_flags: FastFlags,
+    studio_runner: String,
+    studio_environment_variables: Option<EnvironmentVariables>,
+    studio_launch_wrapper: Option<String>,
+    studio_fast_flags: FastFlags,
     #[serde(skip_serializing_if = "String::is_empty")]
     preferred_region: String,
     vr: bool,
@@ -171,8 +181,23 @@ struct SavedSettings {
     video_memory_mb: u32,
     block_telemetry: bool,
     web_window: bool,
+    web_compositing: bool,
     theme: Theme,
     advanced_settings_visible: bool,
+}
+
+impl SavedSettings {
+    fn studio_environment_variables_or_players(&self) -> EnvironmentVariables {
+        self.studio_environment_variables
+            .clone()
+            .unwrap_or_else(|| self.environment_variables.clone())
+    }
+
+    fn studio_launch_wrapper_or_players(&self) -> String {
+        self.studio_launch_wrapper
+            .clone()
+            .unwrap_or_else(|| self.launch_wrapper.clone())
+    }
 }
 
 impl Default for SavedSettings {
@@ -199,6 +224,10 @@ impl Default for SavedSettings {
             environment_variables: EnvironmentVariables::default(),
             launch_wrapper: String::new(),
             fast_flags: FastFlags::default(),
+            studio_runner: SAME_RUNNER_AS_PLAYER.to_owned(),
+            studio_environment_variables: None,
+            studio_launch_wrapper: None,
+            studio_fast_flags: FastFlags::default(),
             preferred_region: String::new(),
             vr: false,
             vr_mirror: true,
@@ -220,6 +249,7 @@ impl Default for SavedSettings {
             video_memory_mb: 0,
             block_telemetry: false,
             web_window: false,
+            web_compositing: false,
             theme: Theme::default(),
             advanced_settings_visible: false,
         }
@@ -293,6 +323,11 @@ mod imp {
             environment_variables: EnvironmentVariables,
             launch_wrapper: String,
             fast_flags: FastFlags,
+            studio_runner: String,
+            available_studio_runners: Vec<String>,
+            studio_environment_variables: EnvironmentVariables,
+            studio_launch_wrapper: String,
+            studio_fast_flags: FastFlags,
             preferred_region: String,
             regions: Regions,
             roblox_settings: RobloxSettings,
@@ -318,6 +353,7 @@ mod imp {
             signed_in: bool,
             block_telemetry: bool,
             web_window: bool,
+            web_compositing: bool,
             advanced_settings_visible: bool,
             available_update: String,
             update_status: String,
@@ -384,6 +420,8 @@ impl AppState {
             save_repaired_settings,
         } = read_saved_settings();
         let renderer = settings.chosen_renderer();
+        let studio_environment_variables = settings.studio_environment_variables_or_players();
+        let studio_launch_wrapper = settings.studio_launch_wrapper_or_players();
 
         let state: Self = glib::Object::builder()
             .property("launch-mode", settings.launch_mode)
@@ -407,9 +445,13 @@ impl AppState {
             .property("command-key", settings.command_key)
             .property("ctrl-for-edit-shortcuts", settings.ctrl_for_edit_shortcuts)
             .property("plain-ctrl-click", settings.plain_ctrl_click)
+            .property("studio-environment-variables", studio_environment_variables)
+            .property("studio-launch-wrapper", studio_launch_wrapper)
             .property("environment-variables", settings.environment_variables)
             .property("launch-wrapper", settings.launch_wrapper)
             .property("fast-flags", settings.fast_flags)
+            .property("studio-runner", settings.studio_runner)
+            .property("studio-fast-flags", settings.studio_fast_flags)
             .property("preferred-region", settings.preferred_region)
             .property("vr", settings.vr)
             .property("vr-mirror", settings.vr_mirror)
@@ -439,6 +481,7 @@ impl AppState {
             .property("video-memory-mb", settings.video_memory_mb)
             .property("block-telemetry", settings.block_telemetry)
             .property("web-window", settings.web_window)
+            .property("web-compositing", settings.web_compositing)
             .property(
                 "advanced-settings-visible",
                 settings.advanced_settings_visible,
@@ -448,6 +491,7 @@ impl AppState {
             .build();
 
         state.connect_properties_notify(&SAVED_PROPERTIES, Self::schedule_save);
+        state.follow_properties(&["available-runners"], Self::offer_runners_to_studio);
         state.follow_properties(&PROPERTIES_THAT_DECIDE_CAN_PLAY, Self::update_can_play);
         state.follow_properties(&["vr"], Self::use_opengl_while_in_vr);
 
@@ -476,6 +520,13 @@ impl AppState {
                 self.connect_notify_local(Some(property), move |state, _| handler(state))
             })
             .collect()
+    }
+
+    fn offer_runners_to_studio(&self) {
+        let runners = std::iter::once(SAME_RUNNER_AS_PLAYER.to_owned())
+            .chain(self.available_runners())
+            .collect::<Vec<_>>();
+        self.set_available_studio_runners(runners);
     }
 
     pub fn follow_properties(&self, properties: &[&str], handler: impl Fn(&Self) + 'static) {
@@ -626,6 +677,10 @@ impl AppState {
             environment_variables: self.environment_variables(),
             launch_wrapper: self.launch_wrapper(),
             fast_flags: self.fast_flags(),
+            studio_runner: self.studio_runner(),
+            studio_environment_variables: Some(self.studio_environment_variables()),
+            studio_launch_wrapper: Some(self.studio_launch_wrapper()),
+            studio_fast_flags: self.studio_fast_flags(),
             preferred_region: self.preferred_region(),
             vr: self.vr(),
             vr_mirror: self.vr_mirror(),
@@ -647,6 +702,7 @@ impl AppState {
             video_memory_mb: self.video_memory_mb(),
             block_telemetry: self.block_telemetry(),
             web_window: self.web_window(),
+            web_compositing: self.web_compositing(),
             theme: self.theme(),
             advanced_settings_visible: self.advanced_settings_visible(),
         };
@@ -860,6 +916,39 @@ mod tests {
         assert!(problem.is_none());
         assert_eq!(settings.title_bar, TitleBar::System);
         assert!(!settings.show_menu_bar);
+    }
+
+    #[test]
+    fn studio_starts_with_the_players_launch_options() {
+        let (settings, problem) = parse_settings(
+            "launch_wrapper = \"gamemoderun\"\n\
+             [[environment_variables]]\nname = \"A\"\nvalue = \"1\"\nenabled = true\n",
+        );
+        assert!(problem.is_none());
+        assert_eq!(settings.studio_runner, SAME_RUNNER_AS_PLAYER);
+        assert_eq!(settings.studio_launch_wrapper_or_players(), "gamemoderun");
+        assert_eq!(
+            settings.studio_environment_variables_or_players().0[0].name,
+            "A"
+        );
+        assert!(settings.studio_fast_flags.0.is_empty());
+    }
+
+    #[test]
+    fn studio_keeps_its_own_launch_options_once_saved() {
+        let (settings, problem) = parse_settings(
+            "launch_wrapper = \"gamemoderun\"\nstudio_launch_wrapper = \"\"\n\
+             studio_runner = \"Quadra\"\nstudio_environment_variables = []\n",
+        );
+        assert!(problem.is_none());
+        assert_eq!(settings.studio_runner, QUADRA_RUNNER);
+        assert_eq!(settings.studio_launch_wrapper_or_players(), "");
+        assert!(
+            settings
+                .studio_environment_variables_or_players()
+                .0
+                .is_empty()
+        );
     }
 
     #[test]

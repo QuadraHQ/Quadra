@@ -1,13 +1,49 @@
 mod flag_rows;
 mod transfer;
 
-use crate::state::AppState;
+use crate::state::{AppState, FastFlags};
 use adw::prelude::*;
 use flag_rows::{FlagRows, add_flag, show_custom_flags};
 use glib::clone;
 use gtk::glib;
 
-pub fn custom_flags_group(state: &AppState) -> adw::PreferencesGroup {
+#[derive(Clone, Copy)]
+pub enum FlagsFor {
+    Player,
+    Studio,
+}
+
+impl FlagsFor {
+    fn property(self) -> &'static str {
+        match self {
+            Self::Player => "fast-flags",
+            Self::Studio => "studio-fast-flags",
+        }
+    }
+
+    pub fn flags(self, state: &AppState) -> FastFlags {
+        state.property(self.property())
+    }
+
+    pub fn set_flags(self, state: &AppState, flags: FastFlags) {
+        state.set_property(self.property(), flags);
+    }
+
+    pub fn follows_allowlist(self) -> bool {
+        matches!(self, Self::Player)
+    }
+
+    fn description(self) -> &'static str {
+        match self {
+            Self::Player => {
+                "Any other FastFlag, written as NAME=value. Roblox only honours allowlisted flags."
+            }
+            Self::Studio => "FastFlags for Roblox Studio, written as NAME=value.",
+        }
+    }
+}
+
+pub fn custom_flags_group(state: &AppState, flags_for: FlagsFor) -> adw::PreferencesGroup {
     let add_button = header_button("Add a flag", Some("list-add-symbolic"), None);
     let import_button = header_button("Import flags from JSON", None, Some("Import"));
     let export_button = header_button("Export flags as JSON", None, Some("Export"));
@@ -19,14 +55,12 @@ pub fn custom_flags_group(state: &AppState) -> adw::PreferencesGroup {
 
     let group = adw::PreferencesGroup::builder()
         .title("Custom flags")
-        .description(
-            "Any other FastFlag, written as NAME=value. Roblox only honours allowlisted flags.",
-        )
+        .description(flags_for.description())
         .header_suffix(&buttons)
         .build();
 
     let rows = FlagRows::default();
-    show_custom_flags(&group, &rows, state);
+    show_custom_flags(&group, &rows, state, flags_for);
 
     add_button.connect_clicked(clone!(
         #[weak]
@@ -35,7 +69,7 @@ pub fn custom_flags_group(state: &AppState) -> adw::PreferencesGroup {
         rows,
         #[strong]
         state,
-        move |_| add_flag(&group, &rows, &state)
+        move |_| add_flag(&group, &rows, &state, flags_for)
     ));
     import_button.connect_clicked(clone!(
         #[weak]
@@ -46,15 +80,15 @@ pub fn custom_flags_group(state: &AppState) -> adw::PreferencesGroup {
         state,
         move |button| {
             let (group, rows) = (group.clone(), rows.clone());
-            transfer::show_import(button, &state, move |state| {
-                show_custom_flags(&group, &rows, state)
+            transfer::show_import(button, &state, flags_for, move |state| {
+                show_custom_flags(&group, &rows, state, flags_for)
             });
         }
     ));
     export_button.connect_clicked(clone!(
         #[strong]
         state,
-        move |button| transfer::show_export(button, &state)
+        move |button| transfer::show_export(button, &state, flags_for)
     ));
 
     group

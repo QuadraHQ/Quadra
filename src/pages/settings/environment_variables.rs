@@ -12,7 +12,10 @@ struct VariableRow {
 
 type VariableRows = Rc<RefCell<Vec<VariableRow>>>;
 
-pub fn environment_variables_group(state: &AppState) -> adw::PreferencesGroup {
+pub fn environment_variables_group(
+    state: &AppState,
+    property: &'static str,
+) -> adw::PreferencesGroup {
     let add_button = gtk::Button::builder()
         .icon_name("list-add-symbolic")
         .tooltip_text("Add a variable")
@@ -29,8 +32,8 @@ pub fn environment_variables_group(state: &AppState) -> adw::PreferencesGroup {
         .build();
 
     let rows = VariableRows::default();
-    for variable in &state.environment_variables().0 {
-        add_variable_row(&group, &rows, state, variable);
+    for variable in &state.property::<EnvironmentVariables>(property).0 {
+        add_variable_row(&group, &rows, state, property, variable);
     }
 
     add_button.connect_clicked(glib::clone!(
@@ -45,10 +48,10 @@ pub fn environment_variables_group(state: &AppState) -> adw::PreferencesGroup {
                 enabled: true,
                 ..Default::default()
             };
-            let row = add_variable_row(&group, &rows, &state, &new_variable);
+            let row = add_variable_row(&group, &rows, &state, property, &new_variable);
             scroll_into_view_once_shown(&row);
             row.grab_focus();
-            save_variables(&state, &rows);
+            save_variables(&state, property, &rows);
         }
     ));
 
@@ -59,6 +62,7 @@ fn add_variable_row(
     group: &adw::PreferencesGroup,
     rows: &VariableRows,
     state: &AppState,
+    property: &'static str,
     variable: &EnvironmentVariable,
 ) -> adw::EntryRow {
     let enabled_switch = gtk::Switch::builder()
@@ -91,14 +95,14 @@ fn add_variable_row(
         state,
         #[strong]
         rows,
-        move |_| save_variables(&state, &rows)
+        move |_| save_variables(&state, property, &rows)
     ));
     enabled_switch.connect_active_notify(glib::clone!(
         #[strong]
         state,
         #[strong]
         rows,
-        move |_| save_variables(&state, &rows)
+        move |_| save_variables(&state, property, &rows)
     ));
     remove_button.connect_clicked(glib::clone!(
         #[weak]
@@ -113,14 +117,14 @@ fn add_variable_row(
             rows.borrow_mut()
                 .retain(|variable_row| variable_row.row != row);
             group.remove(&row);
-            save_variables(&state, &rows);
+            save_variables(&state, property, &rows);
         }
     ));
 
     row
 }
 
-fn save_variables(state: &AppState, rows: &VariableRows) {
+fn save_variables(state: &AppState, property: &str, rows: &VariableRows) {
     let variables = rows
         .borrow()
         .iter()
@@ -131,7 +135,7 @@ fn save_variables(state: &AppState, rows: &VariableRows) {
             )
         })
         .collect();
-    state.set_environment_variables(EnvironmentVariables(variables));
+    state.set_property(property, EnvironmentVariables(variables));
 }
 
 fn variable_as_text(variable: &EnvironmentVariable) -> String {
