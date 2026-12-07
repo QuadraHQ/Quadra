@@ -70,7 +70,7 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         &scrollable(&studio_section(state)),
         Some("studio"),
         "Studio",
-        "applications-development-symbolic",
+        "applications-engineering-symbolic",
     );
     if !is_running_in_flatpak() {
         stack.add_titled_with_icon(
@@ -85,7 +85,7 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         &advanced_content,
         Some("advanced"),
         "Advanced",
-        "applications-engineering-symbolic",
+        "preferences-other-symbolic",
     );
 
     let advanced_page = stack.page(&advanced_content);
