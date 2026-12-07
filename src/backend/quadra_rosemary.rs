@@ -16,12 +16,7 @@ use std::cell::RefCell;
 use std::fs::{self, File};
 use std::path::PathBuf;
 
-pub const VERSION: &str = "v0.5.0-quadra.6";
-
 const SUPPORTED_ARCHITECTURE: &str = "x86_64";
-const ARCHIVE_NAME: &str = "rosemary-steam-tool-0.5.0-quadra.6-x86_64.tar.gz";
-const ARCHIVE_URL: &str = "https://github.com/QuadraHQ/rosemary-fork/releases/download/v0.5.0-quadra.6/rosemary-steam-tool-0.5.0-quadra.6-x86_64.tar.gz";
-const ARCHIVE_SHA256: &str = "bc10134102b415f98e3091339e7b5c90e0a0ba1a4d3c6629de79a69f67d7b273";
 const EXECUTABLE_INSIDE_ARCHIVE: &str = "Rosemary/bin/rosemary";
 
 thread_local! {
@@ -36,7 +31,8 @@ struct Archive<'a> {
 }
 
 pub fn executable() -> PathBuf {
-    paths::quadra_rosemary_directory(&version_to_run()).join(EXECUTABLE_INSIDE_ARCHIVE)
+    paths::quadra_rosemary_directory(&installed_version().unwrap_or_default())
+        .join(EXECUTABLE_INSIDE_ARCHIVE)
 }
 
 pub fn installed_version() -> Option<String> {
@@ -52,23 +48,11 @@ pub fn installed_version() -> Option<String> {
         .map(|(_, name)| name)
 }
 
-fn version_to_run() -> String {
-    let bundled = Version::parse(VERSION);
-    installed_version()
-        .filter(|installed| Version::parse(installed) >= bundled)
-        .unwrap_or_else(|| VERSION.to_owned())
-}
-
 pub fn install(progress: &Progress) -> anyhow::Result<()> {
-    install_archive(
-        &Archive {
-            version: VERSION,
-            name: ARCHIVE_NAME,
-            url: ARCHIVE_URL,
-            sha256: ARCHIVE_SHA256,
-        },
-        progress,
-    )
+    progress.step("Finding the latest Rosemary");
+    let latest =
+        release::newest()?.context("No Quadra build of Rosemary has been released yet.")?;
+    update(&latest, progress)
 }
 
 pub fn look_for_update(state: &AppState) {
