@@ -34,21 +34,28 @@ pub struct RosemaryRelease {
     pub checksums_url: String,
 }
 
-pub fn newest_after(current: &str) -> anyhow::Result<Option<RosemaryRelease>> {
+pub fn newest() -> anyhow::Result<Option<RosemaryRelease>> {
     let releases: Vec<GithubRelease> = get_json(RELEASES_URL)?;
-    Ok(newest_in(releases, current))
+    Ok(newest_in(releases, None))
 }
 
-fn newest_in(releases: Vec<GithubRelease>, current: &str) -> Option<RosemaryRelease> {
-    let current = Version::parse(current)?;
+pub fn newest_after(current: &str) -> anyhow::Result<Option<RosemaryRelease>> {
+    let Some(current) = Version::parse(current) else {
+        return Ok(None);
+    };
+    let releases: Vec<GithubRelease> = get_json(RELEASES_URL)?;
+    Ok(newest_in(releases, Some(current)))
+}
 
+fn newest_in(releases: Vec<GithubRelease>, newer_than: Option<Version>) -> Option<RosemaryRelease> {
     releases
         .into_iter()
         .filter(|release| {
             !release.draft && !release.prerelease && release.tag_name.contains(QUADRA_BUILD_MARKER)
         })
         .filter_map(|release| {
-            let version = Version::parse(&release.tag_name).filter(|version| *version > current)?;
+            let version = Version::parse(&release.tag_name)
+                .filter(|version| newer_than.as_ref().is_none_or(|current| version > current))?;
             Some((version, release_of(release)?))
         })
         .max_by(|(a, _), (b, _)| a.cmp(b))
@@ -114,7 +121,7 @@ mod tests {
             quadra_build("v0.6.0-quadra.1"),
             quadra_build("v0.5.0-quadra.10"),
         ];
-        let newest = newest_in(releases, "v0.5.0-quadra.2").unwrap();
+        let newest = newest_in(releases, Version::parse("v0.5.0-quadra.2")).unwrap();
         assert_eq!(newest.version, "v0.6.0-quadra.1");
         assert_eq!(
             newest.archive_name,
@@ -136,7 +143,17 @@ mod tests {
         );
 
         let releases = vec![upstream, prerelease, unverifiable];
-        assert_eq!(newest_in(releases, "v0.5.0-quadra.2"), None);
+        assert_eq!(newest_in(releases, Version::parse("v0.5.0-quadra.2")), None);
+    }
+
+    #[test]
+    fn without_a_current_version_the_highest_build_is_picked() {
+        let releases = vec![
+            quadra_build("v0.5.0-quadra.6"),
+            quadra_build("v0.5.0-quadra.10"),
+        ];
+        let newest = newest_in(releases, None).unwrap();
+        assert_eq!(newest.version, "v0.5.0-quadra.10");
     }
 
     #[test]
@@ -145,6 +162,6 @@ mod tests {
             quadra_build("v0.5.0-quadra.1"),
             quadra_build("v0.5.0-quadra.2"),
         ];
-        assert_eq!(newest_in(releases, "v0.5.0-quadra.2"), None);
+        assert_eq!(newest_in(releases, Version::parse("v0.5.0-quadra.2")), None);
     }
 }

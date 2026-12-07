@@ -1,6 +1,6 @@
 use super::bound_rows::{ChoiceAction, named_choice_row};
 use super::butter_access::butter_access_row;
-use crate::backend::{self, QUADRA_ROSEMARY_VERSION};
+use crate::backend;
 use crate::state::{AppState, QUADRA_PREFIX, QUADRA_RUNNER};
 use adw::prelude::*;
 use gtk::glib;
@@ -188,9 +188,7 @@ fn rosemary_install_row(state: &AppState) -> adw::ActionRow {
 
     let row = adw::ActionRow::builder()
         .title("Rosemary isn't installed")
-        .subtitle(format!(
-            "Install Quadra's Rosemary {QUADRA_ROSEMARY_VERSION} to run Roblox."
-        ))
+        .subtitle("Install the latest Quadra's Rosemary to run Roblox.")
         .build();
     row.add_suffix(&install_button);
 
@@ -283,7 +281,7 @@ fn quadra_rosemary_is_selected_but_missing(state: &AppState) -> bool {
 
 fn runner_description(state: &AppState) -> String {
     if quadra_rosemary_is_selected_but_missing(state) {
-        format!("Quadra's Rosemary {QUADRA_ROSEMARY_VERSION} will be installed when you play.")
+        "The latest Quadra's Rosemary will be installed when you play.".to_owned()
     } else {
         "The Rosemary build that runs Roblox.".to_owned()
     }
