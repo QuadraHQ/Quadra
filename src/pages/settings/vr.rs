@@ -1,9 +1,9 @@
-use super::bound_rows::switch_row;
+use super::bound_rows::{number_row, switch_row};
 use super::vr_access::ask_for_vr_access_when_turned_on;
 use crate::state::{AppState, VR_RENDER_SCALE_RANGE};
 use adw::prelude::*;
 
-const RENDER_SCALE_STEP: f64 = 5.0;
+const RENDER_SCALE_STEP: u32 = 5;
 
 pub fn vr_section(state: &AppState) -> gtk::Box {
     let vr_row = switch_row(state, "vr", "Play in VR");
@@ -46,21 +46,13 @@ pub fn vr_section(state: &AppState) -> gtk::Box {
 }
 
 fn render_scale_row(state: &AppState) -> adw::SpinRow {
-    let row = adw::SpinRow::with_range(
-        f64::from(*VR_RENDER_SCALE_RANGE.start()),
-        f64::from(*VR_RENDER_SCALE_RANGE.end()),
+    let row = number_row(
+        state,
+        "vr-render-scale",
+        "Render scale (%)",
+        VR_RENDER_SCALE_RANGE,
         RENDER_SCALE_STEP,
     );
-    row.set_title("Render scale (%)");
     row.set_subtitle("Percent of the headset's recommended resolution");
-
-    state
-        .bind_property("vr-render-scale", &row, "value")
-        .transform_to(|_, scale: u32| Some(f64::from(scale)))
-        .transform_from(|_, value: f64| Some(value.round() as u32))
-        .bidirectional()
-        .sync_create()
-        .build();
-
     row
 }

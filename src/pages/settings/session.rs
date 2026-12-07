@@ -1,4 +1,4 @@
-use super::bound_rows::switch_row;
+use super::bound_rows::{number_row, switch_row};
 use crate::state::AppState;
 use adw::prelude::*;
 
@@ -33,41 +33,26 @@ pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
 }
 
 fn cpu_core_limit_row(state: &AppState) -> adw::SpinRow {
-    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get());
-    let row = adw::SpinRow::with_range(0.0, cores as f64, 1.0);
-    row.set_title("Limit CPU cores");
+    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u32);
+    let row = number_row(state, "cpu-core-limit", "Limit CPU cores", 0..=cores, 1);
     row.set_subtitle("Experimental. 0 lets Roblox use every core");
-
-    state
-        .bind_property("cpu-core-limit", &row, "value")
-        .transform_to(|_, cores: u32| Some(f64::from(cores)))
-        .transform_from(|_, cores: f64| Some(cores as u32))
-        .bidirectional()
-        .sync_create()
-        .build();
-
     row
 }
 
-/// Most a row offers, in megabytes: far past any consumer card.
-const MAX_VIDEO_MEMORY_MB: f64 = 65536.0;
-const VIDEO_MEMORY_STEP_MB: f64 = 256.0;
+const MAX_VIDEO_MEMORY_MB: u32 = 65536;
+const VIDEO_MEMORY_STEP_MB: u32 = 256;
 
 fn video_memory_row(state: &AppState) -> adw::SpinRow {
-    let row = adw::SpinRow::with_range(0.0, MAX_VIDEO_MEMORY_MB, VIDEO_MEMORY_STEP_MB);
-    row.set_title("Video memory (MB)");
+    let row = number_row(
+        state,
+        "video-memory-mb",
+        "Video memory (MB)",
+        0..=MAX_VIDEO_MEMORY_MB,
+        VIDEO_MEMORY_STEP_MB,
+    );
     row.set_subtitle(
         "Tells Roblox how much video memory you have. 0 detects it. \
          Raise it if textures look blurry on an integrated GPU",
     );
-
-    state
-        .bind_property("video-memory-mb", &row, "value")
-        .transform_to(|_, megabytes: u32| Some(f64::from(megabytes)))
-        .transform_from(|_, megabytes: f64| Some(megabytes as u32))
-        .bidirectional()
-        .sync_create()
-        .build();
-
     row
 }

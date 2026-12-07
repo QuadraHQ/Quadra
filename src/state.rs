@@ -31,6 +31,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
+use imp::SavedSettings;
 use serde::{Deserialize, Serialize};
 
 pub const USE_MONITOR_REFRESH_RATE: u32 = 0;
@@ -42,56 +43,6 @@ pub const ROSEMARY_DEFAULT_PREFIX: &str = "Rosemary default";
 pub const SAME_RUNNER_AS_PLAYER: &str = "Same as Player";
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
-const SAVED_PROPERTIES: [&str; 48] = [
-    "launch-mode",
-    "run-in-background",
-    "discord-rich-presence",
-    "runtime",
-    "runner",
-    "custom-runner-path",
-    "prefix",
-    "renderer",
-    "mangohud",
-    "refresh-rate",
-    "presentation-mode",
-    "opengl-swap-interval",
-    "title-bar",
-    "show-menu-bar",
-    "command-key",
-    "ctrl-for-edit-shortcuts",
-    "plain-ctrl-click",
-    "environment-variables",
-    "launch-wrapper",
-    "fast-flags",
-    "studio-runner",
-    "studio-environment-variables",
-    "studio-launch-wrapper",
-    "studio-fast-flags",
-    "preferred-region",
-    "vr",
-    "vr-mirror",
-    "vr-render-scale",
-    "vr-zink",
-    "death-sound",
-    "custom-death-sound",
-    "old-character-sounds",
-    "cursor-style",
-    "custom-cursor",
-    "custom-font",
-    "custom-mods",
-    "hide-launcher-while-playing",
-    "open-after-exit",
-    "show-playtime",
-    "playtime-seconds",
-    "notify-server-location",
-    "cpu-core-limit",
-    "video-memory-mb",
-    "block-telemetry",
-    "web-window",
-    "web-compositing",
-    "theme",
-    "advanced-settings-visible",
-];
 const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
     "roblox-installed",
     "studio-installed",
@@ -121,163 +72,39 @@ impl Choice for Theme {
     }
 }
 
-#[derive(Serialize, Deserialize)]
-#[serde(default)]
-struct SavedSettings {
-    launch_mode: LaunchMode,
-    run_in_background: bool,
-    discord_rich_presence: bool,
-    runner: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    custom_runner_path: String,
-    prefix: String,
-    #[serde(rename = "force_opengl", skip_serializing)]
-    legacy_force_opengl: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    renderer: Option<Renderer>,
-    mangohud: bool,
-    refresh_rate: u32,
-    presentation_mode: PresentationMode,
-    opengl_swap_interval: SwapInterval,
-    title_bar: TitleBar,
-    show_menu_bar: bool,
-    command_key: CommandKey,
-    // Renamed when the default turned on: files saved before then hold the old
-    // default under `ctrl_for_edit_shortcuts`, which is no longer read.
-    #[serde(rename = "ctrl_edit_shortcuts")]
-    ctrl_for_edit_shortcuts: bool,
-    plain_ctrl_click: bool,
-    opened_before: bool,
-    environment_variables: EnvironmentVariables,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    launch_wrapper: String,
-    fast_flags: FastFlags,
-    studio_runner: String,
-    studio_environment_variables: Option<EnvironmentVariables>,
-    studio_launch_wrapper: Option<String>,
-    studio_fast_flags: FastFlags,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    preferred_region: String,
-    vr: bool,
-    vr_mirror: bool,
-    vr_render_scale: u32,
-    vr_zink: bool,
-    death_sound: DeathSound,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    custom_death_sound: String,
-    old_character_sounds: bool,
-    cursor_style: CursorStyle,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    custom_cursor: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    custom_font: String,
-    custom_mods: bool,
-    hide_launcher_while_playing: bool,
-    open_after_exit: bool,
-    show_playtime: bool,
-    playtime_seconds: u64,
-    notify_server_location: bool,
-    cpu_core_limit: u32,
-    video_memory_mb: u32,
-    block_telemetry: bool,
-    web_window: bool,
-    web_compositing: bool,
-    theme: Theme,
-    advanced_settings_visible: bool,
-}
-
-impl SavedSettings {
-    fn studio_environment_variables_or_players(&self) -> EnvironmentVariables {
-        self.studio_environment_variables
-            .clone()
-            .unwrap_or_else(|| self.environment_variables.clone())
-    }
-
-    fn studio_launch_wrapper_or_players(&self) -> String {
-        self.studio_launch_wrapper
-            .clone()
-            .unwrap_or_else(|| self.launch_wrapper.clone())
-    }
-}
-
-impl Default for SavedSettings {
-    fn default() -> Self {
-        Self {
-            launch_mode: LaunchMode::default(),
-            run_in_background: false,
-            discord_rich_presence: false,
-            runner: QUADRA_RUNNER.to_owned(),
-            custom_runner_path: String::new(),
-            prefix: QUADRA_PREFIX.to_owned(),
-            legacy_force_opengl: false,
-            renderer: None,
-            mangohud: false,
-            refresh_rate: USE_MONITOR_REFRESH_RATE,
-            presentation_mode: PresentationMode::default(),
-            opengl_swap_interval: SwapInterval::default(),
-            title_bar: TitleBar::default(),
-            show_menu_bar: true,
-            command_key: CommandKey::default(),
-            ctrl_for_edit_shortcuts: true,
-            plain_ctrl_click: true,
-            opened_before: false,
-            environment_variables: EnvironmentVariables::default(),
-            launch_wrapper: String::new(),
-            fast_flags: FastFlags::default(),
-            studio_runner: SAME_RUNNER_AS_PLAYER.to_owned(),
-            studio_environment_variables: None,
-            studio_launch_wrapper: None,
-            studio_fast_flags: FastFlags::default(),
-            preferred_region: String::new(),
-            vr: false,
-            vr_mirror: true,
-            vr_render_scale: DEFAULT_VR_RENDER_SCALE,
-            vr_zink: false,
-            death_sound: DeathSound::default(),
-            custom_death_sound: String::new(),
-            old_character_sounds: false,
-            cursor_style: CursorStyle::default(),
-            custom_cursor: String::new(),
-            custom_font: String::new(),
-            custom_mods: true,
-            hide_launcher_while_playing: false,
-            open_after_exit: false,
-            show_playtime: true,
-            playtime_seconds: 0,
-            notify_server_location: false,
-            cpu_core_limit: 0,
-            video_memory_mb: 0,
-            block_telemetry: false,
-            web_window: false,
-            web_compositing: false,
-            theme: Theme::default(),
-            advanced_settings_visible: false,
-        }
-    }
-}
-
-impl SavedSettings {
-    fn chosen_renderer(&self) -> Renderer {
-        match self.renderer {
-            Some(renderer) => renderer,
-            None if self.legacy_force_opengl => Renderer::OpenGl,
-            None => Renderer::default(),
-        }
-    }
-}
-
 const LOG_CLEARED: &str = "log-cleared";
 const LOG_APPENDED: &str = "log-appended";
 
+macro_rules! value_or_default {
+    () => {
+        Default::default()
+    };
+    ($value:expr) => {
+        $value
+    };
+}
+
 macro_rules! app_state_properties {
     (
-        read_write { $($field:ident: $value:ty $(= $default:expr)?,)* }
+        saved_choices { $($choice:ident: $choice_value:ty,)* }
+        saved {
+            $($(#[$saved_attribute:meta])* $saved_field:ident: $saved_value:ty $(= $saved_default:expr)?,)*
+        }
+        unsaved { $($field:ident: $value:ty $(= $default:expr)?,)* }
         read_only { $($read_only_field:ident: $read_only_value:ty,)* }
         internal { $($internal_field:ident: $internal_value:ty,)* }
     ) => {
         #[derive(Default, glib::Properties)]
         #[properties(wrapper_type = super::AppState)]
         pub struct AppState {
+            $(
+                #[property(get, set, default)]
+                $choice: RefCell<$choice_value>,
+            )*
+            $(
+                #[property(get, set)]
+                $saved_field: RefCell<$saved_value>,
+            )*
             $(
                 #[property(get, set $(, builder($default))?)]
                 $field: RefCell<$value>,
@@ -287,6 +114,38 @@ macro_rules! app_state_properties {
                 pub $read_only_field: RefCell<$read_only_value>,
             )*
             $(pub $internal_field: $internal_value,)*
+        }
+
+        #[derive(Serialize, Deserialize)]
+        #[serde(default)]
+        pub struct SavedSettings {
+            $(pub $choice: $choice_value,)*
+            $($(#[$saved_attribute])* pub $saved_field: $saved_value,)*
+        }
+
+        impl Default for SavedSettings {
+            fn default() -> Self {
+                Self {
+                    $($choice: Default::default(),)*
+                    $($saved_field: value_or_default!($($saved_default)?),)*
+                }
+            }
+        }
+
+        impl SavedSettings {
+            pub const FIELDS: &[&str] = &[$(stringify!($choice),)* $(stringify!($saved_field),)*];
+
+            pub fn of(state: &AppState) -> Self {
+                Self {
+                    $($choice: state.$choice.borrow().clone(),)*
+                    $($saved_field: state.$saved_field.borrow().clone(),)*
+                }
+            }
+
+            pub fn apply_to(self, state: &AppState) {
+                $(state.$choice.replace(self.$choice);)*
+                $(state.$saved_field.replace(self.$saved_field);)*
+            }
         }
     };
 }
@@ -298,63 +157,75 @@ mod imp {
     use std::sync::OnceLock;
 
     app_state_properties! {
-        read_write {
-            launch_mode: LaunchMode = LaunchMode::default(),
+        saved_choices {
+            launch_mode: LaunchMode,
+            renderer: Renderer,
+            presentation_mode: PresentationMode,
+            opengl_swap_interval: SwapInterval,
+            title_bar: TitleBar,
+            command_key: CommandKey,
+            death_sound: DeathSound,
+            cursor_style: CursorStyle,
+            theme: Theme,
+        }
+        saved {
             run_in_background: bool,
             discord_rich_presence: bool,
-            runner: String,
+            runner: String = QUADRA_RUNNER.to_owned(),
+            #[serde(skip_serializing_if = "String::is_empty")]
             custom_runner_path: String,
-            available_runners: Vec<String>,
-            prefix: String,
-            available_prefixes: Vec<String>,
-            darwin_base_installed: bool,
-            newer_darwin_base: String,
-            newer_quadra_rosemary: String,
-            renderer: Renderer = Renderer::default(),
+            prefix: String = QUADRA_PREFIX.to_owned(),
             mangohud: bool,
-            refresh_rate: u32,
-            presentation_mode: PresentationMode = PresentationMode::default(),
-            opengl_swap_interval: SwapInterval = SwapInterval::default(),
-            title_bar: TitleBar = TitleBar::default(),
-            show_menu_bar: bool,
-            command_key: CommandKey = CommandKey::default(),
-            ctrl_for_edit_shortcuts: bool,
-            plain_ctrl_click: bool,
+            refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
+            show_menu_bar: bool = true,
+            #[serde(rename = "ctrl_edit_shortcuts")]
+            ctrl_for_edit_shortcuts: bool = true,
+            plain_ctrl_click: bool = true,
             environment_variables: EnvironmentVariables,
+            #[serde(skip_serializing_if = "String::is_empty")]
             launch_wrapper: String,
             fast_flags: FastFlags,
-            studio_runner: String,
-            available_studio_runners: Vec<String>,
+            studio_runner: String = SAME_RUNNER_AS_PLAYER.to_owned(),
             studio_environment_variables: EnvironmentVariables,
             studio_launch_wrapper: String,
             studio_fast_flags: FastFlags,
+            #[serde(skip_serializing_if = "String::is_empty")]
             preferred_region: String,
-            regions: Regions,
-            roblox_settings: RobloxSettings,
-            server_history: ServerHistory,
             vr: bool,
-            vr_mirror: bool,
-            vr_render_scale: u32,
+            vr_mirror: bool = true,
+            vr_render_scale: u32 = DEFAULT_VR_RENDER_SCALE,
             vr_zink: bool,
-            death_sound: DeathSound = DeathSound::default(),
+            #[serde(skip_serializing_if = "String::is_empty")]
             custom_death_sound: String,
             old_character_sounds: bool,
-            cursor_style: CursorStyle = CursorStyle::default(),
+            #[serde(skip_serializing_if = "String::is_empty")]
             custom_cursor: String,
+            #[serde(skip_serializing_if = "String::is_empty")]
             custom_font: String,
-            custom_mods: bool,
+            custom_mods: bool = true,
             hide_launcher_while_playing: bool,
             open_after_exit: bool,
-            show_playtime: bool,
+            show_playtime: bool = true,
             playtime_seconds: u64,
             notify_server_location: bool,
             cpu_core_limit: u32,
             video_memory_mb: u32,
-            signed_in: bool,
             block_telemetry: bool,
             web_window: bool,
             web_compositing: bool,
             advanced_settings_visible: bool,
+        }
+        unsaved {
+            available_runners: Vec<String>,
+            available_prefixes: Vec<String>,
+            darwin_base_installed: bool,
+            newer_darwin_base: String,
+            newer_quadra_rosemary: String,
+            available_studio_runners: Vec<String>,
+            regions: Regions,
+            roblox_settings: RobloxSettings,
+            server_history: ServerHistory,
+            signed_in: bool,
             available_update: String,
             update_status: String,
             vr_status: String,
@@ -373,7 +244,6 @@ mod imp {
             roblox_installed: bool,
             studio_installed: bool,
             rosemary_installed: bool,
-            theme: Theme = Theme::default(),
         }
         read_only {
             can_play: bool,
@@ -414,83 +284,30 @@ glib::wrapper! {
 impl AppState {
     pub fn load() -> Self {
         let LoadedSettings {
-            settings,
+            mut settings,
             file_existed,
             problem,
             save_repaired_settings,
         } = read_saved_settings();
-        let renderer = settings.chosen_renderer();
-        let studio_environment_variables = settings.studio_environment_variables_or_players();
-        let studio_launch_wrapper = settings.studio_launch_wrapper_or_players();
+        settings.vr_render_scale = settings
+            .vr_render_scale
+            .clamp(*VR_RENDER_SCALE_RANGE.start(), *VR_RENDER_SCALE_RANGE.end());
 
         let state: Self = glib::Object::builder()
-            .property("launch-mode", settings.launch_mode)
-            .property("run-in-background", settings.run_in_background)
-            .property("discord-rich-presence", settings.discord_rich_presence)
-            .property("runner", settings.runner)
-            .property("custom-runner-path", settings.custom_runner_path)
             .property("available-runners", vec![QUADRA_RUNNER.to_owned()])
-            .property("prefix", settings.prefix)
             .property(
                 "available-prefixes",
                 vec![QUADRA_PREFIX.to_owned(), ROSEMARY_DEFAULT_PREFIX.to_owned()],
             )
-            .property("renderer", renderer)
-            .property("mangohud", settings.mangohud)
-            .property("refresh-rate", settings.refresh_rate)
-            .property("presentation-mode", settings.presentation_mode)
-            .property("opengl-swap-interval", settings.opengl_swap_interval)
-            .property("title-bar", settings.title_bar)
-            .property("show-menu-bar", settings.show_menu_bar)
-            .property("command-key", settings.command_key)
-            .property("ctrl-for-edit-shortcuts", settings.ctrl_for_edit_shortcuts)
-            .property("plain-ctrl-click", settings.plain_ctrl_click)
-            .property("studio-environment-variables", studio_environment_variables)
-            .property("studio-launch-wrapper", studio_launch_wrapper)
-            .property("environment-variables", settings.environment_variables)
-            .property("launch-wrapper", settings.launch_wrapper)
-            .property("fast-flags", settings.fast_flags)
-            .property("studio-runner", settings.studio_runner)
-            .property("studio-fast-flags", settings.studio_fast_flags)
-            .property("preferred-region", settings.preferred_region)
-            .property("vr", settings.vr)
-            .property("vr-mirror", settings.vr_mirror)
-            .property(
-                "vr-render-scale",
-                settings
-                    .vr_render_scale
-                    .clamp(*VR_RENDER_SCALE_RANGE.start(), *VR_RENDER_SCALE_RANGE.end()),
-            )
-            .property("vr-zink", settings.vr_zink)
-            .property("death-sound", settings.death_sound)
-            .property("custom-death-sound", settings.custom_death_sound)
-            .property("old-character-sounds", settings.old_character_sounds)
-            .property("cursor-style", settings.cursor_style)
-            .property("custom-cursor", settings.custom_cursor)
-            .property("custom-font", settings.custom_font)
-            .property("custom-mods", settings.custom_mods)
-            .property(
-                "hide-launcher-while-playing",
-                settings.hide_launcher_while_playing,
-            )
-            .property("open-after-exit", settings.open_after_exit)
-            .property("show-playtime", settings.show_playtime)
-            .property("playtime-seconds", settings.playtime_seconds)
-            .property("notify-server-location", settings.notify_server_location)
-            .property("cpu-core-limit", settings.cpu_core_limit)
-            .property("video-memory-mb", settings.video_memory_mb)
-            .property("block-telemetry", settings.block_telemetry)
-            .property("web-window", settings.web_window)
-            .property("web-compositing", settings.web_compositing)
-            .property(
-                "advanced-settings-visible",
-                settings.advanced_settings_visible,
-            )
-            .property("first-launch", !file_existed && !settings.opened_before)
-            .property("theme", settings.theme)
+            .property("first-launch", !file_existed)
             .build();
+        settings.apply_to(state.imp());
 
-        state.connect_properties_notify(&SAVED_PROPERTIES, Self::schedule_save);
+        state.connect_notify_local(None, |state, property| {
+            if SavedSettings::FIELDS.contains(&property.name().replace('-', "_").as_str()) {
+                state.schedule_save();
+            }
+        });
         state.follow_properties(&["available-runners"], Self::offer_runners_to_studio);
         state.follow_properties(&PROPERTIES_THAT_DECIDE_CAN_PLAY, Self::update_can_play);
         state.follow_properties(&["vr"], Self::use_opengl_while_in_vr);
@@ -655,59 +472,7 @@ impl AppState {
     }
 
     fn save(&self) {
-        let settings = SavedSettings {
-            launch_mode: self.launch_mode(),
-            run_in_background: self.run_in_background(),
-            discord_rich_presence: self.discord_rich_presence(),
-            runner: self.runner(),
-            custom_runner_path: self.custom_runner_path(),
-            prefix: self.prefix(),
-            legacy_force_opengl: false,
-            renderer: Some(self.renderer()),
-            mangohud: self.mangohud(),
-            refresh_rate: self.refresh_rate(),
-            presentation_mode: self.presentation_mode(),
-            opengl_swap_interval: self.opengl_swap_interval(),
-            title_bar: self.title_bar(),
-            show_menu_bar: self.show_menu_bar(),
-            command_key: self.command_key(),
-            ctrl_for_edit_shortcuts: self.ctrl_for_edit_shortcuts(),
-            plain_ctrl_click: self.plain_ctrl_click(),
-            opened_before: true,
-            environment_variables: self.environment_variables(),
-            launch_wrapper: self.launch_wrapper(),
-            fast_flags: self.fast_flags(),
-            studio_runner: self.studio_runner(),
-            studio_environment_variables: Some(self.studio_environment_variables()),
-            studio_launch_wrapper: Some(self.studio_launch_wrapper()),
-            studio_fast_flags: self.studio_fast_flags(),
-            preferred_region: self.preferred_region(),
-            vr: self.vr(),
-            vr_mirror: self.vr_mirror(),
-            vr_render_scale: self.vr_render_scale(),
-            vr_zink: self.vr_zink(),
-            death_sound: self.death_sound(),
-            custom_death_sound: self.custom_death_sound(),
-            old_character_sounds: self.old_character_sounds(),
-            cursor_style: self.cursor_style(),
-            custom_cursor: self.custom_cursor(),
-            custom_font: self.custom_font(),
-            custom_mods: self.custom_mods(),
-            hide_launcher_while_playing: self.hide_launcher_while_playing(),
-            open_after_exit: self.open_after_exit(),
-            show_playtime: self.show_playtime(),
-            playtime_seconds: self.playtime_seconds(),
-            notify_server_location: self.notify_server_location(),
-            cpu_core_limit: self.cpu_core_limit(),
-            video_memory_mb: self.video_memory_mb(),
-            block_telemetry: self.block_telemetry(),
-            web_window: self.web_window(),
-            web_compositing: self.web_compositing(),
-            theme: self.theme(),
-            advanced_settings_visible: self.advanced_settings_visible(),
-        };
-
-        if let Err(error) = write_saved_settings(&settings) {
+        if let Err(error) = write_saved_settings(&SavedSettings::of(self.imp())) {
             eprintln!(
                 "Failed to save settings to {}: {error}",
                 settings_path().display()
@@ -730,6 +495,8 @@ fn parse_settings(contents: &str) -> (SavedSettings, Option<SettingsProblem>) {
         return (SavedSettings::default(), Some(SettingsProblem::Unparsable));
     };
     let table = hidden_title_bar_as_hidden_menu_bar(table);
+    let table = forced_opengl_as_renderer(table);
+    let table = studio_copies_players_launch_options(table);
     if let Ok(settings) = table.clone().try_into::<SavedSettings>() {
         return (settings, None);
     }
@@ -751,6 +518,31 @@ fn hidden_title_bar_as_hidden_menu_bar(mut table: toml::Table) -> toml::Table {
     if title_bar_is_hidden {
         table.insert("title_bar".to_owned(), "system".into());
         table.insert("show_menu_bar".to_owned(), false.into());
+    }
+    table
+}
+
+fn forced_opengl_as_renderer(mut table: toml::Table) -> toml::Table {
+    let opengl_was_forced = table
+        .remove("force_opengl")
+        .is_some_and(|forced| forced.as_bool() == Some(true));
+    if opengl_was_forced && !table.contains_key("renderer") {
+        table.insert("renderer".to_owned(), "opengl".into());
+    }
+    table
+}
+
+fn studio_copies_players_launch_options(mut table: toml::Table) -> toml::Table {
+    let studio_and_player_options = [
+        ("studio_environment_variables", "environment_variables"),
+        ("studio_launch_wrapper", "launch_wrapper"),
+    ];
+    for (studio_option, player_option) in studio_and_player_options {
+        if !table.contains_key(studio_option)
+            && let Some(players) = table.get(player_option).cloned()
+        {
+            table.insert(studio_option.to_owned(), players);
+        }
     }
     table
 }
@@ -861,7 +653,7 @@ mod tests {
         assert!(problem.is_none());
         assert_eq!(settings.runner, "Butter");
         assert!(settings.mangohud);
-        assert_eq!(settings.renderer, Some(Renderer::OpenGl));
+        assert_eq!(settings.renderer, Renderer::OpenGl);
     }
 
     #[test]
@@ -896,7 +688,7 @@ mod tests {
             parse_settings("runner = \"Butter\"\nmangohud = true\nrenderer = \"vulkan\"\n");
         assert_eq!(settings.runner, "Butter");
         assert!(settings.mangohud);
-        assert_eq!(settings.renderer, None);
+        assert_eq!(settings.renderer, Renderer::default());
         assert!(
             matches!(problem, Some(SettingsProblem::InvalidValues(names)) if names == ["renderer"])
         );
@@ -926,11 +718,8 @@ mod tests {
         );
         assert!(problem.is_none());
         assert_eq!(settings.studio_runner, SAME_RUNNER_AS_PLAYER);
-        assert_eq!(settings.studio_launch_wrapper_or_players(), "gamemoderun");
-        assert_eq!(
-            settings.studio_environment_variables_or_players().0[0].name,
-            "A"
-        );
+        assert_eq!(settings.studio_launch_wrapper, "gamemoderun");
+        assert_eq!(settings.studio_environment_variables.0[0].name, "A");
         assert!(settings.studio_fast_flags.0.is_empty());
     }
 
@@ -942,13 +731,33 @@ mod tests {
         );
         assert!(problem.is_none());
         assert_eq!(settings.studio_runner, QUADRA_RUNNER);
-        assert_eq!(settings.studio_launch_wrapper_or_players(), "");
-        assert!(
-            settings
-                .studio_environment_variables_or_players()
-                .0
-                .is_empty()
-        );
+        assert_eq!(settings.studio_launch_wrapper, "");
+        assert!(settings.studio_environment_variables.0.is_empty());
+    }
+
+    #[test]
+    fn forced_opengl_becomes_the_opengl_renderer() {
+        let (settings, problem) = parse_settings("force_opengl = true\n");
+        assert!(problem.is_none());
+        assert_eq!(settings.renderer, Renderer::OpenGl);
+
+        let (settings, _) = parse_settings("force_opengl = true\nrenderer = \"metal\"\n");
+        assert_eq!(settings.renderer, Renderer::Metal);
+    }
+
+    #[test]
+    fn saving_and_loading_keeps_every_setting() {
+        let settings = SavedSettings {
+            runner: "Butter".to_owned(),
+            theme: Theme::Grid,
+            launch_wrapper: "gamemoderun".to_owned(),
+            ..SavedSettings::default()
+        };
+        let (loaded, problem) = parse_settings(&toml::to_string_pretty(&settings).unwrap());
+        assert!(problem.is_none());
+        assert_eq!(loaded.runner, "Butter");
+        assert_eq!(loaded.theme, Theme::Grid);
+        assert_eq!(loaded.studio_launch_wrapper, "");
     }
 
     #[test]

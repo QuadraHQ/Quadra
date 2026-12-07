@@ -2,6 +2,7 @@ use crate::state::{AppState, Choice};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::Cell;
+use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 pub fn choice_row<T>(state: &AppState, property: &str, title: &str) -> adw::ComboRow
@@ -29,6 +30,31 @@ pub fn switch_row(state: &AppState, property: &str, title: &str) -> adw::SwitchR
 
     state
         .bind_property(property, &row, "active")
+        .bidirectional()
+        .sync_create()
+        .build();
+
+    row
+}
+
+pub fn number_row(
+    state: &AppState,
+    property: &str,
+    title: &str,
+    range: RangeInclusive<u32>,
+    step: u32,
+) -> adw::SpinRow {
+    let row = adw::SpinRow::with_range(
+        f64::from(*range.start()),
+        f64::from(*range.end()),
+        f64::from(step),
+    );
+    row.set_title(title);
+
+    state
+        .bind_property(property, &row, "value")
+        .transform_to(|_, number: u32| Some(f64::from(number)))
+        .transform_from(|_, value: f64| Some(value.round() as u32))
         .bidirectional()
         .sync_create()
         .build();
