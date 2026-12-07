@@ -17,6 +17,7 @@ mod fast_flags;
 mod flatpak_override;
 mod game_activity;
 mod game_details;
+mod gpus;
 mod handlers;
 mod launch;
 mod launch_request;
@@ -87,6 +88,7 @@ pub fn initialize(state: &AppState) {
     discord_presence::initialize(state);
     server_history::initialize(state);
     server_location::initialize(state);
+    gpus::refresh(state);
     refresh(state);
     refresh_desktop_entries();
     if state.first_launch() {

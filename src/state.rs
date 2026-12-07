@@ -41,6 +41,7 @@ pub const QUADRA_RUNNER: &str = "Quadra";
 pub const QUADRA_PREFIX: &str = "Quadra";
 pub const ROSEMARY_DEFAULT_PREFIX: &str = "Rosemary default";
 pub const SAME_RUNNER_AS_PLAYER: &str = "Same as Player";
+pub const AUTOMATIC_GPU: &str = "Automatic";
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
 const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
@@ -175,6 +176,7 @@ mod imp {
             #[serde(skip_serializing_if = "String::is_empty")]
             custom_runner_path: String,
             prefix: String = QUADRA_PREFIX.to_owned(),
+            gpu: String = AUTOMATIC_GPU.to_owned(),
             mangohud: bool,
             refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
             show_menu_bar: bool = true,
@@ -218,6 +220,7 @@ mod imp {
         unsaved {
             available_runners: Vec<String>,
             available_prefixes: Vec<String>,
+            available_gpus: Vec<String>,
             darwin_base_installed: bool,
             newer_darwin_base: String,
             newer_quadra_rosemary: String,
@@ -299,6 +302,7 @@ impl AppState {
                 "available-prefixes",
                 vec![QUADRA_PREFIX.to_owned(), ROSEMARY_DEFAULT_PREFIX.to_owned()],
             )
+            .property("available-gpus", gpus_until_listed(&settings.gpu))
             .property("first-launch", !file_existed)
             .build();
         settings.apply_to(state.imp());
@@ -479,6 +483,14 @@ impl AppState {
             );
         }
     }
+}
+
+fn gpus_until_listed(saved_gpu: &str) -> Vec<String> {
+    let mut gpus = vec![AUTOMATIC_GPU.to_owned()];
+    if saved_gpu != AUTOMATIC_GPU {
+        gpus.push(saved_gpu.to_owned());
+    }
+    gpus
 }
 
 pub fn settings_path() -> PathBuf {
