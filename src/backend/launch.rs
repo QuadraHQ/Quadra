@@ -3,7 +3,7 @@ use super::runners::Runner;
 use super::vr::{self, VrSession};
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    cpu_limit, fast_flags, live_log, mods, paths, prefix, release_channel, roblox, telemetry,
+    cpu_limit, fast_flags, gpus, live_log, mods, paths, prefix, release_channel, roblox, telemetry,
 };
 use crate::state::{
     AppState, Client, CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar,
@@ -360,11 +360,17 @@ fn rosemary_environment(
         if let Some(swap_interval) = swap_interval_value(state.opengl_swap_interval()) {
             environment.push(("ROSEMARY_SWAP_INTERVAL", swap_interval.to_owned()));
         }
-    } else if let Some(presentation_mode) = presentation_mode_value(state.presentation_mode()) {
-        environment.push((
-            "ROSEMARY_METAL_PRESENTATION_MODE",
-            presentation_mode.to_owned(),
-        ));
+    } else {
+        if let Some(presentation_mode) = presentation_mode_value(state.presentation_mode()) {
+            environment.push((
+                "ROSEMARY_METAL_PRESENTATION_MODE",
+                presentation_mode.to_owned(),
+            ));
+        }
+        if let Some(device) = gpus::device_select_value(&state.gpu()) {
+            environment.push(("MESA_VK_DEVICE_SELECT", device.to_owned()));
+            environment.push(("MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE", "1".to_owned()));
+        }
     }
 
     if let Some(megabytes) = video_memory_value(state.video_memory_mb()) {

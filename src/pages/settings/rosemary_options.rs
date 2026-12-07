@@ -1,4 +1,4 @@
-use super::bound_rows::{choice_row, switch_row};
+use super::bound_rows::{choice_row, named_choice_row, switch_row};
 use super::controller_access::controller_access_row;
 use super::mangohud::mangohud_row;
 use crate::backend;
@@ -23,6 +23,9 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
         .sync_create()
         .build();
 
+    let gpu_row = named_choice_row(state, "gpu", "available-gpus", "GPU", None);
+    gpu_row.set_subtitle("The graphics card Metal runs on through Vulkan.");
+
     let presentation_mode_row =
         choice_row::<PresentationMode>(state, "presentation-mode", "Vulkan presentation mode");
     presentation_mode_row
@@ -32,6 +35,12 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
         choice_row::<SwapInterval>(state, "opengl-swap-interval", "OpenGL swap interval");
     swap_interval_row
         .set_subtitle("Used instead of the presentation mode with the OpenGL renderer.");
+
+    state
+        .bind_property("renderer", &gpu_row, "sensitive")
+        .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::Metal))
+        .sync_create()
+        .build();
 
     state
         .bind_property("renderer", &presentation_mode_row, "sensitive")
@@ -50,6 +59,7 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
         .description("Rosemary options for how Roblox draws to the screen.")
         .build();
     group.add(&renderer_row);
+    group.add(&gpu_row);
     group.add(&presentation_mode_row);
     group.add(&swap_interval_row);
     group.add(&refresh_rate_row(state));
