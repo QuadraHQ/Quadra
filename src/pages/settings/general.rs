@@ -1,7 +1,8 @@
 use super::account::account_group;
 use super::bound_rows::{choice_row, switch_row};
 use super::discord_access::ask_for_discord_access_when_turned_on;
-use super::runtime::runtime_section;
+use super::rosemary_options::{graphics_group, input_group};
+use super::rosemary_runtime::rosemary_runtime_group;
 use super::session::session_group;
 use super::support::support_group;
 use super::updates::launcher_version_row;
@@ -41,7 +42,9 @@ pub fn general_section(state: &AppState) -> gtk::Box {
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
     section.append(&group);
     section.append(&discord_group);
-    section.append(&runtime_section(state));
+    section.append(&rosemary_runtime_group(state));
+    section.append(&graphics_group(state));
+    section.append(&input_group(state));
 
     section.append(&session_group(state));
     section.append(&super::privacy::privacy_group(state));
