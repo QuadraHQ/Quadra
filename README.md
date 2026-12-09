@@ -118,4 +118,4 @@ Flake input:
 
 ## License
 
-MIT.
+GPL-3.0-only.
