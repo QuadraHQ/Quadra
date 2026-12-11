@@ -1,6 +1,7 @@
 mod about;
 mod account;
 mod advanced;
+mod appearance;
 mod bound_rows;
 mod butter_access;
 mod controller_access;

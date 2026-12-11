@@ -1,0 +1,216 @@
+use super::bound_rows::{ChoiceAction, named_choice_row, number_row, show_when};
+use crate::backend::{fonts, themes};
+use crate::components::file_row::{Pick, file_row};
+use crate::state::{AppState, TEXT_SIZE_STEP, TEXT_SIZES, Theme};
+use adw::prelude::*;
+use gtk::{gio, glib};
+use std::cell::Cell;
+use std::rc::Rc;
+
+const DEFAULT_FONT_LABEL: &str = "Default";
+
+pub fn appearance_group(state: &AppState) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title("Appearance")
+        .description("How Quadra itself looks")
+        .build();
+
+    let text_size = number_row(
+        state,
+        "text-size",
+        "Text size (%)",
+        TEXT_SIZES,
+        TEXT_SIZE_STEP,
+    );
+    text_size.set_subtitle("Scales the text in Quadra's own windows");
+    group.add(&text_size);
+
+    group.add(&theme_row(state));
+    group.add(&remove_theme_row(state));
+    group.add(&font_row(state));
+
+    let picture = file_row(
+        state,
+        "background-picture",
+        "Background picture",
+        &[Pick::File(&["png", "jpg", "jpeg"])],
+    );
+    group.add(&picture);
+    group
+}
+
+fn theme_row(state: &AppState) -> adw::ComboRow {
+    let row = named_choice_row(
+        state,
+        "imported-theme",
+        "imported-themes",
+        "Imported theme",
+        Some(ChoiceAction {
+            label: "Import a theme…",
+            perform: Box::new({
+                let state = state.clone();
+                move |row| {
+                    choose_file(row, &["css"], &state, |state, file| {
+                        // Importing selects the new theme, so show it.
+                        themes::import(state, file)?;
+                        state.set_theme(Theme::Imported);
+                        Ok(())
+                    })
+                }
+            }),
+        }),
+    );
+    row.set_subtitle("A CSS file that sets --window, --accent and friends");
+    show_when(&row, state, "theme", |theme: Theme| {
+        theme == Theme::Imported
+    });
+    row
+}
+
+fn remove_theme_row(state: &AppState) -> adw::ActionRow {
+    let row = adw::ActionRow::builder()
+        .title("Remove this theme")
+        .subtitle("Deletes the imported file from Quadra's themes folder")
+        .activatable(true)
+        .build();
+    row.add_suffix(&gtk::Image::from_icon_name("user-trash-symbolic"));
+    row.connect_activated(glib::clone!(
+        #[weak]
+        state,
+        move |_| {
+            let name = state.imported_theme();
+            if name.is_empty() {
+                return;
+            }
+            if let Err(error) = themes::remove(&state, &name) {
+                state.report_error(&format!("Couldn't remove the theme: {error:#}"));
+            }
+        }
+    ));
+    state
+        .bind_property("theme", &row, "visible")
+        .transform_to(|_, theme: Theme| Some(theme == Theme::Imported))
+        .sync_create()
+        .build();
+    row
+}
+
+fn font_row(state: &AppState) -> adw::ComboRow {
+    let model = gtk::StringList::new(&[DEFAULT_FONT_LABEL]);
+    let row = adw::ComboRow::builder()
+        .title("Interface font")
+        .subtitle("Choose an imported .ttf or .otf, or import another")
+        .model(&model)
+        .build();
+    let updating = Rc::new(Cell::new(false));
+
+    let show = glib::clone!(
+        #[weak]
+        row,
+        #[weak]
+        model,
+        #[strong]
+        updating,
+        move |state: &AppState| {
+            let families = state.imported_fonts();
+            let mut labels = vec![DEFAULT_FONT_LABEL];
+            labels.extend(families.iter().map(String::as_str));
+            labels.push("Import a font…");
+            let current = state.ui_font();
+            let position = families
+                .iter()
+                .position(|family| *family == current)
+                .map_or(0, |position| position as u32 + 1);
+            updating.set(true);
+            model.splice(0, model.n_items(), &labels);
+            row.set_selected(position);
+            updating.set(false);
+        }
+    );
+    state.follow_properties(&["imported-fonts", "ui-font"], show);
+
+    row.connect_selected_notify(glib::clone!(
+        #[weak]
+        state,
+        #[strong]
+        updating,
+        move |row| {
+            if updating.get() {
+                return;
+            }
+            let families = state.imported_fonts();
+            let selected = row.selected() as usize;
+            if selected == 0 {
+                state.set_ui_font("");
+            } else if let Some(family) = families.get(selected - 1) {
+                state.set_ui_font(family.clone());
+            } else if selected == families.len() + 1 {
+                // The last entry is the import action; put the selection back.
+                let back = families
+                    .iter()
+                    .position(|family| *family == state.ui_font())
+                    .map_or(0, |position| position as u32 + 1);
+                updating.set(true);
+                row.set_selected(back);
+                updating.set(false);
+                choose_file(row, &["ttf", "otf"], &state, |state, file| {
+                    fonts::import(state, file)
+                });
+            }
+        }
+    ));
+
+    let remove = gtk::Button::builder()
+        .icon_name("user-trash-symbolic")
+        .tooltip_text("Remove this font")
+        .css_classes(["flat"])
+        .valign(gtk::Align::Center)
+        .build();
+    remove.connect_clicked(glib::clone!(
+        #[weak]
+        state,
+        move |_| {
+            let family = state.ui_font();
+            if let Err(error) = fonts::remove(&state, &family) {
+                state.report_error(&format!("Couldn't remove the font: {error:#}"));
+            }
+        }
+    ));
+    state
+        .bind_property("ui-font", &remove, "visible")
+        .transform_to(|_, family: String| Some(!family.is_empty()))
+        .sync_create()
+        .build();
+    row.add_suffix(&remove);
+    row
+}
+
+fn choose_file(
+    widget: &impl IsA<gtk::Widget>,
+    extensions: &'static [&'static str],
+    state: &AppState,
+    import: impl Fn(&AppState, &std::path::Path) -> anyhow::Result<()> + 'static,
+) {
+    let filter = gtk::FileFilter::new();
+    for extension in extensions {
+        filter.add_suffix(extension);
+    }
+    let dialog = gtk::FileDialog::builder()
+        .modal(true)
+        .default_filter(&filter)
+        .build();
+    let window = widget.root().and_downcast::<gtk::Window>();
+    let state = state.clone();
+    dialog.open(
+        window.as_ref(),
+        gio::Cancellable::NONE,
+        move |chosen: Result<gio::File, glib::Error>| {
+            let Some(path) = chosen.ok().and_then(|file| file.path()) else {
+                return;
+            };
+            if let Err(error) = import(&state, &path) {
+                state.report_error(&format!("Couldn't import {}: {error:#}", path.display()));
+            }
+        },
+    );
+}

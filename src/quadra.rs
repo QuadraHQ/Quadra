@@ -1,4 +1,5 @@
 use crate::backend::{self, LaunchRequest};
+use crate::components::background_picture::background_picture;
 use crate::components::close_roblox_dialog::confirm_closing_roblox;
 use crate::components::error_dialog::show_errors_from;
 use crate::components::grid_backdrop::grid_backdrop;
@@ -275,7 +276,23 @@ fn window(app: &Application, state: &AppState, pages: &ViewStack) -> Application
     toolbar_view.add_top_bar(&update_banner(state));
     toolbar_view.set_content(Some(pages));
 
-    let backdrop = gtk::Overlay::builder().child(&grid_backdrop(state)).build();
+    let backdrop = gtk::Overlay::builder()
+        .css_classes(["quadra-backdrop"])
+        .child(&grid_backdrop(state))
+        .build();
+    let picture = background_picture(state);
+    picture.connect_visible_notify(glib::clone!(
+        #[weak]
+        backdrop,
+        move |picture| {
+            if picture.is_visible() {
+                backdrop.add_css_class("has-background-picture");
+            } else {
+                backdrop.remove_css_class("has-background-picture");
+            }
+        }
+    ));
+    backdrop.add_overlay(&picture);
     backdrop.add_overlay(&line_field_backdrop(state));
     backdrop.add_overlay(&toolbar_view);
     backdrop.set_measure_overlay(&toolbar_view, true);

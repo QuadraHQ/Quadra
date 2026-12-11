@@ -42,6 +42,9 @@ pub const QUADRA_PREFIX: &str = "Quadra";
 pub const ROSEMARY_DEFAULT_PREFIX: &str = "Rosemary default";
 pub const SAME_RUNNER_AS_PLAYER: &str = "Same as Player";
 pub const AUTOMATIC_GPU: &str = "Automatic";
+pub const TEXT_SIZES: std::ops::RangeInclusive<u32> = 80..=150;
+pub const TEXT_SIZE_STEP: u32 = 10;
+const DEFAULT_TEXT_SIZE: u32 = 100;
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
 const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
@@ -59,16 +62,18 @@ pub enum Theme {
     Adwaita,
     Grid,
     Monochrome,
+    Imported,
 }
 
 impl Choice for Theme {
-    const ALL: &'static [Self] = &[Self::Adwaita, Self::Grid, Self::Monochrome];
+    const ALL: &'static [Self] = &[Self::Adwaita, Self::Grid, Self::Monochrome, Self::Imported];
 
     fn label(self) -> &'static str {
         match self {
             Self::Adwaita => "Adwaita",
             Self::Grid => "Grid",
             Self::Monochrome => "Monochrome",
+            Self::Imported => "Imported theme",
         }
     }
 }
@@ -217,11 +222,20 @@ mod imp {
             web_window: bool,
             web_compositing: bool,
             advanced_settings_visible: bool,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            imported_theme: String,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            ui_font: String,
+            text_size: u32 = DEFAULT_TEXT_SIZE,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            background_picture: String,
         }
         unsaved {
             available_runners: Vec<String>,
             available_prefixes: Vec<String>,
             available_gpus: Vec<String>,
+            imported_themes: Vec<String>,
+            imported_fonts: Vec<String>,
             darwin_base_installed: bool,
             newer_darwin_base: String,
             newer_quadra_rosemary: String,
@@ -296,6 +310,9 @@ impl AppState {
         if settings.font_style == FontStyle::Stock && !settings.custom_font.is_empty() {
             settings.font_style = FontStyle::Custom;
         }
+        settings.text_size = settings
+            .text_size
+            .clamp(*TEXT_SIZES.start(), *TEXT_SIZES.end());
         settings.vr_render_scale = settings
             .vr_render_scale
             .clamp(*VR_RENDER_SCALE_RANGE.start(), *VR_RENDER_SCALE_RANGE.end());
