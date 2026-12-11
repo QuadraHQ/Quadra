@@ -1,4 +1,5 @@
-use super::bound_rows::{ChoiceAction, named_choice_row, number_row, show_when};
+use super::bound_rows::number_row;
+use super::theme_gallery::theme_gallery;
 use crate::backend::{fonts, themes};
 use crate::components::file_row::{Pick, file_row};
 use crate::state::{AppState, TEXT_SIZE_STEP, TEXT_SIZES, Theme};
@@ -15,6 +16,14 @@ pub fn appearance_group(state: &AppState) -> adw::PreferencesGroup {
         .description("How Quadra itself looks")
         .build();
 
+    let gallery_row = adw::PreferencesRow::builder()
+        .title("Theme")
+        .activatable(false)
+        .focusable(false)
+        .child(&theme_gallery(state))
+        .build();
+    group.add(&gallery_row);
+
     let text_size = number_row(
         state,
         "text-size",
@@ -25,7 +34,7 @@ pub fn appearance_group(state: &AppState) -> adw::PreferencesGroup {
     text_size.set_subtitle("Scales the text in Quadra's own windows");
     group.add(&text_size);
 
-    group.add(&theme_row(state));
+    group.add(&import_theme_row(state));
     group.add(&remove_theme_row(state));
     group.add(&font_row(state));
 
@@ -39,31 +48,25 @@ pub fn appearance_group(state: &AppState) -> adw::PreferencesGroup {
     group
 }
 
-fn theme_row(state: &AppState) -> adw::ComboRow {
-    let row = named_choice_row(
+fn import_theme_row(state: &AppState) -> adw::ActionRow {
+    let row = adw::ActionRow::builder()
+        .title("Import a theme")
+        .subtitle("A CSS file that sets --window, --accent and friends")
+        .activatable(true)
+        .build();
+    row.add_suffix(&gtk::Image::from_icon_name("document-open-symbolic"));
+    row.connect_activated(glib::clone!(
+        #[weak]
         state,
-        "imported-theme",
-        "imported-themes",
-        "Imported theme",
-        Some(ChoiceAction {
-            label: "Import a theme…",
-            perform: Box::new({
-                let state = state.clone();
-                move |row| {
-                    choose_file(row, &["css"], &state, |state, file| {
-                        // Importing selects the new theme, so show it.
-                        themes::import(state, file)?;
-                        state.set_theme(Theme::Imported);
-                        Ok(())
-                    })
-                }
-            }),
-        }),
-    );
-    row.set_subtitle("A CSS file that sets --window, --accent and friends");
-    show_when(&row, state, "theme", |theme: Theme| {
-        theme == Theme::Imported
-    });
+        move |row| {
+            choose_file(row, &["css"], &state, |state, file| {
+                // Importing selects the new theme, so show it.
+                themes::import(state, file)?;
+                state.set_theme(Theme::Imported);
+                Ok(())
+            })
+        }
+    ));
     row
 }
 
@@ -87,11 +90,20 @@ fn remove_theme_row(state: &AppState) -> adw::ActionRow {
             }
         }
     ));
-    state
-        .bind_property("theme", &row, "visible")
-        .transform_to(|_, theme: Theme| Some(theme == Theme::Imported))
-        .sync_create()
-        .build();
+    // Only themes the user imported can be removed, not the ones that ship.
+    state.follow_properties(
+        &["theme", "imported-theme", "imported-themes"],
+        glib::clone!(
+            #[weak]
+            row,
+            move |state| {
+                let name = state.imported_theme();
+                row.set_visible(
+                    state.theme() == Theme::Imported && state.imported_themes().contains(&name),
+                );
+            }
+        ),
+    );
     row
 }
 

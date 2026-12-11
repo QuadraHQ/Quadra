@@ -24,6 +24,7 @@ mod search;
 mod session;
 mod studio;
 mod support;
+mod theme_gallery;
 mod updates;
 mod vr;
 mod vr_access;

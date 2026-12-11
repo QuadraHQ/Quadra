@@ -26,12 +26,50 @@ const UNUSED_PROPERTIES: [&str; 5] = [
     "mono-font",
 ];
 
+/// The colours a theme's gallery preview is drawn with.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Swatch {
+    pub window: gdk::RGBA,
+    pub card: gdk::RGBA,
+    pub accent: gdk::RGBA,
+    pub text: gdk::RGBA,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct ImportedTheme {
     pub name: String,
     pub dark: bool,
     pub css: String,
+    pub swatch: Swatch,
     pub problems: Vec<String>,
+}
+
+/// Themes that ship with Quadra. Files in the themes folder can replace them.
+const BUNDLED: [&str; 5] = [
+    include_str!("../../data/themes/aurora.css"),
+    include_str!("../../data/themes/ember.css"),
+    include_str!("../../data/themes/paper.css"),
+    include_str!("../../data/themes/phosphor.css"),
+    include_str!("../../data/themes/prism.css"),
+];
+
+fn bundled() -> Vec<ImportedTheme> {
+    BUNDLED
+        .iter()
+        .filter_map(|css| parse_theme("", css).ok())
+        .collect()
+}
+
+/// Every theme the gallery offers beyond the three built into the app.
+pub fn gallery() -> Vec<ImportedTheme> {
+    let mut themes = bundled();
+    for file in theme_files() {
+        if let Ok(theme) = read_theme(&file) {
+            themes.retain(|known| known.name != theme.name);
+            themes.push(theme);
+        }
+    }
+    themes
 }
 
 pub fn folder() -> PathBuf {
@@ -75,12 +113,9 @@ pub fn remove(state: &AppState, name: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// The imported theme called `name`, if its file is still there and usable.
+/// The theme called `name`, if it ships with Quadra or its file is still there.
 pub fn find(name: &str) -> Option<ImportedTheme> {
-    theme_files()
-        .into_iter()
-        .filter_map(|file| read_theme(&file).ok())
-        .find(|theme| theme.name == name)
+    gallery().into_iter().find(|theme| theme.name == name)
 }
 
 fn theme_files() -> Vec<PathBuf> {
@@ -301,13 +336,24 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
     let dark = get("window").is_none_or(|window| luminance(&window) < 0.5);
     let name = name.unwrap_or_else(|| file_name.to_owned());
     let css = stylesheet(&get, radius, font.as_deref(), background.as_deref());
+    let swatch = Swatch {
+        window: get("window").unwrap_or(if dark { DARK_WINDOW } else { LIGHT_WINDOW }),
+        card: get("card").unwrap_or(get("window").unwrap_or(DARK_WINDOW)),
+        accent: get("accent").unwrap_or(DEFAULT_ACCENT),
+        text: get("text").unwrap_or(if dark { LIGHT_WINDOW } else { DARK_WINDOW }),
+    };
     Ok(ImportedTheme {
         name,
         dark,
         css,
+        swatch,
         problems,
     })
 }
+
+const DARK_WINDOW: gdk::RGBA = gdk::RGBA::new(0.12, 0.12, 0.12, 1.0);
+const LIGHT_WINDOW: gdk::RGBA = gdk::RGBA::new(0.96, 0.96, 0.96, 1.0);
+const DEFAULT_ACCENT: gdk::RGBA = gdk::RGBA::new(0.21, 0.52, 0.89, 1.0);
 
 const COLOR_PROPERTIES: [&str; 19] = [
     "window",
@@ -477,6 +523,24 @@ mod tests {
         assert!(theme.css.contains("border-radius: 12px"));
         assert!(theme.css.contains("linear-gradient(135deg"));
         assert!(theme.problems.is_empty());
+    }
+
+    #[test]
+    fn every_bundled_theme_parses_cleanly_and_has_its_own_name() {
+        let themes = bundled();
+        assert_eq!(themes.len(), BUNDLED.len());
+        let mut names: Vec<_> = themes.iter().map(|theme| theme.name.clone()).collect();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), BUNDLED.len());
+        for theme in themes {
+            assert!(
+                theme.problems.is_empty(),
+                "{}: {:?}",
+                theme.name,
+                theme.problems
+            );
+        }
     }
 
     #[test]
