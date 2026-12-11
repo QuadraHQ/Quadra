@@ -624,6 +624,16 @@ fn keep_copy_of_damaged_settings(path: &Path) -> Option<PathBuf> {
     }
 }
 
+/// Whether the saved settings turn animated backgrounds on. Only reads the
+/// file (no repairs, no copies), so it is safe to call before anything starts.
+pub fn animated_backgrounds_saved_on() -> bool {
+    fs::read_to_string(settings_path())
+        .ok()
+        .and_then(|contents| contents.parse::<toml::Table>().ok())
+        .and_then(|table| table.get("animated_backgrounds")?.as_bool())
+        .unwrap_or(false)
+}
+
 fn read_saved_settings() -> LoadedSettings {
     let path = settings_path();
 

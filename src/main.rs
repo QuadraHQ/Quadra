@@ -20,6 +20,8 @@ fn main() -> glib::ExitCode {
         return exit_code;
     }
 
+    prefer_gl_renderer_for_animations();
+
     let app = Application::builder()
         .application_id(APP_ID)
         .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
@@ -64,6 +66,17 @@ fn main() -> glib::ExitCode {
     });
 
     app.run()
+}
+
+/// GTK's default renderer imports a GL area's pixels slowly on some drivers
+/// (about 15% of a core for a background animation here, against 4% with the
+/// `gl` renderer). So when animations are saved as on, ask for `gl`, unless
+/// the user already chose a renderer. Takes effect from the next start.
+fn prefer_gl_renderer_for_animations() {
+    if std::env::var_os("GSK_RENDERER").is_none() && state::animated_backgrounds_saved_on() {
+        // SAFETY: this runs first thing in main(), before any thread exists.
+        unsafe { std::env::set_var("GSK_RENDERER", "gl") };
+    }
 }
 
 fn follow_theme(state: &AppState) {

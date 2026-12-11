@@ -35,7 +35,7 @@ pub fn appearance_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&text_size);
 
     let animated = switch_row(state, "animated-backgrounds", "Animated backgrounds");
-    animated.set_subtitle("Plays the theme's animation behind the window. Off saves power");
+    animated.set_subtitle("Plays the theme's animation behind the window. Off saves power; restart Quadra after turning it on");
     group.add(&animated);
     group.add(&import_theme_row(state));
     group.add(&remove_theme_row(state));
