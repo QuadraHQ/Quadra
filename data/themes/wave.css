@@ -1,0 +1,22 @@
+:root {
+  --name: "Wave";
+  --window: #2b7a99;
+  --title-bar: rgba(30, 95, 125, 0.5);
+  --card: rgba(255, 255, 255, 0.14);
+  --dialog: #276d8a;
+  --border: rgba(127, 208, 245, 0.35);
+  --strong-border: rgba(127, 208, 245, 0.7);
+  --shade: rgba(8, 45, 65, 0.5);
+  --text: #ffffff;
+  --dimmed: #cfeaf6;
+  --accent: #eef1f8;
+  --on-accent: #2e3a45;
+  --accent-text: #bfe9ff;
+  --success: #9ef0c0;
+  --warning: #ffe08a;
+  --destructive: #ffb3a8;
+  --radius: 16px;
+  --background: linear-gradient(180deg, #4ba3c3, #2f7f9f 55%, #276a88);
+  --animation: waves;
+  --animation-colors: #ffffff, #bfe6f7;
+}

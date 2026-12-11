@@ -12,6 +12,7 @@ use gtk::{gdk, glib, graphene, gsk};
 use std::cell::{Cell, RefCell};
 
 const FRAME_INTERVAL_MICROS: i64 = 33_000;
+const WAVE_STEP: f32 = 16.0;
 const FALLBACK_PALETTE: gdk::RGBA = gdk::RGBA::new(1.0, 1.0, 1.0, 1.0);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -21,6 +22,7 @@ pub enum Scene {
     Leaves,
     Scanlines,
     Facets,
+    Waves,
 }
 
 impl Scene {
@@ -31,6 +33,7 @@ impl Scene {
             "leaves" => Self::Leaves,
             "scanlines" => Self::Scanlines,
             "facets" => Self::Facets,
+            "waves" => Self::Waves,
             _ => return None,
         })
     }
@@ -141,7 +144,7 @@ pub fn scene_backdrop(state: &AppState) -> SceneBackdrop {
         .build();
 
     state.follow_properties(
-        &["animated-backgrounds", "theme", "imported-theme"],
+        &["animated-backgrounds", "theme", "imported-theme", "running"],
         glib::clone!(
             #[weak]
             backdrop,
@@ -153,7 +156,12 @@ pub fn scene_backdrop(state: &AppState) -> SceneBackdrop {
 
 fn wanted_scene(state: &AppState) -> Option<(Scene, Vec<gdk::RGBA>)> {
     let animations_on = gtk::Settings::default().is_none_or(|s| s.is_gtk_enable_animations());
-    if !state.animated_backgrounds() || !animations_on || state.theme() != Theme::Imported {
+    // Nothing animates behind a running game: it needs every cycle.
+    if !state.animated_backgrounds()
+        || !animations_on
+        || state.running()
+        || state.theme() != Theme::Imported
+    {
         return None;
     }
     let theme =
@@ -268,6 +276,42 @@ fn draw(
                     gsk::ColorStop::new(1.0, tint(palette, 0, 0.0)),
                 ],
             );
+        }
+        Scene::Waves => {
+            for layer in 0..3u32 {
+                let level = height * (0.1 + 0.07 * layer as f32);
+                let amplitude = 8.0 + 5.0 * layer as f32;
+                let speed = 0.5 + 0.2 * layer as f32;
+                let phase = t * speed * if layer % 2 == 0 { 1.0 } else { -1.0 };
+                let path = gsk::PathBuilder::new();
+                path.move_to(0.0, height);
+                let mut x = 0.0;
+                while x <= width + WAVE_STEP {
+                    let y = level + amplitude * (x * 0.012 + phase + layer as f32 * 2.0).sin();
+                    path.line_to(x, y);
+                    x += WAVE_STEP;
+                }
+                path.line_to(width + WAVE_STEP, height);
+                path.close();
+                snapshot.append_fill(
+                    &path.to_path(),
+                    gsk::FillRule::Winding,
+                    &tint(palette, layer as usize, 0.07),
+                );
+            }
+            for index in 0..10u32 {
+                let rise = (t * (0.02 + 0.03 * random(index, 13)) + random(index, 14)).fract();
+                let x = width * random(index, 15) + (t * 0.6 + index as f32).sin() * 10.0;
+                let fade = (rise * (1.0 - rise) * 4.0).min(1.0);
+                let size = 5.0 + 12.0 * random(index, 16);
+                glow(
+                    snapshot,
+                    x,
+                    height * (1.0 - rise),
+                    size,
+                    tint(palette, 0, 0.22 * fade),
+                );
+            }
         }
         Scene::Facets => {
             for index in 0..7u32 {
