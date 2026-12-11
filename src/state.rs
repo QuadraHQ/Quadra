@@ -14,7 +14,7 @@ pub use client::Client;
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
 pub use launch_mode::LaunchMode;
-pub use mods::{CursorStyle, DeathSound};
+pub use mods::{CursorStyle, DeathSound, FontStyle};
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
@@ -167,6 +167,7 @@ mod imp {
             command_key: CommandKey,
             death_sound: DeathSound,
             cursor_style: CursorStyle,
+            font_style: FontStyle,
             theme: Theme,
         }
         saved {
@@ -292,6 +293,9 @@ impl AppState {
             problem,
             save_repaired_settings,
         } = read_saved_settings();
+        if settings.font_style == FontStyle::Stock && !settings.custom_font.is_empty() {
+            settings.font_style = FontStyle::Custom;
+        }
         settings.vr_render_scale = settings
             .vr_render_scale
             .clamp(*VR_RENDER_SCALE_RANGE.start(), *VR_RENDER_SCALE_RANGE.end());
