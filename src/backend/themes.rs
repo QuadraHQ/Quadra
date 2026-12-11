@@ -44,7 +44,7 @@ pub struct ImportedTheme {
 }
 
 /// Themes that ship with Quadra. Files in the themes folder can replace them.
-const BUNDLED: [&str; 10] = [
+const BUNDLED: [&str; 11] = [
     include_str!("../../data/themes/aurora.css"),
     include_str!("../../data/themes/wave.css"),
     include_str!("../../data/themes/ember.css"),
@@ -55,6 +55,7 @@ const BUNDLED: [&str; 10] = [
     include_str!("../../data/themes/phosphor.css"),
     include_str!("../../data/themes/prism.css"),
     include_str!("../../data/themes/high-contrast.css"),
+    include_str!("../../data/themes/niko.css"),
 ];
 
 fn bundled() -> Vec<ImportedTheme> {

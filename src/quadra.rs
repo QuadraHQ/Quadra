@@ -293,7 +293,19 @@ fn window(app: &Application, state: &AppState, pages: &ViewStack) -> Application
             }
         }
     ));
+    // A tint over the picture keeps text readable on bright artwork.
+    let scrim = gtk::Box::builder()
+        .css_classes(["picture-scrim"])
+        .can_target(false)
+        .hexpand(true)
+        .vexpand(true)
+        .build();
+    picture
+        .bind_property("visible", &scrim, "visible")
+        .sync_create()
+        .build();
     backdrop.add_overlay(&picture);
+    backdrop.add_overlay(&scrim);
     backdrop.add_overlay(&scene_backdrop(state));
     backdrop.add_overlay(&line_field_backdrop(state));
     backdrop.add_overlay(&toolbar_view);

@@ -96,6 +96,7 @@ fn follow_theme(state: &AppState) {
     header.load_from_string(
         ".app-header { padding-left: 0px; }
          .app-header .app-icon { margin-left: 8px; }
+         .picture-scrim { background-color: alpha(@window_bg_color, 0.55); }
          .has-background-picture headerbar { background-color: alpha(@headerbar_bg_color, 0.65); }",
     );
     gtk::style_context_add_provider_for_display(
