@@ -1,4 +1,5 @@
 mod account;
+pub mod animations;
 mod background;
 mod bloxstrap_rpc;
 mod butter_access;

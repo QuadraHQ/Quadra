@@ -1,160 +1,375 @@
-//! A theme's background animation, drawn with plain snapshot nodes.
+//! A theme's background animation: a GLSL fragment shader drawn behind the
+//! pages by a `GtkGLArea`. See `backend/animations.rs` for where shaders come
+//! from.
 //!
-//! Off by default. While it is off, or the theme has no scene, the widget is
-//! hidden and nothing ticks. While it plays it redraws at about 30 frames a
-//! second, and only while the widget is on screen.
+//! Off by default. While it is off, or the theme has no animation, or Roblox
+//! is running, the area is hidden, owns no GL objects and nothing ticks.
+//! While it plays it redraws at about 30 frames a second, and only while it
+//! is on screen.
 
-use crate::backend::themes;
+use crate::backend::{animations, themes};
 use crate::state::{AppState, DEFAULT_THEME_NAME, Theme};
+use glow::HasContext;
 use gtk::prelude::*;
-use gtk::subclass::prelude::*;
-use gtk::{gdk, glib, graphene, gsk};
+use gtk::{gdk, glib};
 use std::cell::{Cell, RefCell};
+use std::ffi::c_void;
+use std::rc::Rc;
 
 const FRAME_INTERVAL_MICROS: i64 = 33_000;
-const WAVE_STEP: f32 = 16.0;
-const FALLBACK_PALETTE: gdk::RGBA = gdk::RGBA::new(1.0, 1.0, 1.0, 1.0);
+const TIME_WRAP_SECONDS: f64 = 3600.0;
+const PALETTE_SIZE: usize = 3;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Scene {
-    Aurora,
-    Embers,
-    Leaves,
-    Scanlines,
-    Facets,
-    Waves,
+const DESKTOP_HEADER: &str = "#version 330 core\nprecision highp float;\n";
+const GLES_HEADER: &str = "#version 300 es\nprecision highp float;\n";
+const VERTEX_BODY: &str = "
+out vec2 v_uv;
+void main() {
+  vec2 corner = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  v_uv = corner;
+  gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}";
+const FRAGMENT_FOOTER: &str = "
+uniform vec2 u_resolution;
+in vec2 v_uv;
+out vec4 o_color;
+void main() {
+  vec4 color = vec4(0.0);
+  mainImage(color, v_uv * u_resolution, u_resolution, v_uv);
+  o_color = color;
+}";
+
+/// What the theme asked for.
+struct Wanted {
+    name: String,
+    palette: [gdk::RGBA; PALETTE_SIZE],
 }
 
-impl Scene {
-    fn named(name: &str) -> Option<Self> {
-        Some(match name {
-            "aurora" => Self::Aurora,
-            "embers" => Self::Embers,
-            "leaves" => Self::Leaves,
-            "scanlines" => Self::Scanlines,
-            "facets" => Self::Facets,
-            "waves" => Self::Waves,
-            _ => return None,
-        })
-    }
+struct Program {
+    program: glow::Program,
+    resolution: Option<glow::UniformLocation>,
+    time: Option<glow::UniformLocation>,
+    colors: [Option<glow::UniformLocation>; PALETTE_SIZE],
 }
 
-mod imp {
-    use super::*;
-
-    #[derive(Default)]
-    pub struct SceneBackdrop {
-        pub scene: Cell<Option<Scene>>,
-        pub palette: RefCell<Vec<gdk::RGBA>>,
-        pub seconds: Cell<f64>,
-        pub last_frame: Cell<i64>,
-        pub tick: RefCell<Option<gtk::TickCallbackId>>,
-    }
-
-    #[glib::object_subclass]
-    impl ObjectSubclass for SceneBackdrop {
-        const NAME: &'static str = "QuadraSceneBackdrop";
-        type Type = super::SceneBackdrop;
-        type ParentType = gtk::Widget;
-    }
-
-    impl ObjectImpl for SceneBackdrop {}
-
-    impl WidgetImpl for SceneBackdrop {
-        fn map(&self) {
-            self.parent_map();
-            self.obj().start();
-        }
-
-        fn unmap(&self) {
-            self.obj().stop();
-            self.parent_unmap();
-        }
-
-        fn snapshot(&self, snapshot: &gtk::Snapshot) {
-            let widget = self.obj();
-            let Some(scene) = self.scene.get() else {
-                return;
-            };
-            let palette = self.palette.borrow();
-            let (width, height) = (widget.width() as f32, widget.height() as f32);
-            draw(
-                snapshot,
-                scene,
-                &palette,
-                width,
-                height,
-                self.seconds.get() as f32,
-            );
-        }
-    }
+struct Gl {
+    context: glow::Context,
+    vertex_array: glow::VertexArray,
+    program: Option<Program>,
 }
 
-glib::wrapper! {
-    pub struct SceneBackdrop(ObjectSubclass<imp::SceneBackdrop>)
-        @extends gtk::Widget,
-        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+#[derive(Default)]
+struct Inner {
+    gl: RefCell<Option<Gl>>,
+    wanted: RefCell<Option<Wanted>>,
+    needs_compile: Cell<bool>,
+    seconds: Cell<f64>,
+    last_frame: Cell<i64>,
+    tick: RefCell<Option<gtk::TickCallbackId>>,
 }
 
-impl SceneBackdrop {
-    fn start(&self) {
-        let imp = self.imp();
-        if imp.tick.borrow().is_some() || imp.scene.get().is_none() {
-            return;
-        }
-        imp.last_frame.set(0);
-        let id = self.add_tick_callback(|widget, clock| {
-            let imp = widget.imp();
-            let now = clock.frame_time();
-            if now - imp.last_frame.get() >= FRAME_INTERVAL_MICROS {
-                imp.last_frame.set(now);
-                imp.seconds.set(now as f64 / 1_000_000.0);
-                widget.queue_draw();
-            }
-            glib::ControlFlow::Continue
-        });
-        imp.tick.replace(Some(id));
-    }
-
-    fn stop(&self) {
-        if let Some(id) = self.imp().tick.take() {
-            id.remove();
-        }
-    }
-
-    fn show(&self, scene: Option<(Scene, Vec<gdk::RGBA>)>) {
-        let imp = self.imp();
-        self.stop();
-        imp.scene.set(scene.as_ref().map(|(scene, _)| *scene));
-        imp.palette
-            .replace(scene.map(|(_, palette)| palette).unwrap_or_default());
-        self.set_visible(imp.scene.get().is_some());
-        if self.is_mapped() {
-            self.start();
-        }
-    }
+/// Looks GL functions up in libepoxy, which GTK already loads.
+fn loader() -> Option<libloading::Library> {
+    // SAFETY: loading a shared library GTK itself depends on.
+    unsafe { libloading::Library::new("libepoxy.so.0").ok() }
 }
 
-pub fn scene_backdrop(state: &AppState) -> SceneBackdrop {
-    let backdrop: SceneBackdrop = glib::Object::builder()
-        .property("hexpand", true)
-        .property("vexpand", true)
-        .property("can-target", false)
-        .property("visible", false)
+pub fn scene_backdrop(state: &AppState) -> gtk::GLArea {
+    let area = gtk::GLArea::builder()
+        .has_depth_buffer(false)
+        .auto_render(false)
+        .hexpand(true)
+        .vexpand(true)
+        .can_target(false)
+        .visible(false)
         .build();
+    let inner = Rc::new(Inner::default());
+
+    area.connect_realize(glib::clone!(
+        #[strong]
+        inner,
+        move |area| realize(area, &inner)
+    ));
+    area.connect_unrealize(glib::clone!(
+        #[strong]
+        inner,
+        move |area| {
+            area.make_current();
+            if let Some(gl) = inner.gl.take() {
+                destroy(gl);
+            }
+        }
+    ));
+    area.connect_render(glib::clone!(
+        #[strong]
+        inner,
+        move |area, _| {
+            render(area, &inner);
+            glib::Propagation::Stop
+        }
+    ));
+    area.connect_map(glib::clone!(
+        #[strong]
+        inner,
+        move |area| start(area, &inner)
+    ));
+    area.connect_unmap(glib::clone!(
+        #[strong]
+        inner,
+        move |_| stop(&inner)
+    ));
 
     state.follow_properties(
         &["animated-backgrounds", "theme", "imported-theme", "running"],
         glib::clone!(
             #[weak]
-            backdrop,
-            move |state| backdrop.show(wanted_scene(state))
+            area,
+            #[strong]
+            inner,
+            move |state| show(&area, &inner, wanted_animation(state))
         ),
     );
-    backdrop
+    area
 }
 
-fn wanted_scene(state: &AppState) -> Option<(Scene, Vec<gdk::RGBA>)> {
+fn realize(area: &gtk::GLArea, inner: &Rc<Inner>) {
+    area.make_current();
+    if let Some(error) = area.error() {
+        eprintln!("The background animation can't run: {error}");
+        turn_off(area, inner);
+        return;
+    }
+    let Some(library) = loader() else {
+        eprintln!("The background animation can't run: libepoxy isn't available");
+        turn_off(area, inner);
+        return;
+    };
+    // SAFETY: the loader returns addresses of GL functions in the context
+    // GTK just made current; the library is leaked so they stay valid.
+    let context = unsafe {
+        let library: &'static libloading::Library = Box::leak(Box::new(library));
+        glow::Context::from_loader_function(|name| {
+            // libepoxy exports each GL function as a pointer variable called
+            // `epoxy_<name>`; the variable holds the function to call.
+            library
+                .get::<*const *const c_void>(format!("epoxy_{name}").as_bytes())
+                .map_or(std::ptr::null(), |variable| **variable)
+        })
+    };
+    // SAFETY: the context is current.
+    let vertex_array = unsafe { context.create_vertex_array() };
+    match vertex_array {
+        Ok(vertex_array) => {
+            inner.gl.replace(Some(Gl {
+                context,
+                vertex_array,
+                program: None,
+            }));
+            inner.needs_compile.set(true);
+        }
+        Err(error) => {
+            eprintln!("The background animation can't run: {error}");
+            turn_off(area, inner);
+        }
+    }
+}
+
+fn destroy(gl: Gl) {
+    // SAFETY: called with the GL context current.
+    unsafe {
+        if let Some(program) = gl.program {
+            gl.context.delete_program(program.program);
+        }
+        gl.context.delete_vertex_array(gl.vertex_array);
+    }
+}
+
+/// Says why once, then hides the area until the theme or settings change.
+fn turn_off(area: &gtk::GLArea, inner: &Rc<Inner>) {
+    inner.wanted.replace(None);
+    stop(inner);
+    glib::idle_add_local_once(glib::clone!(
+        #[weak]
+        area,
+        move || area.set_visible(false)
+    ));
+}
+
+fn compile(area: &gtk::GLArea, gl: &mut Gl, wanted: &Wanted) -> Result<Program, String> {
+    let api_is_gles = area
+        .context()
+        .is_some_and(|context| context.api().contains(gdk::GLAPI::GLES));
+    let header = if api_is_gles {
+        GLES_HEADER
+    } else {
+        DESKTOP_HEADER
+    };
+    let body = animations::source(&wanted.name)
+        .ok_or_else(|| format!("there is no animation called \"{}\"", wanted.name))?;
+    let vertex = format!("{header}{VERTEX_BODY}");
+    let fragment = format!("{header}{body}\n{FRAGMENT_FOOTER}");
+
+    // SAFETY: the GL context is current while the area renders.
+    unsafe {
+        let context = &gl.context;
+        let program = context.create_program()?;
+        let mut shaders = Vec::new();
+        for (kind, source, label) in [
+            (glow::VERTEX_SHADER, vertex, "vertex"),
+            (glow::FRAGMENT_SHADER, fragment, "animation"),
+        ] {
+            let shader = context.create_shader(kind)?;
+            context.shader_source(shader, &source);
+            context.compile_shader(shader);
+            if !context.get_shader_compile_status(shader) {
+                let log = context.get_shader_info_log(shader);
+                context.delete_shader(shader);
+                for shader in shaders {
+                    context.delete_shader(shader);
+                }
+                context.delete_program(program);
+                return Err(format!("the {label} shader didn't compile:\n{log}"));
+            }
+            context.attach_shader(program, shader);
+            shaders.push(shader);
+        }
+        context.link_program(program);
+        for shader in shaders {
+            context.detach_shader(program, shader);
+            context.delete_shader(shader);
+        }
+        if !context.get_program_link_status(program) {
+            let log = context.get_program_info_log(program);
+            context.delete_program(program);
+            return Err(format!("the animation didn't link:\n{log}"));
+        }
+        Ok(Program {
+            resolution: context.get_uniform_location(program, "u_resolution"),
+            time: context.get_uniform_location(program, "u_time"),
+            colors: std::array::from_fn(|slot| {
+                context.get_uniform_location(program, &format!("u_color{slot}"))
+            }),
+            program,
+        })
+    }
+}
+
+fn render(area: &gtk::GLArea, inner: &Rc<Inner>) {
+    let mut gl_slot = inner.gl.borrow_mut();
+    let Some(gl) = gl_slot.as_mut() else {
+        return;
+    };
+    if inner.needs_compile.replace(false) {
+        if let Some(old) = gl.program.take() {
+            // SAFETY: the GL context is current while the area renders.
+            unsafe { gl.context.delete_program(old.program) };
+        }
+        let compiled = inner
+            .wanted
+            .borrow()
+            .as_ref()
+            .map(|wanted| compile(area, gl, wanted));
+        match compiled {
+            Some(Ok(program)) => gl.program = Some(program),
+            Some(Err(error)) => {
+                drop(gl_slot);
+                eprintln!("The background animation can't run: {error}");
+                turn_off(area, inner);
+                return;
+            }
+            None => {}
+        }
+    }
+    let Some(program) = gl.program.as_ref() else {
+        return;
+    };
+    let wanted = inner.wanted.borrow();
+    let Some(wanted) = wanted.as_ref() else {
+        return;
+    };
+
+    let scale = area.scale_factor();
+    // SAFETY: the GL context is current while the area renders.
+    unsafe {
+        let context = &gl.context;
+        context.viewport(0, 0, area.width() * scale, area.height() * scale);
+        context.clear_color(0.0, 0.0, 0.0, 0.0);
+        context.clear(glow::COLOR_BUFFER_BIT);
+        context.disable(glow::BLEND);
+        context.use_program(Some(program.program));
+        context.uniform_2_f32(
+            program.resolution.as_ref(),
+            area.width() as f32,
+            area.height() as f32,
+        );
+        context.uniform_1_f32(program.time.as_ref(), inner.seconds.get() as f32);
+        for (location, color) in program.colors.iter().zip(&wanted.palette) {
+            context.uniform_4_f32(
+                location.as_ref(),
+                color.red(),
+                color.green(),
+                color.blue(),
+                color.alpha(),
+            );
+        }
+        context.bind_vertex_array(Some(gl.vertex_array));
+        context.draw_arrays(glow::TRIANGLES, 0, 3);
+        context.bind_vertex_array(None);
+        context.use_program(None);
+    }
+}
+
+fn start(area: &gtk::GLArea, inner: &Rc<Inner>) {
+    if inner.tick.borrow().is_some() || inner.wanted.borrow().is_none() {
+        return;
+    }
+    inner.last_frame.set(0);
+    let id = area.add_tick_callback(glib::clone!(
+        #[strong]
+        inner,
+        move |area, clock| {
+            let now = clock.frame_time();
+            if now - inner.last_frame.get() >= FRAME_INTERVAL_MICROS {
+                inner.last_frame.set(now);
+                inner
+                    .seconds
+                    .set((now as f64 / 1_000_000.0) % TIME_WRAP_SECONDS);
+                area.queue_render();
+            }
+            glib::ControlFlow::Continue
+        }
+    ));
+    inner.tick.replace(Some(id));
+}
+
+fn stop(inner: &Rc<Inner>) {
+    if let Some(id) = inner.tick.take() {
+        id.remove();
+    }
+}
+
+fn show(area: &gtk::GLArea, inner: &Rc<Inner>, wanted: Option<Wanted>) {
+    stop(inner);
+    let has_animation = wanted.is_some();
+    inner.wanted.replace(wanted);
+    inner.needs_compile.set(true);
+    area.set_visible(has_animation);
+    if has_animation && area.is_mapped() {
+        start(area, inner);
+    }
+    if !has_animation && area.is_realized() {
+        // Give the GPU objects back while nothing is animating.
+        area.make_current();
+        if let Some(gl) = inner.gl.borrow_mut().as_mut()
+            && let Some(program) = gl.program.take()
+        {
+            // SAFETY: the GL context was just made current.
+            unsafe { gl.context.delete_program(program.program) };
+        }
+    }
+}
+
+fn wanted_animation(state: &AppState) -> Option<Wanted> {
     let animations_on = gtk::Settings::default().is_none_or(|s| s.is_gtk_enable_animations());
     // Nothing animates behind a running game: it needs every cycle.
     if !state.animated_backgrounds()
@@ -166,167 +381,12 @@ fn wanted_scene(state: &AppState) -> Option<(Scene, Vec<gdk::RGBA>)> {
     }
     let theme =
         themes::find(&state.imported_theme()).or_else(|| themes::find(DEFAULT_THEME_NAME))?;
-    let scene = Scene::named(theme.scene.as_deref()?)?;
-    Some((scene, theme.palette))
-}
-
-/// A cheap repeatable number in 0..1 for the `index`th thing in a scene.
-fn random(index: u32, salt: u32) -> f32 {
-    let mut value = index.wrapping_mul(0x9E37_79B1) ^ salt.wrapping_mul(0x85EB_CA6B);
-    value ^= value >> 15;
-    value = value.wrapping_mul(0x2C1B_3C6D);
-    value ^= value >> 12;
-    (value & 0xFFFF) as f32 / 65535.0
-}
-
-fn tint(palette: &[gdk::RGBA], index: usize, alpha: f32) -> gdk::RGBA {
-    let base = palette
-        .get(index % palette.len().max(1))
-        .copied()
-        .unwrap_or(FALLBACK_PALETTE);
-    gdk::RGBA::new(base.red(), base.green(), base.blue(), base.alpha() * alpha)
-}
-
-fn glow(snapshot: &gtk::Snapshot, x: f32, y: f32, radius: f32, color: gdk::RGBA) {
-    let transparent = gdk::RGBA::new(color.red(), color.green(), color.blue(), 0.0);
-    snapshot.append_radial_gradient(
-        &graphene::Rect::new(x - radius, y - radius, radius * 2.0, radius * 2.0),
-        &graphene::Point::new(x, y),
-        radius,
-        radius,
-        0.0,
-        1.0,
-        &[
-            gsk::ColorStop::new(0.0, color),
-            gsk::ColorStop::new(1.0, transparent),
-        ],
-    );
-}
-
-fn draw(
-    snapshot: &gtk::Snapshot,
-    scene: Scene,
-    palette: &[gdk::RGBA],
-    width: f32,
-    height: f32,
-    t: f32,
-) {
-    match scene {
-        Scene::Aurora => {
-            for index in 0..3u32 {
-                let phase =
-                    t * (0.05 + 0.02 * index as f32) + random(index, 1) * std::f32::consts::TAU;
-                let x = width * (0.5 + 0.4 * phase.sin());
-                let y = height * (0.25 + 0.2 * (phase * 1.3 + index as f32).cos());
-                let color = tint(palette, index as usize, 0.18);
-                glow(snapshot, x, y, width.max(height) * 0.55, color);
-            }
-        }
-        Scene::Embers | Scene::Leaves => {
-            let leaves = scene == Scene::Leaves;
-            for index in 0..28u32 {
-                let speed = 0.03 + 0.05 * random(index, 2);
-                let rise = (t * speed + random(index, 3)).fract();
-                let sway = (t * 0.4 + random(index, 4) * std::f32::consts::TAU).sin() * 24.0;
-                let x = width * random(index, 5) + sway;
-                let y = if leaves {
-                    rise * height
-                } else {
-                    height * (1.0 - rise)
-                };
-                let size = 3.0 + 6.0 * random(index, 6);
-                let fade = (rise * (1.0 - rise) * 4.0).min(1.0);
-                let color = tint(palette, index as usize, 0.7 * fade);
-                if leaves {
-                    snapshot.save();
-                    snapshot.translate(&graphene::Point::new(x, y));
-                    snapshot.rotate(t * 30.0 * random(index, 7) + random(index, 8) * 360.0);
-                    snapshot.append_color(
-                        &color,
-                        &graphene::Rect::new(-size, -size * 0.5, size * 2.0, size),
-                    );
-                    snapshot.restore();
-                } else {
-                    glow(snapshot, x, y, size * 2.5, color);
-                }
-            }
-        }
-        Scene::Scanlines => {
-            let line = tint(palette, 0, 0.05);
-            let clear = gdk::RGBA::new(0.0, 0.0, 0.0, 0.0);
-            snapshot.append_repeating_linear_gradient(
-                &graphene::Rect::new(0.0, 0.0, width, height),
-                &graphene::Point::new(0.0, 0.0),
-                &graphene::Point::new(0.0, 4.0),
-                &[
-                    gsk::ColorStop::new(0.0, line),
-                    gsk::ColorStop::new(0.5, line),
-                    gsk::ColorStop::new(0.5, clear),
-                    gsk::ColorStop::new(1.0, clear),
-                ],
-            );
-            let band_y = ((t * 0.12).fract() * (height + 160.0)) - 80.0;
-            snapshot.append_linear_gradient(
-                &graphene::Rect::new(0.0, band_y - 80.0, width, 160.0),
-                &graphene::Point::new(0.0, band_y - 80.0),
-                &graphene::Point::new(0.0, band_y + 80.0),
-                &[
-                    gsk::ColorStop::new(0.0, tint(palette, 0, 0.0)),
-                    gsk::ColorStop::new(0.5, tint(palette, 0, 0.06)),
-                    gsk::ColorStop::new(1.0, tint(palette, 0, 0.0)),
-                ],
-            );
-        }
-        Scene::Waves => {
-            for layer in 0..3u32 {
-                let level = height * (0.1 + 0.07 * layer as f32);
-                let amplitude = 8.0 + 5.0 * layer as f32;
-                let speed = 0.5 + 0.2 * layer as f32;
-                let phase = t * speed * if layer % 2 == 0 { 1.0 } else { -1.0 };
-                let path = gsk::PathBuilder::new();
-                path.move_to(0.0, height);
-                let mut x = 0.0;
-                while x <= width + WAVE_STEP {
-                    let y = level + amplitude * (x * 0.012 + phase + layer as f32 * 2.0).sin();
-                    path.line_to(x, y);
-                    x += WAVE_STEP;
-                }
-                path.line_to(width + WAVE_STEP, height);
-                path.close();
-                snapshot.append_fill(
-                    &path.to_path(),
-                    gsk::FillRule::Winding,
-                    &tint(palette, layer as usize, 0.07),
-                );
-            }
-            for index in 0..10u32 {
-                let rise = (t * (0.02 + 0.03 * random(index, 13)) + random(index, 14)).fract();
-                let x = width * random(index, 15) + (t * 0.6 + index as f32).sin() * 10.0;
-                let fade = (rise * (1.0 - rise) * 4.0).min(1.0);
-                let size = 5.0 + 12.0 * random(index, 16);
-                glow(
-                    snapshot,
-                    x,
-                    height * (1.0 - rise),
-                    size,
-                    tint(palette, 0, 0.22 * fade),
-                );
-            }
-        }
-        Scene::Facets => {
-            for index in 0..7u32 {
-                let size = 80.0 + 160.0 * random(index, 9);
-                let x = width * random(index, 10) + (t * 0.1 + index as f32).sin() * 30.0;
-                let y = height * random(index, 11) + (t * 0.08 + index as f32).cos() * 30.0;
-                snapshot.save();
-                snapshot.translate(&graphene::Point::new(x, y));
-                snapshot.rotate(45.0 + t * 4.0 * (random(index, 12) - 0.5));
-                snapshot.append_color(
-                    &tint(palette, index as usize, 0.07),
-                    &graphene::Rect::new(-size / 2.0, -size / 2.0, size, size),
-                );
-                snapshot.restore();
-            }
+    let name = theme.scene?;
+    let mut palette = [gdk::RGBA::WHITE; PALETTE_SIZE];
+    for (slot, color) in palette.iter_mut().enumerate() {
+        if let Some(chosen) = theme.palette.get(slot % theme.palette.len().max(1)) {
+            *color = *chosen;
         }
     }
+    Some(Wanted { name, palette })
 }
