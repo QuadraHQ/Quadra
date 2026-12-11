@@ -120,7 +120,9 @@ fn apply_theme(provider: &gtk::CssProvider, state: &AppState) {
             adw::ColorScheme::ForceDark,
             include_str!("styles/monochrome.css").to_owned(),
         ),
-        Theme::Imported => match backend::themes::find(&state.imported_theme()) {
+        Theme::Imported => match backend::themes::find(&state.imported_theme())
+            .or_else(|| backend::themes::find(state::DEFAULT_THEME_NAME))
+        {
             Some(theme) => (
                 if theme.dark {
                     adw::ColorScheme::ForceDark

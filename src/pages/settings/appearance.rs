@@ -1,4 +1,4 @@
-use super::bound_rows::number_row;
+use super::bound_rows::{number_row, switch_row};
 use super::theme_gallery::theme_gallery;
 use crate::backend::{fonts, themes};
 use crate::components::file_row::{Pick, file_row};
@@ -34,6 +34,9 @@ pub fn appearance_group(state: &AppState) -> adw::PreferencesGroup {
     text_size.set_subtitle("Scales the text in Quadra's own windows");
     group.add(&text_size);
 
+    let animated = switch_row(state, "animated-backgrounds", "Animated backgrounds");
+    animated.set_subtitle("Plays the theme's animation behind the window. Off saves power");
+    group.add(&animated);
     group.add(&import_theme_row(state));
     group.add(&remove_theme_row(state));
     group.add(&font_row(state));

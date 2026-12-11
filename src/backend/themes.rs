@@ -18,13 +18,8 @@ const LARGEST_THEME_FILE: u64 = 256 * 1024;
 const LARGEST_RADIUS: f32 = 48.0;
 
 /// Properties that the iced build uses and this one deliberately skips.
-const UNUSED_PROPERTIES: [&str; 5] = [
-    "animation",
-    "animation-colors",
-    "pattern",
-    "pattern-color",
-    "mono-font",
-];
+const UNUSED_PROPERTIES: [&str; 3] = ["pattern", "pattern-color", "mono-font"];
+const MOST_PALETTE_COLORS: usize = 3;
 
 /// The colours a theme's gallery preview is drawn with.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -41,6 +36,10 @@ pub struct ImportedTheme {
     pub dark: bool,
     pub css: String,
     pub swatch: Swatch,
+    /// The background animation the theme asks for, if any.
+    pub scene: Option<String>,
+    /// Colours for that animation: `--animation-colors`, else accent and text.
+    pub palette: Vec<gdk::RGBA>,
     pub problems: Vec<String>,
 }
 
@@ -211,6 +210,25 @@ fn declarations(css: &str) -> Vec<(String, String)> {
     found
 }
 
+/// Splits `a, rgba(1, 2, 3, 0.5), b` at the commas outside parentheses.
+fn split_top_level(value: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let (mut depth, mut start) = (0u32, 0);
+    for (index, character) in value.char_indices() {
+        match character {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                parts.push(value[start..index].trim());
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(value[start..].trim());
+    parts
+}
+
 fn unquoted(value: &str) -> &str {
     value.trim().trim_matches(|c| c == '"' || c == '\'').trim()
 }
@@ -259,6 +277,8 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
     let mut radius = None;
     let mut font = None;
     let mut background = None;
+    let mut scene = None;
+    let mut palette = Vec::new();
     let mut understood = 0;
 
     for (property, value) in declarations(css) {
@@ -304,6 +324,21 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
                     problems.push(problem("needs a colour or a gradient"));
                 }
             }
+            "animation" => {
+                let value = unquoted(&value).to_ascii_lowercase();
+                if value != "none" {
+                    scene = Some(value);
+                }
+                understood += 1;
+            }
+            "animation-colors" => {
+                palette = split_top_level(&value)
+                    .iter()
+                    .filter_map(|part| color(part))
+                    .take(MOST_PALETTE_COLORS)
+                    .collect();
+                understood += 1;
+            }
             known if UNUSED_PROPERTIES.contains(&known) => understood += 1,
             other if COLOR_PROPERTIES.contains(&other) => match color(&value) {
                 Some(parsed) => {
@@ -342,11 +377,16 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
         accent: get("accent").unwrap_or(DEFAULT_ACCENT),
         text: get("text").unwrap_or(if dark { LIGHT_WINDOW } else { DARK_WINDOW }),
     };
+    if palette.is_empty() {
+        palette = vec![swatch.accent, swatch.text];
+    }
     Ok(ImportedTheme {
         name,
         dark,
         css,
         swatch,
+        scene,
+        palette,
         problems,
     })
 }
@@ -541,6 +581,19 @@ mod tests {
                 theme.problems
             );
         }
+    }
+
+    #[test]
+    fn reads_the_animation_and_its_colours() {
+        let theme = parsed(
+            ":root { --window: #000; --animation: Embers; --animation-colors: #ff0000, rgba(0, 255, 0, 0.5), blue; }",
+        )
+        .unwrap();
+        assert_eq!(theme.scene.as_deref(), Some("embers"));
+        assert_eq!(theme.palette.len(), 3);
+        let plain = parsed(":root { --window: #000; --accent: #f00; --animation: none; }").unwrap();
+        assert_eq!(plain.scene, None);
+        assert_eq!(plain.palette.len(), 2);
     }
 
     #[test]

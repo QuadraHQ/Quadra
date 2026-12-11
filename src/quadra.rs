@@ -7,6 +7,7 @@ use crate::components::header::bar;
 use crate::components::launch_window::launch_window;
 use crate::components::line_field_backdrop::line_field_backdrop;
 use crate::components::play_action::PlayAction;
+use crate::components::scene_backdrop::scene_backdrop;
 use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
 use crate::pages::home::home_page;
@@ -293,6 +294,7 @@ fn window(app: &Application, state: &AppState, pages: &ViewStack) -> Application
         }
     ));
     backdrop.add_overlay(&picture);
+    backdrop.add_overlay(&scene_backdrop(state));
     backdrop.add_overlay(&line_field_backdrop(state));
     backdrop.add_overlay(&toolbar_view);
     backdrop.set_measure_overlay(&toolbar_view, true);

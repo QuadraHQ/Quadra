@@ -45,6 +45,7 @@ pub const AUTOMATIC_GPU: &str = "Automatic";
 pub const TEXT_SIZES: std::ops::RangeInclusive<u32> = 80..=150;
 pub const TEXT_SIZE_STEP: u32 = 10;
 const DEFAULT_TEXT_SIZE: u32 = 100;
+pub const DEFAULT_THEME_NAME: &str = "Aurora";
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
 const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
@@ -58,10 +59,10 @@ const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
 #[enum_type(name = "QuadraTheme")]
 #[serde(rename_all = "lowercase")]
 pub enum Theme {
-    #[default]
     Adwaita,
     Grid,
     Monochrome,
+    #[default]
     Imported,
 }
 
@@ -222,11 +223,11 @@ mod imp {
             web_window: bool,
             web_compositing: bool,
             advanced_settings_visible: bool,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            imported_theme: String,
+            imported_theme: String = DEFAULT_THEME_NAME.to_owned(),
             #[serde(skip_serializing_if = "String::is_empty")]
             ui_font: String,
             text_size: u32 = DEFAULT_TEXT_SIZE,
+            animated_backgrounds: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             background_picture: String,
         }
