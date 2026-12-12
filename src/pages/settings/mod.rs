@@ -1,6 +1,7 @@
 mod about;
 mod account;
 mod advanced;
+mod appearance;
 mod bound_rows;
 mod butter_access;
 mod controller_access;
@@ -19,9 +20,11 @@ mod privacy;
 mod roblox_settings;
 mod rosemary_options;
 mod rosemary_runtime;
+mod search;
 mod session;
 mod studio;
 mod support;
+mod theme_gallery;
 mod updates;
 
 use crate::state::AppState;
@@ -32,6 +35,7 @@ use general::general_section;
 use integration::integration_section;
 use mods::mods_section;
 use roblox_settings::roblox_settings_section;
+use search::search_entry;
 use studio::studio_section;
 
 pub fn settings_page(state: &AppState) -> gtk::Widget {
@@ -99,7 +103,11 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     let page = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     page.append(&sidebar);
     page.append(&gtk::Separator::new(gtk::Orientation::Vertical));
-    page.append(&stack);
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    content.set_hexpand(true);
+    content.append(&search_entry(&stack));
+    content.append(&stack);
+    page.append(&content);
     unfocus_on_outside_click(&page);
 
     page.upcast()

@@ -1,0 +1,22 @@
+:root {
+  --name: "Sakura";
+  --window: #fdf2f5;
+  --title-bar: rgba(253, 242, 245, 0.7);
+  --card: rgba(255, 255, 255, 0.8);
+  --dialog: #fff8fa;
+  --border: rgba(214, 69, 122, 0.2);
+  --strong-border: rgba(214, 69, 122, 0.4);
+  --shade: rgba(120, 40, 70, 0.2);
+  --text: #4a2c38;
+  --dimmed: #8a6574;
+  --accent: #d6457a;
+  --on-accent: #ffffff;
+  --accent-text: #b82f64;
+  --success: #2f8f5b;
+  --warning: #b9770e;
+  --destructive: #c4302b;
+  --radius: 14px;
+  --background: linear-gradient(160deg, #fff7fa, #fde6ee);
+  --animation: leaves;
+  --animation-colors: #f4a6c0, #e87aa0, #ffd1de;
+}

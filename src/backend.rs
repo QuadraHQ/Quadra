@@ -1,4 +1,5 @@
 mod account;
+pub mod animations;
 mod background;
 mod bloxstrap_rpc;
 mod butter_access;
@@ -15,6 +16,7 @@ mod download;
 mod fast_flag_allowlist;
 mod fast_flags;
 mod flatpak_override;
+pub mod fonts;
 mod game_activity;
 mod game_details;
 mod gpus;
@@ -37,6 +39,7 @@ mod runners;
 mod server_history;
 mod server_location;
 mod telemetry;
+pub mod themes;
 mod updater;
 mod web_window;
 
@@ -77,6 +80,8 @@ pub fn initialize(state: &AppState) {
         roblox_settings::refresh(state);
     });
     updater::initialize(state);
+    fonts::load(state);
+    themes::load(state);
     quadra_rosemary::look_for_update(state);
     fast_flag_allowlist::initialize();
     fast_flags::initialize(state);

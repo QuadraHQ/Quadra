@@ -203,3 +203,26 @@ mod playtime_tests {
         assert_eq!(format_playtime(3600 * 2 + 60 * 15), "2 h 15 min");
     }
 }
+
+pub struct PresetFont {
+    pub family: &'static str,
+    pub bytes: &'static [u8],
+}
+
+macro_rules! preset_font {
+    ($family:literal, $folder:literal) => {
+        PresetFont {
+            family: $family,
+            bytes: include_bytes!(concat!("../data/mods/fonts/", $folder, "/Font.ttf")),
+        }
+    };
+}
+
+pub const PRESET_FONTS: [PresetFont; 6] = [
+    preset_font!("Comic Neue", "comic_neue"),
+    preset_font!("Press Start 2P", "press_start"),
+    preset_font!("Bangers", "bangers"),
+    preset_font!("VT323", "vt323"),
+    preset_font!("Patrick Hand", "patrick_hand"),
+    preset_font!("Atkinson Hyperlegible", "atkinson_hyperlegible"),
+];

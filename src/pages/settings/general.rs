@@ -1,4 +1,5 @@
 use super::account::account_group;
+use super::appearance::appearance_group;
 use super::bound_rows::{choice_row, switch_row};
 use super::discord_access::ask_for_discord_access_when_turned_on;
 use super::rosemary_options::{graphics_group, input_group};
@@ -6,7 +7,7 @@ use super::rosemary_runtime::rosemary_runtime_group;
 use super::session::session_group;
 use super::support::support_group;
 use super::updates::launcher_version_row;
-use crate::state::{AppState, LaunchMode, Theme};
+use crate::state::{AppState, LaunchMode};
 use adw::prelude::*;
 
 pub fn general_section(state: &AppState) -> gtk::Box {
@@ -18,16 +19,12 @@ pub fn general_section(state: &AppState) -> gtk::Box {
     let run_in_background_row = switch_row(state, "run-in-background", "Run in the background");
     run_in_background_row.set_subtitle("Keep Quadra in the system tray after its window closes");
 
-    let theme_row = choice_row::<Theme>(state, "theme", "App theme");
-    theme_row.set_subtitle("Change the theme to what you like.");
-
     let advanced_row = switch_row(state, "advanced-settings-visible", "Advanced settings");
     advanced_row.set_subtitle("Only enable if you know what you're doing.");
 
     group.add(&launcher_version_row(state));
     group.add(&launch_mode_row);
     group.add(&run_in_background_row);
-    group.add(&theme_row);
     group.add(&advanced_row);
 
     let discord_rich_presence_row =
@@ -41,6 +38,7 @@ pub fn general_section(state: &AppState) -> gtk::Box {
 
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
     section.append(&group);
+    section.append(&appearance_group(state));
     section.append(&discord_group);
     section.append(&rosemary_runtime_group(state));
     section.append(&graphics_group(state));

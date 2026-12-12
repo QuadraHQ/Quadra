@@ -14,7 +14,7 @@ pub use client::Client;
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
 pub use launch_mode::LaunchMode;
-pub use mods::{CursorStyle, DeathSound};
+pub use mods::{CursorStyle, DeathSound, FontStyle};
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
@@ -39,6 +39,10 @@ pub const QUADRA_PREFIX: &str = "Quadra";
 pub const ROSEMARY_DEFAULT_PREFIX: &str = "Rosemary default";
 pub const SAME_RUNNER_AS_PLAYER: &str = "Same as Player";
 pub const AUTOMATIC_GPU: &str = "Automatic";
+pub const TEXT_SIZES: std::ops::RangeInclusive<u32> = 80..=150;
+pub const TEXT_SIZE_STEP: u32 = 10;
+const DEFAULT_TEXT_SIZE: u32 = 100;
+pub const DEFAULT_THEME_NAME: &str = "Aurora";
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
 const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
@@ -52,20 +56,22 @@ const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
 #[enum_type(name = "QuadraTheme")]
 #[serde(rename_all = "lowercase")]
 pub enum Theme {
-    #[default]
     Adwaita,
     Grid,
     Monochrome,
+    #[default]
+    Imported,
 }
 
 impl Choice for Theme {
-    const ALL: &'static [Self] = &[Self::Adwaita, Self::Grid, Self::Monochrome];
+    const ALL: &'static [Self] = &[Self::Adwaita, Self::Grid, Self::Monochrome, Self::Imported];
 
     fn label(self) -> &'static str {
         match self {
             Self::Adwaita => "Adwaita",
             Self::Grid => "Grid",
             Self::Monochrome => "Monochrome",
+            Self::Imported => "Imported theme",
         }
     }
 }
@@ -164,6 +170,7 @@ mod imp {
             command_key: CommandKey,
             death_sound: DeathSound,
             cursor_style: CursorStyle,
+            font_style: FontStyle,
             theme: Theme,
         }
         saved {
@@ -209,11 +216,20 @@ mod imp {
             web_window: bool,
             web_compositing: bool,
             advanced_settings_visible: bool,
+            imported_theme: String = DEFAULT_THEME_NAME.to_owned(),
+            #[serde(skip_serializing_if = "String::is_empty")]
+            ui_font: String,
+            text_size: u32 = DEFAULT_TEXT_SIZE,
+            animated_backgrounds: bool,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            background_picture: String,
         }
         unsaved {
             available_runners: Vec<String>,
             available_prefixes: Vec<String>,
             available_gpus: Vec<String>,
+            imported_themes: Vec<String>,
+            imported_fonts: Vec<String>,
             darwin_base_installed: bool,
             newer_darwin_base: String,
             newer_quadra_rosemary: String,
@@ -279,12 +295,17 @@ glib::wrapper! {
 impl AppState {
     pub fn load() -> Self {
         let LoadedSettings {
-            settings,
+            mut settings,
             file_existed,
             problem,
             save_repaired_settings,
         } = read_saved_settings();
-
+        if settings.font_style == FontStyle::Stock && !settings.custom_font.is_empty() {
+            settings.font_style = FontStyle::Custom;
+        }
+        settings.text_size = settings
+            .text_size
+            .clamp(*TEXT_SIZES.start(), *TEXT_SIZES.end());
         let state: Self = glib::Object::builder()
             .property("available-runners", vec![QUADRA_RUNNER.to_owned()])
             .property(
@@ -582,6 +603,16 @@ fn keep_copy_of_damaged_settings(path: &Path) -> Option<PathBuf> {
             None
         }
     }
+}
+
+/// Whether the saved settings turn animated backgrounds on. Only reads the
+/// file (no repairs, no copies), so it is safe to call before anything starts.
+pub fn animated_backgrounds_saved_on() -> bool {
+    fs::read_to_string(settings_path())
+        .ok()
+        .and_then(|contents| contents.parse::<toml::Table>().ok())
+        .and_then(|table| table.get("animated_backgrounds")?.as_bool())
+        .unwrap_or(false)
 }
 
 fn read_saved_settings() -> LoadedSettings {

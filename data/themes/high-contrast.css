@@ -1,0 +1,19 @@
+:root {
+  --name: "High Contrast";
+  --window: #000000;
+  --title-bar: #000000;
+  --card: #000000;
+  --dialog: #000000;
+  --border: #ffffff;
+  --strong-border: #ffffff;
+  --shade: rgba(0, 0, 0, 0.7);
+  --text: #ffffff;
+  --dimmed: #e0e0e0;
+  --accent: #ffd400;
+  --on-accent: #000000;
+  --accent-text: #ffd400;
+  --success: #5dff8a;
+  --warning: #ffd400;
+  --destructive: #ff6b6b;
+  --radius: 2px;
+}
