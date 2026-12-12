@@ -295,7 +295,7 @@ glib::wrapper! {
 impl AppState {
     pub fn load() -> Self {
         let LoadedSettings {
-            settings,
+            mut settings,
             file_existed,
             problem,
             save_repaired_settings,
