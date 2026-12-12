@@ -55,6 +55,17 @@
     <display_length compare="ge">768</display_length>
   </supports>
   <releases>
+    <release version="0.54.0" date="2026-12-12">
+      <description>
+        <ul>
+          <li>Add custom themes feature</li>
+          <li>Add GPU selector for Metal to Vulkan</li>
+          <li>Add settings specific to Roblox Studio</li>
+          <li>Fetch latest Rosemary automatically in first launch instead of using hardcoded version</li>
+          <li>Remove VR</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.53.0" date="2026-11-30">
       <description>
         <ul>
