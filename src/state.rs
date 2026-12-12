@@ -23,7 +23,6 @@ pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
 use std::error::Error;
 use std::fs;
 use std::io::ErrorKind;
-use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -35,8 +34,6 @@ use imp::SavedSettings;
 use serde::{Deserialize, Serialize};
 
 pub const USE_MONITOR_REFRESH_RATE: u32 = 0;
-pub const DEFAULT_VR_RENDER_SCALE: u32 = 70;
-pub const VR_RENDER_SCALE_RANGE: RangeInclusive<u32> = 40..=150;
 pub const QUADRA_RUNNER: &str = "Quadra";
 pub const QUADRA_PREFIX: &str = "Quadra";
 pub const ROSEMARY_DEFAULT_PREFIX: &str = "Rosemary default";
@@ -193,10 +190,6 @@ mod imp {
             studio_fast_flags: FastFlags,
             #[serde(skip_serializing_if = "String::is_empty")]
             preferred_region: String,
-            vr: bool,
-            vr_mirror: bool = true,
-            vr_render_scale: u32 = DEFAULT_VR_RENDER_SCALE,
-            vr_zink: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             custom_death_sound: String,
             old_character_sounds: bool,
@@ -231,7 +224,6 @@ mod imp {
             signed_in: bool,
             available_update: String,
             update_status: String,
-            vr_status: String,
             first_launch: bool,
             roblox_version: String,
             studio_version: String,
@@ -287,14 +279,11 @@ glib::wrapper! {
 impl AppState {
     pub fn load() -> Self {
         let LoadedSettings {
-            mut settings,
+            settings,
             file_existed,
             problem,
             save_repaired_settings,
         } = read_saved_settings();
-        settings.vr_render_scale = settings
-            .vr_render_scale
-            .clamp(*VR_RENDER_SCALE_RANGE.start(), *VR_RENDER_SCALE_RANGE.end());
 
         let state: Self = glib::Object::builder()
             .property("available-runners", vec![QUADRA_RUNNER.to_owned()])
@@ -314,7 +303,6 @@ impl AppState {
         });
         state.follow_properties(&["available-runners"], Self::offer_runners_to_studio);
         state.follow_properties(&PROPERTIES_THAT_DECIDE_CAN_PLAY, Self::update_can_play);
-        state.follow_properties(&["vr"], Self::use_opengl_while_in_vr);
 
         if state.first_launch() || save_repaired_settings {
             state.schedule_save();
@@ -435,12 +423,6 @@ impl AppState {
             self.running_client()
         } else {
             self.selected_client()
-        }
-    }
-
-    fn use_opengl_while_in_vr(&self) {
-        if self.vr() && self.renderer() != Renderer::OpenGl {
-            self.set_renderer(Renderer::OpenGl);
         }
     }
 
@@ -675,9 +657,7 @@ mod tests {
         assert_eq!(settings.runner, QUADRA_RUNNER);
         assert_eq!(settings.prefix, QUADRA_PREFIX);
         assert!(!settings.discord_rich_presence);
-        assert!(settings.vr_mirror);
         assert!(settings.show_menu_bar);
-        assert_eq!(settings.vr_render_scale, DEFAULT_VR_RENDER_SCALE);
         assert!(settings.custom_mods);
         assert!(settings.show_playtime);
         assert!(settings.ctrl_for_edit_shortcuts);
