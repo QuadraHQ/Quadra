@@ -45,7 +45,8 @@ const DEFAULT_TEXT_SIZE: u32 = 100;
 pub const DEFAULT_THEME_NAME: &str = "Aurora";
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
-const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
+const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 5] = [
+    "vr",
     "roblox-installed",
     "studio-installed",
     "rosemary-installed",
@@ -197,6 +198,9 @@ mod imp {
             studio_fast_flags: FastFlags,
             #[serde(skip_serializing_if = "String::is_empty")]
             preferred_region: String,
+            vr: bool,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            vr_apk: String,
             #[serde(skip_serializing_if = "String::is_empty")]
             custom_death_sound: String,
             old_character_sounds: bool,
@@ -451,7 +455,7 @@ impl AppState {
         let runner_will_be_installed_on_play = self.runner() == QUADRA_RUNNER;
         let runner_is_ready = self.rosemary_installed() || runner_will_be_installed_on_play;
 
-        let can_play = self.roblox_installed() && runner_is_ready;
+        let can_play = self.vr() || (self.roblox_installed() && runner_is_ready);
         let could_play = self.imp().can_play.replace(can_play);
         if could_play != can_play {
             self.notify_can_play();
