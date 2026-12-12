@@ -200,7 +200,9 @@ mod imp {
             preferred_region: String,
             vr: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
-            vr_apk: String,
+            vr_base_apk: String,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            vr_libraries_apk: String,
             #[serde(skip_serializing_if = "String::is_empty")]
             custom_death_sound: String,
             old_character_sounds: bool,

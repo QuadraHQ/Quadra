@@ -43,74 +43,50 @@ pub fn install_runtime(progress: &Progress) -> anyhow::Result<()> {
     Ok(())
 }
 
-pub fn prepare_payload(apk_or_folder: &Path, progress: &Progress) -> anyhow::Result<PathBuf> {
+pub fn prepare_payload(
+    base_apk: &Path,
+    libraries_apk: &Path,
+    progress: &Progress,
+) -> anyhow::Result<PathBuf> {
     let payload = paths::vr_directory().join("payload");
     let library = payload.join(ROBLOX_LIBRARY);
-    let source_fingerprint = fingerprint_of(&library_or_apk(apk_or_folder))?;
+    let apks_fingerprint = fingerprint_of(base_apk)? + &fingerprint_of(libraries_apk)?;
     let extracted_from = fs::read_to_string(payload.join(EXTRACTED_APK_FILE)).ok();
-    if library.is_file() && extracted_from.as_deref() == Some(source_fingerprint.as_str()) {
+    if library.is_file() && extracted_from.as_deref() == Some(apks_fingerprint.as_str()) {
         return Ok(library);
     }
 
-    progress.step("Extracting the Roblox APK");
+    progress.step("Extracting the Roblox APKs");
     let unfinished_payload = paths::vr_directory().join("payload.partial");
     remove_directory_if_present(&unfinished_payload)?;
-    if apk_or_folder.is_dir() {
-        copy_unpacked_apk(apk_or_folder, &unfinished_payload)?;
-    } else {
-        extract_apk(apk_or_folder, &unfinished_payload)?;
-    }
+    extract_apk(base_apk, &unfinished_payload)?;
+    extract_apk(libraries_apk, &unfinished_payload)?;
+    ensure!(
+        unfinished_payload.join(ASSETS_INSIDE_APK).is_dir(),
+        "{} has no Roblox assets. Choose Roblox's base APK.",
+        base_apk.display()
+    );
     ensure!(
         unfinished_payload.join(ROBLOX_LIBRARY).is_file(),
-        "{} has no x86_64 Roblox library. Choose a Roblox APK that includes the x86_64 libraries.",
-        apk_or_folder.display()
+        "{} has no x86_64 Roblox library. Choose Roblox's config.x86_64 APK.",
+        libraries_apk.display()
     );
     fs::write(
         unfinished_payload.join(EXTRACTED_APK_FILE),
-        source_fingerprint,
+        apks_fingerprint,
     )?;
     replace_directory(&unfinished_payload, &payload)?;
     Ok(library)
 }
 
-fn library_or_apk(apk_or_folder: &Path) -> PathBuf {
-    if apk_or_folder.is_dir() {
-        apk_or_folder
-            .join(LIBRARIES_INSIDE_APK)
-            .join(ROBLOX_LIBRARY)
-    } else {
-        apk_or_folder.to_owned()
-    }
-}
-
-fn fingerprint_of(source: &Path) -> anyhow::Result<String> {
-    let metadata =
-        fs::metadata(source).with_context(|| format!("Couldn't find {}", source.display()))?;
+fn fingerprint_of(apk: &Path) -> anyhow::Result<String> {
+    let metadata = fs::metadata(apk).with_context(|| format!("Couldn't find {}", apk.display()))?;
     Ok(format!(
-        "{}\n{}\n{:?}",
-        source.display(),
+        "{}\n{}\n{:?}\n",
+        apk.display(),
         metadata.len(),
         metadata.modified()?
     ))
-}
-
-fn copy_unpacked_apk(unpacked_apk: &Path, destination: &Path) -> anyhow::Result<()> {
-    fs::create_dir_all(destination)?;
-    let libraries = unpacked_apk.join(LIBRARIES_INSIDE_APK);
-    for library in fs::read_dir(&libraries)
-        .with_context(|| format!("Couldn't open {}", libraries.display()))?
-    {
-        let library = library?.path();
-        if let Some(name) = library.file_name().filter(|_| library.is_file()) {
-            fs::copy(&library, destination.join(name))
-                .with_context(|| format!("Couldn't copy {}", library.display()))?;
-        }
-    }
-    std::os::unix::fs::symlink(
-        unpacked_apk.join(ASSETS_INSIDE_APK),
-        destination.join(ASSETS_INSIDE_APK),
-    )?;
-    Ok(())
 }
 
 fn extract_apk(apk: &Path, destination: &Path) -> anyhow::Result<()> {
@@ -144,28 +120,8 @@ fn place_in_payload(name_inside_apk: &Path) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::{copy_unpacked_apk, place_in_payload};
-    use std::fs;
+    use super::place_in_payload;
     use std::path::{Path, PathBuf};
-
-    #[test]
-    fn copies_libraries_and_links_assets_from_an_unpacked_apk() {
-        let scratch = std::env::temp_dir().join(format!("quadra-vr-test-{}", std::process::id()));
-        let unpacked_apk = scratch.join("apk");
-        let payload = scratch.join("payload");
-        fs::create_dir_all(unpacked_apk.join("lib/x86_64")).unwrap();
-        fs::create_dir_all(unpacked_apk.join("assets/content")).unwrap();
-        fs::write(unpacked_apk.join("lib/x86_64/libroblox.so"), "library").unwrap();
-
-        copy_unpacked_apk(&unpacked_apk, &payload).unwrap();
-
-        assert_eq!(
-            fs::read_to_string(payload.join("libroblox.so")).unwrap(),
-            "library"
-        );
-        assert!(payload.join("assets/content").is_dir());
-        fs::remove_dir_all(&scratch).unwrap();
-    }
 
     #[test]
     fn keeps_assets_and_x86_64_libraries_only() {
