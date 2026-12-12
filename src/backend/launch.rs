@@ -1,6 +1,5 @@
 use super::launch_request::StudioTarget;
 use super::runners::Runner;
-use super::vr::{self, VrSession};
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
     cpu_limit, fast_flags, gpus, live_log, mods, paths, prefix, release_channel, roblox, telemetry,
@@ -46,14 +45,8 @@ pub fn start_roblox(
     state: &AppState,
     runner: &Runner,
     launch_uri: Option<&str>,
-    vr: Option<&Result<VrSession, String>>,
 ) -> anyhow::Result<()> {
-    let vr_session = vr.and_then(|vr| vr.as_ref().ok());
-    let fast_flags = match vr_session {
-        Some(_) => vr::with_opengl_renderer(state.fast_flags()),
-        None => state.fast_flags(),
-    };
-    fast_flags::write_client_settings(&fast_flags)?;
+    fast_flags::write_client_settings(&state.fast_flags())?;
     if let Some(prefix_directory) = prefix::directory_for(&state.prefix()) {
         release_channel::keep_player_on_production(&prefix_directory);
     }
@@ -63,20 +56,13 @@ pub fn start_roblox(
     if let Some(launch_uri) = launch_uri {
         command.args([PROTOCOL_STRING_ARGUMENT, launch_uri]);
     }
-    command.envs(rosemary_environment(state, Client::Player, vr_session));
+    command.envs(rosemary_environment(state, Client::Player));
     let web_window = state
         .web_window()
         .then(|| WebWindow::for_prefix(prefix::directory_for(&state.prefix()).as_deref()))
         .flatten();
 
-    run(
-        state,
-        Client::Player,
-        runner,
-        command,
-        vr.map(vr_log_line),
-        web_window,
-    )
+    run(state, Client::Player, runner, command, web_window)
 }
 
 pub fn start_studio(
@@ -89,9 +75,9 @@ pub fn start_studio(
     command
         .arg(roblox::app_path(Client::Studio))
         .args(studio_arguments(state, target))
-        .envs(rosemary_environment(state, Client::Studio, None));
+        .envs(rosemary_environment(state, Client::Studio));
 
-    run(state, Client::Studio, runner, command, None, None)
+    run(state, Client::Studio, runner, command, None)
 }
 
 fn run(
@@ -99,15 +85,11 @@ fn run(
     client: Client,
     runner: &Runner,
     mut command: Command,
-    first_log_line: Option<String>,
     web_window: Option<WebWindow>,
 ) -> anyhow::Result<()> {
     fs::create_dir_all(paths::logs_directory())?;
     let log_path = paths::logs_directory().join(LOG_FILE);
     let mut log = File::create(&log_path)?;
-    if let Some(first_log_line) = first_log_line {
-        writeln!(log, "{first_log_line}")?;
-    }
     let log_reader = File::open(&log_path)?;
     let web_window =
         web_window.and_then(|web_window| start_web_window(web_window, &mut command, &mut log));
@@ -343,11 +325,7 @@ fn video_memory_value(megabytes: u32) -> Option<String> {
     (megabytes > 0).then(|| megabytes.to_string())
 }
 
-fn rosemary_environment(
-    state: &AppState,
-    client: Client,
-    vr_session: Option<&VrSession>,
-) -> Vec<(String, String)> {
+fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String)> {
     let mut environment: Vec<(&str, String)> = Vec::new();
 
     if let Some(prefix_directory) = prefix::directory_for(&state.prefix()) {
@@ -426,13 +404,6 @@ fn rosemary_environment(
             .map(|variable| (variable.name.clone(), variable.value.clone())),
     );
 
-    if let Some(vr_session) = vr_session {
-        if vr_session.needs_vulkan() {
-            environment.retain(|(name, _)| name != VULKAN_DRIVERS_VARIABLE);
-        }
-        environment.extend(vr_session.environment());
-    }
-
     environment
 }
 
@@ -450,13 +421,6 @@ fn studio_arguments(state: &AppState, target: &StudioTarget) -> Vec<OsString> {
             )
             .into(),
         ],
-    }
-}
-
-fn vr_log_line(vr: &Result<VrSession, String>) -> String {
-    match vr {
-        Ok(vr_session) => vr_session.description(),
-        Err(reason) => format!("VR: {reason} Roblox starts without VR."),
     }
 }
 

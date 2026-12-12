@@ -36,11 +36,8 @@ mod roblox_settings;
 mod runners;
 mod server_history;
 mod server_location;
-mod steamvr;
 mod telemetry;
 mod updater;
-mod vr;
-mod vr_access;
 mod web_window;
 
 pub use butter_access::missing as missing_butter_access;
@@ -53,7 +50,6 @@ pub use handlers::Handler;
 pub use launch::launch_wrapper_problem;
 pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
-pub use vr_access::missing as missing_vr_access;
 
 pub const ROVALRA_IS_ENABLED: bool = false;
 
@@ -412,7 +408,6 @@ fn start_playing(state: &AppState, destination: Destination) {
     };
     let should_install_quadra_rosemary = runner.is_quadra() && !runner.is_installed();
     let installed = roblox::installed_release(Client::Player);
-    let vr_settings = vr::VrSettings::wanted_by(state);
     let mod_settings = mods::ModSettings::of(state);
     let prefix_to_update = updatable_prefix(state);
 
@@ -430,17 +425,14 @@ fn start_playing(state: &AppState, destination: Destination) {
             roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
             progress.step("Applying mods");
             mods::prepare(&mod_settings)?;
-            let vr_session = vr_settings.map(|settings| vr::prepare(settings, &rosemary));
-            Ok((destination.resolve(progress), vr_session, runner))
+            Ok((destination.resolve(progress), runner))
         },
-        move |state, (launch, vr_session, runner)| {
+        move |state, (launch, runner)| {
             refresh(state);
             if let Some(picked_server) = launch.picked_server {
                 server_history::expect_join_to(picked_server);
             }
-            if let Err(error) =
-                launch::start_roblox(state, &runner, launch.uri.as_deref(), vr_session.as_ref())
-            {
+            if let Err(error) = launch::start_roblox(state, &runner, launch.uri.as_deref()) {
                 state.report_error(&format!("{error:#}"));
             }
         },
@@ -551,12 +543,6 @@ fn refresh_selected_runner_status(state: &AppState) {
         selected_runner(state).is_some_and(|runner| runner.is_installed());
     state.set_rosemary_installed(selected_runner_is_installed);
 
-    let installed_rosemary = selected_runner(state).filter(Runner::is_installed);
-    state.set_vr_status(vr::status(
-        installed_rosemary
-            .as_ref()
-            .map(|runner| runner.executable.as_path()),
-    ));
     look_for_newer_darwin_base(state);
 }
 
