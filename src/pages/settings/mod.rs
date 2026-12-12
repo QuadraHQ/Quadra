@@ -26,8 +26,6 @@ mod studio;
 mod support;
 mod theme_gallery;
 mod updates;
-mod vr;
-mod vr_access;
 
 use crate::state::AppState;
 use crate::utils::{is_running_in_flatpak, scrollable, unfocus_on_outside_click};
@@ -39,7 +37,6 @@ use mods::mods_section;
 use roblox_settings::roblox_settings_section;
 use search::search_entry;
 use studio::studio_section;
-use vr::vr_section;
 
 pub fn settings_page(state: &AppState) -> gtk::Widget {
     let stack = adw::ViewStack::new();
@@ -62,12 +59,6 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         Some("mods"),
         "Mods",
         "application-x-addon-symbolic",
-    );
-    stack.add_titled_with_icon(
-        &scrollable(&vr_section(state)),
-        Some("vr"),
-        "VR",
-        "input-gaming-symbolic",
     );
     stack.add_titled_with_icon(
         &scrollable(&studio_section(state)),
