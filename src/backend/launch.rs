@@ -73,11 +73,10 @@ pub fn start_roblox(
     )
 }
 
-pub fn start_vr(state: &AppState, library: &Path, place_id: Option<u64>) -> anyhow::Result<()> {
+pub fn start_vr(state: &AppState, place_id: Option<u64>) -> anyhow::Result<()> {
     let mut command = Command::new(vr::runtime_executable());
     command
         .arg("run")
-        .arg(library)
         .env(VR_PLAIN_STATUS_VARIABLE, "1")
         .env_remove(GIO_MODULES_VARIABLE);
     if let Some(place_id) = place_id {
