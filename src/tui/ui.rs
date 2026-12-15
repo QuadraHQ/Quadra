@@ -12,10 +12,11 @@ const MIN_LOGO_HEIGHT: u16 = 8;
 const ROOM_FOR_WORDMARK: u16 = 20;
 const WORDMARK_ROWS: u16 = logo::WORDMARK_HEIGHT as u16 + 1;
 const COLUMN_WIDTH: u16 = 58;
-const LABEL_WIDTH: usize = 26;
+const LABEL_WIDTH: usize = 44;
 const FACT_LABEL_WIDTH: usize = 10;
 const POPUP_WIDTH: u16 = 62;
 const POPUP_HEIGHT: u16 = 9;
+const INPUT_HEIGHT: u16 = 7;
 const SIDE_MARGIN: u16 = 2;
 pub const SCREEN_TITLES: [&str; 4] = ["home", "settings", "appearance", "log"];
 
@@ -38,6 +39,10 @@ pub enum Screen {
 impl Screen {
     pub const ALL: [Screen; 4] = [Self::Home, Self::Settings, Self::Appearance, Self::Log];
 
+    pub fn title(self) -> &'static str {
+        SCREEN_TITLES[self.index()]
+    }
+
     pub fn index(self) -> usize {
         Self::ALL
             .iter()
@@ -51,6 +56,32 @@ pub struct Task {
     pub fraction: f64,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RowKind {
+    Item,
+    Header,
+    Disabled,
+}
+
+pub struct RowView {
+    pub label: String,
+    pub value: String,
+    pub kind: RowKind,
+}
+
+pub struct ListView {
+    pub title: String,
+    pub entries: Vec<String>,
+    pub selected: usize,
+}
+
+pub struct InputView {
+    pub prompt: String,
+    pub text: String,
+    pub cursor: usize,
+    pub error: Option<String>,
+}
+
 pub struct View<'a> {
     pub look: Look,
     pub screen: Screen,
@@ -58,11 +89,17 @@ pub struct View<'a> {
     pub entries: Vec<String>,
     pub facts: Vec<(String, String)>,
     pub task: Option<Task>,
-    pub rows: Vec<(String, String)>,
+    pub categories: Vec<String>,
+    pub category: usize,
+    pub rows: Vec<RowView>,
     pub selected: usize,
+    pub list: Option<ListView>,
     pub log: &'a [String],
     pub log_offset: usize,
+    pub input: Option<InputView>,
+    pub confirm: Option<String>,
     pub notice: Option<String>,
+    pub hint: String,
     pub help: String,
 }
 
@@ -75,9 +112,10 @@ pub fn draw(frame: &mut Frame, view: &View) {
     );
 
     let tabs_height = if view.look.compact { 1 } else { 2 };
-    let [tabs, body, help] = Layout::vertical([
+    let [tabs, body, hint, help] = Layout::vertical([
         Constraint::Length(tabs_height),
         Constraint::Min(0),
+        Constraint::Length(1),
         Constraint::Length(1),
     ])
     .areas(area);
@@ -90,17 +128,38 @@ pub fn draw(frame: &mut Frame, view: &View) {
     };
     match view.screen {
         Screen::Home => draw_home(frame, body, view),
-        Screen::Settings => draw_rows(frame, body, view, "settings"),
-        Screen::Appearance => draw_rows(frame, body, view, "appearance"),
+        Screen::Settings | Screen::Appearance => draw_settings(frame, body, view),
         Screen::Log => draw_log(frame, body, view),
     }
+    frame.render_widget(
+        Paragraph::new(Span::styled(&view.hint, Style::new().fg(palette.highlight))),
+        hint.inner(Margin::new(1, 0)),
+    );
     frame.render_widget(
         Paragraph::new(Span::styled(&view.help, Style::new().fg(palette.dim))),
         help.inner(Margin::new(1, 0)),
     );
 
     if let Some(notice) = &view.notice {
-        draw_notice(frame, area, notice, &palette);
+        draw_popup(
+            frame,
+            area,
+            " notice ",
+            notice,
+            "press esc to dismiss",
+            &palette,
+        );
+    } else if let Some(input) = &view.input {
+        draw_input(frame, area, input, &palette);
+    } else if let Some(message) = &view.confirm {
+        draw_popup(
+            frame,
+            area,
+            " are you sure ",
+            message,
+            "press y to confirm, n to cancel",
+            &palette,
+        );
     }
 }
 
@@ -252,16 +311,46 @@ fn framed<'a>(look: &Look, title: &'a str) -> Block<'a> {
         .title(format!(" {title} "))
 }
 
-fn draw_rows(frame: &mut Frame, area: Rect, view: &View, title: &str) {
+fn draw_settings(frame: &mut Frame, area: Rect, view: &View) {
+    if let Some(list) = &view.list {
+        draw_list(frame, area, view, list);
+        return;
+    }
+    let title = if view.screen == Screen::Appearance {
+        "appearance"
+    } else {
+        "settings"
+    };
+    let (bar, list_area) = if view.categories.is_empty() {
+        (None, area)
+    } else {
+        let [bar, rest] = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(area);
+        (Some(bar), rest)
+    };
+    if let Some(bar) = bar {
+        frame.render_widget(category_bar(view), bar);
+    }
+
     let palette = view.look.palette;
+    let label_width = usize::from(list_area.width / 2).clamp(20, LABEL_WIDTH);
     let items: Vec<ListItem> = view
         .rows
         .iter()
-        .map(|(label, value)| {
-            ListItem::new(Line::from(vec![
-                Span::raw(format!("{label:<LABEL_WIDTH$}")),
-                Span::styled(value.clone(), Style::new().fg(palette.highlight)),
-            ]))
+        .map(|row| match row.kind {
+            RowKind::Header => ListItem::new(Line::styled(
+                row.label.clone(),
+                Style::new()
+                    .fg(palette.highlight)
+                    .add_modifier(Modifier::BOLD),
+            )),
+            RowKind::Disabled => ListItem::new(Line::styled(
+                format!("{:<label_width$}{}", row.label, row.value),
+                Style::new().fg(palette.dim),
+            )),
+            RowKind::Item => ListItem::new(Line::from(vec![
+                Span::raw(format!("{:<label_width$}", row.label)),
+                Span::styled(row.value.clone(), Style::new().fg(palette.highlight)),
+            ])),
         })
         .collect();
     let list = List::new(items)
@@ -269,7 +358,49 @@ fn draw_rows(frame: &mut Frame, area: Rect, view: &View, title: &str) {
         .highlight_symbol("> ")
         .highlight_style(Style::new().add_modifier(Modifier::BOLD | Modifier::REVERSED));
     let mut state = ListState::default().with_selected(Some(view.selected));
-    frame.render_stateful_widget(list, area, &mut state);
+    frame.render_stateful_widget(list, list_area, &mut state);
+}
+
+fn category_bar<'a>(view: &View) -> Paragraph<'a> {
+    let palette = view.look.palette;
+    let spans: Vec<Span> = view
+        .categories
+        .iter()
+        .enumerate()
+        .map(|(index, title)| {
+            let style = if index == view.category {
+                Style::new()
+                    .fg(palette.highlight)
+                    .add_modifier(Modifier::BOLD | Modifier::UNDERLINED)
+            } else {
+                Style::new().fg(palette.dim)
+            };
+            Span::styled(format!(" {title} "), style)
+        })
+        .collect();
+    Paragraph::new(Line::from(spans))
+}
+
+fn draw_list(frame: &mut Frame, area: Rect, view: &View, list: &ListView) {
+    let palette = view.look.palette;
+    let items: Vec<ListItem> = if list.entries.is_empty() {
+        vec![ListItem::new(Line::styled(
+            "nothing here yet. press a to add one.",
+            Style::new().fg(palette.dim),
+        ))]
+    } else {
+        list.entries
+            .iter()
+            .map(|entry| ListItem::new(entry.as_str()))
+            .collect()
+    };
+    let widget = List::new(items)
+        .block(framed(&view.look, &list.title))
+        .highlight_symbol("> ")
+        .highlight_style(Style::new().add_modifier(Modifier::BOLD | Modifier::REVERSED));
+    let selected = (!list.entries.is_empty()).then_some(list.selected);
+    let mut state = ListState::default().with_selected(selected);
+    frame.render_stateful_widget(widget, area, &mut state);
 }
 
 fn draw_log(frame: &mut Frame, area: Rect, view: &View) {
@@ -303,9 +434,9 @@ fn draw_log(frame: &mut Frame, area: Rect, view: &View) {
     frame.render_widget(Paragraph::new(lines), inner);
 }
 
-fn draw_notice(frame: &mut Frame, area: Rect, notice: &str, palette: &Palette) {
+fn popup_area(area: Rect, height: u16) -> Rect {
     let width = POPUP_WIDTH.min(area.width);
-    let height = POPUP_HEIGHT.min(area.height);
+    let height = height.min(area.height);
     let [_, row, _] = Layout::vertical([
         Constraint::Fill(1),
         Constraint::Length(height),
@@ -318,19 +449,69 @@ fn draw_notice(frame: &mut Frame, area: Rect, notice: &str, palette: &Palette) {
         Constraint::Fill(1),
     ])
     .areas(row);
+    popup
+}
 
+fn popup_block<'a>(title: &'a str, border: ratatui::style::Color, palette: &Palette) -> Block<'a> {
+    Block::bordered()
+        .border_style(Style::new().fg(border))
+        .title(title)
+        .style(Style::new().fg(palette.text).bg(palette.background))
+}
+
+fn draw_popup(
+    frame: &mut Frame,
+    area: Rect,
+    title: &str,
+    message: &str,
+    footer: &str,
+    palette: &Palette,
+) {
+    let popup = popup_area(area, POPUP_HEIGHT);
     frame.render_widget(Clear, popup);
-    let block = Block::bordered()
-        .border_style(Style::new().fg(palette.error))
-        .title(" notice ")
-        .style(Style::new().fg(palette.text).bg(palette.background));
     let text = vec![
-        Line::from(notice.to_owned()),
+        Line::from(message.to_owned()),
         Line::default(),
-        Line::styled("press esc to dismiss", Style::new().fg(palette.dim)),
+        Line::styled(footer.to_owned(), Style::new().fg(palette.dim)),
     ];
     frame.render_widget(
-        Paragraph::new(text).wrap(Wrap { trim: true }).block(block),
+        Paragraph::new(text)
+            .wrap(Wrap { trim: true })
+            .block(popup_block(title, palette.error, palette)),
+        popup,
+    );
+}
+
+fn draw_input(frame: &mut Frame, area: Rect, input: &InputView, palette: &Palette) {
+    let popup = popup_area(area, INPUT_HEIGHT);
+    frame.render_widget(Clear, popup);
+
+    let characters: Vec<char> = input.text.chars().collect();
+    let before: String = characters.iter().take(input.cursor).collect();
+    let at: String = characters
+        .get(input.cursor)
+        .map_or(" ".to_owned(), char::to_string);
+    let after: String = characters.iter().skip(input.cursor + 1).collect();
+    let mut lines = vec![
+        Line::from(vec![
+            Span::raw(before),
+            Span::styled(at, Style::new().add_modifier(Modifier::REVERSED)),
+            Span::raw(after),
+        ]),
+        Line::default(),
+    ];
+    match &input.error {
+        Some(error) => lines.push(Line::styled(error.clone(), Style::new().fg(palette.error))),
+        None => lines.push(Line::styled(
+            "enter to confirm, esc to cancel",
+            Style::new().fg(palette.dim),
+        )),
+    }
+    let title = format!(" {} ", input.prompt);
+    frame.render_widget(
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .block(popup_block(&title, palette.highlight, palette)),
         popup,
     );
 }
@@ -360,11 +541,33 @@ mod tests {
                 description: "downloading".to_owned(),
                 fraction: 0.4,
             }),
-            rows: vec![("renderer".to_owned(), "metal (via vulkan)".to_owned())],
-            selected: 0,
+            categories: vec!["general".to_owned(), "mods".to_owned()],
+            category: 0,
+            rows: vec![
+                RowView {
+                    label: "graphics".to_owned(),
+                    value: String::new(),
+                    kind: RowKind::Header,
+                },
+                RowView {
+                    label: "renderer".to_owned(),
+                    value: "metal (via vulkan)".to_owned(),
+                    kind: RowKind::Item,
+                },
+                RowView {
+                    label: "gpu".to_owned(),
+                    value: "automatic".to_owned(),
+                    kind: RowKind::Disabled,
+                },
+            ],
+            selected: 1,
+            list: None,
             log,
             log_offset: 0,
+            input: None,
+            confirm: None,
             notice: Some("something went wrong".to_owned()),
+            hint: "a hint".to_owned(),
             help: "q quit".to_owned(),
         }
     }
@@ -437,5 +640,93 @@ mod tests {
         let drawn = text(&render(60, 10, &shown));
         assert!(drawn.contains("line 99"));
         assert!(!drawn.contains("line 5 "));
+    }
+
+    fn shown(width: u16, height: u16, view: &View) -> String {
+        text(&render(width, height, view))
+    }
+
+    #[test]
+    fn category_bar_and_headers_are_drawn() {
+        let mut view = view(Screen::Settings, false, false, &[]);
+        view.notice = None;
+        let drawn = shown(100, 30, &view);
+        assert!(drawn.contains("general") && drawn.contains("mods"));
+        assert!(drawn.contains("graphics") && drawn.contains("renderer"));
+    }
+
+    #[test]
+    fn disabled_rows_are_dimmed() {
+        let mut view = view(Screen::Settings, false, false, &[]);
+        view.notice = None;
+        let buffer = render(100, 30, &view);
+        let dim = view.look.palette.dim;
+        let gpu_cells = buffer
+            .content()
+            .iter()
+            .filter(|cell| cell.symbol() == "g" && cell.fg == dim)
+            .count();
+        assert!(gpu_cells > 0);
+    }
+
+    #[test]
+    fn the_input_popup_shows_the_prompt_text_and_errors() {
+        let mut view = view(Screen::Home, false, false, &[]);
+        view.notice = None;
+        view.input = Some(InputView {
+            prompt: "name=value".to_owned(),
+            text: "dxvk_hud=fps".to_owned(),
+            cursor: 4,
+            error: Some("a variable needs a name".to_owned()),
+        });
+        let drawn = shown(100, 40, &view);
+        assert!(drawn.contains("name=value") && drawn.contains("dxvk_hud=fps"));
+        assert!(drawn.contains("a variable needs a name"));
+        assert!(!drawn.chars().any(char::is_uppercase));
+    }
+
+    #[test]
+    fn the_confirm_popup_asks_before_acting() {
+        let mut view = view(Screen::Settings, false, false, &[]);
+        view.notice = None;
+        view.confirm = Some("sign out of roblox?".to_owned());
+        let drawn = shown(100, 40, &view);
+        assert!(drawn.contains("sign out of roblox?") && drawn.contains("press y to confirm"));
+    }
+
+    #[test]
+    fn list_pages_show_entries_or_an_empty_message() {
+        let mut view = view(Screen::Settings, false, false, &[]);
+        view.notice = None;
+        view.list = Some(ListView {
+            title: "environment variables".to_owned(),
+            entries: vec!["[x] a=1".to_owned(), "[ ] b=2".to_owned()],
+            selected: 1,
+        });
+        let drawn = shown(100, 30, &view);
+        assert!(drawn.contains("[x] a=1") && drawn.contains("[ ] b=2"));
+        assert!(!drawn.contains("renderer"));
+
+        view.list = Some(ListView {
+            title: "custom fastflags".to_owned(),
+            entries: Vec::new(),
+            selected: 0,
+        });
+        assert!(shown(100, 30, &view).contains("press a to add one"));
+    }
+
+    #[test]
+    fn long_row_lists_scroll_to_the_selection() {
+        let mut view = view(Screen::Settings, false, false, &[]);
+        view.notice = None;
+        view.rows = (0..100)
+            .map(|number| RowView {
+                label: format!("row {number}"),
+                value: String::new(),
+                kind: RowKind::Item,
+            })
+            .collect();
+        view.selected = 90;
+        assert!(shown(80, 20, &view).contains("row 90"));
     }
 }

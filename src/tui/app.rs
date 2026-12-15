@@ -1,13 +1,14 @@
+use super::input::{Outcome, TextInput};
+use super::lists::{self, EXPORT_FILE_NAME};
 use super::log_buffer::LogBuffer;
 use super::logo::SECONDS_PER_TURN;
 use super::palette::Palette;
-use super::rows::{self, Row};
-use super::ui::{Look, Screen, Task, View};
-use crate::backend::{self, StudioTarget};
-use crate::state::{
-    AppState, Client, PresentationMode, Renderer, SwapInterval, TUI_ANIMATION_SPEED_STEP,
-    TUI_ANIMATION_SPEEDS, TuiAccent,
-};
+use super::rows::{self, Apply, Count, Notices, Page, Perform, Row};
+use super::sections::{self, Category};
+use super::targets;
+use super::ui::{InputView, ListView, Look, RowKind, RowView, Screen, Task, View};
+use crate::backend::{self, LaunchRequest, StudioTarget};
+use crate::state::{AppState, Client, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::cell::RefCell;
 use std::f32::consts::TAU;
@@ -15,34 +16,99 @@ use std::rc::Rc;
 use std::time::Duration;
 
 const PAGE_SCROLL: usize = 10;
-const MAX_VIDEO_MEMORY_MB: u32 = 65536;
-const VIDEO_MEMORY_STEP_MB: u32 = 256;
 const PERCENT: f32 = 100.0;
+const BUSY_MESSAGE: &str = "quadra is busy or roblox is running, try again when it is idle.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum HomeAction {
     Start(Client),
     Stop,
+    JoinLink,
+    JoinPlace,
+    StudioTarget,
+}
+
+enum Modal {
+    Input { input: TextInput, apply: Apply },
+    Confirm { message: String, perform: Perform },
+}
+
+#[derive(Default, Debug, PartialEq)]
+pub struct Start {
+    pub screen: Option<Screen>,
+    pub category: Option<Category>,
+    pub page: Option<Page>,
+}
+
+impl Start {
+    pub fn parse(arguments: &[String]) -> Result<Self, String> {
+        let mut start = Self::default();
+        let mut index = 0;
+        while index < arguments.len() {
+            let argument = arguments[index].as_str();
+            index += 1;
+            if matches!(argument, "tui" | "--tui") {
+                continue;
+            }
+            if !matches!(argument, "--screen" | "--category" | "--page") {
+                return Err(format!("unknown option {argument}"));
+            }
+            let name = arguments
+                .get(index)
+                .ok_or_else(|| format!("{argument} needs a value"))?
+                .as_str();
+            index += 1;
+            let unknown = || format!("no {} called {name}", &argument[2..]);
+            match argument {
+                "--screen" => {
+                    start.screen = Some(
+                        Screen::ALL
+                            .into_iter()
+                            .find(|screen| screen.title() == name)
+                            .ok_or_else(unknown)?,
+                    );
+                }
+                "--category" => {
+                    start.category = Some(
+                        Category::ALL
+                            .into_iter()
+                            .find(|category| category.title() == name)
+                            .ok_or_else(unknown)?,
+                    );
+                }
+                _ => {
+                    start.page = Some(
+                        Page::ALL
+                            .into_iter()
+                            .find(|page| page.name() == name)
+                            .ok_or_else(unknown)?,
+                    );
+                }
+            }
+        }
+        Ok(start)
+    }
 }
 
 pub struct App {
     state: AppState,
     screen: Screen,
     home_selection: usize,
-    settings_selection: usize,
+    category: Category,
+    selections: [usize; Category::ALL.len()],
     appearance_selection: usize,
-    settings: Vec<Row>,
-    appearance: Vec<Row>,
+    page: Option<(Page, usize)>,
+    modal: Option<Modal>,
     log: Rc<RefCell<LogBuffer>>,
     log_offset: usize,
     angle: f32,
-    message: String,
+    notices: Notices,
     was_running: bool,
     quit: bool,
 }
 
 impl App {
-    pub fn new(state: &AppState) -> Self {
+    pub fn new(state: &AppState, start: Start) -> Self {
         let log = Rc::new(RefCell::new(LogBuffer::default()));
         log.borrow_mut().push(&state.log());
         let appended = log.clone();
@@ -50,21 +116,34 @@ impl App {
         let cleared = log.clone();
         state.connect_log_cleared(move |_| cleared.borrow_mut().clear());
 
-        Self {
+        let mut app = Self {
             state: state.clone(),
             screen: Screen::Home,
             home_selection: 0,
-            settings_selection: 0,
+            category: Category::General,
+            selections: [0; Category::ALL.len()],
             appearance_selection: 0,
-            settings: settings_rows(),
-            appearance: appearance_rows(),
+            page: None,
+            modal: None,
             log,
             log_offset: 0,
             angle: 0.0,
-            message: String::new(),
+            notices: Notices::default(),
             was_running: false,
             quit: false,
+        };
+        if let Some(screen) = start.screen {
+            app.screen = screen;
         }
+        if let Some(category) = start.category {
+            app.category = category;
+        }
+        if let Some(page) = start.page {
+            app.screen = Screen::Settings;
+            app.page = Some((page, 0));
+        }
+        app.refresh_category();
+        app
     }
 
     pub fn should_quit(&self) -> bool {
@@ -79,6 +158,10 @@ impl App {
         self.state.tui_show_logo() && !self.state.tui_compact()
     }
 
+    pub fn log(&self) -> Rc<RefCell<LogBuffer>> {
+        self.log.clone()
+    }
+
     pub fn advance(&mut self, elapsed: Duration) {
         self.angle = if self.state.tui_animation() {
             let speed = self.state.tui_animation_speed() as f32 / PERCENT;
@@ -91,6 +174,8 @@ impl App {
         if running && !self.was_running {
             self.screen = Screen::Log;
             self.log_offset = 0;
+            self.page = None;
+            self.modal = None;
         }
         self.was_running = running;
     }
@@ -116,6 +201,12 @@ impl App {
                 format!("stop {}", self.state.running_client().name()),
             ));
         }
+        actions.push((HomeAction::JoinLink, "join with a roblox link".to_owned()));
+        actions.push((HomeAction::JoinPlace, "join a game by place id".to_owned()));
+        actions.push((
+            HomeAction::StudioTarget,
+            "open a studio link or place file".to_owned(),
+        ));
         actions
     }
 
@@ -148,30 +239,88 @@ impl App {
 
     fn notice(&self) -> Option<String> {
         let error = self.state.error_message();
-        let text = if error.is_empty() {
-            &self.message
-        } else {
-            &error
-        };
+        let current = self.notices.current();
+        let text = if error.is_empty() { &current } else { &error };
         (!text.is_empty()).then(|| text.to_lowercase())
     }
 
-    fn current_rows(&self) -> (&[Row], usize) {
+    fn appearance_rows(&self) -> Vec<Row> {
+        let state = &self.state;
+        vec![
+            rows::toggle(state, "transparent background", "tui-transparent")
+                .hint("transparent uses your terminal's own background"),
+            rows::choice::<TuiAccent>(state, "accent", "tui-accent"),
+            rows::toggle(state, "animate the logo", "tui-animation"),
+            rows::number(
+                state,
+                "animation speed",
+                "tui-animation-speed",
+                Count {
+                    range: TUI_ANIMATION_SPEEDS,
+                    step: TUI_ANIMATION_SPEED_STEP,
+                    zero_means: "",
+                    suffix: "%",
+                },
+            ),
+            rows::toggle(state, "compact layout", "tui-compact"),
+            rows::toggle(state, "show the logo", "tui-show-logo"),
+            rows::toggle(state, "rounded borders", "tui-rounded-borders"),
+        ]
+    }
+
+    fn current_rows(&self) -> Vec<Row> {
         match self.screen {
-            Screen::Appearance => (&self.appearance, self.appearance_selection),
-            _ => (&self.settings, self.settings_selection),
+            Screen::Appearance => self.appearance_rows(),
+            _ => sections::rows(&self.state, self.category),
         }
+    }
+
+    fn selection(&self) -> usize {
+        match self.screen {
+            Screen::Appearance => self.appearance_selection,
+            _ => self.selections[self.category.index()],
+        }
+    }
+
+    fn set_selection(&mut self, index: usize) {
+        match self.screen {
+            Screen::Appearance => self.appearance_selection = index,
+            _ => self.selections[self.category.index()] = index,
+        }
+    }
+
+    fn select_first_row(&mut self) {
+        let rows = self.current_rows();
+        let selected = self.selection();
+        if rows.get(selected).is_none_or(|row| !row.is_selectable()) {
+            self.set_selection(rows::first_selectable(&rows));
+        }
+    }
+
+    fn page_entries(&self) -> Option<(Page, Vec<lists::Entry>, usize)> {
+        let (page, selection) = self.page?;
+        let entries = lists::entries(&self.state, page);
+        let selection = selection.min(entries.len().saturating_sub(1));
+        Some((page, entries, selection))
     }
 
     pub fn view<'a>(&'a self, log: &'a [String]) -> View<'a> {
         let state = &self.state;
-        let (rows, selected) = self.current_rows();
         let on_rows_screen = matches!(self.screen, Screen::Settings | Screen::Appearance);
-        let selected = if self.screen == Screen::Home {
-            self.home_selection.min(self.home_actions().len() - 1)
+        let rows = if on_rows_screen && self.page.is_none() {
+            self.current_rows()
         } else {
-            selected
+            Vec::new()
         };
+        let selected = match self.screen {
+            Screen::Home => self.home_selection.min(self.home_actions().len() - 1),
+            _ => self.selection().min(rows.len().saturating_sub(1)),
+        };
+        let hint = rows
+            .get(selected)
+            .map(|row| row.hint.clone())
+            .unwrap_or_default();
+        let visible = sections::visible(state);
 
         View {
             look: Look {
@@ -192,39 +341,87 @@ impl App {
                 description: state.task_description().to_lowercase(),
                 fraction: state.task_progress(),
             }),
-            rows: if on_rows_screen {
-                rows.iter()
-                    .map(|row| (row.label.to_owned(), row.value(state)))
-                    .collect()
+            categories: if self.screen == Screen::Settings && self.page.is_none() {
+                visible.iter().map(|c| c.title().to_owned()).collect()
             } else {
                 Vec::new()
             },
+            category: visible
+                .iter()
+                .position(|category| *category == self.category)
+                .unwrap_or(0),
+            rows: rows
+                .iter()
+                .map(|row| RowView {
+                    label: row.label.clone(),
+                    value: row.value.clone(),
+                    kind: if row.header {
+                        RowKind::Header
+                    } else if row.enabled {
+                        RowKind::Item
+                    } else {
+                        RowKind::Disabled
+                    },
+                })
+                .collect(),
             selected,
+            list: self.list_view(),
             log,
             log_offset: self.log_offset,
+            input: match &self.modal {
+                Some(Modal::Input { input, .. }) => Some(InputView {
+                    prompt: input.prompt.clone(),
+                    text: input.text(),
+                    cursor: input.cursor(),
+                    error: input.error.clone(),
+                }),
+                _ => None,
+            },
+            confirm: match &self.modal {
+                Some(Modal::Confirm { message, .. }) => Some(message.clone()),
+                _ => None,
+            },
             notice: self.notice(),
+            hint,
             help: self.help(),
         }
     }
 
-    pub fn log(&self) -> Rc<RefCell<LogBuffer>> {
-        self.log.clone()
+    fn list_view(&self) -> Option<ListView> {
+        let (page, entries, selected) = self.page_entries()?;
+        Some(ListView {
+            title: page.title().to_owned(),
+            entries: entries.into_iter().map(|entry| entry.text).collect(),
+            selected,
+        })
     }
 
     fn help(&self) -> String {
+        if self.notice().is_some() {
+            return "esc dismiss the notice".to_owned();
+        }
+        match &self.modal {
+            Some(Modal::Input { .. }) => {
+                return "type, left/right move, enter confirm, esc cancel".to_owned();
+            }
+            Some(Modal::Confirm { .. }) => return "y confirm   n cancel".to_owned(),
+            None => {}
+        }
+        if let Some((page, ..)) = self.page {
+            return if page.is_environment() {
+                "a add   e edit   d delete   space enable or disable   esc back".to_owned()
+            } else {
+                "a add   e edit   d delete   space flip   i import   x export   esc back".to_owned()
+            };
+        }
         let common = "tab next screen   1-4 jump   q quit";
         let screen = match self.screen {
             Screen::Home => "up/down choose   enter start   s stop",
-            Screen::Settings | Screen::Appearance => {
-                "up/down choose   left/right change   enter toggle"
-            }
-            Screen::Log => "up/down scroll   pgup/pgdn page   g/G top/end   c clear",
+            Screen::Settings => "up/down choose   left/right change   enter edit   [ ] category",
+            Screen::Appearance => "up/down choose   left/right change   enter edit",
+            Screen::Log => "up/down scroll   pgup/pgdn page   home top   end latest   c clear",
         };
-        if self.notice().is_some() {
-            "esc dismiss the notice".to_owned()
-        } else {
-            format!("{screen}   {common}")
-        }
+        format!("{screen}   {common}")
     }
 
     pub fn handle_key(&mut self, key: KeyEvent) {
@@ -235,8 +432,16 @@ impl App {
         if self.notice().is_some() {
             if matches!(key.code, KeyCode::Esc | KeyCode::Enter) {
                 self.state.set_error_message("");
-                self.message.clear();
+                self.notices.clear();
             }
+            return;
+        }
+        if self.modal.is_some() {
+            self.handle_modal_key(key);
+            return;
+        }
+        if self.page.is_some() {
+            self.handle_page_key(key.code);
             return;
         }
 
@@ -245,7 +450,7 @@ impl App {
             KeyCode::Tab => self.move_screen(1),
             KeyCode::BackTab => self.move_screen(-1),
             KeyCode::Char(digit @ '1'..='4') => {
-                self.screen = Screen::ALL[digit as usize - '1' as usize];
+                self.show(Screen::ALL[digit as usize - '1' as usize]);
             }
             _ => match self.screen {
                 Screen::Home => self.handle_home_key(key.code),
@@ -255,15 +460,59 @@ impl App {
         }
     }
 
+    fn show(&mut self, screen: Screen) {
+        self.screen = screen;
+        if screen == Screen::Settings {
+            self.refresh_category();
+        }
+    }
+
+    fn refresh_category(&mut self) {
+        if self.category == Category::Roblox {
+            backend::reload_roblox_settings(&self.state);
+        }
+        self.select_first_row();
+    }
+
+    fn handle_modal_key(&mut self, key: KeyEvent) {
+        let Some(modal) = self.modal.take() else {
+            return;
+        };
+        match modal {
+            Modal::Input { mut input, apply } => match input.handle(key) {
+                Outcome::Editing => self.modal = Some(Modal::Input { input, apply }),
+                Outcome::Cancel => {}
+                Outcome::Submit => match apply(&self.state, &self.notices, &input.text()) {
+                    Ok(()) => {}
+                    Err(error) => {
+                        input.error = Some(error);
+                        self.modal = Some(Modal::Input { input, apply });
+                    }
+                },
+            },
+            Modal::Confirm { message, perform } => match key.code {
+                KeyCode::Char('y') => perform(&self.state, &self.notices),
+                KeyCode::Char('n') | KeyCode::Esc => {}
+                _ => self.modal = Some(Modal::Confirm { message, perform }),
+            },
+        }
+    }
+
+    fn ask(&mut self, prompt: &str, initial: &str, apply: Apply) {
+        self.modal = Some(Modal::Input {
+            input: TextInput::new(prompt, initial),
+            apply,
+        });
+    }
+
     fn try_to_quit(&mut self) {
         if self.state.running() {
-            self.message =
-                "roblox is still running. stop it first, or press ctrl-c to quit anyway."
-                    .to_owned();
+            self.notices
+                .say("roblox is still running. stop it first, or press ctrl-c to quit anyway.");
         } else if self.state.busy() {
-            self.message =
-                "quadra is still working. wait for it to finish, or press ctrl-c to quit anyway."
-                    .to_owned();
+            self.notices.say(
+                "quadra is still working. wait for it to finish, or press ctrl-c to quit anyway.",
+            );
         } else {
             self.quit = true;
         }
@@ -271,7 +520,7 @@ impl App {
 
     fn move_screen(&mut self, direction: i32) {
         let index = rows::cycled_index(Screen::ALL.len(), Some(self.screen.index()), direction);
-        self.screen = Screen::ALL[index];
+        self.show(Screen::ALL[index]);
     }
 
     fn handle_home_key(&mut self, code: KeyCode) {
@@ -290,6 +539,10 @@ impl App {
         }
     }
 
+    fn is_idle(&self) -> bool {
+        !self.state.busy() && !self.state.running()
+    }
+
     fn run_home_action(&mut self, action: HomeAction) {
         match action {
             HomeAction::Stop => backend::stop(&self.state),
@@ -300,25 +553,165 @@ impl App {
             HomeAction::Start(Client::Studio) => {
                 backend::open_studio(&self.state, StudioTarget::StartPage);
             }
+            HomeAction::JoinLink => self.ask_to_launch(
+                "roblox link, like roblox://placeid=920587237",
+                Rc::new(|state, _, text| {
+                    let link = targets::roblox_link(text)?;
+                    backend::launch(state, LaunchRequest::Roblox { link: Some(link) });
+                    Ok(())
+                }),
+            ),
+            HomeAction::JoinPlace => self.ask_to_launch(
+                "place id of the game to join",
+                Rc::new(|state, _, text| {
+                    backend::join_game(state, targets::place_id(text)?);
+                    Ok(())
+                }),
+            ),
+            HomeAction::StudioTarget => self.ask_to_launch(
+                "studio link, or the path of a place file",
+                Rc::new(|state, _, text| {
+                    let target = targets::studio_target(text)?;
+                    backend::launch(state, LaunchRequest::Studio(target));
+                    Ok(())
+                }),
+            ),
         }
     }
 
+    fn ask_to_launch(&mut self, prompt: &str, apply: Apply) {
+        if !self.is_idle() {
+            self.notices.say(BUSY_MESSAGE);
+            return;
+        }
+        self.ask(prompt, "", apply);
+    }
+
     fn handle_rows_key(&mut self, code: KeyCode) {
-        let (rows, selection) = match self.screen {
-            Screen::Appearance => (&self.appearance, &mut self.appearance_selection),
-            _ => (&self.settings, &mut self.settings_selection),
-        };
+        let rows = self.current_rows();
+        if rows.is_empty() {
+            return;
+        }
+        let selected = self.selection().min(rows.len() - 1);
         match code {
             KeyCode::Up | KeyCode::Char('k') => {
-                *selection = rows::cycled_index(rows.len(), Some(*selection), -1);
+                self.set_selection(rows::next_selectable(&rows, selected, -1));
             }
             KeyCode::Down | KeyCode::Char('j') => {
-                *selection = rows::cycled_index(rows.len(), Some(*selection), 1);
+                self.set_selection(rows::next_selectable(&rows, selected, 1));
             }
-            KeyCode::Left | KeyCode::Char('h') => rows[*selection].change(&self.state, -1),
-            KeyCode::Right | KeyCode::Char('l') | KeyCode::Enter | KeyCode::Char(' ') => {
-                rows[*selection].change(&self.state, 1);
+            KeyCode::Char('[') => self.move_category(-1),
+            KeyCode::Char(']') => self.move_category(1),
+            KeyCode::Left | KeyCode::Char('h') => self.adjust(&rows[selected], -1),
+            KeyCode::Right | KeyCode::Char('l') => self.adjust(&rows[selected], 1),
+            KeyCode::Enter | KeyCode::Char(' ') => self.activate(&rows[selected]),
+            _ => {}
+        }
+    }
+
+    fn move_category(&mut self, direction: i32) {
+        if self.screen != Screen::Settings {
+            return;
+        }
+        let visible = sections::visible(&self.state);
+        let position = visible
+            .iter()
+            .position(|category| *category == self.category);
+        self.category = visible[rows::cycled_index(visible.len(), position, direction)];
+        self.refresh_category();
+    }
+
+    fn adjust(&mut self, row: &Row, direction: i32) {
+        if row.enabled
+            && let Some(adjust) = &row.adjust
+        {
+            adjust(&self.state, direction);
+        }
+    }
+
+    fn activate(&mut self, row: &Row) {
+        if !row.enabled {
+            return;
+        }
+        if let Some(run) = &row.run {
+            match &run.confirm {
+                Some(message) => {
+                    self.modal = Some(Modal::Confirm {
+                        message: message.clone(),
+                        perform: run.perform.clone(),
+                    });
+                }
+                None => (run.perform)(&self.state, &self.notices),
             }
+        } else if let Some(page) = row.open {
+            self.page = Some((page, 0));
+        } else if let Some(edit) = &row.edit {
+            self.ask(&edit.prompt, &edit.initial, edit.apply.clone());
+        } else {
+            self.adjust(row, 1);
+        }
+    }
+
+    fn handle_page_key(&mut self, code: KeyCode) {
+        let Some((page, entries, selected)) = self.page_entries() else {
+            return;
+        };
+        let current = entries.get(selected);
+        match code {
+            KeyCode::Esc | KeyCode::Left | KeyCode::Char('h') | KeyCode::Backspace => {
+                self.page = None;
+            }
+            KeyCode::Up | KeyCode::Char('k') => {
+                let moved = rows::cycled_index(entries.len(), Some(selected), -1);
+                self.page = Some((page, moved));
+            }
+            KeyCode::Down | KeyCode::Char('j') => {
+                let moved = rows::cycled_index(entries.len(), Some(selected), 1);
+                self.page = Some((page, moved));
+            }
+            KeyCode::Char('a') => self.ask(
+                &format!("new entry, {}", page.item_prompt()),
+                "",
+                Rc::new(move |state, _, text| lists::add(state, page, text)),
+            ),
+            KeyCode::Char('e') | KeyCode::Enter => {
+                if let Some(entry) = current {
+                    let key = entry.key.clone();
+                    self.ask(
+                        &format!("edit, {}", page.item_prompt()),
+                        &entry.editable_text,
+                        Rc::new(move |state, _, text| {
+                            lists::edit(state, page, selected, &key, text)
+                        }),
+                    );
+                }
+            }
+            KeyCode::Char('d') | KeyCode::Delete => {
+                if let Some(entry) = current {
+                    lists::remove(&self.state, page, selected, &entry.key);
+                }
+            }
+            KeyCode::Char(' ') => {
+                if let Some(entry) = current {
+                    lists::toggle(&self.state, page, selected, &entry.key);
+                }
+            }
+            KeyCode::Char('i') if !page.is_environment() => self.ask(
+                "path of a json file to import",
+                "",
+                Rc::new(move |state, notices, text| {
+                    notices.say(lists::import(state, page, text)?);
+                    Ok(())
+                }),
+            ),
+            KeyCode::Char('x') if !page.is_environment() => self.ask(
+                "path to save the flags as json",
+                EXPORT_FILE_NAME,
+                Rc::new(move |state, notices, text| {
+                    notices.say(lists::export(state, page, text)?);
+                    Ok(())
+                }),
+            ),
             _ => {}
         }
     }
@@ -346,48 +739,358 @@ impl App {
     }
 }
 
-fn settings_rows() -> Vec<Row> {
-    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u32);
-    vec![
-        rows::pick("runner", "runner", "available-runners"),
-        rows::pick("studio runner", "studio-runner", "available-studio-runners"),
-        rows::pick("prefix", "prefix", "available-prefixes"),
-        rows::pick("gpu", "gpu", "available-gpus"),
-        rows::choice::<Renderer>("renderer", "renderer"),
-        rows::choice::<PresentationMode>("vulkan presentation mode", "presentation-mode"),
-        rows::choice::<SwapInterval>("opengl swap interval", "opengl-swap-interval"),
-        rows::toggle("mangohud overlay", "mangohud"),
-        rows::toggle("show what you are playing", "discord-rich-presence"),
-        rows::toggle("use custom mods", "custom-mods"),
-        rows::toggle("block roblox telemetry", "block-telemetry"),
-        rows::toggle("track playtime", "show-playtime"),
-        rows::number("limit cpu cores", "cpu-core-limit", 0..=cores, 1, "off", ""),
-        rows::number(
-            "video memory",
-            "video-memory-mb",
-            0..=MAX_VIDEO_MEMORY_MB,
-            VIDEO_MEMORY_STEP_MB,
-            "detect",
-            " mb",
-        ),
-    ]
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::{EnvironmentVariables, Renderer};
+    use gtk::glib;
+    use gtk::prelude::*;
+    use ratatui::Terminal;
+    use ratatui::backend::TestBackend;
 
-fn appearance_rows() -> Vec<Row> {
-    vec![
-        rows::toggle("transparent background", "tui-transparent"),
-        rows::choice::<TuiAccent>("accent", "tui-accent"),
-        rows::toggle("animate the logo", "tui-animation"),
-        rows::number(
-            "animation speed",
-            "tui-animation-speed",
-            TUI_ANIMATION_SPEEDS,
-            TUI_ANIMATION_SPEED_STEP,
-            "",
-            "%",
-        ),
-        rows::toggle("compact layout", "tui-compact"),
-        rows::toggle("show the logo", "tui-show-logo"),
-        rows::toggle("rounded borders", "tui-rounded-borders"),
-    ]
+    fn app() -> (App, AppState) {
+        let state: AppState = glib::Object::new();
+        state.set_property("available-runners", vec!["Quadra".to_owned()]);
+        (App::new(&state, Start::default()), state)
+    }
+
+    fn press(app: &mut App, code: KeyCode) {
+        app.handle_key(KeyEvent::new(code, KeyModifiers::NONE));
+    }
+
+    fn type_text(app: &mut App, text: &str) {
+        for character in text.chars() {
+            press(app, KeyCode::Char(character));
+        }
+    }
+
+    fn drawn(app: &App, width: u16, height: u16) -> String {
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        let log = app.log();
+        let log = log.borrow();
+        terminal
+            .draw(|frame| super::super::ui::draw(frame, &app.view(log.lines())))
+            .unwrap();
+        terminal
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect()
+    }
+
+    fn selected_label(app: &App) -> String {
+        let rows = app.current_rows();
+        rows[app.selection()].label.clone()
+    }
+
+    fn arguments(text: &str) -> Vec<String> {
+        text.split_whitespace().map(str::to_owned).collect()
+    }
+
+    #[test]
+    fn start_options_choose_the_first_screen() {
+        let start = Start::parse(&arguments("tui --screen settings --category mods")).unwrap();
+        assert_eq!(start.screen, Some(Screen::Settings));
+        assert_eq!(start.category, Some(Category::Mods));
+        assert_eq!(Start::parse(&arguments("tui")).unwrap(), Start::default());
+        let start = Start::parse(&arguments("--page studio-flags")).unwrap();
+        assert_eq!(start.page, Some(Page::StudioFlags));
+    }
+
+    #[test]
+    fn bad_start_options_are_rejected() {
+        for bad in [
+            "--screen",
+            "--screen nowhere",
+            "--category x",
+            "--page x",
+            "--nope",
+        ] {
+            assert!(Start::parse(&arguments(bad)).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn starting_on_a_page_opens_its_list() {
+        let state: AppState = glib::Object::new();
+        let start = Start {
+            page: Some(Page::PlayerEnvironment),
+            ..Start::default()
+        };
+        let app = App::new(&state, start);
+        assert_eq!(app.screen, Screen::Settings);
+        assert_eq!(
+            app.page.map(|(page, _)| page),
+            Some(Page::PlayerEnvironment)
+        );
+    }
+
+    #[test]
+    fn tab_and_digits_switch_screens() {
+        let (mut app, _) = app();
+        press(&mut app, KeyCode::Tab);
+        assert_eq!(app.screen, Screen::Settings);
+        press(&mut app, KeyCode::Char('4'));
+        assert_eq!(app.screen, Screen::Log);
+        press(&mut app, KeyCode::BackTab);
+        assert_eq!(app.screen, Screen::Appearance);
+    }
+
+    #[test]
+    fn selection_skips_headers_and_arrows_change_values() {
+        let (mut app, state) = app();
+        press(&mut app, KeyCode::Char('2'));
+        assert_ne!(selected_label(&app), "quadra");
+        let mut seen = vec![selected_label(&app)];
+        for _ in 0..40 {
+            press(&mut app, KeyCode::Down);
+            seen.push(selected_label(&app));
+        }
+        assert!(seen.iter().any(|label| label == "renderer"));
+
+        while selected_label(&app) != "renderer" {
+            press(&mut app, KeyCode::Down);
+        }
+        press(&mut app, KeyCode::Right);
+        assert_eq!(state.renderer(), Renderer::OpenGl);
+        press(&mut app, KeyCode::Left);
+        assert_eq!(state.renderer(), Renderer::Metal);
+    }
+
+    #[test]
+    fn disabled_rows_ignore_changes() {
+        let (mut app, state) = app();
+        press(&mut app, KeyCode::Char('2'));
+        state.set_renderer(Renderer::OpenGl);
+        app.selections[0] = app
+            .current_rows()
+            .iter()
+            .position(|row| row.label == "vulkan presentation mode")
+            .unwrap();
+        press(&mut app, KeyCode::Right);
+        assert_eq!(
+            state.presentation_mode(),
+            crate::state::PresentationMode::Default
+        );
+    }
+
+    #[test]
+    fn brackets_move_between_categories_and_advanced_unlocks_more() {
+        let (mut app, state) = app();
+        press(&mut app, KeyCode::Char('2'));
+        press(&mut app, KeyCode::Char(']'));
+        assert_eq!(app.category, Category::Mods);
+        press(&mut app, KeyCode::Char('['));
+        assert_eq!(app.category, Category::General);
+        press(&mut app, KeyCode::Char('['));
+        assert_eq!(app.category, Category::Integration);
+        state.set_advanced_settings_visible(true);
+        press(&mut app, KeyCode::Char(']'));
+        assert_eq!(app.category, Category::Advanced);
+    }
+
+    #[test]
+    fn text_rows_open_an_editor_that_saves_on_enter() {
+        let (mut app, state) = app();
+        press(&mut app, KeyCode::Char('2'));
+        while selected_label(&app) != "refresh rate" {
+            press(&mut app, KeyCode::Down);
+        }
+        press(&mut app, KeyCode::Enter);
+        assert!(app.modal.is_some());
+        type_text(&mut app, "144");
+        press(&mut app, KeyCode::Enter);
+        assert!(app.modal.is_none());
+        assert_eq!(state.refresh_rate(), 144);
+    }
+
+    #[test]
+    fn a_rejected_edit_keeps_the_editor_open_with_the_reason() {
+        let (mut app, state) = app();
+        press(&mut app, KeyCode::Char('2'));
+        while selected_label(&app) != "refresh rate" {
+            press(&mut app, KeyCode::Down);
+        }
+        press(&mut app, KeyCode::Enter);
+        type_text(&mut app, "fast");
+        press(&mut app, KeyCode::Enter);
+        assert!(matches!(&app.modal, Some(Modal::Input { input, .. }) if input.error.is_some()));
+        assert_eq!(state.refresh_rate(), 0);
+        press(&mut app, KeyCode::Esc);
+        assert!(app.modal.is_none());
+    }
+
+    #[test]
+    fn environment_variables_can_be_added_edited_toggled_and_deleted() {
+        let (mut app, state) = app();
+        press(&mut app, KeyCode::Char('2'));
+        press(&mut app, KeyCode::Char(']'));
+        press(&mut app, KeyCode::Char(']'));
+        assert_eq!(app.category, Category::Studio);
+        while selected_label(&app) != "environment variables" {
+            press(&mut app, KeyCode::Down);
+        }
+        press(&mut app, KeyCode::Enter);
+        assert_eq!(
+            app.page.map(|(page, _)| page),
+            Some(Page::StudioEnvironment)
+        );
+
+        press(&mut app, KeyCode::Char('a'));
+        type_text(&mut app, "DXVK_HUD=fps");
+        press(&mut app, KeyCode::Enter);
+        let variables = || {
+            state
+                .property::<EnvironmentVariables>("studio-environment-variables")
+                .0
+        };
+        assert_eq!(variables().len(), 1);
+        assert!(variables()[0].enabled);
+
+        press(&mut app, KeyCode::Char(' '));
+        assert!(!variables()[0].enabled);
+
+        press(&mut app, KeyCode::Char('e'));
+        press(&mut app, KeyCode::Backspace);
+        press(&mut app, KeyCode::Backspace);
+        press(&mut app, KeyCode::Backspace);
+        type_text(&mut app, "full");
+        press(&mut app, KeyCode::Enter);
+        assert_eq!(variables()[0].value, "full");
+
+        press(&mut app, KeyCode::Char('d'));
+        assert!(variables().is_empty());
+        press(&mut app, KeyCode::Esc);
+        assert!(app.page.is_none());
+    }
+
+    #[test]
+    fn custom_flags_are_added_through_the_advanced_page() {
+        let (mut app, state) = app();
+        state.set_advanced_settings_visible(true);
+        press(&mut app, KeyCode::Char('2'));
+        press(&mut app, KeyCode::Char('['));
+        assert_eq!(app.category, Category::Advanced);
+        while selected_label(&app) != "custom fastflags" {
+            press(&mut app, KeyCode::Down);
+        }
+        press(&mut app, KeyCode::Enter);
+        press(&mut app, KeyCode::Char('a'));
+        type_text(&mut app, "FFlagMine=true");
+        press(&mut app, KeyCode::Enter);
+        assert!(state.fast_flags().get("FFlagMine").is_some());
+        assert!(
+            drawn(&app, 100, 30).contains("fflagmine")
+                || drawn(&app, 100, 30).contains("FFlagMine")
+        );
+        press(&mut app, KeyCode::Char(' '));
+        assert_eq!(
+            state.fast_flags().get("FFlagMine"),
+            Some(crate::state::FastFlagValue::Toggle(false))
+        );
+    }
+
+    #[test]
+    fn quitting_waits_while_quadra_is_busy_but_ctrl_c_always_quits() {
+        let (mut app, state) = app();
+        state.set_busy(true);
+        press(&mut app, KeyCode::Char('q'));
+        assert!(!app.should_quit());
+        assert!(app.notice().is_some());
+        press(&mut app, KeyCode::Esc);
+        assert!(app.notice().is_none());
+        app.handle_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
+        assert!(app.should_quit());
+    }
+
+    #[test]
+    fn q_quits_when_idle_and_is_text_while_typing() {
+        let (mut app, _) = app();
+        press(&mut app, KeyCode::Down);
+        press(&mut app, KeyCode::Down);
+        press(&mut app, KeyCode::Down);
+        press(&mut app, KeyCode::Enter);
+        assert!(app.modal.is_some());
+        type_text(&mut app, "q");
+        assert!(!app.should_quit());
+        press(&mut app, KeyCode::Esc);
+        press(&mut app, KeyCode::Char('q'));
+        assert!(app.should_quit());
+    }
+
+    #[test]
+    fn launching_by_link_is_refused_while_busy() {
+        let (mut app, state) = app();
+        state.set_busy(true);
+        app.home_selection = app
+            .home_actions()
+            .iter()
+            .position(|(action, _)| *action == HomeAction::JoinLink)
+            .unwrap();
+        press(&mut app, KeyCode::Enter);
+        assert!(app.modal.is_none());
+        assert_eq!(app.notices.current(), BUSY_MESSAGE);
+    }
+
+    #[test]
+    fn the_home_menu_offers_links_place_ids_and_place_files() {
+        let (app, _) = app();
+        let labels: Vec<String> = app
+            .home_actions()
+            .into_iter()
+            .map(|(_, label)| label)
+            .collect();
+        assert!(
+            labels
+                .iter()
+                .any(|label| label == "join with a roblox link")
+        );
+        assert!(
+            labels
+                .iter()
+                .any(|label| label == "join a game by place id")
+        );
+        assert!(
+            labels
+                .iter()
+                .any(|label| label == "open a studio link or place file")
+        );
+    }
+
+    #[test]
+    fn a_bad_studio_target_is_reported_in_the_editor() {
+        let (mut app, _) = app();
+        app.home_selection = app
+            .home_actions()
+            .iter()
+            .position(|(action, _)| *action == HomeAction::StudioTarget)
+            .unwrap();
+        press(&mut app, KeyCode::Enter);
+        type_text(&mut app, "/no/such/place.rbxl");
+        press(&mut app, KeyCode::Enter);
+        assert!(matches!(&app.modal, Some(Modal::Input { input, .. }) if input.error.is_some()));
+    }
+
+    #[test]
+    fn every_screen_and_category_renders_in_lowercase_at_several_sizes() {
+        let (mut app, state) = app();
+        state.set_advanced_settings_visible(true);
+        state.set_property("available-gpus", vec!["Automatic".to_owned()]);
+        for size in [(120, 50), (80, 24), (30, 10)] {
+            for screen in Screen::ALL {
+                app.screen = screen;
+                for category in Category::ALL {
+                    app.category = category;
+                    let text = drawn(&app, size.0, size.1);
+                    let allowed = category == Category::Advanced && screen == Screen::Settings;
+                    assert!(
+                        allowed || !text.chars().any(char::is_uppercase),
+                        "{screen:?} {category:?} {size:?}: {text}"
+                    );
+                }
+            }
+        }
+    }
 }
