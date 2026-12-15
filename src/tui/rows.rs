@@ -162,6 +162,10 @@ impl Row {
 
     pub fn is_selectable(&self) -> bool {
         !self.header
+            && (self.adjust.is_some()
+                || self.edit.is_some()
+                || self.open.is_some()
+                || self.run.is_some())
     }
 }
 
@@ -337,14 +341,15 @@ mod tests {
     fn selection_skips_headers_and_wraps() {
         let rows = vec![
             Row::header("a"),
-            Row::info("one", ""),
+            Row::adjustable("one", "", |_, _| {}),
+            Row::info("note", ""),
             Row::header("b"),
-            Row::info("two", ""),
+            Row::adjustable("two", "", |_, _| {}),
         ];
         assert_eq!(first_selectable(&rows), 1);
-        assert_eq!(next_selectable(&rows, 1, 1), 3);
-        assert_eq!(next_selectable(&rows, 3, 1), 1);
-        assert_eq!(next_selectable(&rows, 1, -1), 3);
+        assert_eq!(next_selectable(&rows, 1, 1), 4);
+        assert_eq!(next_selectable(&rows, 4, 1), 1);
+        assert_eq!(next_selectable(&rows, 1, -1), 4);
     }
 
     #[test]
