@@ -7,6 +7,7 @@ const STUDIO_OPTION: &str = "studio";
 const STUDIO_LINK_SCHEME_PREFIX: &str = "roblox-studio";
 const HARDWARE_REPORT_OPTION: &str = "hardware-report";
 const COLLECT_DIAGNOSTICS_OPTION: &str = "collect-diagnostics";
+const TERMINAL_OPTION: &str = "tui";
 
 pub fn add_options(app: &adw::Application) {
     add_flag(
@@ -29,6 +30,11 @@ pub fn add_options(app: &adw::Application) {
         COLLECT_DIAGNOSTICS_OPTION,
         "Save a diagnostics archive (in the given folder, or Documents), then exit",
     );
+    add_flag(
+        app,
+        TERMINAL_OPTION,
+        "Open Quadra in the terminal instead of a window (also: quadra tui)",
+    );
     app.add_main_option(
         glib::OPTION_REMAINING,
         glib::Char(0),
@@ -39,13 +45,20 @@ pub fn add_options(app: &adw::Application) {
     );
 }
 
-pub fn run_report_if_requested() -> Option<glib::ExitCode> {
+pub fn run_without_window_if_requested() -> Option<glib::ExitCode> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let is_requested = |option: &str| {
         arguments
             .iter()
             .position(|argument| *argument == format!("--{option}"))
     };
+
+    let terminal_subcommand = arguments
+        .first()
+        .is_some_and(|first| first == TERMINAL_OPTION);
+    if terminal_subcommand || is_requested(TERMINAL_OPTION).is_some() {
+        return Some(crate::tui::run());
+    }
 
     if is_requested(HARDWARE_REPORT_OPTION).is_some() {
         print!("{}", backend::hardware_report());
