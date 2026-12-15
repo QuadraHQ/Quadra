@@ -346,6 +346,10 @@ impl AppState {
         properties
             .iter()
             .map(|property| {
+                assert!(
+                    self.find_property(property).is_some(),
+                    "AppState has no property called {property}"
+                );
                 let handler = handler.clone();
                 self.connect_notify_local(Some(property), move |state, _| handler(state))
             })
