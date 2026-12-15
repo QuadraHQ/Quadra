@@ -12,6 +12,7 @@ pub mod fast_flag_allowlist;
 mod fast_flags;
 mod general;
 mod integration;
+mod interface;
 mod launch_wrapper;
 mod mangohud;
 mod mods;

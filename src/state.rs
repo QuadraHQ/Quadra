@@ -2,6 +2,7 @@ mod choice;
 mod client;
 mod environment_variables;
 mod fast_flags;
+mod interface;
 mod launch_mode;
 mod mods;
 mod regions;
@@ -14,6 +15,7 @@ pub use choice::Choice;
 pub use client::Client;
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
+pub use interface::Interface;
 pub use launch_mode::LaunchMode;
 pub use mods::{CursorStyle, DeathSound, FontStyle};
 pub use regions::{Region, Regions, country_and_city_of};
@@ -177,6 +179,7 @@ mod imp {
             font_style: FontStyle,
             theme: Theme,
             tui_accent: TuiAccent,
+            interface: Interface,
         }
         saved {
             run_in_background: bool,
@@ -799,6 +802,26 @@ mod tests {
         assert_eq!(loaded.runner, "Butter");
         assert_eq!(loaded.theme, Theme::Grid);
         assert_eq!(loaded.studio_launch_wrapper, "");
+    }
+
+    #[test]
+    fn the_launcher_interface_is_graphical_unless_chosen() {
+        let (settings, problem) = parse_settings("");
+        assert!(problem.is_none());
+        assert_eq!(settings.interface, Interface::Graphical);
+    }
+
+    #[test]
+    fn the_chosen_interface_survives_saving_and_loading() {
+        let settings = SavedSettings {
+            interface: Interface::Terminal,
+            ..SavedSettings::default()
+        };
+        let saved = toml::to_string_pretty(&settings).unwrap();
+        assert!(saved.contains("interface = \"terminal\""));
+        let (loaded, problem) = parse_settings(&saved);
+        assert!(problem.is_none());
+        assert_eq!(loaded.interface, Interface::Terminal);
     }
 
     #[test]

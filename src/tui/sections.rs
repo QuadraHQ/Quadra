@@ -3,8 +3,8 @@ use super::rows::{self, Count, Notices, Page, Row};
 use crate::backend::{self, Handler, Shortcut};
 use crate::pages::settings::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKind};
 use crate::state::{
-    AppState, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags, FontStyle, LaunchMode,
-    PresentationMode, QUADRA_PREFIX, QUADRA_RUNNER, Renderer, SwapInterval, TitleBar,
+    AppState, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags, FontStyle, Interface,
+    LaunchMode, PresentationMode, QUADRA_PREFIX, QUADRA_RUNNER, Renderer, SwapInterval, TitleBar,
 };
 use crate::utils::is_running_in_flatpak;
 use gtk::prelude::*;
@@ -106,6 +106,7 @@ fn general(state: &AppState) -> Vec<Row> {
         "when quadra starts",
         "launch-mode",
     ));
+    rows.push(interface(state));
     rows.push(rows::toggle(
         state,
         "run in the background",
@@ -240,6 +241,33 @@ fn general(state: &AppState) -> Vec<Row> {
         .disabled_when(state.busy()),
     );
     rows
+}
+
+fn interface(state: &AppState) -> Row {
+    let (label, value, target, message) = match state.interface() {
+        Interface::Terminal => (
+            "use the graphical interface",
+            "the shortcut opens the terminal",
+            Interface::Graphical,
+            "switch back to the graphical launcher? your quadra shortcut will open the window again.",
+        ),
+        Interface::Graphical => (
+            "use tui launcher",
+            "the shortcut opens the window",
+            Interface::Terminal,
+            "use the tui launcher? your quadra shortcut will open it in a terminal, and you can switch back here.",
+        ),
+    };
+    let can_change = backend::interface_can_be_changed();
+    let value = if can_change {
+        value
+    } else {
+        "not available in the flatpak"
+    };
+    Row::action(label, value, Some(message), move |state, _| {
+        backend::set_interface(state, target);
+    })
+    .disabled_when(!can_change)
 }
 
 fn launcher_version(state: &AppState) -> String {
@@ -668,6 +696,20 @@ mod tests {
     }
 
     #[test]
+    fn the_interface_row_offers_the_other_interface_with_a_confirmation() {
+        let state = state();
+        let row = interface(&state);
+        assert_eq!(row.label, "use tui launcher");
+        assert!(row.run.as_ref().unwrap().confirm.is_some());
+
+        state.set_interface(Interface::Terminal);
+        let row = interface(&state);
+        assert_eq!(row.label, "use the graphical interface");
+        assert!(!row.label.chars().any(char::is_uppercase));
+        assert!(!row.value.chars().any(char::is_uppercase));
+    }
+
+    #[test]
     fn the_roblox_and_advanced_categories_wait_for_advanced_settings() {
         let state = state();
         let shown = visible(&state);
@@ -713,6 +755,7 @@ mod tests {
         for expected in [
             "when quadra starts",
             "run in the background",
+            "use tui launcher",
             "advanced settings",
             "show what you are playing",
             "runner",

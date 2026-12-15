@@ -68,9 +68,9 @@ pub use web_window::is_installed as web_window_is_installed;
 pub const ROVALRA_IS_ENABLED: bool = false;
 
 use crate::state::{
-    AppState, Client, QUADRA_PREFIX, QUADRA_RUNNER, Regions, SAME_RUNNER_AS_PLAYER,
+    AppState, Client, Interface, QUADRA_PREFIX, QUADRA_RUNNER, Regions, SAME_RUNNER_AS_PLAYER,
 };
-use crate::utils::is_executable_file;
+use crate::utils::{is_executable_file, is_running_in_flatpak};
 use background::{Progress, run_quietly, run_task};
 use destination::Destination;
 use gtk::glib;
@@ -99,7 +99,7 @@ pub fn initialize(state: &AppState) {
     server_location::initialize(state);
     gpus::refresh(state);
     refresh(state);
-    refresh_desktop_entries();
+    refresh_desktop_entries(state);
     if state.first_launch() {
         prefer_an_installed_runner(state);
     }
@@ -464,7 +464,21 @@ pub fn has_shortcut(shortcut: Shortcut) -> bool {
 }
 
 pub fn add_shortcut(state: &AppState, shortcut: Shortcut) {
-    if let Err(error) = shortcut.entry().add() {
+    if let Err(error) = shortcut.entry_for(state.interface()).add() {
+        state.report_error(&format!("{error:#}"));
+    }
+}
+
+pub fn interface_can_be_changed() -> bool {
+    !is_running_in_flatpak()
+}
+
+pub fn set_interface(state: &AppState, interface: Interface) {
+    if !interface_can_be_changed() || state.interface() == interface {
+        return;
+    }
+    state.set_interface(interface);
+    if let Err(error) = Shortcut::Quadra.entry_for(interface).refresh() {
         state.report_error(&format!("{error:#}"));
     }
 }
@@ -526,9 +540,10 @@ fn prefer_an_installed_runner(state: &AppState) {
     }
 }
 
-fn refresh_desktop_entries() {
+fn refresh_desktop_entries(state: &AppState) {
+    let interface = state.interface();
     let entries = Shortcut::ALL
-        .map(Shortcut::entry)
+        .map(|shortcut| shortcut.entry_for(interface))
         .into_iter()
         .chain(Handler::ALL.map(Handler::entry));
     for entry in entries {
