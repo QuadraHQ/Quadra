@@ -478,9 +478,18 @@ pub fn set_interface(state: &AppState, interface: Interface) {
         return;
     }
     state.set_interface(interface);
-    if let Err(error) = Shortcut::Quadra.entry_for(interface).refresh() {
+    let shortcut = Shortcut::Quadra.entry_for(interface);
+    let written = match shortcut.exists() {
+        true => shortcut.refresh(),
+        false => shortcut.add(),
+    };
+    if let Err(error) = written {
         state.report_error(&format!("{error:#}"));
     }
+}
+
+pub fn open_quadra_shortcut(state: &AppState) -> anyhow::Result<()> {
+    Shortcut::Quadra.entry_for(state.interface()).launch()
 }
 
 pub fn remove_shortcut(state: &AppState, shortcut: Shortcut) {

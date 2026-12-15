@@ -80,8 +80,23 @@ fn confirm_terminal_interface(button: &gtk::Button, state: &AppState) {
         glib::clone!(
             #[strong]
             state,
-            move |_, _| backend::set_interface(&state, Interface::Terminal)
+            move |_, _| switch_to_terminal(&state)
         ),
     );
     dialog.present(Some(button));
+}
+
+fn switch_to_terminal(state: &AppState) {
+    backend::set_interface(state, Interface::Terminal);
+    if state.interface() != Interface::Terminal {
+        return;
+    }
+    if let Err(error) = backend::open_quadra_shortcut(state) {
+        state.report_error(&format!("Couldn't open the terminal interface: {error:#}"));
+        return;
+    }
+    let roblox_would_close_too = state.running();
+    if !roblox_would_close_too && let Some(app) = gtk::gio::Application::default() {
+        app.quit();
+    }
 }

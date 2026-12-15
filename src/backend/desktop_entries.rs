@@ -59,6 +59,19 @@ impl DesktopEntry {
         self.write(&Launcher::current()?)
     }
 
+    pub fn launch(&self) -> anyhow::Result<()> {
+        let status = std::process::Command::new("gio")
+            .arg("launch")
+            .arg(self.path())
+            .status()
+            .context("couldn't run gio to open the shortcut")?;
+        anyhow::ensure!(
+            status.success(),
+            "gio couldn't open the shortcut ({status})"
+        );
+        Ok(())
+    }
+
     pub fn refresh(&self) -> anyhow::Result<()> {
         if !self.exists() {
             return Ok(());
@@ -169,7 +182,7 @@ impl Shortcut {
             Self::Quadra if in_terminal => (
                 "org.quadrahq.Quadra.desktop",
                 "Quadra",
-                "Opens Quadra in the terminal",
+                "Open Quadra's TUI",
                 Some(TERMINAL_COMMAND),
             ),
             Self::Quadra => (
@@ -297,6 +310,7 @@ mod tests {
         let contents = quadra_contents(Interface::Terminal);
         assert!(contents.contains("\nExec=/opt/quadra/quadra tui\n"));
         assert!(contents.contains("\nTerminal=true\n"));
+        assert!(contents.contains("\nComment=Open Quadra's TUI\n"));
     }
 
     #[test]
