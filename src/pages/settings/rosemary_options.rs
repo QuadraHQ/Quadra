@@ -21,6 +21,11 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
     presentation_mode_row
         .set_subtitle("How frames are shown on screen. Immediate turns V-Sync off.");
 
+    let display_sync_row = switch_row(state, "display-sync", "Limit FPS to the refresh rate");
+    display_sync_row.set_subtitle(
+        "Roblox draws one frame per refresh, as on a Mac: the Refresh rate below if set, else the monitor's. Less GPU load and power.",
+    );
+
     let swap_interval_row =
         choice_row::<SwapInterval>(state, "opengl-swap-interval", "OpenGL swap interval");
     swap_interval_row
@@ -39,6 +44,12 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
         .build();
 
     state
+        .bind_property("renderer", &display_sync_row, "sensitive")
+        .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::Metal))
+        .sync_create()
+        .build();
+
+    state
         .bind_property("renderer", &swap_interval_row, "sensitive")
         .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::OpenGl))
         .sync_create()
@@ -51,6 +62,7 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&renderer_row);
     group.add(&gpu_row);
     group.add(&presentation_mode_row);
+    group.add(&display_sync_row);
     group.add(&swap_interval_row);
     group.add(&refresh_rate_row(state));
     group.add(&mangohud_row(state));
