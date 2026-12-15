@@ -366,6 +366,19 @@ pub fn diagnostics_directory() -> std::path::PathBuf {
 }
 
 pub fn collect_diagnostics_in_background(state: &AppState) {
+    collect_diagnostics_then(state, |_, archive| {
+        gtk::FileLauncher::new(Some(&gtk::gio::File::for_path(archive))).open_containing_folder(
+            gtk::Window::NONE,
+            gtk::gio::Cancellable::NONE,
+            |_| {},
+        );
+    });
+}
+
+pub fn collect_diagnostics_then(
+    state: &AppState,
+    when_finished: impl FnOnce(&AppState, PathBuf) + 'static,
+) {
     let summary = diagnostics::quadra_summary(state);
     let directory = diagnostics_directory();
 
@@ -375,10 +388,7 @@ pub fn collect_diagnostics_in_background(state: &AppState) {
             progress.step("Collecting diagnostics");
             diagnostics::collect(&summary, &directory)
         },
-        |_, archive| {
-            gtk::FileLauncher::new(Some(&gtk::gio::File::for_path(archive)))
-                .open_containing_folder(gtk::Window::NONE, gtk::gio::Cancellable::NONE, |_| {});
-        },
+        when_finished,
     );
 }
 

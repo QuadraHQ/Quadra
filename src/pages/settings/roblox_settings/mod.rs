@@ -1,4 +1,4 @@
-mod choices;
+pub mod choices;
 mod frame_rate;
 mod rows;
 
