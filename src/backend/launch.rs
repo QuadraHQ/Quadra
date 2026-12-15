@@ -345,6 +345,9 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
                 presentation_mode.to_owned(),
             ));
         }
+        if let Some(display_sync) = display_sync_value(state.display_sync()) {
+            environment.push(("ROSEMARY_METAL_DISPLAY_SYNC", display_sync.to_owned()));
+        }
         if let Some(device) = gpus::device_select_value(&state.gpu()) {
             environment.push(("MESA_VK_DEVICE_SELECT", device.to_owned()));
             environment.push(("MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE", "1".to_owned()));
@@ -424,6 +427,11 @@ fn studio_arguments(state: &AppState, target: &StudioTarget) -> Vec<OsString> {
     }
 }
 
+/// Rosemary renders as fast as it can unless told to pace Roblox to the display.
+fn display_sync_value(on: bool) -> Option<&'static str> {
+    on.then_some("1")
+}
+
 fn presentation_mode_value(mode: PresentationMode) -> Option<&'static str> {
     match mode {
         PresentationMode::Default => None,
@@ -475,6 +483,12 @@ mod tests {
     fn only_a_hidden_menu_bar_sets_the_rosemary_menu() {
         assert_eq!(menu_value(true), None);
         assert_eq!(menu_value(false), Some("none"));
+    }
+
+    #[test]
+    fn only_a_limited_frame_rate_sets_rosemary_display_sync() {
+        assert_eq!(display_sync_value(false), None);
+        assert_eq!(display_sync_value(true), Some("1"));
     }
 
     #[test]
