@@ -105,6 +105,22 @@ pub fn initialize(state: &AppState) {
     }
 }
 
+pub fn initialize_for_terminal(state: &AppState) {
+    state.connect_properties_notify(
+        &PROPERTIES_THAT_DECIDE_SELECTED_RUNNER,
+        refresh_selected_runner_status,
+    );
+    state.connect_properties_notify(&["prefix"], |state| {
+        account::refresh(state);
+        roblox_settings::refresh(state);
+    });
+    quadra_rosemary::look_for_update(state);
+    fast_flags::initialize(state);
+    server_history::initialize(state);
+    gpus::refresh(state);
+    refresh(state);
+}
+
 pub fn refresh(state: &AppState) {
     let runners = runners::discover(&state.custom_runner_path());
     state.set_available_runners(
