@@ -44,28 +44,37 @@ mod updater;
 mod vr;
 mod web_window;
 
+pub use account::sign_out;
 pub use butter_access::missing as missing_butter_access;
+pub use cache::clear as clear_roblox_cache;
 pub use controller_access::{
     command_to_change as controller_access_command, is_granted as controller_access_is_granted,
 };
 pub use desktop_entries::Shortcut;
+pub use diagnostics::hardware_report;
 pub use discord_access::{MissingDiscordAccess, missing as missing_discord_access};
+pub use fast_flag_allowlist::is_ignored as flag_is_ignored;
 pub use handlers::Handler;
+pub use handlers::is_enabled as handler_is_enabled;
 pub use launch::launch_wrapper_problem;
 pub use launch_request::{LaunchRequest, StudioTarget};
+pub use mangohud::is_installed as mangohud_is_installed;
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
+pub use quadra_rosemary::installed_version as installed_quadra_rosemary_version;
+pub use roblox_settings::{change as change_roblox_setting, refresh as reload_roblox_settings};
+pub use server_history::forget_all as forget_server_history;
+pub use updater::{can_update_itself, check as check_for_updates, install as install_update};
+pub use web_window::is_installed as web_window_is_installed;
 
 pub const ROVALRA_IS_ENABLED: bool = false;
 
 use crate::state::{
-    AppState, Client, QUADRA_PREFIX, QUADRA_RUNNER, Regions, RobloxSetting, SAME_RUNNER_AS_PLAYER,
-    SettingValue,
+    AppState, Client, QUADRA_PREFIX, QUADRA_RUNNER, Regions, SAME_RUNNER_AS_PLAYER,
 };
 use crate::utils::is_executable_file;
 use background::{Progress, run_quietly, run_task};
 use destination::Destination;
 use gtk::glib;
-use gtk::prelude::*;
 use runners::Runner;
 use std::path::{Path, PathBuf};
 
@@ -76,10 +85,8 @@ pub fn initialize(state: &AppState) {
         &PROPERTIES_THAT_DECIDE_SELECTED_RUNNER,
         refresh_selected_runner_status,
     );
-    state.connect_notify_local(Some("vr"), |state, _| {
-        install_vr_runtime_when_turned_on(state)
-    });
-    state.connect_notify_local(Some("prefix"), |state, _| {
+    state.connect_properties_notify(&["vr"], install_vr_runtime_when_turned_on);
+    state.connect_properties_notify(&["prefix"], |state| {
         account::refresh(state);
         roblox_settings::refresh(state);
     });
@@ -169,10 +176,6 @@ fn update_darwin_base_before_launch(
 }
 
 pub fn install(state: &AppState, client: Client) {
-    if state.busy() {
-        return;
-    }
-
     let runner = selected_runner(state);
     let should_install_quadra_rosemary = runner
         .as_ref()
@@ -212,15 +215,25 @@ pub fn install(state: &AppState, client: Client) {
 }
 
 pub fn install_rosemary(state: &AppState) {
-    if state.busy() {
-        return;
-    }
-
     run_task(state, quadra_rosemary::install, |state, ()| {
         refresh(state);
         state.set_runner(QUADRA_RUNNER);
         quadra_rosemary::look_for_update(state);
     });
+}
+
+fn prepare_runner(
+    runner: Runner,
+    prefix_to_update: Option<&Path>,
+    progress: &Progress,
+) -> anyhow::Result<Runner> {
+    if runner.is_quadra() && !runner.is_installed() {
+        quadra_rosemary::install(progress)?;
+    }
+    update_quadra_rosemary_before_launch(&runner, progress);
+    let runner = runner.with_current_executable();
+    update_darwin_base_before_launch(&runner.executable, prefix_to_update, progress);
+    Ok(runner)
 }
 
 fn update_quadra_rosemary_before_launch(runner: &Runner, progress: &Progress) {
@@ -261,10 +274,6 @@ pub fn update_quadra_rosemary(state: &AppState) {
         move |progress| quadra_rosemary::update(&release, progress),
         |state, ()| refresh(state),
     );
-}
-
-pub fn installed_quadra_rosemary_version() -> Option<String> {
-    quadra_rosemary::installed_version()
 }
 
 pub fn update_darwin_base(state: &AppState) {
@@ -338,50 +347,11 @@ pub fn load_regions(state: &AppState) {
     });
 }
 
-pub fn reload_roblox_settings(state: &AppState) {
-    roblox_settings::refresh(state);
-}
-
-pub fn change_roblox_setting(state: &AppState, setting: RobloxSetting, value: SettingValue) {
-    roblox_settings::change(state, setting, value);
-}
-
-pub fn flag_is_ignored(name: &str) -> bool {
-    fast_flag_allowlist::is_ignored(name)
-}
-
-pub fn check_for_updates(state: &AppState) {
-    updater::check(state);
-}
-
-pub fn install_update(state: &AppState) {
-    updater::install(state);
-}
-
-pub fn can_update_itself() -> bool {
-    updater::can_update_itself()
-}
-
-pub fn hardware_report() -> String {
-    diagnostics::hardware_report()
-}
-
-pub fn sign_out(state: &AppState) {
-    account::sign_out(state);
-}
-
-pub fn clear_roblox_cache(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
-    cache::clear(state, when_finished);
-}
-
 pub fn diagnostics_directory() -> std::path::PathBuf {
     glib::user_special_dir(glib::UserDirectory::Documents).unwrap_or_else(glib::home_dir)
 }
 
 pub fn collect_diagnostics_in_background(state: &AppState) {
-    if state.busy() {
-        return;
-    }
     let summary = diagnostics::quadra_summary(state);
     let directory = diagnostics_directory();
 
@@ -401,10 +371,6 @@ pub fn collect_diagnostics_in_background(state: &AppState) {
 pub fn collect_diagnostics(directory: &Path) -> anyhow::Result<std::path::PathBuf> {
     let state = AppState::load();
     diagnostics::collect(&diagnostics::quadra_summary(&state), directory)
-}
-
-pub fn forget_server_history(state: &AppState) {
-    server_history::forget_all(state);
 }
 
 fn install_vr_runtime_when_turned_on(state: &AppState) {
@@ -450,7 +416,6 @@ fn start_playing(state: &AppState, destination: Destination) {
         state.report_error("The selected runner can't be found. Choose another one in Settings.");
         return;
     };
-    let should_install_quadra_rosemary = runner.is_quadra() && !runner.is_installed();
     let installed = roblox::installed_release(Client::Player);
     let mod_settings = mods::ModSettings::of(state);
     let prefix_to_update = updatable_prefix(state);
@@ -458,14 +423,7 @@ fn start_playing(state: &AppState, destination: Destination) {
     run_task(
         state,
         move |progress| {
-            if should_install_quadra_rosemary {
-                quadra_rosemary::install(progress)?;
-            }
-            update_quadra_rosemary_before_launch(&runner, progress);
-            let runner = runner.with_current_executable();
-            let rosemary = runner.executable.clone();
-
-            update_darwin_base_before_launch(&rosemary, prefix_to_update.as_deref(), progress);
+            let runner = prepare_runner(runner, prefix_to_update.as_deref(), progress)?;
             roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
             progress.step("Applying mods");
             mods::prepare(&mod_settings)?;
@@ -493,23 +451,13 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         );
         return;
     };
-    let should_install_quadra_rosemary = runner.is_quadra() && !runner.is_installed();
     let installed = roblox::installed_release(Client::Studio);
     let prefix_to_update = updatable_prefix(state);
 
     run_task(
         state,
         move |progress| {
-            if should_install_quadra_rosemary {
-                quadra_rosemary::install(progress)?;
-            }
-            update_quadra_rosemary_before_launch(&runner, progress);
-            let runner = runner.with_current_executable();
-            update_darwin_base_before_launch(
-                &runner.executable,
-                prefix_to_update.as_deref(),
-                progress,
-            );
+            let runner = prepare_runner(runner, prefix_to_update.as_deref(), progress)?;
             roblox::install_or_update(Client::Studio, installed.as_ref(), progress)?;
             Ok(runner)
         },
@@ -538,10 +486,6 @@ pub fn remove_shortcut(state: &AppState, shortcut: Shortcut) {
     }
 }
 
-pub fn handler_is_enabled(handler: Handler) -> bool {
-    handlers::is_enabled(handler)
-}
-
 pub fn set_handler_enabled(state: &AppState, handler: Handler, enabled: bool) {
     let result = if enabled {
         handlers::enable(handler)
@@ -551,14 +495,6 @@ pub fn set_handler_enabled(state: &AppState, handler: Handler, enabled: bool) {
     if let Err(error) = result {
         state.report_error(&format!("{error:#}"));
     }
-}
-
-pub fn web_window_is_installed() -> bool {
-    web_window::is_installed()
-}
-
-pub fn mangohud_is_installed() -> bool {
-    mangohud::is_installed()
 }
 
 pub fn stop(state: &AppState) {

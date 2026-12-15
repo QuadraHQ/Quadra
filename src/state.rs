@@ -183,6 +183,7 @@ mod imp {
             prefix: String = QUADRA_PREFIX.to_owned(),
             gpu: String = AUTOMATIC_GPU.to_owned(),
             mangohud: bool,
+            display_sync: bool,
             refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
             show_menu_bar: bool = true,
             #[serde(rename = "ctrl_edit_shortcuts")]
@@ -352,6 +353,10 @@ impl AppState {
         properties
             .iter()
             .map(|property| {
+                assert!(
+                    self.find_property(property).is_some(),
+                    "AppState has no property called {property}"
+                );
                 let handler = handler.clone();
                 self.connect_notify_local(Some(property), move |state, _| handler(state))
             })

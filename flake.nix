@@ -36,7 +36,17 @@
             gtk4-layer-shell
             libadwaita
             sdl3
+            adwaita-icon-theme
+            hicolor-icon-theme
+            librsvg
           ];
+
+          preFixup = ''
+            gappsWrapperArgs+=(
+              --prefix XDG_DATA_DIRS : "${pkgs.adwaita-icon-theme}/share"
+              --prefix XDG_DATA_DIRS : "${pkgs.hicolor-icon-theme}/share"
+            )
+          '';
 
           postInstall = ''
             install -Dm644 data/org.quadrahq.Quadra.desktop \
