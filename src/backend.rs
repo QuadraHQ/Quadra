@@ -53,6 +53,7 @@ pub use desktop_entries::Shortcut;
 pub use diagnostics::hardware_report;
 pub use discord_access::{MissingDiscordAccess, missing as missing_discord_access};
 pub use fast_flag_allowlist::is_ignored as flag_is_ignored;
+pub use gpus::refresh as list_gpus;
 pub use handlers::Handler;
 pub use handlers::is_enabled as handler_is_enabled;
 pub use launch::launch_wrapper_problem;
@@ -97,7 +98,6 @@ pub fn initialize(state: &AppState) {
     discord_presence::initialize(state);
     server_history::initialize(state);
     server_location::initialize(state);
-    gpus::refresh(state);
     refresh(state);
     refresh_desktop_entries();
     if state.first_launch() {
