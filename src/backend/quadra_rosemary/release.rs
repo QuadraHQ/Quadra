@@ -6,7 +6,6 @@ const RELEASES_URL: &str =
     "https://api.github.com/repos/QuadraHQ/rosemary-fork/releases?per_page=30";
 const QUADRA_BUILD_MARKER: &str = "-quadra.";
 const ARCHIVE_PREFIX: &str = "rosemary-steam-tool-";
-const ARCHIVE_SUFFIX: &str = "-x86_64.tar.gz";
 const CHECKSUMS_NAME: &str = "SHA256SUMS";
 
 #[derive(Deserialize)]
@@ -69,8 +68,9 @@ fn release_of(release: GithubRelease) -> Option<RosemaryRelease> {
         .find(|asset| asset.name == CHECKSUMS_NAME)?
         .browser_download_url
         .clone();
+    let archive_suffix = format!("-{}.tar.gz", std::env::consts::ARCH);
     let archive = release.assets.into_iter().find(|asset| {
-        asset.name.starts_with(ARCHIVE_PREFIX) && asset.name.ends_with(ARCHIVE_SUFFIX)
+        asset.name.starts_with(ARCHIVE_PREFIX) && asset.name.ends_with(&archive_suffix)
     })?;
 
     Some(RosemaryRelease {
@@ -101,6 +101,16 @@ mod tests {
         }
     }
 
+    const ARCH: &str = std::env::consts::ARCH;
+
+    fn other_arch() -> &'static str {
+        if ARCH == "aarch64" {
+            "x86_64"
+        } else {
+            "aarch64"
+        }
+    }
+
     fn quadra_build(tag: &str) -> GithubRelease {
         let version = tag.trim_start_matches('v');
         release(
@@ -108,8 +118,12 @@ mod tests {
             false,
             vec![
                 asset(CHECKSUMS_NAME),
-                asset(&format!("rosemary-steam-tool-{version}-x86_64.tar.zst")),
-                asset(&format!("rosemary-steam-tool-{version}-x86_64.tar.gz")),
+                asset(&format!(
+                    "rosemary-steam-tool-{version}-{}.tar.gz",
+                    other_arch()
+                )),
+                asset(&format!("rosemary-steam-tool-{version}-{ARCH}.tar.zst")),
+                asset(&format!("rosemary-steam-tool-{version}-{ARCH}.tar.gz")),
             ],
         )
     }
@@ -125,7 +139,7 @@ mod tests {
         assert_eq!(newest.version, "v0.6.0-quadra.1");
         assert_eq!(
             newest.archive_name,
-            "rosemary-steam-tool-0.6.0-quadra.1-x86_64.tar.gz"
+            format!("rosemary-steam-tool-0.6.0-quadra.1-{ARCH}.tar.gz")
         );
         assert_eq!(newest.checksums_url, "https://example/SHA256SUMS");
     }
@@ -139,7 +153,9 @@ mod tests {
         let unverifiable = release(
             "v0.8.0-quadra.1",
             false,
-            vec![asset("rosemary-steam-tool-0.8.0-quadra.1-x86_64.tar.gz")],
+            vec![asset(&format!(
+                "rosemary-steam-tool-0.8.0-quadra.1-{ARCH}.tar.gz"
+            ))],
         );
 
         let releases = vec![upstream, prerelease, unverifiable];
@@ -154,6 +170,26 @@ mod tests {
         ];
         let newest = newest_in(releases, None).unwrap();
         assert_eq!(newest.version, "v0.5.0-quadra.10");
+    }
+
+    #[test]
+    fn builds_for_another_architecture_are_skipped() {
+        let other_only = release(
+            "v0.9.0-quadra.1",
+            false,
+            vec![
+                asset(CHECKSUMS_NAME),
+                asset(&format!(
+                    "rosemary-steam-tool-0.9.0-quadra.1-{}.tar.gz",
+                    other_arch()
+                )),
+            ],
+        );
+        let releases = vec![quadra_build("v0.5.0-quadra.1"), other_only];
+        assert_eq!(
+            newest_in(releases, None).unwrap().version,
+            "v0.5.0-quadra.1"
+        );
     }
 
     #[test]
