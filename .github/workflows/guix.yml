@@ -1,0 +1,63 @@
+name: Guix
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+
+concurrency:
+  group: guix-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guix-package:
+    name: Update Guix package
+    if: ${{ inputs.release || !startsWith(github.event.head_commit.message, 'release:') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Check whether Cargo.toml changed
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BEFORE" HEAD -- Cargo.toml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Change version
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          VERSION: $(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+        run: |
+	  sed -i "/(name \"quadra\")/{n;s/(version \".*\")/(version \"${VERSION}\")/;}" quadra.scm
+
+      - name: Commit
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          if git diff --quiet -- quadra.scm; then
+            echo "Already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add quadra.scm
+          git commit -m "guix: update quadra to $(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          git push origin "HEAD:$GITHUB_REF_NAME"   
