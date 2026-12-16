@@ -5,6 +5,7 @@
   #:use-module (guix gexp)
   #:use-module (guix import crate)
   #:use-module (gnu packages gnome)
+  #:use-module (guix git)
   #:use-module (nongnu packages nvidia)
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages gl)
@@ -32,13 +33,9 @@
   (package
    (name "quadra")
    (version "0.54.0")
-   (source (origin
-            (method url-fetch)
-            (uri (string-append
-                  "https://github.com/QuadraHQ/Quadra/archive/refs/tags/v"
-                  version ".tar.gz"))
-            (sha256
-             (base32 "0sal9vx9y7n00f9zyg9ac04k4ch3dhyr8754ky12my3bgrhj4hxw"))))
+   (source (git-checkout
+            (url "https://github.com/QuadraHQ/Quadra")
+	    (branch "main")))
    (build-system cargo-build-system)
    (arguments
     (list #:install-source? #f
@@ -70,6 +67,6 @@
    (description "A bootstrapper for the macOS Roblox Player & Studio client, running on Linux through Rosemary.")
    (synopsis "Rosemary Linux Roblox client")
    (home-page "quadrahq.org")
-   (license gpl3))) 
+   (license expat))) 
 
 quadra
