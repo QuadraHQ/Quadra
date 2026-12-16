@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$(realpath "$0")")"
 
-name=Quadra-x86_64
+name=Quadra-$(uname -m)
 staging="$PWD/staging"
 root="$staging/$name"
 

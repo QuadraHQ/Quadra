@@ -93,9 +93,11 @@ jobs:
           TAG: ${{ needs.version.outputs.tag }}
         run: |
           mkdir release-files
-          cp "$(find artifacts -type f -name '*.AppImage' | head -n1)" "release-files/Quadra-$TAG-x86_64.AppImage"
-          cp "$(find artifacts -type f -name '*.flatpak' | head -n1)" "release-files/Quadra-$TAG-x86_64.flatpak"
-          cp "$(find artifacts -type f -name '*.tar.gz' | head -n1)" "release-files/Quadra-$TAG-x86_64.tar.gz"
+          for arch in x86_64 aarch64; do
+            cp "$(find artifacts -type f -path "*$arch*" -name '*.AppImage' | head -n1)" "release-files/Quadra-$TAG-$arch.AppImage"
+            cp "$(find artifacts -type f -path "*$arch*" -name '*.flatpak' | head -n1)" "release-files/Quadra-$TAG-$arch.flatpak"
+            cp "$(find artifacts -type f -path "*$arch*" -name '*.tar.gz' | head -n1)" "release-files/Quadra-$TAG-$arch.tar.gz"
+          done
           cp "$(find artifacts -type f -name '*.ebuild' | head -n1)" "release-files/quadra-${TAG#v}.ebuild"
           (cd release-files && sha256sum Quadra-* quadra-* > SHA256SUMS)
           ls -la release-files
