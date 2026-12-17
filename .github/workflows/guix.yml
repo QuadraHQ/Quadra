@@ -44,10 +44,9 @@ jobs:
 
       - name: Change version
         if: steps.changes.outputs.changed == 'true'
-        env:
-          VERSION: $(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
         run: |
-	  sed -i "/(name \"quadra\")/{n;s/(version \".*\")/(version \"${VERSION}\")/;}" quadra.scm
+          VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          sed -i "/(name \"quadra\")/{n;s/(version \".*\")/(version \"${VERSION}\")/;}" quadra.scm
 
       - name: Commit
         if: steps.changes.outputs.changed == 'true'
