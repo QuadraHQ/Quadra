@@ -380,12 +380,6 @@ fn install_vr_runtime_when_turned_on(state: &AppState) {
 }
 
 fn start_playing_in_vr(state: &AppState, destination: Destination) {
-    let base_apk = state.vr_base_apk();
-    let libraries_apk = state.vr_libraries_apk();
-    if base_apk.is_empty() || libraries_apk.is_empty() {
-        state.report_error("Choose both Roblox APKs in Settings → VR to play in VR.");
-        return;
-    }
     let place_id = destination.place_id();
 
     run_task(
@@ -394,7 +388,7 @@ fn start_playing_in_vr(state: &AppState, destination: Destination) {
             if !vr::runtime_is_installed() {
                 vr::install_runtime(progress)?;
             }
-            vr::prepare_payload(Path::new(&base_apk), Path::new(&libraries_apk), progress)
+            vr::prepare_payload(progress)
         },
         move |state, library| {
             if let Err(error) = launch::start_vr(state, &library, place_id) {

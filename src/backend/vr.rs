@@ -1,7 +1,9 @@
 use super::background::Progress;
 use super::download::{download_file, remove_directory_if_present, replace_directory};
 use super::paths;
+use super::req_agent;
 use anyhow::{Context, ensure};
+use serde::Deserialize;
 use std::fs::{self, File};
 use std::io;
 use std::os::unix::fs::PermissionsExt;
@@ -13,7 +15,21 @@ const RUNTIME_EXECUTABLE: &str = "quadrahq-vr";
 const ROBLOX_LIBRARY: &str = "libroblox.so";
 const ASSETS_INSIDE_APK: &str = "assets";
 const LIBRARIES_INSIDE_APK: &str = "lib/x86_64";
-const EXTRACTED_APK_FILE: &str = "extracted-from";
+const EXTRACTED_VERSION_FILE: &str = "version-code";
+const APK_MANIFEST_URL: &str = "https://manifest.quadrahq.org/roblox/apk";
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ApkManifest {
+    version_code: u64,
+    base: String,
+    config: SplitApk,
+}
+
+#[derive(Deserialize)]
+struct SplitApk {
+    url: String,
+}
 
 pub fn runtime_executable() -> PathBuf {
     paths::vr_directory().join(RUNTIME_EXECUTABLE)
@@ -43,50 +59,55 @@ pub fn install_runtime(progress: &Progress) -> anyhow::Result<()> {
     Ok(())
 }
 
-pub fn prepare_payload(
-    base_apk: &Path,
-    libraries_apk: &Path,
-    progress: &Progress,
-) -> anyhow::Result<PathBuf> {
+pub fn prepare_payload(progress: &Progress) -> anyhow::Result<PathBuf> {
     let payload = paths::vr_directory().join("payload");
     let library = payload.join(ROBLOX_LIBRARY);
-    let apks_fingerprint = fingerprint_of(base_apk)? + &fingerprint_of(libraries_apk)?;
-    let extracted_from = fs::read_to_string(payload.join(EXTRACTED_APK_FILE)).ok();
-    if library.is_file() && extracted_from.as_deref() == Some(apks_fingerprint.as_str()) {
+    progress.step("Checking for a newer Roblox for VR");
+    let manifest = match req_agent::get_json::<ApkManifest>(APK_MANIFEST_URL) {
+        Ok(manifest) => manifest,
+        Err(error) if library.is_file() => {
+            eprintln!(
+                "Couldn't check for a newer Roblox for VR, launching with the current one: {error:#}"
+            );
+            return Ok(library);
+        }
+        Err(error) => return Err(error),
+    };
+    let version_code = manifest.version_code.to_string();
+    let extracted_version = fs::read_to_string(payload.join(EXTRACTED_VERSION_FILE)).ok();
+    if library.is_file() && extracted_version.as_deref() == Some(version_code.as_str()) {
         return Ok(library);
     }
 
-    progress.step("Extracting the Roblox APKs");
+    let base_apk = paths::downloads_directory().join("roblox.apk");
+    let libraries_apk = paths::downloads_directory().join("roblox-x86_64.apk");
+    progress.step("Downloading Roblox's Android app");
+    download_file(&manifest.base, &base_apk, progress)?;
+    progress.step("Downloading Roblox's x86_64 libraries");
+    download_file(&manifest.config.url, &libraries_apk, progress)?;
+
+    progress.step("Extracting Roblox for VR");
     let unfinished_payload = paths::vr_directory().join("payload.partial");
     remove_directory_if_present(&unfinished_payload)?;
-    extract_apk(base_apk, &unfinished_payload)?;
-    extract_apk(libraries_apk, &unfinished_payload)?;
+    extract_apk(&base_apk, &unfinished_payload)?;
+    extract_apk(&libraries_apk, &unfinished_payload)?;
     ensure!(
         unfinished_payload.join(ASSETS_INSIDE_APK).is_dir(),
-        "{} has no Roblox assets. Choose Roblox's base APK.",
-        base_apk.display()
+        "The Roblox app Quadra downloaded has no game assets in it."
     );
     ensure!(
         unfinished_payload.join(ROBLOX_LIBRARY).is_file(),
-        "{} has no x86_64 Roblox library. Choose Roblox's config.x86_64 APK.",
-        libraries_apk.display()
+        "The Roblox libraries Quadra downloaded have no x86_64 libroblox.so in them."
     );
     fs::write(
-        unfinished_payload.join(EXTRACTED_APK_FILE),
-        apks_fingerprint,
+        unfinished_payload.join(EXTRACTED_VERSION_FILE),
+        version_code,
     )?;
     replace_directory(&unfinished_payload, &payload)?;
-    Ok(library)
-}
 
-fn fingerprint_of(apk: &Path) -> anyhow::Result<String> {
-    let metadata = fs::metadata(apk).with_context(|| format!("Couldn't find {}", apk.display()))?;
-    Ok(format!(
-        "{}\n{}\n{:?}\n",
-        apk.display(),
-        metadata.len(),
-        metadata.modified()?
-    ))
+    let _ = fs::remove_file(&base_apk);
+    let _ = fs::remove_file(&libraries_apk);
+    Ok(library)
 }
 
 fn extract_apk(apk: &Path, destination: &Path) -> anyhow::Result<()> {
@@ -120,8 +141,27 @@ fn place_in_payload(name_inside_apk: &Path) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::place_in_payload;
+    use super::{ApkManifest, place_in_payload};
     use std::path::{Path, PathBuf};
+
+    #[test]
+    fn reads_the_apk_manifest() {
+        let manifest: ApkManifest = serde_json::from_str(
+            r#"{"versionCode":25104,
+                "base":"https://play.googleapis.com/download/by-token/download?token=base",
+                "config":{"name":"config.x86_64","url":"https://play.googleapis.com/download/by-token/download?token=config"}}"#,
+        )
+        .unwrap();
+        assert_eq!(manifest.version_code, 25104);
+        assert_eq!(
+            manifest.base,
+            "https://play.googleapis.com/download/by-token/download?token=base"
+        );
+        assert_eq!(
+            manifest.config.url,
+            "https://play.googleapis.com/download/by-token/download?token=config"
+        );
+    }
 
     #[test]
     fn keeps_assets_and_x86_64_libraries_only() {
