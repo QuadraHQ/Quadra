@@ -148,4 +148,4 @@ Add to packages:
 
 ## License
 
-GPL-3.0-only.
+MIT.
