@@ -103,6 +103,36 @@ Flake input:
 }
 ```
 
+**GUIX:**
+
+Channel input:
+
+```Scheme
+(cons*
+
+(channel
+ (name 'quadra)
+ (url "https://github.com/QuadraHQ/Quadra.git")
+ (branch "main"))
+
+%default-channels)
+```
+
+Update channel:
+
+
+```sh
+guix pull
+```
+
+Add to packages:
+
+
+```Scheme
+(packages (append (list
+	  quadra) %base-packages))
+```
+
 ## Relevant directories
 
 - `~/.local/share/quadra`: Where Quadra stores its data
