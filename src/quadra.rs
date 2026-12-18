@@ -14,7 +14,7 @@ use crate::pages::home::home_page;
 use crate::pages::servers::servers_page;
 use crate::pages::settings::settings_page;
 use crate::state::{AppState, LaunchMode};
-use crate::utils::show_only_while_roblox_is_selected;
+use crate::utils::{run_after_first_frame, show_only_while_roblox_is_selected};
 use adw::{Application, ApplicationWindow, ToolbarView, ViewStack, prelude::*};
 use gtk::glib;
 use std::cell::{Cell, RefCell};
@@ -71,6 +71,15 @@ impl Quadra {
             launched_directly: Cell::new(false),
             quits_once_roblox_exits: Cell::new(false),
         });
+
+        run_after_first_frame(
+            &quadra.window,
+            glib::clone!(
+                #[strong]
+                state,
+                move || backend::list_gpus(&state)
+            ),
+        );
 
         quadra.window.connect_visible_notify(glib::clone!(
             #[weak]
