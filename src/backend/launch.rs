@@ -3,7 +3,6 @@ use super::runners::Runner;
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
     cpu_limit, fast_flags, gpus, live_log, mods, paths, prefix, release_channel, roblox, telemetry,
-    vr,
 };
 use crate::state::{
     AppState, Client, CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar,
@@ -31,11 +30,10 @@ const FORCE_STOP_DELAY: Duration = Duration::from_secs(10);
 const PROTOCOL_STRING_ARGUMENT: &str = "-protocolString";
 const VULKAN_DRIVERS_VARIABLE: &str = "VK_DRIVER_FILES";
 const GIO_MODULES_VARIABLE: &str = "GIO_EXTRA_MODULES";
-const VR_PLAIN_STATUS_VARIABLE: &str = "QUADRAHQ_VR_NO_SPLASH";
 
 struct RunningRoblox {
     process_group: i32,
-    rosemary: Option<PathBuf>,
+    rosemary: PathBuf,
     prefix_directory: Option<PathBuf>,
 }
 
@@ -64,29 +62,7 @@ pub fn start_roblox(
         .then(|| WebWindow::for_prefix(prefix::directory_for(&state.prefix()).as_deref()))
         .flatten();
 
-    run(
-        state,
-        Client::Player,
-        Some(&runner.executable),
-        command,
-        web_window,
-    )
-}
-
-pub fn start_vr(state: &AppState, library: &Path, place_id: Option<u64>) -> anyhow::Result<()> {
-    let mut command = Command::new(vr::runtime_executable());
-    command
-        .arg("run")
-        .arg(library)
-        .env(VR_PLAIN_STATUS_VARIABLE, "1")
-        .env_remove(GIO_MODULES_VARIABLE);
-    if let Some(place_id) = place_id {
-        command.args(["--place", &place_id.to_string()]);
-    }
-
-    run(state, Client::Player, None, command, None)?;
-    state.set_roblox_graphics_started(true);
-    Ok(())
+    run(state, Client::Player, runner, command, web_window)
 }
 
 pub fn start_studio(
@@ -101,19 +77,13 @@ pub fn start_studio(
         .args(studio_arguments(state, target))
         .envs(rosemary_environment(state, Client::Studio));
 
-    run(
-        state,
-        Client::Studio,
-        Some(&runner.executable),
-        command,
-        None,
-    )
+    run(state, Client::Studio, runner, command, None)
 }
 
 fn run(
     state: &AppState,
     client: Client,
-    rosemary: Option<&Path>,
+    runner: &Runner,
     mut command: Command,
     web_window: Option<WebWindow>,
 ) -> anyhow::Result<()> {
@@ -138,7 +108,7 @@ fn run(
         .with_context(|| format!("Couldn't start {}", command.get_program().display()))?;
     RUNNING_ROBLOX.replace(Some(RunningRoblox {
         process_group: child.id() as i32,
-        rosemary: rosemary.map(Path::to_owned),
+        rosemary: runner.executable.clone(),
         prefix_directory: prefix::directory_for(&state.prefix()),
     }));
     state.set_roblox_graphics_started(false);
@@ -218,12 +188,8 @@ fn report_mods_set_aside(state: &AppState, crashed: bool) {
 pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> {
     RUNNING_ROBLOX.with_borrow(|running_roblox| {
         let running_roblox = running_roblox.as_ref().context("Roblox isn't running.")?;
-        let rosemary = running_roblox
-            .rosemary
-            .as_deref()
-            .context("Roblox in VR can't take a link while it's running.")?;
         let mut handover = second_launch(
-            rosemary,
+            &running_roblox.rosemary,
             &roblox::app_path(client),
             running_roblox.prefix_directory.as_deref(),
             link,
@@ -270,10 +236,7 @@ pub fn stop_roblox() {
             }
         });
 
-        let Some(rosemary) = &running_roblox.rosemary else {
-            return;
-        };
-        let mut stop_prefix_server = Command::new(rosemary);
+        let mut stop_prefix_server = Command::new(&running_roblox.rosemary);
         stop_prefix_server
             .args(["server", "--stop"])
             .stdin(Stdio::null())
