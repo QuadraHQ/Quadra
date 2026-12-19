@@ -70,9 +70,9 @@ pub use web_window::is_installed as web_window_is_installed;
 pub const ROVALRA_IS_ENABLED: bool = false;
 
 use crate::state::{
-    AppState, Client, QUADRA_PREFIX, QUADRA_RUNNER, Regions, SAME_RUNNER_AS_PLAYER,
+    AppState, Client, Interface, QUADRA_PREFIX, QUADRA_RUNNER, Regions, SAME_RUNNER_AS_PLAYER,
 };
-use crate::utils::is_executable_file;
+use crate::utils::{is_executable_file, is_running_in_flatpak};
 use background::{Progress, run_quietly, run_task};
 use destination::Destination;
 use gtk::glib;
@@ -101,10 +101,26 @@ pub fn initialize(state: &AppState) {
     server_history::initialize(state);
     server_location::initialize(state);
     refresh(state);
-    refresh_desktop_entries();
+    refresh_desktop_entries(state);
     if state.first_launch() {
         prefer_an_installed_runner(state);
     }
+}
+
+pub fn initialize_for_terminal(state: &AppState) {
+    state.connect_properties_notify(
+        &PROPERTIES_THAT_DECIDE_SELECTED_RUNNER,
+        refresh_selected_runner_status,
+    );
+    state.connect_properties_notify(&["prefix"], |state| {
+        account::refresh(state);
+        roblox_settings::refresh(state);
+    });
+    quadra_rosemary::look_for_update(state);
+    fast_flags::initialize(state);
+    server_history::initialize(state);
+    gpus::refresh(state);
+    refresh(state);
 }
 
 pub fn refresh(state: &AppState) {
@@ -352,6 +368,19 @@ pub fn diagnostics_directory() -> std::path::PathBuf {
 }
 
 pub fn collect_diagnostics_in_background(state: &AppState) {
+    collect_diagnostics_then(state, |_, archive| {
+        gtk::FileLauncher::new(Some(&gtk::gio::File::for_path(archive))).open_containing_folder(
+            gtk::Window::NONE,
+            gtk::gio::Cancellable::NONE,
+            |_| {},
+        );
+    });
+}
+
+pub fn collect_diagnostics_then(
+    state: &AppState,
+    when_finished: impl FnOnce(&AppState, PathBuf) + 'static,
+) {
     let summary = diagnostics::quadra_summary(state);
     let directory = diagnostics_directory();
 
@@ -361,10 +390,7 @@ pub fn collect_diagnostics_in_background(state: &AppState) {
             progress.step("Collecting diagnostics");
             diagnostics::collect(&summary, &directory)
         },
-        |_, archive| {
-            gtk::FileLauncher::new(Some(&gtk::gio::File::for_path(archive)))
-                .open_containing_folder(gtk::Window::NONE, gtk::gio::Cancellable::NONE, |_| {});
-        },
+        when_finished,
     );
 }
 
@@ -469,9 +495,32 @@ pub fn has_shortcut(shortcut: Shortcut) -> bool {
 }
 
 pub fn add_shortcut(state: &AppState, shortcut: Shortcut) {
-    if let Err(error) = shortcut.entry().add() {
+    if let Err(error) = shortcut.entry_for(state.interface()).add() {
         state.report_error(&format!("{error:#}"));
     }
+}
+
+pub fn interface_can_be_changed() -> bool {
+    !is_running_in_flatpak()
+}
+
+pub fn set_interface(state: &AppState, interface: Interface) {
+    if !interface_can_be_changed() || state.interface() == interface {
+        return;
+    }
+    state.set_interface(interface);
+    let shortcut = Shortcut::Quadra.entry_for(interface);
+    let written = match shortcut.exists() {
+        true => shortcut.refresh(),
+        false => shortcut.add(),
+    };
+    if let Err(error) = written {
+        state.report_error(&format!("{error:#}"));
+    }
+}
+
+pub fn open_quadra_shortcut(state: &AppState) -> anyhow::Result<()> {
+    Shortcut::Quadra.entry_for(state.interface()).launch()
 }
 
 pub fn remove_shortcut(state: &AppState, shortcut: Shortcut) {
@@ -531,9 +580,10 @@ fn prefer_an_installed_runner(state: &AppState) {
     }
 }
 
-fn refresh_desktop_entries() {
+fn refresh_desktop_entries(state: &AppState) {
+    let interface = state.interface();
     let entries = Shortcut::ALL
-        .map(Shortcut::entry)
+        .map(|shortcut| shortcut.entry_for(interface))
         .into_iter()
         .chain(Handler::ALL.map(Handler::entry));
     for entry in entries {

@@ -2,23 +2,29 @@ mod choice;
 mod client;
 mod environment_variables;
 mod fast_flags;
+mod interface;
 mod launch_mode;
 mod mods;
 mod regions;
 mod roblox_settings;
 mod rosemary_options;
 mod server_history;
+mod tui;
 
 pub use choice::Choice;
 pub use client::Client;
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
+pub use interface::Interface;
 pub use launch_mode::LaunchMode;
 pub use mods::{CursorStyle, DeathSound, FontStyle};
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
 pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
+pub use tui::{
+    DEFAULT_TUI_ANIMATION_SPEED, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
+};
 
 use std::error::Error;
 use std::fs;
@@ -173,6 +179,8 @@ mod imp {
             cursor_style: CursorStyle,
             font_style: FontStyle,
             theme: Theme,
+            tui_accent: TuiAccent,
+            interface: Interface,
         }
         saved {
             run_in_background: bool,
@@ -226,6 +234,12 @@ mod imp {
             animated_backgrounds: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             background_picture: String,
+            tui_transparent: bool,
+            tui_animation: bool = true,
+            tui_animation_speed: u32 = DEFAULT_TUI_ANIMATION_SPEED,
+            tui_compact: bool,
+            tui_show_logo: bool = true,
+            tui_rounded_borders: bool = true,
         }
         unsaved {
             available_runners: Vec<String>,
@@ -309,6 +323,9 @@ impl AppState {
         settings.text_size = settings
             .text_size
             .clamp(*TEXT_SIZES.start(), *TEXT_SIZES.end());
+        settings.tui_animation_speed = settings
+            .tui_animation_speed
+            .clamp(*TUI_ANIMATION_SPEEDS.start(), *TUI_ANIMATION_SPEEDS.end());
         let state: Self = glib::Object::builder()
             .property("available-runners", vec![QUADRA_RUNNER.to_owned()])
             .property(
@@ -788,6 +805,62 @@ mod tests {
         assert_eq!(loaded.runner, "Butter");
         assert_eq!(loaded.theme, Theme::Grid);
         assert_eq!(loaded.studio_launch_wrapper, "");
+    }
+
+    #[test]
+    fn the_launcher_interface_is_graphical_unless_chosen() {
+        let (settings, problem) = parse_settings("");
+        assert!(problem.is_none());
+        assert_eq!(settings.interface, Interface::Graphical);
+    }
+
+    #[test]
+    fn the_chosen_interface_survives_saving_and_loading() {
+        let settings = SavedSettings {
+            interface: Interface::Terminal,
+            ..SavedSettings::default()
+        };
+        let saved = toml::to_string_pretty(&settings).unwrap();
+        assert!(saved.contains("interface = \"terminal\""));
+        let (loaded, problem) = parse_settings(&saved);
+        assert!(problem.is_none());
+        assert_eq!(loaded.interface, Interface::Terminal);
+    }
+
+    #[test]
+    fn terminal_settings_default_to_an_animated_opaque_layout() {
+        let (settings, problem) = parse_settings("");
+        assert!(problem.is_none());
+        assert_eq!(settings.tui_accent, TuiAccent::Quadra);
+        assert!(!settings.tui_transparent);
+        assert!(settings.tui_animation);
+        assert_eq!(settings.tui_animation_speed, DEFAULT_TUI_ANIMATION_SPEED);
+        assert!(!settings.tui_compact);
+        assert!(settings.tui_show_logo);
+        assert!(settings.tui_rounded_borders);
+    }
+
+    #[test]
+    fn saving_and_loading_keeps_the_terminal_settings() {
+        let settings = SavedSettings {
+            tui_accent: TuiAccent::Sunset,
+            tui_transparent: true,
+            tui_animation: false,
+            tui_animation_speed: 175,
+            tui_compact: true,
+            tui_show_logo: false,
+            tui_rounded_borders: false,
+            ..SavedSettings::default()
+        };
+        let (loaded, problem) = parse_settings(&toml::to_string_pretty(&settings).unwrap());
+        assert!(problem.is_none());
+        assert_eq!(loaded.tui_accent, TuiAccent::Sunset);
+        assert!(loaded.tui_transparent);
+        assert!(!loaded.tui_animation);
+        assert_eq!(loaded.tui_animation_speed, 175);
+        assert!(loaded.tui_compact);
+        assert!(!loaded.tui_show_logo);
+        assert!(!loaded.tui_rounded_borders);
     }
 
     #[test]
