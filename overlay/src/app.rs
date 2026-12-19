@@ -279,6 +279,7 @@ impl Overlay {
     pub fn apply_settings(self: &Rc<Self>) {
         install_css(&self.window, &self.provider, &self.settings.borrow());
         self.apply_layer_geometry();
+        self.fit_panels();
         self.relayout();
         self.refresh_dock();
     }
@@ -323,18 +324,37 @@ impl Overlay {
             .clamp(0.45, 3.0)
     }
 
+    pub fn fit_panels(&self) {
+        let (width, height) = self.surface_size();
+        let scale = self.scale();
+        let max_width = (width as f32 / scale)
+            .clamp(160.0, DESIGN_WIDTH);
+        let max_height = (height as f32 / scale - 24.0)
+            .clamp(90.0, DESIGN_HEIGHT);
+        let mut settings = self.settings.borrow_mut();
+        for panel in settings.panels.iter_mut() {
+            panel.width = panel.width.clamp(160.0, max_width);
+            panel.height = panel.height.clamp(90.0, max_height);
+            panel.x = panel
+                .x
+                .clamp(0.0, (width as f32 / scale - panel.width).max(0.0));
+            panel.y = panel
+                .y
+                .clamp(0.0, (height as f32 / scale - panel.height - 24.0).max(0.0));
+        }
+    }
+
     pub fn relayout(self: &Rc<Self>) {
         let (width, height) = self.surface_size();
         let scale = self.scale();
         let settings = self.settings.borrow();
         for panel in &settings.panels {
             if let Some(view) = self.panels.borrow().get(&panel.id) {
-                let panel_width = ((panel.width * scale).round() as i32).min(width);
-                let panel_x = ((panel.x * scale).round() as i32)
-                    .clamp(0, (width - panel_width).max(0));
+                let panel_width = (panel.width * scale).round() as i32;
+                let panel_x = (panel.x * scale).round() as i32;
+                let panel_y = (panel.y * scale).round() as i32;
                 let bottom_margin = (24.0 * scale).round() as i32;
                 let min_height = (90.0 * scale).round() as i32;
-                let panel_y = (panel.y * scale).round() as i32;
                 let available_height = (height - panel_y - bottom_margin).max(min_height);
                 let panel_height = ((panel.height * scale).round() as i32).min(available_height);
                 if panel.id == PanelId::Settings {
@@ -344,8 +364,6 @@ impl Overlay {
                         .set_max_content_height((panel_height - scroll_inset).max(1));
                 }
                 view.frame.set_size_request(panel_width, panel_height);
-                let panel_y = panel_y
-                    .clamp(0, (height - panel_height - bottom_margin).max(0));
                 self.canvas
                     .move_(&view.frame, f64::from(panel_x), f64::from(panel_y));
                 view.frame.set_visible(panel.open);
@@ -456,6 +474,7 @@ impl Overlay {
         self.apply_layer_geometry();
         self.window.present();
         self.shown.set(true);
+        self.fit_panels();
         self.relayout();
         self.schedule_input_region();
         if self.last_refresh.get().elapsed() > Duration::from_secs(20) {
@@ -787,6 +806,7 @@ impl Overlay {
             move |_| {
                 layer::fill_fallback(&overlay.window);
                 overlay.apply_layer_geometry();
+                overlay.fit_panels();
                 overlay.relayout();
                 overlay.schedule_input_region();
             }
@@ -799,12 +819,18 @@ impl Overlay {
                     surface.connect_width_notify(gtk::glib::clone!(
                         #[strong]
                         overlay,
-                        move |_| overlay.relayout()
+                        move |_| {
+                            overlay.fit_panels();
+                            overlay.relayout();
+                        }
                     ));
                     surface.connect_height_notify(gtk::glib::clone!(
                         #[strong]
                         overlay,
-                        move |_| overlay.relayout()
+                        move |_| {
+                            overlay.fit_panels();
+                            overlay.relayout();
+                        }
                     ));
                 }
             }
@@ -815,6 +841,7 @@ impl Overlay {
             self,
             move |_, _, _, _| {
                 overlay.apply_layer_geometry();
+                overlay.fit_panels();
                 overlay.relayout();
             }
         ));
