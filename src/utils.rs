@@ -1,7 +1,9 @@
 use crate::state::{AppState, Client};
 use gtk::prelude::*;
+use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
+use std::rc::Rc;
 
 pub fn scrollable(child: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
     let clamp = adw::Clamp::builder().maximum_size(600).child(child).build();
@@ -70,6 +72,34 @@ pub fn scroll_into_view_once_shown(widget: &impl IsA<gtk::Widget>) {
             viewport.scroll_to(widget, None);
         }
         gtk::glib::ControlFlow::Break
+    });
+}
+
+pub fn run_after_first_frame(widget: &impl IsA<gtk::Widget>, action: impl FnOnce() + 'static) {
+    let pending_action = Rc::new(RefCell::new(Some(action)));
+    widget.connect_realize(move |widget| {
+        let Some(frame_clock) = widget.frame_clock() else {
+            return;
+        };
+        if pending_action.borrow().is_none() {
+            return;
+        }
+        let after_paint_handler = Rc::new(RefCell::new(None));
+        let handler = frame_clock.connect_after_paint(gtk::glib::clone!(
+            #[strong]
+            pending_action,
+            #[strong]
+            after_paint_handler,
+            move |frame_clock| {
+                if let Some(handler) = after_paint_handler.take() {
+                    frame_clock.disconnect(handler);
+                }
+                if let Some(action) = pending_action.take() {
+                    action();
+                }
+            }
+        ));
+        after_paint_handler.replace(Some(handler));
     });
 }
 

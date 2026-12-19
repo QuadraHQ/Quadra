@@ -2,8 +2,7 @@ use crate::backend::req_agent::get_json;
 use crate::backend::updater::version::Version;
 use serde::Deserialize;
 
-const RELEASES_URL: &str =
-    "https://api.github.com/repos/QuadraHQ/rosemary-fork/releases?per_page=30";
+const LATEST_RELEASE_URL: &str = "https://manifest.quadrahq.org/rosemary/latest";
 const QUADRA_BUILD_MARKER: &str = "-quadra.";
 const ARCHIVE_PREFIX: &str = "rosemary-steam-tool-";
 const CHECKSUMS_NAME: &str = "SHA256SUMS";
@@ -34,31 +33,31 @@ pub struct RosemaryRelease {
 }
 
 pub fn newest() -> anyhow::Result<Option<RosemaryRelease>> {
-    let releases: Vec<GithubRelease> = get_json(RELEASES_URL)?;
-    Ok(newest_in(releases, None))
+    Ok(quadra_build_newer_than(get_json(LATEST_RELEASE_URL)?, None))
 }
 
 pub fn newest_after(current: &str) -> anyhow::Result<Option<RosemaryRelease>> {
     let Some(current) = Version::parse(current) else {
         return Ok(None);
     };
-    let releases: Vec<GithubRelease> = get_json(RELEASES_URL)?;
-    Ok(newest_in(releases, Some(current)))
+    Ok(quadra_build_newer_than(
+        get_json(LATEST_RELEASE_URL)?,
+        Some(current),
+    ))
 }
 
-fn newest_in(releases: Vec<GithubRelease>, newer_than: Option<Version>) -> Option<RosemaryRelease> {
-    releases
-        .into_iter()
-        .filter(|release| {
-            !release.draft && !release.prerelease && release.tag_name.contains(QUADRA_BUILD_MARKER)
-        })
-        .filter_map(|release| {
-            let version = Version::parse(&release.tag_name)
-                .filter(|version| newer_than.as_ref().is_none_or(|current| version > current))?;
-            Some((version, release_of(release)?))
-        })
-        .max_by(|(a, _), (b, _)| a.cmp(b))
-        .map(|(_, release)| release)
+fn quadra_build_newer_than(
+    release: GithubRelease,
+    newer_than: Option<Version>,
+) -> Option<RosemaryRelease> {
+    if release.draft || release.prerelease || !release.tag_name.contains(QUADRA_BUILD_MARKER) {
+        return None;
+    }
+    let version = Version::parse(&release.tag_name)?;
+    if newer_than.is_some_and(|current| version <= current) {
+        return None;
+    }
+    release_of(release)
 }
 
 fn release_of(release: GithubRelease) -> Option<RosemaryRelease> {
@@ -92,7 +91,8 @@ mod tests {
         }
     }
 
-    fn release(tag: &str, prerelease: bool, assets: Vec<GithubAsset>) -> GithubRelease {
+    fn quadra_build(tag: &str) -> GithubRelease {
+        let version = tag.trim_start_matches('v');
         GithubRelease {
             tag_name: tag.to_owned(),
             draft: false,
@@ -125,29 +125,31 @@ mod tests {
                 asset(&format!("rosemary-steam-tool-{version}-{ARCH}.tar.zst")),
                 asset(&format!("rosemary-steam-tool-{version}-{ARCH}.tar.gz")),
             ],
-        )
+        }
+    }
+
+    fn installed() -> Option<Version> {
+        Version::parse("v0.5.0-quadra.2")
     }
 
     #[test]
-    fn picks_the_highest_quadra_build() {
-        let releases = vec![
-            quadra_build("v0.5.0-quadra.3"),
-            quadra_build("v0.6.0-quadra.1"),
-            quadra_build("v0.5.0-quadra.10"),
-        ];
-        let newest = newest_in(releases, Version::parse("v0.5.0-quadra.2")).unwrap();
+    fn a_newer_quadra_build_is_offered() {
+        let newest = quadra_build_newer_than(quadra_build("v0.6.0-quadra.1"), installed()).unwrap();
         assert_eq!(newest.version, "v0.6.0-quadra.1");
         assert_eq!(
             newest.archive_name,
             format!("rosemary-steam-tool-0.6.0-quadra.1-{ARCH}.tar.gz")
         );
+        assert_eq!(
+            newest.archive_url,
+            "https://example/rosemary-steam-tool-0.6.0-quadra.1-x86_64.tar.gz"
+        );
         assert_eq!(newest.checksums_url, "https://example/SHA256SUMS");
     }
 
     #[test]
-    fn ignores_upstream_tags_prereleases_and_builds_without_checksums() {
-        let mut upstream = quadra_build("v0.6.0");
-        upstream.tag_name = "v0.6.0".to_owned();
+    fn ignores_upstream_tags_prereleases_drafts_and_builds_without_checksums() {
+        let upstream = quadra_build("v0.6.0");
         let mut prerelease = quadra_build("v0.7.0-quadra.1");
         prerelease.prerelease = true;
         let unverifiable = release(
@@ -163,12 +165,8 @@ mod tests {
     }
 
     #[test]
-    fn without_a_current_version_the_highest_build_is_picked() {
-        let releases = vec![
-            quadra_build("v0.5.0-quadra.6"),
-            quadra_build("v0.5.0-quadra.10"),
-        ];
-        let newest = newest_in(releases, None).unwrap();
+    fn without_a_current_version_the_build_is_offered() {
+        let newest = quadra_build_newer_than(quadra_build("v0.5.0-quadra.10"), None).unwrap();
         assert_eq!(newest.version, "v0.5.0-quadra.10");
     }
 
@@ -194,10 +192,11 @@ mod tests {
 
     #[test]
     fn nothing_newer_means_no_update() {
-        let releases = vec![
-            quadra_build("v0.5.0-quadra.1"),
-            quadra_build("v0.5.0-quadra.2"),
-        ];
-        assert_eq!(newest_in(releases, Version::parse("v0.5.0-quadra.2")), None);
+        for tag in ["v0.5.0-quadra.1", "v0.5.0-quadra.2"] {
+            assert_eq!(
+                quadra_build_newer_than(quadra_build(tag), installed()),
+                None
+            );
+        }
     }
 }
