@@ -66,6 +66,9 @@
             pkgs.openxr-loader
           ];
           extraBwrapArgs = [ "--ro-bind-try /etc/xdg/openxr /etc/xdg/openxr" ];
+          extraPreBwrapCmds = ''
+            export QUADRA_FHS_LAUNCHER="$(${pkgs.coreutils}/bin/realpath --no-symlinks "$0")"
+          '';
           runScript = "${quadra-unwrapped}/bin/quadra";
           extraInstallCommands = ''
             ln -s ${quadra-unwrapped}/share "$out/share"
