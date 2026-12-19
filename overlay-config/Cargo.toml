@@ -1,0 +1,10 @@
+[package]
+name = "overlay-config"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+
+[dependencies]
+dirs = "6"
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.2.0"

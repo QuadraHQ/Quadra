@@ -207,6 +207,7 @@ mod imp {
             custom_font: String,
             custom_mods: bool = true,
             hide_launcher_while_playing: bool,
+            overlay_enabled: bool,
             open_after_exit: bool,
             show_playtime: bool = true,
             playtime_seconds: u64,

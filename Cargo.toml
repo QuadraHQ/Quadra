@@ -28,4 +28,4 @@ glow = "0.18.0"
 libloading = "0.9.1"
 
 [workspace]
-members = ["web-window"]
+members = ["web-window", "overlay", "overlay-config"]
