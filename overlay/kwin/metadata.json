@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Id": "quadra-overlay",
+        "Name": "Quadra Overlay",
+        "Description": "Keeps Quadra's overlay above Roblox and binds its shortcut.",
+        "Version": "1.1",
+        "License": "GPL-3.0-only",
+        "EnabledByDefault": false
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js",
+    "KPackageStructure": "KWin/Script"
+}
