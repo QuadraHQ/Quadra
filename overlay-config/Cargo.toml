@@ -2,7 +2,7 @@
 name = "overlay-config"
 version = "0.1.0"
 edition = "2024"
-license = "GPL-3.0-only"
+license = "MIT"
 
 [dependencies]
 dirs = "6"

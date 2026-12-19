@@ -10,7 +10,7 @@ pub fn overlay_section(state: &AppState) -> gtk::Box {
         .title("In-game overlay")
         .description(
             "A separate window over Roblox with servers, badges, games, history and notes. \
-             On Wayland it uses layer-shell; other desktops open a normal window.",
+             On Wayland it uses layer-shell; GNOME and other desktops without layer-shell open a normal window.",
         )
         .build();
 

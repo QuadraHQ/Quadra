@@ -3,7 +3,7 @@ name = "quadra-overlay"
 version = "0.1.0"
 edition = "2024"
 description = "The GTK 4 Quadra in-game overlay"
-license = "GPL-3.0-only"
+license = "MIT"
 
 [dependencies]
 async-channel = "2.5.0"

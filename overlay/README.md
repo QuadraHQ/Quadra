@@ -1,6 +1,6 @@
 # Quadra GTK 4 overlay
 
-The overlay is part of Quadra and builds as the `quadra-overlay` binary. Quadra starts it for Roblox Player sessions when **Settings → Overlay → Start with Roblox** is on. It opens a layer-shell window above Roblox on Wayland and a normal window on other desktops.
+The overlay is part of Quadra and builds as the `quadra-overlay` binary. Quadra starts it for Roblox Player sessions when **Settings → Overlay → Start with Roblox** is on. It opens a layer-shell window above Roblox on Wayland and a normal window on other desktops. GNOME does not support layer-shell, so it uses a normal window there.
 
 ## Build and run
 
@@ -31,10 +31,10 @@ The overlay stores its settings in `~/.config/quadra/overlay.toml`. Notes are in
 
 ## Wayland and KWin
 
-The overlay uses `gtk4-layer-shell` when the Wayland compositor supports the layer-shell protocol. It uses the overlay layer with exclusive zone 0 and on-demand keyboard input. If layer-shell is not available, it falls back to a normal GTK window.
+The overlay uses `gtk4-layer-shell` when the Wayland compositor supports the layer-shell protocol. It uses the overlay layer with exclusive zone 0 and on-demand keyboard input. If layer-shell is not available, it falls back to a normal GTK window. GNOME does not support layer-shell, so the overlay opens as a normal window on GNOME.
 
 On KWin, install the optional script from **Settings → Overlay**. Quadra writes it to `~/.local/share/kwin/scripts/quadra-overlay`, enables it in `kwinrc` and asks KWin to reload. Change the toggle key in **System Settings → Shortcuts → KWin**.
 
 ## License
 
-GPL-3.0-only. The Inter font in `assets` is covered by `assets/Inter-OFL.txt`. Third-party notices are in the repository's `THIRD_PARTY_NOTICES.md`.
+MIT. The Inter font in `assets` is covered by `assets/Inter-OFL.txt`. Third-party notices are in the repository's `THIRD_PARTY_NOTICES.md`.

@@ -4,7 +4,7 @@
         "Name": "Quadra Overlay",
         "Description": "Keeps Quadra's overlay above Roblox and binds its shortcut.",
         "Version": "1.1",
-        "License": "GPL-3.0-only",
+        "License": "MIT",
         "EnabledByDefault": false
     },
     "X-Plasma-API": "javascript",

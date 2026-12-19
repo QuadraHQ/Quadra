@@ -256,7 +256,7 @@ pub fn metadata() -> &'static str {
         "Name": "Quadra Overlay",
         "Description": "Keeps Quadra's overlay above Roblox and binds its shortcut.",
         "Version": "1.1",
-        "License": "GPL-3.0-only",
+        "License": "MIT",
         "EnabledByDefault": false
     },
     "X-Plasma-API": "javascript",
@@ -406,7 +406,7 @@ mod tests {
     fn metadata_is_valid_json_with_the_expected_plugin_id() {
         let parsed: serde_json::Value = serde_json::from_str(metadata()).unwrap();
         assert_eq!(parsed["KPlugin"]["Id"], "quadra-overlay");
-        assert_eq!(parsed["KPlugin"]["License"], "GPL-3.0-only");
+        assert_eq!(parsed["KPlugin"]["License"], "MIT");
         assert_eq!(parsed["X-Plasma-API"], "javascript");
         assert_eq!(parsed["X-Plasma-MainScript"], "code/main.js");
         assert_eq!(parsed["KPackageStructure"], "KWin/Script");
