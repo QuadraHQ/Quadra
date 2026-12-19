@@ -25,15 +25,6 @@ pub struct Launch {
 }
 
 impl Destination {
-    pub fn place_id(&self) -> Option<u64> {
-        match self {
-            Self::RobloxApp | Self::Link(_) => None,
-            Self::AnyServer { place_id }
-            | Self::Server { place_id, .. }
-            | Self::ServerInRegion { place_id, .. } => Some(*place_id),
-        }
-    }
-
     pub fn resolve(self, progress: &Progress) -> Launch {
         match self {
             Self::RobloxApp => Launch {

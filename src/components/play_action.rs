@@ -1,8 +1,7 @@
 use crate::backend::{self, StudioTarget};
 use crate::state::{AppState, Client};
 
-pub const PROPERTIES_THAT_DECIDE_PLAY_ACTION: [&str; 12] = [
-    "vr",
+pub const PROPERTIES_THAT_DECIDE_PLAY_ACTION: [&str; 11] = [
     "running",
     "running-client",
     "selected-client",
@@ -28,7 +27,6 @@ pub enum PlayAction {
 impl PlayAction {
     pub fn for_client(state: &AppState, client: Client) -> Self {
         let is_running = state.is_running(client);
-        let plays_in_vr = client == Client::Player && state.vr();
 
         if is_running && state.stopping() {
             Self::Stopping
@@ -36,7 +34,7 @@ impl PlayAction {
             Self::Opening
         } else if is_running {
             Self::Stop
-        } else if !state.is_installed(client) && !plays_in_vr {
+        } else if !state.is_installed(client) {
             Self::Install(client)
         } else {
             Self::Play(client)
