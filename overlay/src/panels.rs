@@ -117,31 +117,14 @@ pub fn build(overlay: &Rc<Overlay>, id: PanelId) -> PanelView {
 
 fn wire_header(overlay: &Rc<Overlay>, id: PanelId, title: &gtk::Label) {
     let gesture = gtk::GestureDrag::new();
-    let start = Rc::new(Cell::new((0.0_f32, 0.0_f32)));
-    gesture.connect_drag_begin(gtk::glib::clone!(
-        #[strong]
-        overlay,
-        #[strong]
-        start,
-        move |_, _, _| {
-            if let Some(panel) = overlay.settings().panel(id) {
-                start.set((panel.x, panel.y));
-            }
-        }
-    ));
     gesture.connect_drag_update(gtk::glib::clone!(
         #[strong]
         overlay,
-        #[strong]
-        start,
         move |_, dx, dy| {
             let scale = overlay.scale();
-            let (x, y) = start.get();
             if let Some(panel) = overlay.settings.borrow_mut().panel_mut(id) {
-                panel.x = x + dx as f32 / scale;
-                panel.y = y + dy as f32 / scale;
-                panel.x = panel.x.clamp(-400.0, crate::app::DESIGN_WIDTH);
-                panel.y = panel.y.clamp(-200.0, crate::app::DESIGN_HEIGHT);
+                panel.x = (panel.x + dx as f32 / scale).clamp(-400.0, crate::app::DESIGN_WIDTH);
+                panel.y = (panel.y + dy as f32 / scale).clamp(-200.0, crate::app::DESIGN_HEIGHT);
             }
             overlay.relayout();
         }
@@ -156,29 +139,14 @@ fn wire_header(overlay: &Rc<Overlay>, id: PanelId, title: &gtk::Label) {
 
 fn wire_resize(overlay: &Rc<Overlay>, id: PanelId, grip: &gtk::DrawingArea) {
     let gesture = gtk::GestureDrag::new();
-    let start = Rc::new(Cell::new((320.0_f32, 220.0_f32)));
-    gesture.connect_drag_begin(gtk::glib::clone!(
-        #[strong]
-        overlay,
-        #[strong]
-        start,
-        move |_, _, _| {
-            if let Some(panel) = overlay.settings().panel(id) {
-                start.set((panel.width, panel.height));
-            }
-        }
-    ));
     gesture.connect_drag_update(gtk::glib::clone!(
         #[strong]
         overlay,
-        #[strong]
-        start,
         move |_, dx, dy| {
             let scale = overlay.scale();
-            let (width, height) = start.get();
             if let Some(panel) = overlay.settings.borrow_mut().panel_mut(id) {
-                panel.width = (width + dx as f32 / scale).clamp(160.0, crate::app::DESIGN_WIDTH);
-                panel.height = (height + dy as f32 / scale).clamp(90.0, crate::app::DESIGN_HEIGHT);
+                panel.width = (panel.width + dx as f32 / scale).clamp(160.0, crate::app::DESIGN_WIDTH);
+                panel.height = (panel.height + dy as f32 / scale).clamp(90.0, crate::app::DESIGN_HEIGHT);
             }
             overlay.relayout();
         }
