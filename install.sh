@@ -70,7 +70,11 @@ make_temporary() {
 }
 
 check_machine() {
-    [ "$(uname -m)" = x86_64 ] || fail "Quadra only has x86_64 builds, and this is $(uname -m)."
+    ARCH=$(uname -m)
+    case $ARCH in
+        x86_64 | aarch64) ;;
+        *) fail "Quadra only has x86_64 and aarch64 builds, and this is $ARCH." ;;
+    esac
     need curl "Install it with your package manager and run this again."
 }
 
@@ -148,7 +152,7 @@ extract_icon() {
 install_appimage() {
     mkdir -p "$BIN_HOME"
     say "Downloading Quadra $tag"
-    download_verified "Quadra-$tag-x86_64.AppImage" "$APPIMAGE_PATH"
+    download_verified "Quadra-$tag-$ARCH.AppImage" "$APPIMAGE_PATH"
     extract_icon
     write_menu_entry "$APPIMAGE_PATH"
     say "Installed $APPIMAGE_PATH"
@@ -161,9 +165,9 @@ install_flatpak() {
     need flatpak "Install it with your package manager and run this again."
     local bundle
     mkdir -p "$CACHE_HOME/quadra"
-    bundle=$CACHE_HOME/quadra/Quadra-$tag-x86_64.flatpak
+    bundle=$CACHE_HOME/quadra/Quadra-$tag-$ARCH.flatpak
     say "Downloading Quadra $tag"
-    download_verified "Quadra-$tag-x86_64.flatpak" "$bundle"
+    download_verified "Quadra-$tag-$ARCH.flatpak" "$bundle"
     flatpak remote-add --user --if-not-exists flathub "$FLATHUB_REPOSITORY" \
         || fail "could not add Flathub, which the Flatpak needs for its runtime."
     flatpak install --user --bundle -y --noninteractive "$bundle" \
@@ -176,15 +180,15 @@ install_tarball() {
     need tar "Install it with your package manager and run this again."
     local archive work unpacked missing
     mkdir -p "$CACHE_HOME/quadra" "$BIN_HOME" "$DATA_HOME/quadra/icons"
-    archive=$CACHE_HOME/quadra/Quadra-$tag-x86_64.tar.gz
+    archive=$CACHE_HOME/quadra/Quadra-$tag-$ARCH.tar.gz
     say "Downloading Quadra $tag"
-    download_verified "Quadra-$tag-x86_64.tar.gz" "$archive"
+    download_verified "Quadra-$tag-$ARCH.tar.gz" "$archive"
 
     make_temporary -d
     work=$temporary_path
-    tar -xzf "$archive" -C "$work" || fail "could not unpack Quadra-$tag-x86_64.tar.gz."
-    unpacked=$work/Quadra-x86_64
-    [ -f "$unpacked/bin/quadra" ] || fail "Quadra-$tag-x86_64.tar.gz has no Quadra in it."
+    tar -xzf "$archive" -C "$work" || fail "could not unpack Quadra-$tag-$ARCH.tar.gz."
+    unpacked=$work/Quadra-$ARCH
+    [ -f "$unpacked/bin/quadra" ] || fail "Quadra-$tag-$ARCH.tar.gz has no Quadra in it."
 
     install -m 755 -- "$unpacked/bin/quadra" "$NATIVE_PATH"
     install -m 644 -- "$unpacked/share/icons/hicolor/256x256/apps/org.quadrahq.Quadra.png" \

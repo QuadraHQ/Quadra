@@ -27,6 +27,7 @@ mod live_log;
 mod mangohud;
 mod mime_defaults;
 mod mods;
+mod native_arm64;
 mod paths;
 mod prefix;
 mod quadra_rosemary;

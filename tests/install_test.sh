@@ -3,7 +3,7 @@ script=${1:-$(dirname "$0")/../install.sh}
 srv=$(mktemp -d); home=$(mktemp -d); fakebin=$(mktemp -d)
 pass=0; failed=0
 check() { if [ "$2" = ok ]; then pass=$((pass+1)); echo "  PASS  $1"; else failed=$((failed+1)); echo "  FAIL  $1  ($2)"; fi; }
-tag=v9.9.9; name=Quadra-$tag-x86_64.AppImage
+tag=v9.9.9; name=Quadra-$tag-$(uname -m).AppImage
 mkdir -p "$srv/repos/Q/r" "$srv/Q/r/releases/download/$tag"
 printf '[{"tag_name": "%s", "prerelease": true}, {"tag_name": "v1.0.0"}]' "$tag" > "$srv/repos/Q/r/releases"
 printf 'fake appimage bytes' > "$srv/Q/r/releases/download/$tag/$name"
@@ -37,8 +37,15 @@ out=$(run bash "$script" --version); [ $? -ne 0 ] && echo "$out" | grep -q "need
 out=$(run bash "$script" --bogus); [ $? -ne 0 ] && echo "$out" | grep -q "unknown option" && check "unknown option" ok || check "unknown opt" "$out"
 out=$(run bash "$script" --version v9.9.9); [ -x "$installed" ] && check "--version pins a release" ok || check "pin" "$out"
 
+for arch in x86_64 aarch64; do
+    other=$srv/Q/r/releases/download/$tag/Quadra-$tag-$arch.AppImage
+    printf '%s appimage bytes' "$arch" > "$other"
+    printf '%s  %s\n' "$(sha256sum "$other" | cut -d' ' -f1)" "Quadra-$tag-$arch.AppImage"
+done > "$srv/Q/r/releases/download/$tag/SHA256SUMS"
 printf '#!/bin/sh\necho aarch64\n' > "$fakebin/uname"; chmod +x "$fakebin/uname"
-out=$(run env PATH="$fakebin:$PATH" bash "$script"); [ $? -ne 0 ] && echo "$out" | grep -q "only has x86_64" && check "wrong architecture: refuses" ok || check "arch" "$out"
+out=$(run env PATH="$fakebin:$PATH" bash "$script"); [ "$(cat "$installed")" = "aarch64 appimage bytes" ] && check "aarch64: installs the aarch64 build" ok || check "aarch64" "$out"
+printf '#!/bin/sh\necho riscv64\n' > "$fakebin/uname"
+out=$(run env PATH="$fakebin:$PATH" bash "$script"); [ $? -ne 0 ] && echo "$out" | grep -q "only has x86_64 and aarch64" && check "unsupported architecture: refuses" ok || check "arch" "$out"
 
 for t in git cc pkg-config; do printf '#!/bin/sh\n[ "$1" = "--atleast-version=4.18" ] && exit 1; [ "${1#--atleast}" != "$1" ] && exit 1; exit 0\n' > "$fakebin/$t"; chmod +x "$fakebin/$t"; done
 printf '#!/bin/sh\necho "cargo 1.70.0 (x 2024-01-01)"\n' > "$fakebin/cargo"; chmod +x "$fakebin/cargo"; rm "$fakebin/uname"

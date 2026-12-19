@@ -73,9 +73,17 @@ jobs:
           path: build/flatpak/cargo-sources.json
 
   flatpak:
-    name: Build Flatpak
+    name: Build Flatpak (${{ matrix.arch }})
     needs: cargo-sources
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       options: --privileged
@@ -91,4 +99,5 @@ jobs:
         with:
           bundle: quadra.flatpak
           manifest-path: build/flatpak/org.quadrahq.Quadra.yml
-          cache-key: flatpak-builder-${{ github.sha }}
+          arch: ${{ matrix.arch }}
+          cache-key: flatpak-builder-${{ matrix.arch }}-${{ github.sha }}
