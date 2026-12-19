@@ -112,13 +112,17 @@ pub fn refresh(overlay: &Overlay) {
         DockPosition::Top => gtk::Align::Start,
         DockPosition::Bottom => gtk::Align::End,
     });
+    let (surface_width, surface_height) = overlay.surface_size();
+    let margin = (18.0 * overlay.scale()).round() as i32;
     let width = if settings.dock.width > 0.0 {
-        (settings.dock.width * overlay.scale()).round() as i32
+        ((settings.dock.width * overlay.scale()).round() as i32)
+            .min((surface_width - margin * 2).max(0))
     } else {
         -1
     };
     let height = if settings.dock.height > 0.0 {
-        (settings.dock.height * overlay.scale()).round() as i32
+        ((settings.dock.height * overlay.scale()).round() as i32)
+            .min((surface_height - margin * 2).max(0))
     } else {
         -1
     };

@@ -329,11 +329,12 @@ impl Overlay {
         let settings = self.settings.borrow();
         for panel in &settings.panels {
             if let Some(view) = self.panels.borrow().get(&panel.id) {
-                let panel_width = (panel.width * scale).round() as i32;
-                let panel_x = (panel.x * scale).round() as i32;
+                let panel_width = ((panel.width * scale).round() as i32).min(width);
+                let panel_x = ((panel.x * scale).round() as i32)
+                    .clamp(0, (width - panel_width).max(0));
                 let bottom_margin = (24.0 * scale).round() as i32;
                 let min_height = (90.0 * scale).round() as i32;
-                let mut panel_y = (panel.y * scale).round() as i32;
+                let panel_y = (panel.y * scale).round() as i32;
                 let available_height = (height - panel_y - bottom_margin).max(min_height);
                 let panel_height = ((panel.height * scale).round() as i32).min(available_height);
                 if panel.id == PanelId::Settings {
@@ -343,7 +344,8 @@ impl Overlay {
                         .set_max_content_height((panel_height - scroll_inset).max(1));
                 }
                 view.frame.set_size_request(panel_width, panel_height);
-                panel_y = panel_y.min((height - panel_height - bottom_margin).max(0));
+                let panel_y = panel_y
+                    .clamp(0, (height - panel_height - bottom_margin).max(0));
                 self.canvas
                     .move_(&view.frame, f64::from(panel_x), f64::from(panel_y));
                 view.frame.set_visible(panel.open);
@@ -360,18 +362,18 @@ impl Overlay {
             return;
         };
         let settings = self.settings.borrow();
+        let margin = (18.0 * scale).round() as i32;
         let dock_width = if settings.dock.width > 0.0 {
-            (settings.dock.width * scale).round() as i32
+            ((settings.dock.width * scale).round() as i32).min((width - margin * 2).max(0))
         } else {
             -1
         };
         let dock_height = if settings.dock.height > 0.0 {
-            (settings.dock.height * scale).round() as i32
+            ((settings.dock.height * scale).round() as i32).min((height - margin * 2).max(0))
         } else {
             -1
         };
         dock.container.set_size_request(dock_width, dock_height);
-        let margin = (18.0 * scale).round() as i32;
         dock.container.set_margin_start(margin);
         dock.container.set_margin_end(margin);
         dock.container
@@ -386,7 +388,6 @@ impl Overlay {
             } else {
                 0
             });
-        let _ = (width, height);
     }
 
     pub fn schedule_input_region(self: &Rc<Self>) {
