@@ -1,9 +1,9 @@
 use crate::components::logs_dialog::logs_dialog;
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use adw::prelude::*;
 use gtk::glib;
 
-pub fn logs_button(state: &AppState) -> gtk::Button {
+pub fn logs_button(state: &AppState, client: Client) -> gtk::Button {
     let content = adw::ButtonContent::builder()
         .label("Show Logs")
         .icon_name("utilities-terminal-symbolic")
@@ -19,7 +19,7 @@ pub fn logs_button(state: &AppState) -> gtk::Button {
     button.connect_clicked(glib::clone!(
         #[strong]
         state,
-        move |button| logs_dialog(&state).present(Some(button))
+        move |button| logs_dialog(&state, client).present(Some(button))
     ));
 
     button

@@ -1,6 +1,6 @@
 use super::icon::app_icon;
 use super::roblox_status::{PROPERTIES_THAT_DECIDE_STATUS, status_text};
-use crate::state::AppState;
+use crate::state::{AppState, Session};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::RefCell;
@@ -9,12 +9,15 @@ use std::time::Duration;
 
 const PULSE_EVERY: Duration = Duration::from_millis(100);
 
-const PROPERTIES_THAT_DECIDE_LAUNCH_FINISHED: [&str; 3] =
-    ["busy", "running", "roblox-graphics-started"];
+const PROPERTIES_THAT_DECIDE_LAUNCH_FINISHED: [&str; 4] = [
+    "busy",
+    "player-session",
+    "studio-session",
+    "selected-client",
+];
 
 fn launch_finished(state: &AppState) -> bool {
-    let roblox_is_open_or_gone = state.roblox_graphics_started() || !state.running();
-    !state.busy() && roblox_is_open_or_gone
+    !state.busy() && state.session(state.current_client()) != Session::Opening
 }
 
 fn has_measurable_progress(state: &AppState) -> bool {
