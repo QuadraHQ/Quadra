@@ -41,6 +41,7 @@ mod server_location;
 mod telemetry;
 pub mod themes;
 mod updater;
+mod vr;
 mod web_window;
 
 pub use account::sign_out;
@@ -85,6 +86,7 @@ pub fn initialize(state: &AppState) {
         &PROPERTIES_THAT_DECIDE_SELECTED_RUNNER,
         refresh_selected_runner_status,
     );
+    state.connect_properties_notify(&["vr"], install_vr_runtime_when_turned_on);
     state.connect_properties_notify(&["prefix"], |state| {
         account::refresh(state);
         roblox_settings::refresh(state);
@@ -371,8 +373,37 @@ pub fn collect_diagnostics(directory: &Path) -> anyhow::Result<std::path::PathBu
     diagnostics::collect(&diagnostics::quadra_summary(&state), directory)
 }
 
+fn install_vr_runtime_when_turned_on(state: &AppState) {
+    if state.vr() && !state.busy() && !vr::runtime_is_installed() {
+        run_task(state, vr::install_runtime, |_, ()| {});
+    }
+}
+
+fn start_playing_in_vr(state: &AppState, destination: Destination) {
+    let place_id = destination.place_id();
+
+    run_task(
+        state,
+        move |progress| {
+            if !vr::runtime_is_installed() {
+                vr::install_runtime(progress)?;
+            }
+            vr::prepare_payload(progress)
+        },
+        move |state, library| {
+            if let Err(error) = launch::start_vr(state, &library, place_id) {
+                state.report_error(&format!("{error:#}"));
+            }
+        },
+    );
+}
+
 fn start_playing(state: &AppState, destination: Destination) {
     if state.busy() || state.running() {
+        return;
+    }
+    if state.vr() {
+        start_playing_in_vr(state, destination);
         return;
     }
     let Some(runner) = selected_runner(state) else {

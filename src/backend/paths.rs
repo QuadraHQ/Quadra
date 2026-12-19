@@ -100,6 +100,10 @@ pub fn regions_cache_file() -> PathBuf {
         .join("rovalra-regions.json")
 }
 
+pub fn vr_directory() -> PathBuf {
+    quadra_data_directory().join("vr")
+}
+
 pub fn mods_directory() -> PathBuf {
     quadra_data_directory().join("modifications")
 }

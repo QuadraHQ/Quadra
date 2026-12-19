@@ -17,9 +17,7 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
         cargoToml = fromTOML (builtins.readFile ./Cargo.toml);
-      in
-      {
-        packages.quadra = pkgs.rustPlatform.buildRustPackage {
+        quadra-unwrapped = pkgs.rustPlatform.buildRustPackage {
           pname = "quadra";
           version = cargoToml.package.version;
           src = ./.;
@@ -54,6 +52,26 @@
               "$out/share/mime/packages/org.quadrahq.Quadra.xml"
             mkdir -p "$out/share/icons"
             cp -r data/icons/hicolor "$out/share/icons/"
+          '';
+        };
+      in
+      {
+        packages.quadra = pkgs.buildFHSEnv {
+          pname = "quadra";
+          inherit (quadra-unwrapped) version;
+          targetPkgs = pkgs: [
+            quadra-unwrapped
+            pkgs.sdl3
+            pkgs.vulkan-loader
+            pkgs.openxr-loader
+          ];
+          extraBwrapArgs = [ "--ro-bind-try /etc/xdg/openxr /etc/xdg/openxr" ];
+          extraPreBwrapCmds = ''
+            export QUADRA_FHS_LAUNCHER="$(${pkgs.coreutils}/bin/realpath --no-symlinks "$0")"
+          '';
+          runScript = "${quadra-unwrapped}/bin/quadra";
+          extraInstallCommands = ''
+            ln -s ${quadra-unwrapped}/share "$out/share"
           '';
         };
         packages.default = self.packages.${system}.quadra;
