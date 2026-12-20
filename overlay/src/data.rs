@@ -1,6 +1,6 @@
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -19,6 +19,11 @@ const MAX_ARTWORK_ITEMS: usize = 32;
 const MAX_ARTWORK_CACHE_BYTES: usize = 24 * 1024 * 1024;
 const ARTWORK_CACHE_TTL: Duration = Duration::from_secs(10 * 60);
 const SEARCH_LIMIT: usize = 24;
+const SERVER_PAGE_LIMIT: usize = 100;
+const SERVER_MAX_PAGES_PER_ORDER: usize = 10;
+const SERVER_CACHE_TTL: Duration = Duration::from_secs(60);
+const SERVER_REQUEST_WINDOW: Duration = Duration::from_secs(60);
+const SERVER_REQUEST_LIMIT: usize = 3;
 const COOKIE_NAME: &str = "ROBLOSECURITY";
 const SESSION_COOKIE: &str = ".ROBLOSECURITY";
 
@@ -156,13 +161,65 @@ pub struct Server {
     pub fps: f32,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ServerOrder {
+    Asc,
+    Desc,
+}
+
+impl ServerOrder {
+    const ALL: [Self; 2] = [Self::Asc, Self::Desc];
+
+    pub fn for_most_players(most_players: bool) -> Self {
+        if most_players { Self::Desc } else { Self::Asc }
+    }
+
+    fn param(self) -> &'static str {
+        match self {
+            Self::Asc => "Asc",
+            Self::Desc => "Desc",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+struct ServerCursor {
+    next: Option<String>,
+    done: bool,
+}
+
+#[derive(Debug, Clone, Default)]
 pub struct ServerPage {
     pub servers: Vec<Server>,
+    asc: ServerCursor,
+    desc: ServerCursor,
+}
+
+impl ServerPage {
+    pub fn from_servers(servers: Vec<Server>) -> Self {
+        Self {
+            servers,
+            ..Self::default()
+        }
+    }
+
+    pub fn has_more(&self, order: ServerOrder) -> bool {
+        let cursor = match order {
+            ServerOrder::Asc => &self.asc,
+            ServerOrder::Desc => &self.desc,
+        };
+        !cursor.done
+            && cursor
+                .next
+                .as_deref()
+                .is_some_and(|cursor| !cursor.is_empty())
+    }
 }
 
 #[derive(Clone)]
 pub struct PrivateServer {
+    pub place_id: u64,
+    pub game_name: String,
     pub name: String,
     pub playing: u32,
     pub max_players: u32,
@@ -174,6 +231,8 @@ impl std::fmt::Debug for PrivateServer {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter
             .debug_struct("PrivateServer")
+            .field("place_id", &self.place_id)
+            .field("game_name", &self.game_name)
             .field("name", &self.name)
             .field("playing", &self.playing)
             .field("max_players", &self.max_players)
@@ -223,6 +282,7 @@ pub struct Snapshot {
     pub game: Option<Game>,
     pub servers: Load<ServerPage>,
     pub private_servers: Load<Vec<PrivateServer>>,
+    pub private_servers_error: Option<String>,
     pub badges: Load<Vec<Badge>>,
     pub badge_awards_error: Option<String>,
     pub games: Load<Vec<Game>>,
@@ -247,6 +307,7 @@ impl Snapshot {
             game: None,
             servers: Load::Loading,
             private_servers: Load::Loading,
+            private_servers_error: None,
             badges: Load::Loading,
             badge_awards_error: None,
             games: Load::Loading,
@@ -299,6 +360,16 @@ impl ApiError {
             detail: detail.into(),
         }
     }
+
+    fn rate_limit(wait: Duration) -> Self {
+        Self {
+            status: Some(429),
+            detail: format!(
+                "Roblox allows 3 public server list requests per minute. Try again in {} seconds.",
+                wait.as_secs().max(1)
+            ),
+        }
+    }
 }
 
 impl std::fmt::Display for ApiError {
@@ -308,6 +379,7 @@ impl std::fmt::Display for ApiError {
                 "Roblox rejected the saved session. Open Roblox through Quadra, sign in again, and retry.",
             ),
             Some(404) => formatter.write_str("Roblox has no data for this game."),
+            Some(429) if !self.detail.is_empty() => formatter.write_str(&self.detail),
             Some(429) => formatter.write_str("Roblox is rate limiting requests. Try again in a minute."),
             Some(status) => write!(formatter, "Roblox returned HTTP {status}."),
             None => write!(formatter, "Couldn't reach Roblox: {}", self.detail),
@@ -332,23 +404,34 @@ pub fn load() -> Snapshot {
         .as_ref()
         .and_then(|session| fetch_game_for_place(session.place_id).ok());
 
-    let (servers, private_servers, badges, badge_awards_error) = match &session {
-        Some(session) => {
-            let servers = servers_of(session.place_id);
-            let private_servers = private_servers_of(session.place_id, cookie.as_deref(), &auth);
-            let (badges, badge_awards_error) =
-                badges_of(session.place_id, cookie.as_deref(), &auth);
-            (servers, private_servers, badges, badge_awards_error)
-        }
-        None => (
-            Load::Ready(ServerPage {
-                servers: Vec::new(),
-            }),
-            Load::Ready(Vec::new()),
-            Load::Ready(Vec::new()),
-            None,
-        ),
-    };
+    let (servers, private_servers, private_servers_error, badges, badge_awards_error) =
+        match &session {
+            Some(session) => {
+                let servers = servers_of(session.place_id);
+                let game_name = game
+                    .as_ref()
+                    .map(|game| game.name.as_str())
+                    .unwrap_or_default();
+                let (private_servers, private_servers_error) =
+                    private_servers_of(session.place_id, game_name, cookie.as_deref(), &auth);
+                let (badges, badge_awards_error) =
+                    badges_of(session.place_id, cookie.as_deref(), &auth);
+                (
+                    servers,
+                    private_servers,
+                    private_servers_error,
+                    badges,
+                    badge_awards_error,
+                )
+            }
+            None => (
+                Load::Ready(ServerPage::from_servers(Vec::new())),
+                Load::Ready(Vec::new()),
+                None,
+                Load::Ready(Vec::new()),
+                None,
+            ),
+        };
 
     let history_games = history.as_ref().ok().map(|history| {
         history
@@ -371,6 +454,7 @@ pub fn load() -> Snapshot {
         game,
         servers,
         private_servers,
+        private_servers_error,
         badges,
         badge_awards_error,
         games,
@@ -774,19 +858,44 @@ fn servers_of(place_id: u64) -> Load<ServerPage> {
 
 fn private_servers_of(
     place_id: u64,
+    game_name: &str,
     cookie: Option<&str>,
     auth: &Auth,
-) -> Load<Vec<PrivateServer>> {
+) -> (Load<Vec<PrivateServer>>, Option<String>) {
     if auth.user().is_none() {
-        return Load::Ready(Vec::new());
+        return (Load::Ready(Vec::new()), None);
     }
     let Some(cookie) = cookie else {
-        return Load::Ready(Vec::new());
+        return (Load::Ready(Vec::new()), None);
     };
-    match fetch_private_servers(place_id, cookie) {
-        Ok(servers) => Load::Ready(servers),
-        Err(error) => Load::Failed(error.to_string()),
+    let mut servers = Vec::new();
+    let mut errors = Vec::new();
+    match fetch_private_servers(place_id, game_name, cookie) {
+        Ok(found) => servers.extend(found),
+        Err(error) => errors.push(error.to_string()),
     }
+    match fetch_other_private_servers(place_id, cookie) {
+        Ok(found) => servers.extend(found),
+        Err(error) => errors.push(format!("other games: {error}")),
+    }
+    if servers.is_empty() && !errors.is_empty() {
+        return (Load::Failed(errors.join(" ")), None);
+    }
+    servers.sort_by_key(|server| {
+        (
+            server.place_id != place_id,
+            server.game_name.to_lowercase(),
+            server.name.to_lowercase(),
+        )
+    });
+    servers.dedup_by(|left, right| {
+        left.place_id == right.place_id
+            && left.name == right.name
+            && left.access_code == right.access_code
+    });
+    let error = (!errors.is_empty())
+        .then(|| format!("Couldn't load some private servers: {}", errors.join(" ")));
+    (Load::Ready(servers), error)
 }
 
 fn badges_of(
@@ -929,50 +1038,223 @@ fn fetch_game(universe_id: u64) -> Result<Game, ApiError> {
     })
 }
 
+fn is_joinable_server(playing: u32, max_players: u32) -> bool {
+    max_players == 0 || playing < max_players
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct ServerListing {
+    #[serde(default)]
+    data: Vec<ServerData>,
+    #[serde(default)]
+    next_page_cursor: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ServerData {
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    playing: u32,
+    #[serde(default)]
+    max_players: u32,
+    #[serde(default)]
+    ping: u32,
+    #[serde(default)]
+    fps: f32,
+}
+
+#[derive(Default, Clone)]
+struct ServerOrderState {
+    next_cursor: Option<String>,
+    started: bool,
+    done: bool,
+    pages: usize,
+}
+
+impl ServerOrderState {
+    fn cursor(&self) -> ServerCursor {
+        ServerCursor {
+            next: self.next_cursor.clone(),
+            done: self.done || self.pages >= SERVER_MAX_PAGES_PER_ORDER,
+        }
+    }
+}
+
+struct ServerCache {
+    place_id: u64,
+    initialized: bool,
+    servers: HashMap<String, Server>,
+    asc: ServerOrderState,
+    desc: ServerOrderState,
+    refreshed_at: Option<Instant>,
+}
+
+impl Default for ServerCache {
+    fn default() -> Self {
+        Self {
+            place_id: 0,
+            initialized: false,
+            servers: HashMap::new(),
+            asc: ServerOrderState::default(),
+            desc: ServerOrderState::default(),
+            refreshed_at: None,
+        }
+    }
+}
+
+impl ServerCache {
+    fn order(&self, order: ServerOrder) -> &ServerOrderState {
+        match order {
+            ServerOrder::Asc => &self.asc,
+            ServerOrder::Desc => &self.desc,
+        }
+    }
+
+    fn order_mut(&mut self, order: ServerOrder) -> &mut ServerOrderState {
+        match order {
+            ServerOrder::Asc => &mut self.asc,
+            ServerOrder::Desc => &mut self.desc,
+        }
+    }
+
+    fn page(&self) -> ServerPage {
+        let mut servers = self.servers.values().cloned().collect::<Vec<_>>();
+        servers.sort_by(|left, right| {
+            left.playing
+                .cmp(&right.playing)
+                .then_with(|| left.id.cmp(&right.id))
+        });
+        ServerPage {
+            servers,
+            asc: self.asc.cursor(),
+            desc: self.desc.cursor(),
+        }
+    }
+}
+
+static SERVER_CACHE: LazyLock<Mutex<ServerCache>> =
+    LazyLock::new(|| Mutex::new(ServerCache::default()));
+static SERVER_FETCH_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
+static SERVER_REQUEST_TIMES: LazyLock<Mutex<VecDeque<Instant>>> =
+    LazyLock::new(|| Mutex::new(VecDeque::new()));
+
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+fn server_url(place_id: u64, order: ServerOrder, cursor: Option<&str>) -> String {
+    let mut url = format!(
+        "https://games.roblox.com/v1/games/{place_id}/servers/Public?sortOrder={}&limit={SERVER_PAGE_LIMIT}&excludeFullGames=true",
+        order.param()
+    );
+    if let Some(cursor) = cursor.filter(|cursor| !cursor.is_empty()) {
+        url.push_str("&cursor=");
+        url.push_str(&encode_query(cursor));
+    }
+    url
+}
+
+fn server_entries(listing: ServerListing) -> (Vec<Server>, Option<String>) {
+    let next = listing
+        .next_page_cursor
+        .filter(|cursor| !cursor.trim().is_empty());
+    let servers = listing
+        .data
+        .into_iter()
+        .filter_map(|server| {
+            let id = server.id.trim();
+            if id.is_empty() || !is_joinable_server(server.playing, server.max_players) {
+                return None;
+            }
+            Some(Server {
+                id: id.to_owned(),
+                playing: server.playing,
+                max_players: server.max_players,
+                ping: server.ping,
+                fps: server.fps,
+            })
+        })
+        .collect();
+    (servers, next)
+}
+
+fn server_request_wait(times: &mut VecDeque<Instant>, now: Instant) -> Option<Duration> {
+    while let Some(front) = times.front() {
+        if now.saturating_duration_since(*front) >= SERVER_REQUEST_WINDOW {
+            times.pop_front();
+        } else {
+            break;
+        }
+    }
+    if times.len() >= SERVER_REQUEST_LIMIT {
+        let oldest = *times.front()?;
+        let remaining = SERVER_REQUEST_WINDOW
+            .saturating_sub(now.saturating_duration_since(oldest))
+            .max(Duration::from_secs(1));
+        return Some(remaining);
+    }
+    times.push_back(now);
+    None
+}
+
+fn reserve_server_request() -> Result<(), ApiError> {
+    let mut times = lock(&SERVER_REQUEST_TIMES);
+    match server_request_wait(&mut times, Instant::now()) {
+        Some(wait) => Err(ApiError::rate_limit(wait)),
+        None => Ok(()),
+    }
+}
+
+fn fetch_server_page(
+    place_id: u64,
+    order: ServerOrder,
+    cursor: Option<&str>,
+) -> Result<(Vec<Server>, Option<String>), ApiError> {
+    reserve_server_request()?;
+    let listing: ServerListing = api_get(&server_url(place_id, order, cursor), None)?;
+    Ok(server_entries(listing))
+}
+
 fn fetch_servers(place_id: u64) -> Result<ServerPage, ApiError> {
-    #[derive(Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    struct ServerListing {
-        #[serde(default)]
-        data: Vec<ServerData>,
+    let _fetch = lock(&SERVER_FETCH_LOCK);
+    let mut cache = lock(&SERVER_CACHE);
+    if cache.place_id != place_id || !cache.initialized {
+        *cache = ServerCache {
+            place_id,
+            initialized: true,
+            ..ServerCache::default()
+        };
+    }
+    let now = Instant::now();
+    if cache
+        .refreshed_at
+        .is_some_and(|at| now.saturating_duration_since(at) < SERVER_CACHE_TTL)
+    {
+        return Ok(cache.page());
     }
 
-    #[derive(Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    struct ServerData {
-        id: String,
-        #[serde(default)]
-        playing: u32,
-        #[serde(default)]
-        max_players: u32,
-        #[serde(default)]
-        ping: u32,
-        #[serde(default)]
-        fps: f32,
-    }
-
-    let mut servers = HashMap::new();
     let mut error = None;
-    for order in ["Asc", "Desc"] {
-        let listing: Result<ServerListing, ApiError> = api_get(
-            &format!(
-                "https://games.roblox.com/v1/games/{place_id}/servers/Public?sortOrder={order}&limit=100"
-            ),
-            None,
-        );
-        match listing {
-            Ok(listing) => {
-                for server in listing.data {
-                    servers.insert(
-                        server.id.clone(),
-                        Server {
-                            id: server.id,
-                            playing: server.playing,
-                            max_players: server.max_players,
-                            ping: server.ping,
-                            fps: server.fps,
-                        },
-                    );
+    let mut refreshed = 0usize;
+    for order in ServerOrder::ALL {
+        match fetch_server_page(place_id, order, None) {
+            Ok((servers, next)) => {
+                refreshed += 1;
+                merge_servers(&mut cache.servers, servers);
+                let state = cache.order_mut(order);
+                state.started = true;
+                if state.pages <= 1 {
+                    state.pages = state.pages.max(1);
+                    state.next_cursor = next;
+                    state.done =
+                        state.next_cursor.is_none() || state.pages >= SERVER_MAX_PAGES_PER_ORDER;
+                    if state.done {
+                        state.next_cursor = None;
+                    }
                 }
             }
             Err(failure) => {
@@ -980,17 +1262,70 @@ fn fetch_servers(place_id: u64) -> Result<ServerPage, ApiError> {
             }
         }
     }
-    if servers.is_empty()
+    if refreshed > 0 {
+        cache.refreshed_at = Some(Instant::now());
+    }
+    if cache.servers.is_empty()
         && let Some(error) = error
     {
         return Err(error);
     }
-    let mut servers = servers.into_values().collect::<Vec<_>>();
-    servers.sort_by_key(|server| server.playing);
-    Ok(ServerPage { servers })
+    Ok(cache.page())
 }
 
-fn fetch_private_servers(place_id: u64, cookie: &str) -> Result<Vec<PrivateServer>, ApiError> {
+pub fn load_more_servers(place_id: u64, order: ServerOrder) -> Result<ServerPage, String> {
+    let _fetch = lock(&SERVER_FETCH_LOCK);
+    let mut cache = lock(&SERVER_CACHE);
+    if cache.place_id != place_id || !cache.initialized {
+        return Err(
+            "The public server list changed. Reopen the Servers panel and try again.".to_owned(),
+        );
+    }
+    let (cursor, done) = {
+        let state = cache.order(order);
+        (
+            state.next_cursor.clone(),
+            state.done || state.pages >= SERVER_MAX_PAGES_PER_ORDER,
+        )
+    };
+    if done || (cache.order(order).started && cursor.is_none()) {
+        let state = cache.order_mut(order);
+        state.done = true;
+        state.next_cursor = None;
+        return Ok(cache.page());
+    }
+    let cursor_arg = if cache.order(order).started {
+        cursor.as_deref()
+    } else {
+        None
+    };
+    let (servers, next) =
+        fetch_server_page(place_id, order, cursor_arg).map_err(|error| error.to_string())?;
+    let repeated = next.is_some() && next.as_deref() == cursor_arg;
+    merge_servers(&mut cache.servers, servers);
+    let state = cache.order_mut(order);
+    state.started = true;
+    state.pages += 1;
+    state.next_cursor = if repeated { None } else { next };
+    state.done = state.next_cursor.is_none() || state.pages >= SERVER_MAX_PAGES_PER_ORDER;
+    if state.done {
+        state.next_cursor = None;
+    }
+    cache.refreshed_at.get_or_insert_with(Instant::now);
+    Ok(cache.page())
+}
+
+fn merge_servers(servers: &mut HashMap<String, Server>, page: Vec<Server>) {
+    for server in page {
+        servers.insert(server.id.clone(), server);
+    }
+}
+
+fn fetch_private_servers(
+    place_id: u64,
+    game_name: &str,
+    cookie: &str,
+) -> Result<Vec<PrivateServer>, ApiError> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct PrivateListing {
@@ -1014,24 +1349,141 @@ fn fetch_private_servers(place_id: u64, cookie: &str) -> Result<Vec<PrivateServe
 
     let listing: PrivateListing = api_get(
         &format!(
-            "https://games.roblox.com/v1/games/{place_id}/private-servers?limit=10&sortOrder=Desc"
+            "https://games.roblox.com/v1/games/{place_id}/private-servers?limit=100&sortOrder=Desc"
         ),
         Some(cookie),
     )?;
     Ok(listing
         .data
         .into_iter()
-        .map(|server| PrivateServer {
-            name: server
-                .name
-                .filter(|name| !name.trim().is_empty())
-                .unwrap_or_else(|| "Private server".to_owned()),
-            playing: server.playing,
-            max_players: server.max_players,
-            ping: server.ping,
-            access_code: server.access_code.filter(|code| is_safe_private_code(code)),
+        .filter_map(|server| {
+            if !is_joinable_server(server.playing, server.max_players) {
+                return None;
+            }
+            let access_code = server
+                .access_code
+                .filter(|code| is_safe_private_code(code))?;
+            Some(PrivateServer {
+                place_id,
+                game_name: game_name.to_owned(),
+                name: server
+                    .name
+                    .filter(|name| !name.trim().is_empty())
+                    .unwrap_or_else(|| "Private server".to_owned()),
+                playing: server.playing,
+                max_players: server.max_players,
+                ping: server.ping,
+                access_code: Some(access_code),
+            })
         })
         .collect())
+}
+
+fn fetch_other_private_servers(
+    current_place_id: u64,
+    cookie: &str,
+) -> Result<Vec<PrivateServer>, ApiError> {
+    let places = fetch_private_server_places(current_place_id, cookie)?;
+    let mut servers = Vec::new();
+    let mut last_error = None;
+    let mut loaded = 0;
+    for (place_id, game_name) in places {
+        match fetch_private_servers(place_id, &game_name, cookie) {
+            Ok(found) => {
+                loaded += 1;
+                servers.extend(found);
+            }
+            Err(error) => last_error = Some(error),
+        }
+    }
+    if loaded == 0
+        && let Some(error) = last_error
+    {
+        return Err(error);
+    }
+    Ok(servers)
+}
+
+fn fetch_private_server_places(
+    current_place_id: u64,
+    cookie: &str,
+) -> Result<Vec<(u64, String)>, ApiError> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct MyPrivateListing {
+        #[serde(default)]
+        data: Vec<MyPrivateData>,
+        #[serde(default)]
+        next_page_cursor: Option<String>,
+    }
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct MyPrivateData {
+        #[serde(default)]
+        active: Option<bool>,
+        #[serde(default)]
+        universe_id: Option<u64>,
+        #[serde(default)]
+        place_id: Option<u64>,
+        #[serde(default)]
+        universe_name: Option<String>,
+    }
+
+    let mut places: HashMap<u64, String> = HashMap::new();
+    let mut last_error = None;
+    for tab in ["MyPrivateServers", "OtherPrivateServers"] {
+        let mut cursor: Option<String> = None;
+        for _ in 0..10 {
+            let mut url = format!(
+                "https://games.roblox.com/v1/private-servers/my-private-servers?privateServersTab={tab}&itemsPerPage=100"
+            );
+            if let Some(cursor) = cursor.as_deref() {
+                url.push_str("&cursor=");
+                url.push_str(&encode_query(cursor));
+            }
+            let listing: MyPrivateListing = match api_get(&url, Some(cookie)) {
+                Ok(listing) => listing,
+                Err(error) => {
+                    last_error = Some(error);
+                    break;
+                }
+            };
+            for item in listing.data {
+                if !item.active.unwrap_or(true) {
+                    continue;
+                }
+                let mut place_id = item.place_id.unwrap_or(0);
+                let mut game_name = item.universe_name.unwrap_or_default().trim().to_owned();
+                if place_id == 0
+                    && let Some(universe_id) = item.universe_id
+                    && let Ok(game) = fetch_game(universe_id)
+                {
+                    place_id = game.place_id;
+                    if game_name.is_empty() {
+                        game_name = game.name;
+                    }
+                }
+                if place_id == 0 || place_id == current_place_id {
+                    continue;
+                }
+                if game_name.is_empty() {
+                    game_name = format!("Game {place_id}");
+                }
+                places.entry(place_id).or_insert(game_name);
+            }
+            cursor = listing.next_page_cursor.filter(|cursor| !cursor.is_empty());
+            if cursor.is_none() {
+                break;
+            }
+        }
+    }
+    if places.is_empty()
+        && let Some(error) = last_error
+    {
+        return Err(error);
+    }
+    Ok(places.into_iter().collect())
 }
 
 fn is_safe_private_code(code: &str) -> bool {
@@ -1810,6 +2262,8 @@ mod tests {
     #[test]
     fn private_server_debug_output_redacts_access_codes() {
         let server = PrivateServer {
+            place_id: 42,
+            game_name: "Test game".to_owned(),
             name: "Test server".to_owned(),
             playing: 1,
             max_players: 10,
@@ -1819,5 +2273,79 @@ mod tests {
         let debug = format!("{server:?}");
         assert!(!debug.contains("secret-code"));
         assert!(debug.contains("[redacted]"));
+    }
+
+    #[test]
+    fn full_servers_are_not_joinable() {
+        assert!(is_joinable_server(0, 10));
+        assert!(is_joinable_server(9, 10));
+        assert!(!is_joinable_server(10, 10));
+        assert!(!is_joinable_server(11, 10));
+        assert!(is_joinable_server(3, 0));
+    }
+
+    #[test]
+    fn server_url_encodes_the_cursor_and_keeps_only_joinable_servers() {
+        let url = server_url(42, ServerOrder::Desc, Some("abc+/="));
+        assert_eq!(
+            url,
+            "https://games.roblox.com/v1/games/42/servers/Public?sortOrder=Desc&limit=100&excludeFullGames=true&cursor=abc%2B%2F%3D"
+        );
+        assert!(!server_url(42, ServerOrder::Asc, None).contains("cursor="));
+        assert_eq!(ServerOrder::for_most_players(true), ServerOrder::Desc);
+        assert_eq!(ServerOrder::for_most_players(false), ServerOrder::Asc);
+    }
+
+    #[test]
+    fn server_listings_read_the_next_cursor_and_filter_full_servers() {
+        let listing: ServerListing = serde_json::from_value(serde_json::json!({
+            "nextPageCursor": "next-cursor",
+            "data": [
+                {"id": "open", "playing": 3, "maxPlayers": 10, "ping": 20, "fps": 60.0},
+                {"id": "full", "playing": 10, "maxPlayers": 10, "ping": 20, "fps": 60.0}
+            ]
+        }))
+        .unwrap();
+        let (servers, next) = server_entries(listing);
+        assert_eq!(servers.len(), 1);
+        assert_eq!(servers[0].id, "open");
+        assert_eq!(next.as_deref(), Some("next-cursor"));
+
+        let listing: ServerListing =
+            serde_json::from_value(serde_json::json!({"nextPageCursor": "  ", "data": []}))
+                .unwrap();
+        assert_eq!(server_entries(listing).1, None);
+    }
+
+    #[test]
+    fn server_pages_report_more_only_while_a_cursor_exists() {
+        let mut page = ServerPage::from_servers(Vec::new());
+        assert!(!page.has_more(ServerOrder::Asc));
+        assert!(!page.has_more(ServerOrder::Desc));
+
+        page.asc = ServerCursor {
+            next: Some("asc-next".to_owned()),
+            done: false,
+        };
+        page.desc = ServerCursor {
+            next: Some("desc-next".to_owned()),
+            done: true,
+        };
+        assert!(page.has_more(ServerOrder::Asc));
+        assert!(!page.has_more(ServerOrder::Desc));
+    }
+
+    #[test]
+    fn server_request_limiter_allows_three_requests_per_minute() {
+        let now = Instant::now();
+        let mut times = VecDeque::new();
+        assert!(server_request_wait(&mut times, now).is_none());
+        assert!(server_request_wait(&mut times, now).is_none());
+        assert!(server_request_wait(&mut times, now).is_none());
+        assert_eq!(
+            server_request_wait(&mut times, now),
+            Some(Duration::from_secs(60))
+        );
+        assert!(server_request_wait(&mut times, now + Duration::from_secs(60)).is_none());
     }
 }

@@ -245,11 +245,8 @@ fn refresh_servers(overlay: &Rc<Overlay>, view: &PanelView) {
     view.dynamic.append(&tabs);
 
     let filters = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let hide_full = gtk::CheckButton::with_label("Hide full");
-    hide_full.set_active(overlay.servers_hide_full.get());
     let most = gtk::CheckButton::with_label("Most players");
     most.set_active(overlay.servers_most_players.get());
-    filters.append(&hide_full);
     filters.append(&most);
     if overlay.servers_tab.get() == ServersTab::Public {
         view.dynamic.append(&filters);
@@ -275,14 +272,6 @@ fn refresh_servers(overlay: &Rc<Overlay>, view: &PanelView) {
             }
         }
     ));
-    hide_full.connect_toggled(gtk::glib::clone!(
-        #[strong]
-        overlay,
-        move |button| {
-            overlay.servers_hide_full.set(button.is_active());
-            overlay.refresh_panel(PanelId::Servers);
-        }
-    ));
     most.connect_toggled(gtk::glib::clone!(
         #[strong]
         overlay,
@@ -293,50 +282,76 @@ fn refresh_servers(overlay: &Rc<Overlay>, view: &PanelView) {
     ));
 
     match overlay.servers_tab.get() {
-        ServersTab::Private => match &snapshot.private_servers {
-            Load::Loading => view.dynamic.append(&muted("Loading private servers…")),
-            Load::Failed(error) => view.dynamic.append(&muted(error)),
-            Load::Ready(servers) if servers.is_empty() => {
-                view.dynamic.append(&muted("No private servers available."))
-            }
-            Load::Ready(servers) => {
-                for server in servers {
-                    view.dynamic
-                        .append(&private_server_row(overlay, &snapshot, server));
+        ServersTab::Private => {
+            match &snapshot.private_servers {
+                Load::Loading => view.dynamic.append(&muted("Loading private servers…")),
+                Load::Failed(error) => view.dynamic.append(&muted(error)),
+                Load::Ready(servers) if servers.is_empty() => {
+                    view.dynamic.append(&muted("No private servers available."))
+                }
+                Load::Ready(servers) => {
+                    for server in servers {
+                        view.dynamic.append(&private_server_row(overlay, server));
+                    }
                 }
             }
-        },
-        ServersTab::Public => match &snapshot.servers {
-            Load::Loading => view.dynamic.append(&muted("Loading public servers…")),
-            Load::Failed(error) => view.dynamic.append(&muted(error)),
-            Load::Ready(page) => {
-                let mut servers: Vec<&Server> = page
-                    .servers
-                    .iter()
-                    .filter(|server| {
-                        !overlay.servers_hide_full.get() || server.playing < server.max_players
-                    })
-                    .collect();
-                if overlay.servers_most_players.get() {
-                    servers.sort_by_key(|server| std::cmp::Reverse(server.playing));
-                }
-                if servers.is_empty() {
-                    view.dynamic.append(&muted("No matching public servers."));
-                }
-                for server in servers {
-                    view.dynamic
-                        .append(&public_server_row(overlay, &snapshot, server));
+            if let Some(error) = &snapshot.private_servers_error {
+                view.dynamic.append(&muted(error));
+            }
+        }
+        ServersTab::Public => {
+            match &snapshot.servers {
+                Load::Loading => view.dynamic.append(&muted("Loading public servers…")),
+                Load::Failed(error) => view.dynamic.append(&muted(error)),
+                Load::Ready(page) => {
+                    let mut servers: Vec<&Server> = page
+                        .servers
+                        .iter()
+                        .filter(|server| {
+                            server.max_players == 0 || server.playing < server.max_players
+                        })
+                        .collect();
+                    if overlay.servers_most_players.get() {
+                        servers.sort_by_key(|server| std::cmp::Reverse(server.playing));
+                    }
+                    if servers.is_empty() {
+                        view.dynamic.append(&muted("No matching public servers."));
+                    }
+                    for server in servers {
+                        view.dynamic
+                            .append(&public_server_row(overlay, &snapshot, server));
+                    }
+                    let order = crate::data::ServerOrder::for_most_players(
+                        overlay.servers_most_players.get(),
+                    );
+                    if page.has_more(order) {
+                        let loading = overlay.servers_more_loading.get();
+                        let more = gtk::Button::with_label(if loading {
+                            "Loading more…"
+                        } else {
+                            "Load more"
+                        });
+                        more.add_css_class("overlay-button");
+                        more.set_halign(gtk::Align::Center);
+                        more.set_sensitive(!loading);
+                        more.connect_clicked(gtk::glib::clone!(
+                            #[strong]
+                            overlay,
+                            move |_| overlay.load_more_servers()
+                        ));
+                        view.dynamic.append(&more);
+                    }
                 }
             }
-        },
+            let error = overlay.servers_more_error.borrow().clone();
+            if let Some(error) = error {
+                view.dynamic.append(&muted(&error));
+            }
+        }
     }
 }
 
-fn private_server_row(
-    overlay: &Rc<Overlay>,
-    snapshot: &Snapshot,
-    server: &PrivateServer,
-) -> gtk::Box {
+fn private_server_row(overlay: &Rc<Overlay>, server: &PrivateServer) -> gtk::Box {
     let card = card();
     let top = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let name = label(&server.name, "overlay-title");
@@ -345,15 +360,21 @@ fn private_server_row(
     top.append(&name);
     top.append(&chip(&format!("{}/{}", server.playing, server.max_players)));
     card.append(&top);
-    card.append(&muted(&format!(
-        "{} ms ping · {}",
-        server.ping,
-        latency_label(server)
-    )));
+    let details = if server.game_name.trim().is_empty() {
+        format!("{} ms ping · {}", server.ping, latency_label(server))
+    } else {
+        format!(
+            "{} · {} ms ping · {}",
+            server.game_name,
+            server.ping,
+            latency_label(server)
+        )
+    };
+    card.append(&muted(&details));
     let join = gtk::Button::with_label("Join");
     join.add_css_class("overlay-button");
     join.set_halign(gtk::Align::End);
-    let place_id = session_place_id(snapshot);
+    let place_id = server.place_id;
     let access = server.access_code.clone();
     join.connect_clicked(gtk::glib::clone!(
         #[strong]

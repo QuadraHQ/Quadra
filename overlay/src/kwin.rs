@@ -4,12 +4,14 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::thread;
+use std::time::{Duration, Instant};
 
 use async_channel::{Receiver, Sender};
 
 pub const BUS_NAME: &str = "org.quadrahq.QuadraOverlay";
 pub const DEV_BUS_NAME: &str = "org.quadrahq.QuadraOverlay.Dev";
 pub const OBJECT_PATH: &str = "/org/quadrahq/QuadraOverlay";
+const KWIN_PLUGIN_ID: &str = "quadra-overlay";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -141,10 +143,16 @@ const DISPLAY = "{display}";
 {TARGET_SCREEN}
 
 function classOf(client) {{
+    if (!client) {{
+        return "";
+    }}
     return String(client.resourceClass || "");
 }}
 
 function isOverlay(client) {{
+    if (!client) {{
+        return false;
+    }}
     const name = classOf(client);
     const caption = String(client.caption || "");
     return caption === TITLE || name === WM_CLASS;
@@ -247,7 +255,7 @@ pub fn install_script(shortcut: &str, display: &str) -> Result<PathBuf, String> 
     fs::write(code.join("main.js"), script(shortcut, display))
         .map_err(|error| error.to_string())?;
     enable_script()?;
-    reconfigure_kwin();
+    reload_script_in_kwin()?;
     Ok(base)
 }
 
@@ -306,6 +314,67 @@ fn with_ini_value(text: &str, section: &str, key: &str, value: &str) -> String {
     updated
 }
 
+fn reload_script_in_kwin() -> Result<(), String> {
+    let was_loaded = script_is_loaded().unwrap_or(false);
+    if was_loaded {
+        unload_script()?;
+        wait_for_script_state(false, Duration::from_secs(2))?;
+    }
+    reconfigure_kwin();
+    if was_loaded || script_is_loaded().is_some() {
+        wait_for_script_state(true, Duration::from_secs(2))?;
+    }
+    Ok(())
+}
+
+fn script_is_loaded() -> Option<bool> {
+    let connection = zbus::blocking::Connection::session().ok()?;
+    let proxy = zbus::blocking::Proxy::new(
+        &connection,
+        "org.kde.KWin",
+        "/Scripting",
+        "org.kde.kwin.Scripting",
+    )
+    .ok()?;
+    proxy
+        .call::<_, _, bool>("isScriptLoaded", &(KWIN_PLUGIN_ID,))
+        .ok()
+}
+
+fn unload_script() -> Result<(), String> {
+    let connection = zbus::blocking::Connection::session().map_err(|error| error.to_string())?;
+    let proxy = zbus::blocking::Proxy::new(
+        &connection,
+        "org.kde.KWin",
+        "/Scripting",
+        "org.kde.kwin.Scripting",
+    )
+    .map_err(|error| error.to_string())?;
+    proxy
+        .call::<_, _, bool>("unloadScript", &(KWIN_PLUGIN_ID,))
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
+fn wait_for_script_state(loaded: bool, timeout: Duration) -> Result<(), String> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        match script_is_loaded() {
+            Some(current) if current == loaded => return Ok(()),
+            Some(_) if Instant::now() < deadline => {
+                thread::sleep(Duration::from_millis(25));
+            }
+            Some(_) if loaded => {
+                return Err("KWin did not load the overlay script".to_owned());
+            }
+            Some(_) => {
+                return Err("KWin did not unload the old overlay script".to_owned());
+            }
+            None => return Err("KWin scripting interface is not available".to_owned()),
+        }
+    }
+}
+
 fn reconfigure_kwin() {
     let Ok(connection) = zbus::blocking::Connection::session() else {
         return;
@@ -348,6 +417,7 @@ mod tests {
         assert!(source.contains("const WM_CLASS = \"quadra-overlay\";"));
         assert!(source.contains("caption === TITLE"));
         assert!(source.contains("name === WM_CLASS"));
+        assert!(source.contains("if (!client) {"));
         assert!(!source.contains("PANEL_PREFIX"));
         assert!(!source.contains("PanelWindowState"));
     }

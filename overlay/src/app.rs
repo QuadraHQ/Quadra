@@ -89,8 +89,9 @@ pub struct Overlay {
     pub games_query: RefCell<String>,
     pub games_generation: Cell<u64>,
     pub servers_tab: Cell<panels::ServersTab>,
-    pub servers_hide_full: Cell<bool>,
     pub servers_most_players: Cell<bool>,
+    pub servers_more_loading: Cell<bool>,
+    pub servers_more_error: RefCell<Option<String>>,
     pub toast: RefCell<Option<gtk::glib::SourceId>>,
     pub toast_widget: RefCell<Option<gtk::Box>>,
 }
@@ -269,8 +270,9 @@ fn build(app: &gtk::Application, preview: bool) -> Rc<Overlay> {
         games_query: RefCell::new(String::new()),
         games_generation: Cell::new(0),
         servers_tab: Cell::new(panels::ServersTab::Private),
-        servers_hide_full: Cell::new(false),
         servers_most_players: Cell::new(true),
+        servers_more_loading: Cell::new(false),
+        servers_more_error: RefCell::new(None),
         toast: RefCell::new(None),
         toast_widget: RefCell::new(None),
     });
@@ -452,41 +454,38 @@ impl Overlay {
             layer::set_input_region(&self.window, &[], false);
             return;
         }
+        let (surface_width, surface_height) = self.surface_size();
         let mut rectangles = Vec::new();
+        let mut add_rectangle = |bounds: Option<gtk::graphene::Rect>| {
+            let Some(bounds) = bounds else {
+                return;
+            };
+            let left = (bounds.x().round() as i32).clamp(0, surface_width);
+            let top = (bounds.y().round() as i32).clamp(0, surface_height);
+            let right = ((bounds.x() + bounds.width()).round() as i32).clamp(0, surface_width);
+            let bottom = ((bounds.y() + bounds.height()).round() as i32).clamp(0, surface_height);
+            let width = right - left;
+            let height = bottom - top;
+            if width > 0 && height > 0 {
+                rectangles.push((left, top, width, height));
+            }
+        };
         for view in self.panels.borrow().values() {
-            if view.frame.is_visible()
-                && let Some(bounds) = view.frame.compute_bounds(&self.root)
-            {
-                rectangles.push((
-                    bounds.x().round() as i32,
-                    bounds.y().round() as i32,
-                    bounds.width().round() as i32,
-                    bounds.height().round() as i32,
-                ));
+            if view.frame.is_visible() {
+                add_rectangle(view.frame.compute_bounds(&self.root));
             }
         }
         if let Some(dock) = self.dock.borrow().as_ref()
             && dock.container.is_visible()
-            && let Some(bounds) = dock.container.compute_bounds(&self.root)
         {
-            rectangles.push((
-                bounds.x().round() as i32,
-                bounds.y().round() as i32,
-                bounds.width().round() as i32,
-                bounds.height().round() as i32,
-            ));
+            add_rectangle(dock.container.compute_bounds(&self.root));
         }
         if let Some(toast) = self.toast_widget.borrow().as_ref()
             && toast.is_visible()
-            && let Some(bounds) = toast.compute_bounds(&self.root)
         {
-            rectangles.push((
-                bounds.x().round() as i32,
-                bounds.y().round() as i32,
-                bounds.width().round() as i32,
-                bounds.height().round() as i32,
-            ));
+            add_rectangle(toast.compute_bounds(&self.root));
         }
+        drop(add_rectangle);
         layer::set_input_region(&self.window, &rectangles, true);
     }
 
@@ -573,11 +572,70 @@ impl Overlay {
     }
 
     pub fn apply_data(self: &Rc<Self>, snapshot: Snapshot, artwork: ArtworkBytes) {
+        let previous_place = self
+            .data
+            .borrow()
+            .session
+            .as_ref()
+            .map(|session| session.place_id);
+        let next_place = snapshot.session.as_ref().map(|session| session.place_id);
         *self.data.borrow_mut() = snapshot;
+        if previous_place != next_place {
+            *self.servers_more_error.borrow_mut() = None;
+        }
         *self.artwork.borrow_mut() = Artwork::from_bytes(artwork);
         self.last_refresh.set(Instant::now());
         self.refresh_data_panels();
         self.refresh_panel(PanelId::Settings);
+    }
+
+    pub fn load_more_servers(self: &Rc<Self>) {
+        if self.servers_more_loading.replace(true) {
+            return;
+        }
+        let place_id = self
+            .data
+            .borrow()
+            .session
+            .as_ref()
+            .map(|session| session.place_id);
+        let Some(place_id) = place_id else {
+            self.servers_more_loading.set(false);
+            return;
+        };
+        *self.servers_more_error.borrow_mut() = None;
+        let order = data::ServerOrder::for_most_players(self.servers_most_players.get());
+        self.refresh_panel(PanelId::Servers);
+        let (sender, receiver) = async_channel::bounded(1);
+        std::thread::spawn(move || {
+            let result =
+                data::load_more_servers(place_id, order).map_err(|error| error.to_string());
+            let _ = sender.send_blocking(result);
+        });
+        let overlay = self.clone();
+        gtk::glib::spawn_future_local(async move {
+            let result = receiver.recv().await;
+            overlay.servers_more_loading.set(false);
+            if let Ok(result) = result {
+                match result {
+                    Ok(page) => {
+                        let same_place = overlay
+                            .data
+                            .borrow()
+                            .session
+                            .as_ref()
+                            .map(|session| session.place_id)
+                            == Some(place_id);
+                        if same_place {
+                            overlay.data.borrow_mut().servers = Load::Ready(page);
+                            *overlay.servers_more_error.borrow_mut() = None;
+                        }
+                    }
+                    Err(error) => *overlay.servers_more_error.borrow_mut() = Some(error),
+                }
+            }
+            overlay.refresh_panel(PanelId::Servers);
+        });
     }
 
     pub fn refresh_data(self: &Rc<Self>) {
@@ -921,8 +979,8 @@ pub fn mock_snapshot() -> Snapshot {
             name: crate::mock::PLACE_NAME.to_owned(),
             playing: Some(12_345),
         }),
-        servers: Load::Ready(data::ServerPage {
-            servers: (0..4)
+        servers: Load::Ready(data::ServerPage::from_servers(
+            (0..4)
                 .map(|index| data::Server {
                     id: format!("preview-{index}"),
                     playing: 14 + index * 3,
@@ -931,14 +989,28 @@ pub fn mock_snapshot() -> Snapshot {
                     fps: 60.0,
                 })
                 .collect(),
-        }),
-        private_servers: Load::Ready(vec![data::PrivateServer {
-            name: "Preview private server".to_owned(),
-            playing: 4,
-            max_players: 25,
-            ping: 48,
-            access_code: None,
-        }]),
+        )),
+        private_servers: Load::Ready(vec![
+            data::PrivateServer {
+                place_id: crate::mock::PLACE_ID,
+                game_name: crate::mock::PLACE_NAME.to_owned(),
+                name: "Preview private server".to_owned(),
+                playing: 4,
+                max_players: 25,
+                ping: 48,
+                access_code: None,
+            },
+            data::PrivateServer {
+                place_id: crate::mock::GAMES[0].id,
+                game_name: crate::mock::GAMES[0].name.to_owned(),
+                name: "Preview private server in another game".to_owned(),
+                playing: 2,
+                max_players: 10,
+                ping: 61,
+                access_code: Some("preview-access-code".to_owned()),
+            },
+        ]),
+        private_servers_error: None,
         badges: Load::Ready(
             crate::mock::BADGES
                 .iter()

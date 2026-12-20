@@ -26,10 +26,16 @@ function targetScreen() {
 }
 
 function classOf(client) {
+    if (!client) {
+        return "";
+    }
     return String(client.resourceClass || "");
 }
 
 function isOverlay(client) {
+    if (!client) {
+        return false;
+    }
     const name = classOf(client);
     const caption = String(client.caption || "");
     return caption === TITLE || name === WM_CLASS;

@@ -15,7 +15,7 @@ Quadra passes its selected prefix to the overlay. The overlay also accepts the `
 
 ## Panels
 
-- **Servers**: public and private servers, current game detection, server information and joining.
+- **Servers**: joinable public servers in the current game, private servers from any game you can join, current game detection, server information and joining.
 - **Badges**: badge browsing, metadata, earned badges and dates.
 - **Games**: experience search, favorites, artwork and game information.
 - **History**: local game history from Quadra's session data.
