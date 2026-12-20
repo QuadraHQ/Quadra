@@ -24,7 +24,6 @@
           version = cargoToml.package.version;
           src = ./.;
           cargoLock.lockFile = ./Cargo.lock;
-          cargoBuildFlags = [ "--workspace" ];
 
           nativeBuildInputs = with pkgs; [
             pkg-config
@@ -49,8 +48,6 @@
           '';
 
           postInstall = ''
-            install -Dm755 target/release/quadra-overlay \
-              "$out/bin/quadra-overlay"
             install -Dm644 data/org.quadrahq.Quadra.desktop \
               "$out/share/applications/org.quadrahq.Quadra.desktop"
             install -Dm644 data/org.quadrahq.Quadra.xml \

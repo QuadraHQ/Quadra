@@ -32,9 +32,7 @@ pub fn css(theme: &ThemeSettings, appearance: &Appearance) -> String {
 @define-color overlay_notification {notification};
 @define-color overlay_shadow {shadow_color};
 
-window.quadra-overlay-root,
-window.csd,
-window.background.csd {{
+window.quadra-overlay-root {{
   background: transparent;
   box-shadow: none;
   border-radius: 0;

@@ -2,7 +2,7 @@
 name = "quadra-overlay"
 version = "0.1.0"
 edition = "2024"
-description = "The GTK 4 Quadra in-game overlay"
+description = "The GTK 4 Quadra in-game overlay library"
 license = "MIT"
 
 [dependencies]

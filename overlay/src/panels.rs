@@ -145,8 +145,10 @@ fn wire_resize(overlay: &Rc<Overlay>, id: PanelId, grip: &gtk::DrawingArea) {
         move |_, dx, dy| {
             let scale = overlay.scale();
             if let Some(panel) = overlay.settings.borrow_mut().panel_mut(id) {
-                panel.width = (panel.width + dx as f32 / scale).clamp(160.0, crate::app::DESIGN_WIDTH);
-                panel.height = (panel.height + dy as f32 / scale).clamp(90.0, crate::app::DESIGN_HEIGHT);
+                panel.width =
+                    (panel.width + dx as f32 / scale).clamp(160.0, crate::app::DESIGN_WIDTH);
+                panel.height =
+                    (panel.height + dy as f32 / scale).clamp(90.0, crate::app::DESIGN_HEIGHT);
             }
             overlay.relayout();
         }

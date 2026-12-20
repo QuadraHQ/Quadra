@@ -7,6 +7,7 @@ const STUDIO_OPTION: &str = "studio";
 const STUDIO_LINK_SCHEME_PREFIX: &str = "roblox-studio";
 const HARDWARE_REPORT_OPTION: &str = "hardware-report";
 const COLLECT_DIAGNOSTICS_OPTION: &str = "collect-diagnostics";
+const OVERLAY_PREVIEW_OPTION: &str = "overlay-preview";
 
 pub fn add_options(app: &adw::Application) {
     add_flag(
@@ -28,6 +29,11 @@ pub fn add_options(app: &adw::Application) {
         app,
         COLLECT_DIAGNOSTICS_OPTION,
         "Save a diagnostics archive (in the given folder, or Documents), then exit",
+    );
+    add_flag(
+        app,
+        OVERLAY_PREVIEW_OPTION,
+        "Open the in-game overlay with sample data",
     );
     app.add_main_option(
         glib::OPTION_REMAINING,
@@ -67,6 +73,10 @@ pub fn run_report_if_requested() -> Option<glib::ExitCode> {
             Some(glib::ExitCode::FAILURE)
         }
     }
+}
+
+pub fn overlay_preview_requested_by(command_line: &gio::ApplicationCommandLine) -> bool {
+    command_line.options_dict().contains(OVERLAY_PREVIEW_OPTION)
 }
 
 pub fn launch_requested_by(command_line: &gio::ApplicationCommandLine) -> Option<LaunchRequest> {

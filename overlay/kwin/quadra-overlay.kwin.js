@@ -1,7 +1,7 @@
 // Quadra overlay KWin integration.
 // Keeps the overlay maximized on its chosen output and binds the toggle shortcut.
 
-const APP_ID = "org.quadrahq.QuadraOverlay";
+const TITLE = "Quadra Overlay";
 const WM_CLASS = "quadra-overlay";
 const SHORTCUT = "Ctrl+Alt+L";
 const DISPLAY = "";
@@ -31,7 +31,8 @@ function classOf(client) {
 
 function isOverlay(client) {
     const name = classOf(client);
-    return name === APP_ID || name === WM_CLASS;
+    const caption = String(client.caption || "");
+    return caption === TITLE || name === WM_CLASS;
 }
 
 function overlay() {

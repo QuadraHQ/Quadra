@@ -1,6 +1,6 @@
 # Third-party notices
 
-Quadra is licensed under the MIT License (see [LICENSE](LICENSE)). The overlay is a separate Rust and GTK4 implementation. These projects are credited because the overlay builds on their ideas or includes their assets.
+Quadra is licensed under the MIT License (see [LICENSE](LICENSE)). The overlay is built into Quadra as an internal Rust and GTK4 library. These projects are credited because the overlay builds on their ideas or includes their assets.
 
 ## Fishstrap
 

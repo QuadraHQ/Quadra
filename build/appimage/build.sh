@@ -24,7 +24,7 @@ download_tool "$linuxdeploy" \
 download_tool linuxdeploy-plugin-gtk.sh \
     https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gtk/master/linuxdeploy-plugin-gtk.sh
 
-cargo build --release --workspace --manifest-path ../../Cargo.toml
+cargo build --release --manifest-path ../../Cargo.toml
 
 export PATH="$tools:$PATH"
 export DEPLOY_GTK_VERSION=4
@@ -38,7 +38,6 @@ rm -rf "$appdir"
 "$linuxdeploy" \
     --appdir "$appdir" \
     --executable ../../target/release/quadra \
-    --executable ../../target/release/quadra-overlay \
     --desktop-file ../../data/org.quadrahq.Quadra.desktop \
     "${icon_files[@]}" \
     --plugin gtk

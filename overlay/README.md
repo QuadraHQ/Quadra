@@ -1,18 +1,17 @@
 # Quadra GTK 4 overlay
 
-The overlay is part of Quadra and builds as the `quadra-overlay` binary. Quadra starts it for Roblox Player sessions when **Settings → Overlay → Start with Roblox** is on. It opens a layer-shell window above Roblox on Wayland and a normal window on other desktops. GNOME does not support layer-shell, so it uses a normal window there.
+The overlay is built into the main Quadra executable as an internal library. Quadra shows it for Roblox Player sessions when **Settings → Overlay → Start with Roblox** is on. It opens a layer-shell window above Roblox on Wayland and a normal window on other desktops. GNOME does not support layer-shell, so it uses a normal window there.
 
 ## Build and run
 
 ```sh
-cargo build -p quadra-overlay
-./target/debug/quadra-overlay
-./target/debug/quadra-overlay --preview
+cargo build
+./target/debug/quadra --overlay-preview
 ```
 
-`--preview` uses sample data. A normal build reads the current Roblox session and game data from the Quadra prefix.
+`--overlay-preview` uses sample data. A normal session reads the current Roblox session and game data from the Quadra prefix.
 
-Quadra passes the prefix with `QUADRA_OVERLAY_PREFIX`. The overlay also reads `QUADRA_OVERLAY_DATA_DIR` for an extra data directory and `QUADRA_OVERLAY_CONFIG` for an alternate settings file.
+Quadra passes its selected prefix to the overlay. The overlay also accepts the `QUADRA_OVERLAY_PREFIX` and `QUADRA_PREFIX` variables, `QUADRA_OVERLAY_DATA_DIR` for an extra data directory, and `QUADRA_OVERLAY_CONFIG` for an alternate settings file.
 
 ## Panels
 

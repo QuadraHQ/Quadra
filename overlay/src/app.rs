@@ -95,96 +95,128 @@ pub struct Overlay {
     pub toast_widget: RefCell<Option<gtk::Box>>,
 }
 
-pub fn run() -> gtk::glib::ExitCode {
-    if cli_install_kwin_script() {
-        return gtk::glib::ExitCode::SUCCESS;
-    }
-    if crate::cli::quit_only() {
-        return quit_running_overlay();
-    }
-    if crate::cli::show_only() {
-        return show_running_overlay();
-    }
-    if crate::cli::toggle_only() {
-        return toggle_running_overlay();
-    }
-    let force = std::env::var_os("QUADRA_OVERLAY_FORCE").is_some();
-    if !force && !crate::cli::preview() && crate::kwin::send(crate::kwin::Command::Show).is_ok() {
-        return gtk::glib::ExitCode::SUCCESS;
-    }
+thread_local! {
+    static APP: RefCell<Option<gtk::Application>> = const { RefCell::new(None) };
+    static OVERLAY: RefCell<Option<Rc<Overlay>>> = const { RefCell::new(None) };
+}
+
+pub fn initialize(app: &impl IsA<gtk::Application>) {
+    let app: gtk::Application = app.clone().upcast();
+    APP.with(|slot| *slot.borrow_mut() = Some(app));
     if let Err(error) = crate::kwin::start() {
         eprintln!("Couldn't start the overlay's DBus service: {error}");
     }
-    let application_id = if force {
-        "org.quadrahq.QuadraOverlay.Dev"
-    } else {
-        "org.quadrahq.QuadraOverlay"
-    };
-    let app = gtk::Application::builder()
-        .application_id(application_id)
-        .flags(gtk::gio::ApplicationFlags::NON_UNIQUE)
-        .build();
-    app.connect_activate(build);
-    app.run_with_args(&["quadra-overlay"])
+    gtk::glib::timeout_add_local(Duration::from_millis(120), || {
+        dispatch_commands();
+        gtk::glib::ControlFlow::Continue
+    });
 }
 
-fn quit_running_overlay() -> gtk::glib::ExitCode {
-    match crate::kwin::send(crate::kwin::Command::Quit) {
-        Ok(()) => gtk::glib::ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("Quadra's overlay isn't running: {error}");
-            gtk::glib::ExitCode::FAILURE
-        }
+pub fn set_prefix(path: Option<std::path::PathBuf>) {
+    data::set_prefix(path);
+}
+
+pub fn open() -> Result<(), String> {
+    let overlay = ensure_overlay(false)
+        .ok_or_else(|| "Quadra isn't ready to show the overlay.".to_owned())?;
+    overlay.show();
+    Ok(())
+}
+
+pub fn preview() -> Result<(), String> {
+    let overlay =
+        ensure_overlay(true).ok_or_else(|| "Quadra isn't ready to show the overlay.".to_owned())?;
+    overlay.show();
+    Ok(())
+}
+
+pub fn hide() {
+    if let Some(overlay) = current_overlay() {
+        overlay.hide();
     }
 }
 
-fn show_running_overlay() -> gtk::glib::ExitCode {
-    match crate::kwin::send(crate::kwin::Command::Show) {
-        Ok(()) => gtk::glib::ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("Quadra's overlay isn't running: {error}");
-            gtk::glib::ExitCode::FAILURE
-        }
+pub fn toggle() {
+    if let Some(overlay) = current_overlay() {
+        overlay.toggle();
+    } else if let Err(error) = open() {
+        eprintln!("Couldn't show the overlay: {error}");
     }
 }
 
-fn toggle_running_overlay() -> gtk::glib::ExitCode {
-    if crate::kwin::send(crate::kwin::Command::Toggle).is_ok()
-        || crate::kwin::send(crate::kwin::Command::Show).is_ok()
-    {
-        gtk::glib::ExitCode::SUCCESS
-    } else {
-        eprintln!("Quadra's overlay isn't running");
-        gtk::glib::ExitCode::FAILURE
+pub fn stop() {
+    if let Some(overlay) = current_overlay() {
+        overlay.save_and_hide();
     }
 }
 
-fn cli_install_kwin_script() -> bool {
-    if !crate::cli::install_kwin_script() {
-        return false;
-    }
+pub fn shutdown() {
+    stop();
+}
+
+pub fn install_kwin_script() -> Result<std::path::PathBuf, String> {
     let settings = OverlaySettings::load();
     let Some(shortcut) = overlay_config::Shortcut::parse(&settings.shortcut)
         .filter(overlay_config::Shortcut::is_safe)
     else {
-        eprintln!("Pick a shortcut with Ctrl or Alt and a letter");
-        std::process::exit(1);
+        return Err("Pick a shortcut with Ctrl or Alt and a letter".to_owned());
     };
-    match crate::kwin::install_script(&shortcut.to_string(), &settings.display) {
-        Ok(path) => {
-            println!("{}", path.display());
-            std::process::exit(0);
-        }
-        Err(error) => {
-            eprintln!("Couldn't install the KWin script: {error}");
-            std::process::exit(1);
+    crate::kwin::install_script(&shortcut.to_string(), &settings.display)
+}
+
+fn current_overlay() -> Option<Rc<Overlay>> {
+    OVERLAY.with(|slot| slot.borrow().as_ref().cloned())
+}
+
+fn ensure_overlay(preview: bool) -> Option<Rc<Overlay>> {
+    if let Some(overlay) = current_overlay() {
+        return Some(overlay);
+    }
+    let app = APP.with(|slot| slot.borrow().clone())?;
+    let overlay = build(&app, preview);
+    OVERLAY.with(|slot| *slot.borrow_mut() = Some(overlay.clone()));
+    Some(overlay)
+}
+
+fn dispatch_commands() {
+    let Some(receiver) = crate::kwin::stream() else {
+        return;
+    };
+    while let Ok(command) = receiver.try_recv() {
+        match command {
+            crate::kwin::Command::Show => {
+                if let Err(error) = open() {
+                    eprintln!("Couldn't show the overlay: {error}");
+                }
+            }
+            crate::kwin::Command::Hide => hide(),
+            crate::kwin::Command::Toggle => toggle(),
+            crate::kwin::Command::Reload => reload(),
+            crate::kwin::Command::SetPassive(passive) => {
+                if let Some(overlay) = current_overlay() {
+                    overlay.set_passive(passive);
+                }
+            }
+            crate::kwin::Command::Quit => stop(),
         }
     }
 }
 
-fn build(app: &gtk::Application) {
+fn reload() {
+    let Some(overlay) = current_overlay() else {
+        if let Err(error) = open() {
+            eprintln!("Couldn't show the overlay: {error}");
+        }
+        return;
+    };
+    *overlay.settings.borrow_mut() = OverlaySettings::load();
+    overlay.apply_settings();
+    overlay.refresh_data_panels();
+    overlay.rebuild_panel(PanelId::Settings);
+}
+
+fn build(app: &gtk::Application, preview: bool) -> Rc<Overlay> {
     let settings = OverlaySettings::load();
-    let preview = crate::cli::preview();
     let window = gtk::Window::builder()
         .application(app)
         .title("Quadra Overlay")
@@ -246,12 +278,10 @@ fn build(app: &gtk::Application) {
     overlay.build_panels();
     overlay.build_dock();
     overlay.wire_window();
-    overlay.wire_dbus();
-    overlay.show();
-    overlay.refresh_data();
     overlay.schedule_save();
     overlay.start_timers();
     eprintln!("{}", overlay.diagnostic());
+    overlay
 }
 
 impl Overlay {
@@ -327,10 +357,8 @@ impl Overlay {
     pub fn fit_panels(&self) {
         let (width, height) = self.surface_size();
         let scale = self.scale();
-        let max_width = (width as f32 / scale)
-            .clamp(160.0, DESIGN_WIDTH);
-        let max_height = (height as f32 / scale - 24.0)
-            .clamp(90.0, DESIGN_HEIGHT);
+        let max_width = (width as f32 / scale).clamp(160.0, DESIGN_WIDTH);
+        let max_height = (height as f32 / scale - 24.0).clamp(90.0, DESIGN_HEIGHT);
         let mut settings = self.settings.borrow_mut();
         for panel in settings.panels.iter_mut() {
             panel.width = panel.width.clamp(160.0, max_width);
@@ -497,16 +525,14 @@ impl Overlay {
         }
     }
 
-    pub fn save_and_quit(self: &Rc<Self>) {
+    pub fn save_and_hide(self: &Rc<Self>) {
         if let Err(error) = self.settings.borrow().save_now() {
             eprintln!("Couldn't save the overlay settings: {error}");
         }
         if let Err(error) = self.notes.borrow_mut().save() {
             eprintln!("Couldn't save overlay notes: {error}");
         }
-        if let Some(application) = self.window.application() {
-            application.quit();
-        }
+        self.hide();
     }
 
     pub fn toggle_panel(self: &Rc<Self>, id: PanelId) {
@@ -845,39 +871,6 @@ impl Overlay {
                 overlay.relayout();
             }
         ));
-    }
-
-    fn wire_dbus(self: &Rc<Self>) {
-        let Some(receiver) = crate::kwin::stream() else {
-            return;
-        };
-        gtk::glib::timeout_add_local(
-            Duration::from_millis(120),
-            gtk::glib::clone!(
-                #[strong(rename_to = overlay)]
-                self,
-                move || {
-                    while let Ok(command) = receiver.try_recv() {
-                        match command {
-                            crate::kwin::Command::Show => overlay.show(),
-                            crate::kwin::Command::Hide => overlay.hide(),
-                            crate::kwin::Command::Toggle => overlay.toggle(),
-                            crate::kwin::Command::Reload => {
-                                *overlay.settings.borrow_mut() = OverlaySettings::load();
-                                overlay.apply_settings();
-                                overlay.refresh_data_panels();
-                                overlay.rebuild_panel(PanelId::Settings);
-                            }
-                            crate::kwin::Command::SetPassive(passive) => {
-                                overlay.set_passive(passive);
-                            }
-                            crate::kwin::Command::Quit => overlay.save_and_quit(),
-                        }
-                    }
-                    gtk::glib::ControlFlow::Continue
-                }
-            ),
-        );
     }
 
     fn start_timers(self: &Rc<Self>) {

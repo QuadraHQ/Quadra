@@ -10,8 +10,6 @@ use async_channel::{Receiver, Sender};
 pub const BUS_NAME: &str = "org.quadrahq.QuadraOverlay";
 pub const DEV_BUS_NAME: &str = "org.quadrahq.QuadraOverlay.Dev";
 pub const OBJECT_PATH: &str = "/org/quadrahq/QuadraOverlay";
-pub const INTERFACE: &str = "org.quadrahq.QuadraOverlay";
-pub const APP_ID: &str = "org.quadrahq.QuadraOverlay";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -128,32 +126,6 @@ fn js_string(value: &str) -> String {
     value.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
-pub fn send(command: Command) -> Result<(), String> {
-    let connection = zbus::blocking::Connection::session().map_err(|error| error.to_string())?;
-    let proxy = zbus::blocking::Proxy::new(&connection, bus_name(), OBJECT_PATH, INTERFACE)
-        .map_err(|error| error.to_string())?;
-    match command {
-        Command::Toggle => proxy
-            .call::<_, _, ()>("Toggle", &())
-            .map_err(|error| error.to_string()),
-        Command::Show => proxy
-            .call::<_, _, ()>("Show", &())
-            .map_err(|error| error.to_string()),
-        Command::Hide => proxy
-            .call::<_, _, ()>("Hide", &())
-            .map_err(|error| error.to_string()),
-        Command::Reload => proxy
-            .call::<_, _, ()>("Reload", &())
-            .map_err(|error| error.to_string()),
-        Command::SetPassive(passive) => proxy
-            .call::<_, _, ()>("SetPassive", &(passive))
-            .map_err(|error| error.to_string()),
-        Command::Quit => proxy
-            .call::<_, _, ()>("Quit", &())
-            .map_err(|error| error.to_string()),
-    }
-}
-
 pub fn script(shortcut: &str, display: &str) -> String {
     let shortcut = js_string(shortcut);
     let display = js_string(display);
@@ -161,7 +133,7 @@ pub fn script(shortcut: &str, display: &str) -> String {
         r#"// Quadra overlay KWin integration.
 // Keeps the overlay maximized on its chosen output and binds the toggle shortcut.
 
-const APP_ID = "{APP_ID}";
+const TITLE = "Quadra Overlay";
 const WM_CLASS = "quadra-overlay";
 const SHORTCUT = "{shortcut}";
 const DISPLAY = "{display}";
@@ -174,7 +146,8 @@ function classOf(client) {{
 
 function isOverlay(client) {{
     const name = classOf(client);
-    return name === APP_ID || name === WM_CLASS;
+    const caption = String(client.caption || "");
+    return caption === TITLE || name === WM_CLASS;
 }}
 
 function overlay() {{
@@ -371,8 +344,9 @@ mod tests {
         assert!(source.contains("workspace.screenOrder"));
         assert!(source.contains("screens[index].name === DISPLAY"));
         assert!(source.contains("workspace.sendClientToScreen(client, screen)"));
-        assert!(source.contains("const APP_ID = \"org.quadrahq.QuadraOverlay\";"));
+        assert!(source.contains("const TITLE = \"Quadra Overlay\";"));
         assert!(source.contains("const WM_CLASS = \"quadra-overlay\";"));
+        assert!(source.contains("caption === TITLE"));
         assert!(source.contains("name === WM_CLASS"));
         assert!(!source.contains("PANEL_PREFIX"));
         assert!(!source.contains("PanelWindowState"));

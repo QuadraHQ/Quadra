@@ -22,6 +22,14 @@ const SEARCH_LIMIT: usize = 24;
 const COOKIE_NAME: &str = "ROBLOSECURITY";
 const SESSION_COOKIE: &str = ".ROBLOSECURITY";
 
+static PREFIX_OVERRIDE: LazyLock<Mutex<Option<PathBuf>>> = LazyLock::new(|| Mutex::new(None));
+
+pub fn set_prefix(path: Option<PathBuf>) {
+    if let Ok(mut prefix) = PREFIX_OVERRIDE.lock() {
+        *prefix = path;
+    }
+}
+
 static API_AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
     ureq::Agent::new_with_config(
         ureq::Agent::config_builder()
@@ -1300,6 +1308,11 @@ fn read_cookie() -> Option<String> {
 
 fn prefix_directories() -> Vec<PathBuf> {
     let mut prefixes = Vec::new();
+    if let Some(path) = PREFIX_OVERRIDE.lock().ok().and_then(|path| path.clone())
+        && path.is_dir()
+    {
+        prefixes.push(path);
+    }
     for variable in ["QUADRA_OVERLAY_PREFIX", "QUADRA_PREFIX"] {
         if let Some(path) = std::env::var_os(variable) {
             let path = PathBuf::from(path);
