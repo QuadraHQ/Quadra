@@ -61,6 +61,7 @@ pub use launch::launch_wrapper_problem;
 pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mangohud::is_installed as mangohud_is_installed;
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
+pub use paths::logs_directory;
 pub use quadra_rosemary::installed_version as installed_quadra_rosemary_version;
 pub use roblox_settings::{change as change_roblox_setting, refresh as reload_roblox_settings};
 pub use server_history::forget_all as forget_server_history;
@@ -83,6 +84,17 @@ use std::path::{Path, PathBuf};
 const PROPERTIES_THAT_DECIDE_SELECTED_RUNNER: [&str; 2] = ["runner", "custom-runner-path"];
 
 pub fn initialize(state: &AppState) {
+    fonts::load(state);
+    themes::load(state);
+    start_services(state);
+}
+
+pub fn initialize_for_terminal(state: &AppState) {
+    start_services(state);
+    list_gpus(state);
+}
+
+fn start_services(state: &AppState) {
     state.connect_properties_notify(
         &PROPERTIES_THAT_DECIDE_SELECTED_RUNNER,
         refresh_selected_runner_status,
@@ -92,8 +104,6 @@ pub fn initialize(state: &AppState) {
         roblox_settings::refresh(state);
     });
     updater::initialize(state);
-    fonts::load(state);
-    themes::load(state);
     quadra_rosemary::look_for_update(state);
     fast_flag_allowlist::initialize();
     fast_flags::initialize(state);
@@ -105,22 +115,6 @@ pub fn initialize(state: &AppState) {
     if state.first_launch() {
         prefer_an_installed_runner(state);
     }
-}
-
-pub fn initialize_for_terminal(state: &AppState) {
-    state.connect_properties_notify(
-        &PROPERTIES_THAT_DECIDE_SELECTED_RUNNER,
-        refresh_selected_runner_status,
-    );
-    state.connect_properties_notify(&["prefix"], |state| {
-        account::refresh(state);
-        roblox_settings::refresh(state);
-    });
-    quadra_rosemary::look_for_update(state);
-    fast_flags::initialize(state);
-    server_history::initialize(state);
-    gpus::refresh(state);
-    refresh(state);
 }
 
 pub fn refresh(state: &AppState) {

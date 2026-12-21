@@ -5,24 +5,28 @@ use super::logo::SECONDS_PER_TURN;
 use super::palette::Palette;
 use super::rows::{self, Apply, Count, Notices, Page, Perform, Row};
 use super::sections::{self, Category};
-use super::targets;
+use super::servers::{self, ExpandedGames};
+use super::targets::{self, launch_problem};
 use super::ui::{InputView, ListView, Look, RowKind, RowView, Screen, Task, View};
-use crate::backend::{self, LaunchRequest, StudioTarget};
-use crate::state::{AppState, Client, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent};
+use crate::backend::{self, LaunchRequest};
+use crate::components::play_action::PlayAction;
+use crate::state::{
+    AppState, Client, Session, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
+};
+use crate::utils::format_playtime;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::f32::consts::TAU;
 use std::rc::Rc;
 use std::time::Duration;
 
 const PAGE_SCROLL: usize = 10;
 const PERCENT: f32 = 100.0;
-const BUSY_MESSAGE: &str = "quadra is busy or roblox is running, try again when it is idle.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum HomeAction {
-    Start(Client),
-    Stop,
+    PlayOrStop(Client),
     JoinLink,
     JoinPlace,
     StudioTarget,
@@ -97,26 +101,32 @@ pub struct App {
     category: Category,
     selections: [usize; Category::ALL.len()],
     appearance_selection: usize,
+    servers_selection: usize,
+    expanded_games: ExpandedGames,
     page: Option<(Page, usize)>,
     modal: Option<Modal>,
-    log: Rc<RefCell<LogBuffer>>,
+    logs: HashMap<Client, Rc<RefCell<LogBuffer>>>,
+    shown_log: Client,
     log_offset: usize,
     angle: f32,
     notices: Notices,
-    was_running: bool,
+    running_clients: Vec<Client>,
     quit: bool,
 }
 
 impl App {
     pub fn new(state: &AppState, start: Start) -> Self {
-        let log = Rc::new(RefCell::new(LogBuffer::default()));
-        for client in Client::ALL {
-            log.borrow_mut().push(&state.log(client));
-        }
-        let appended = log.clone();
-        state.connect_log_appended(move |_, _, text| appended.borrow_mut().push(text));
-        let cleared = log.clone();
-        state.connect_log_cleared(move |_, _| cleared.borrow_mut().clear());
+        let logs = HashMap::from(Client::ALL.map(|client| {
+            let mut log = LogBuffer::default();
+            log.push(&state.log(client));
+            (client, Rc::new(RefCell::new(log)))
+        }));
+        let appended = logs.clone();
+        state.connect_log_appended(move |_, client, text| {
+            appended[&client].borrow_mut().push(text);
+        });
+        let cleared = logs.clone();
+        state.connect_log_cleared(move |_, client| cleared[&client].borrow_mut().clear());
 
         let mut app = Self {
             state: state.clone(),
@@ -125,13 +135,16 @@ impl App {
             category: Category::General,
             selections: [0; Category::ALL.len()],
             appearance_selection: 0,
+            servers_selection: 0,
+            expanded_games: ExpandedGames::default(),
             page: None,
             modal: None,
-            log,
+            logs,
+            shown_log: Client::default(),
             log_offset: 0,
             angle: 0.0,
             notices: Notices::default(),
-            was_running: false,
+            running_clients: Vec::new(),
             quit: false,
         };
         if let Some(screen) = start.screen {
@@ -144,7 +157,7 @@ impl App {
             app.screen = Screen::Settings;
             app.page = Some((page, 0));
         }
-        app.refresh_category();
+        app.show(app.screen);
         app
     }
 
@@ -161,7 +174,7 @@ impl App {
     }
 
     pub fn log(&self) -> Rc<RefCell<LogBuffer>> {
-        self.log.clone()
+        self.logs[&self.shown_log].clone()
     }
 
     pub fn advance(&mut self, elapsed: Duration) {
@@ -172,44 +185,81 @@ impl App {
             0.0
         };
 
-        let running = self.state.running();
-        if running && !self.was_running {
+        let running_clients = self.running_clients();
+        let started = running_clients
+            .iter()
+            .find(|client| !self.running_clients.contains(client));
+        if let Some(&client) = started {
             self.screen = Screen::Log;
-            self.log_offset = 0;
+            self.show_log(client);
             self.page = None;
             self.modal = None;
         }
-        self.was_running = running;
+        self.running_clients = running_clients;
+    }
+
+    fn running_clients(&self) -> Vec<Client> {
+        Client::ALL
+            .into_iter()
+            .filter(|client| self.state.is_running(*client))
+            .collect()
+    }
+
+    fn show_log(&mut self, client: Client) {
+        self.shown_log = client;
+        self.log_offset = 0;
     }
 
     fn home_actions(&self) -> Vec<(HomeAction, String)> {
         let mut actions: Vec<(HomeAction, String)> = Client::ALL
             .into_iter()
             .map(|client| {
-                let verb = match (self.state.is_installed(client), client) {
-                    (false, _) => "install",
-                    (true, Client::Player) => "play",
-                    (true, Client::Studio) => "open",
+                let verb = match PlayAction::for_client(&self.state, client) {
+                    PlayAction::Install(_) => "install",
+                    PlayAction::Play(Client::Player) => "play",
+                    PlayAction::Play(Client::Studio) => "open",
+                    PlayAction::Opening => "opening",
+                    PlayAction::Stop(_) => "stop",
+                    PlayAction::Stopping => "stopping",
                 };
                 (
-                    HomeAction::Start(client),
+                    HomeAction::PlayOrStop(client),
                     format!("{verb} {}", client.name()),
                 )
             })
             .collect();
-        if self.state.running() {
-            actions.push((
-                HomeAction::Stop,
-                format!("stop {}", self.state.current_client().name()),
-            ));
-        }
         actions.push((HomeAction::JoinLink, "join with a roblox link".to_owned()));
-        actions.push((HomeAction::JoinPlace, "join a game by place id".to_owned()));
+        actions.push((
+            HomeAction::JoinPlace,
+            "join a game by place id or link".to_owned(),
+        ));
         actions.push((
             HomeAction::StudioTarget,
             "open a studio link or place file".to_owned(),
         ));
         actions
+    }
+
+    fn status(&self) -> String {
+        let sessions: Vec<String> = Client::ALL
+            .into_iter()
+            .filter_map(|client| {
+                let activity = match self.state.session(client) {
+                    Session::Closed => return None,
+                    Session::Opening => "opening",
+                    Session::Open => "running",
+                    Session::Stopping => "stopping",
+                };
+                Some(format!("{activity} {}", client.name()))
+            })
+            .collect();
+        if !sessions.is_empty() {
+            sessions.join(", ")
+        } else if self.state.busy() {
+            "working".to_owned()
+        } else {
+            "ready".to_owned()
+        }
     }
 
     fn facts(&self) -> Vec<(String, String)> {
@@ -220,23 +270,21 @@ impl App {
                 "not installed".to_owned()
             }
         };
-        let status = if self.state.running() {
-            format!("running {}", self.state.current_client().name())
-        } else if self.state.busy() {
-            "working".to_owned()
-        } else {
-            "ready".to_owned()
-        };
-        vec![
-            ("status".to_owned(), status),
+        let mut facts = vec![
+            ("status".to_owned(), self.status()),
             ("runner".to_owned(), self.state.runner()),
             ("prefix".to_owned(), self.state.prefix()),
             ("roblox".to_owned(), installed(Client::Player)),
             ("studio".to_owned(), installed(Client::Studio)),
-        ]
-        .into_iter()
-        .map(|(label, value)| (label, value.to_lowercase()))
-        .collect()
+        ];
+        let playtime = self.state.playtime_seconds();
+        if self.state.show_playtime() && playtime > 0 {
+            facts.push(("played".to_owned(), format_playtime(playtime)));
+        }
+        facts
+            .into_iter()
+            .map(|(label, value)| (label, value.to_lowercase()))
+            .collect()
     }
 
     fn notice(&self) -> Option<String> {
@@ -273,6 +321,7 @@ impl App {
     fn current_rows(&self) -> Vec<Row> {
         match self.screen {
             Screen::Appearance => self.appearance_rows(),
+            Screen::Servers => servers::rows(&self.state, &self.expanded_games),
             _ => sections::rows(&self.state, self.category),
         }
     }
@@ -280,6 +329,7 @@ impl App {
     fn selection(&self) -> usize {
         match self.screen {
             Screen::Appearance => self.appearance_selection,
+            Screen::Servers => self.servers_selection,
             _ => self.selections[self.category.index()],
         }
     }
@@ -287,6 +337,7 @@ impl App {
     fn set_selection(&mut self, index: usize) {
         match self.screen {
             Screen::Appearance => self.appearance_selection = index,
+            Screen::Servers => self.servers_selection = index,
             _ => self.selections[self.category.index()] = index,
         }
     }
@@ -308,7 +359,10 @@ impl App {
 
     pub fn view<'a>(&'a self, log: &'a [String]) -> View<'a> {
         let state = &self.state;
-        let on_rows_screen = matches!(self.screen, Screen::Settings | Screen::Appearance);
+        let on_rows_screen = matches!(
+            self.screen,
+            Screen::Servers | Screen::Settings | Screen::Appearance
+        );
         let rows = if on_rows_screen && self.page.is_none() {
             self.current_rows()
         } else {
@@ -369,6 +423,7 @@ impl App {
             selected,
             list: self.list_view(),
             log,
+            log_title: format!("{} log", self.shown_log.name()).to_lowercase(),
             log_offset: self.log_offset,
             input: match &self.modal {
                 Some(Modal::Input { input, .. }) => Some(InputView {
@@ -416,12 +471,15 @@ impl App {
                 "a add   e edit   d delete   space flip   i import   x export   esc back".to_owned()
             };
         }
-        let common = "tab next screen   1-4 jump   q quit";
+        let common = "tab next screen   1-5 jump   q quit";
         let screen = match self.screen {
             Screen::Home => "up/down choose   enter start   s stop",
+            Screen::Servers => "up/down choose   enter join   left/right hide or show servers",
             Screen::Settings => "up/down choose   left/right change   enter edit   [ ] category",
             Screen::Appearance => "up/down choose   left/right change   enter edit",
-            Screen::Log => "up/down scroll   pgup/pgdn page   home top   end latest   c clear",
+            Screen::Log => {
+                "left/right switch log   up/down scroll   pgup/pgdn page   home top   end latest   c clear"
+            }
         };
         format!("{screen}   {common}")
     }
@@ -451,12 +509,14 @@ impl App {
             KeyCode::Char('q') => self.try_to_quit(),
             KeyCode::Tab => self.move_screen(1),
             KeyCode::BackTab => self.move_screen(-1),
-            KeyCode::Char(digit @ '1'..='4') => {
+            KeyCode::Char(digit @ '1'..='5') => {
                 self.show(Screen::ALL[digit as usize - '1' as usize]);
             }
             _ => match self.screen {
                 Screen::Home => self.handle_home_key(key.code),
-                Screen::Settings | Screen::Appearance => self.handle_rows_key(key.code),
+                Screen::Servers | Screen::Settings | Screen::Appearance => {
+                    self.handle_rows_key(key.code);
+                }
                 Screen::Log => self.handle_log_key(key.code),
             },
         }
@@ -464,8 +524,10 @@ impl App {
 
     fn show(&mut self, screen: Screen) {
         self.screen = screen;
-        if screen == Screen::Settings {
-            self.refresh_category();
+        match screen {
+            Screen::Settings => self.refresh_category(),
+            Screen::Servers => self.select_first_row(),
+            Screen::Home | Screen::Appearance | Screen::Log => {}
         }
     }
 
@@ -536,26 +598,46 @@ impl App {
                 self.home_selection = rows::cycled_index(actions.len(), Some(selected), 1);
             }
             KeyCode::Enter | KeyCode::Char(' ') => self.run_home_action(actions[selected].0),
-            KeyCode::Char('s') => self.run_home_action(HomeAction::Stop),
+            KeyCode::Char('s') => self.stop_from_home(actions[selected].0),
             _ => {}
         }
     }
 
-    fn is_idle(&self) -> bool {
-        !self.state.busy() && !self.state.running()
+    fn stop_from_home(&mut self, selected: HomeAction) {
+        let running = self.running_clients();
+        match (selected, running.as_slice()) {
+            (HomeAction::PlayOrStop(client), _) if running.contains(&client) => {
+                backend::stop(&self.state, client);
+            }
+            (_, []) => {}
+            (_, [only]) => backend::stop(&self.state, *only),
+            _ => self
+                .notices
+                .say("roblox and roblox studio are both running. choose the one to stop first."),
+        }
+    }
+
+    fn play_or_stop(&mut self, client: Client) {
+        let action = PlayAction::for_client(&self.state, client);
+        if action.is_available(&self.state) {
+            action.perform(&self.state);
+            return;
+        }
+        let problem = launch_problem(&self.state, client).or_else(|| {
+            action
+                .explanation_when_unavailable(&self.state)
+                .map(str::to_owned)
+        });
+        if let Some(problem) = problem {
+            self.notices.say(problem);
+        }
     }
 
     fn run_home_action(&mut self, action: HomeAction) {
         match action {
-            HomeAction::Stop => backend::stop(&self.state, self.state.current_client()),
-            HomeAction::Start(client) if !self.state.is_installed(client) => {
-                backend::install(&self.state, client);
-            }
-            HomeAction::Start(Client::Player) => backend::play(&self.state),
-            HomeAction::Start(Client::Studio) => {
-                backend::open_studio(&self.state, StudioTarget::StartPage);
-            }
+            HomeAction::PlayOrStop(client) => self.play_or_stop(client),
             HomeAction::JoinLink => self.ask_to_launch(
+                Client::Player,
                 "roblox link, like roblox://placeid=920587237",
                 Rc::new(|state, _, text| {
                     let link = targets::roblox_link(text)?;
@@ -564,13 +646,15 @@ impl App {
                 }),
             ),
             HomeAction::JoinPlace => self.ask_to_launch(
-                "place id of the game to join",
+                Client::Player,
+                "place id or roblox.com link of the game",
                 Rc::new(|state, _, text| {
                     backend::join_game(state, targets::place_id(text)?);
                     Ok(())
                 }),
             ),
             HomeAction::StudioTarget => self.ask_to_launch(
+                Client::Studio,
                 "studio link, or the path of a place file",
                 Rc::new(|state, _, text| {
                     let target = targets::studio_target(text)?;
@@ -581,9 +665,9 @@ impl App {
         }
     }
 
-    fn ask_to_launch(&mut self, prompt: &str, apply: Apply) {
-        if !self.is_idle() {
-            self.notices.say(BUSY_MESSAGE);
+    fn ask_to_launch(&mut self, client: Client, prompt: &str, apply: Apply) {
+        if let Some(problem) = launch_problem(&self.state, client) {
+            self.notices.say(problem);
             return;
         }
         self.ask(prompt, "", apply);
@@ -719,9 +803,15 @@ impl App {
     }
 
     fn handle_log_key(&mut self, code: KeyCode) {
-        let length = self.log.borrow().lines().len();
+        let length = self.log().borrow().lines().len();
         let furthest = length.saturating_sub(1);
         match code {
+            KeyCode::Left | KeyCode::Right | KeyCode::Char('h' | 'l') => {
+                self.show_log(match self.shown_log {
+                    Client::Player => Client::Studio,
+                    Client::Studio => Client::Player,
+                });
+            }
             KeyCode::Up | KeyCode::Char('k') => {
                 self.log_offset = (self.log_offset + 1).min(furthest);
             }
@@ -733,9 +823,7 @@ impl App {
             KeyCode::Char('g') | KeyCode::Home => self.log_offset = furthest,
             KeyCode::Char('G') | KeyCode::End => self.log_offset = 0,
             KeyCode::Char('c') => {
-                for client in Client::ALL {
-                    self.state.clear_log(client);
-                }
+                self.state.clear_log(self.shown_log);
                 self.log_offset = 0;
             }
             _ => {}
@@ -835,8 +923,10 @@ mod tests {
     fn tab_and_digits_switch_screens() {
         let (mut app, _) = app();
         press(&mut app, KeyCode::Tab);
+        assert_eq!(app.screen, Screen::Servers);
+        press(&mut app, KeyCode::Tab);
         assert_eq!(app.screen, Screen::Settings);
-        press(&mut app, KeyCode::Char('4'));
+        press(&mut app, KeyCode::Char('5'));
         assert_eq!(app.screen, Screen::Log);
         press(&mut app, KeyCode::BackTab);
         assert_eq!(app.screen, Screen::Appearance);
@@ -845,7 +935,7 @@ mod tests {
     #[test]
     fn selection_skips_headers_and_arrows_change_values() {
         let (mut app, state) = app();
-        press(&mut app, KeyCode::Char('2'));
+        press(&mut app, KeyCode::Char('3'));
         assert_ne!(selected_label(&app), "quadra");
         let mut seen = vec![selected_label(&app)];
         for _ in 0..40 {
@@ -866,7 +956,7 @@ mod tests {
     #[test]
     fn disabled_rows_ignore_changes() {
         let (mut app, state) = app();
-        press(&mut app, KeyCode::Char('2'));
+        press(&mut app, KeyCode::Char('3'));
         state.set_renderer(Renderer::OpenGl);
         app.selections[0] = app
             .current_rows()
@@ -883,9 +973,9 @@ mod tests {
     #[test]
     fn brackets_move_between_categories_and_advanced_unlocks_more() {
         let (mut app, state) = app();
-        press(&mut app, KeyCode::Char('2'));
+        press(&mut app, KeyCode::Char('3'));
         press(&mut app, KeyCode::Char(']'));
-        assert_eq!(app.category, Category::Mods);
+        assert_eq!(app.category, Category::Roblox);
         press(&mut app, KeyCode::Char('['));
         assert_eq!(app.category, Category::General);
         press(&mut app, KeyCode::Char('['));
@@ -898,7 +988,7 @@ mod tests {
     #[test]
     fn text_rows_open_an_editor_that_saves_on_enter() {
         let (mut app, state) = app();
-        press(&mut app, KeyCode::Char('2'));
+        press(&mut app, KeyCode::Char('3'));
         while selected_label(&app) != "refresh rate" {
             press(&mut app, KeyCode::Down);
         }
@@ -913,7 +1003,7 @@ mod tests {
     #[test]
     fn a_rejected_edit_keeps_the_editor_open_with_the_reason() {
         let (mut app, state) = app();
-        press(&mut app, KeyCode::Char('2'));
+        press(&mut app, KeyCode::Char('3'));
         while selected_label(&app) != "refresh rate" {
             press(&mut app, KeyCode::Down);
         }
@@ -929,10 +1019,10 @@ mod tests {
     #[test]
     fn environment_variables_can_be_added_edited_toggled_and_deleted() {
         let (mut app, state) = app();
-        press(&mut app, KeyCode::Char('2'));
-        press(&mut app, KeyCode::Char(']'));
-        press(&mut app, KeyCode::Char(']'));
-        assert_eq!(app.category, Category::Studio);
+        press(&mut app, KeyCode::Char('3'));
+        while app.category != Category::Studio {
+            press(&mut app, KeyCode::Char(']'));
+        }
         while selected_label(&app) != "environment variables" {
             press(&mut app, KeyCode::Down);
         }
@@ -974,7 +1064,7 @@ mod tests {
     fn custom_flags_are_added_through_the_advanced_page() {
         let (mut app, state) = app();
         state.set_advanced_settings_visible(true);
-        press(&mut app, KeyCode::Char('2'));
+        press(&mut app, KeyCode::Char('3'));
         press(&mut app, KeyCode::Char('['));
         assert_eq!(app.category, Category::Advanced);
         while selected_label(&app) != "custom fastflags" {
@@ -1035,7 +1125,118 @@ mod tests {
             .unwrap();
         press(&mut app, KeyCode::Enter);
         assert!(app.modal.is_none());
-        assert_eq!(app.notices.current(), BUSY_MESSAGE);
+        assert_eq!(app.notices.current(), targets::BUSY_MESSAGE);
+    }
+
+    fn installed_app() -> (App, AppState) {
+        let state: AppState = glib::Object::builder()
+            .property("roblox-installed", true)
+            .property("studio-installed", true)
+            .build();
+        (App::new(&state, Start::default()), state)
+    }
+
+    fn home_labels(app: &App) -> Vec<String> {
+        app.home_actions()
+            .into_iter()
+            .map(|(_, label)| label.to_lowercase())
+            .collect()
+    }
+
+    #[test]
+    fn player_and_studio_are_offered_separately_while_one_runs() {
+        let (mut app, state) = installed_app();
+        assert_eq!(
+            home_labels(&app)[..2],
+            ["play roblox", "open roblox studio"]
+        );
+
+        state.set_session(Client::Player, Session::Open);
+        assert_eq!(
+            home_labels(&app)[..2],
+            ["stop roblox", "open roblox studio"]
+        );
+        state.set_session(Client::Studio, Session::Opening);
+        assert_eq!(
+            home_labels(&app)[..2],
+            ["stop roblox", "opening roblox studio"]
+        );
+        assert!(drawn(&app, 100, 40).contains("running roblox, opening roblox studio"));
+
+        press(&mut app, KeyCode::Enter);
+        assert_eq!(state.session(Client::Player), Session::Stopping);
+        assert_eq!(state.session(Client::Studio), Session::Opening);
+    }
+
+    #[test]
+    fn a_studio_target_can_be_opened_while_only_the_player_runs() {
+        let (mut app, state) = installed_app();
+        state.set_session(Client::Player, Session::Open);
+        app.run_home_action(HomeAction::JoinLink);
+        assert!(app.modal.is_none());
+        assert_eq!(app.notices.current(), "roblox is already running.");
+        app.notices.clear();
+
+        app.run_home_action(HomeAction::StudioTarget);
+        assert!(app.modal.is_some());
+        assert_eq!(app.notices.current(), "");
+    }
+
+    #[test]
+    fn s_stops_the_only_running_client_and_asks_when_both_run() {
+        let (mut app, state) = installed_app();
+        state.set_session(Client::Player, Session::Open);
+        state.set_session(Client::Studio, Session::Open);
+        app.home_selection = 2;
+        press(&mut app, KeyCode::Char('s'));
+        assert_eq!(state.session(Client::Player), Session::Open);
+        assert_eq!(state.session(Client::Studio), Session::Open);
+        assert!(app.notice().is_some());
+        press(&mut app, KeyCode::Esc);
+
+        state.set_session(Client::Player, Session::Closed);
+        press(&mut app, KeyCode::Char('s'));
+        assert_eq!(state.session(Client::Studio), Session::Stopping);
+    }
+
+    #[test]
+    fn each_client_has_its_own_log_and_starting_one_shows_it() {
+        let (mut app, state) = installed_app();
+        state.append_log(Client::Player, "player line\n");
+        state.append_log(Client::Studio, "studio line\n");
+
+        state.set_session(Client::Player, Session::Opening);
+        app.advance(Duration::ZERO);
+        assert_eq!(app.screen, Screen::Log);
+        let shown = drawn(&app, 100, 20);
+        assert!(shown.contains("player line") && !shown.contains("studio line"));
+
+        press(&mut app, KeyCode::Char('1'));
+        state.set_session(Client::Player, Session::Open);
+        app.advance(Duration::ZERO);
+        assert_eq!(app.screen, Screen::Home);
+
+        state.set_session(Client::Studio, Session::Opening);
+        app.advance(Duration::ZERO);
+        assert_eq!(app.screen, Screen::Log);
+        let shown = drawn(&app, 100, 20);
+        assert!(shown.contains("roblox studio log") && shown.contains("studio line"));
+
+        press(&mut app, KeyCode::Char('c'));
+        assert_eq!(state.log(Client::Studio), "");
+        press(&mut app, KeyCode::Left);
+        assert!(drawn(&app, 100, 20).contains("player line"));
+    }
+
+    #[test]
+    fn playtime_is_shown_on_home_unless_turned_off() {
+        let (app, state) = installed_app();
+        state.set_show_playtime(true);
+        assert!(!drawn(&app, 100, 40).contains("played"));
+        state.set_playtime_seconds(3 * 60 * 60);
+        assert!(drawn(&app, 100, 40).contains("3 h"));
+        state.set_show_playtime(false);
+        assert!(!drawn(&app, 100, 40).contains("played"));
     }
 
     #[test]
@@ -1054,7 +1255,7 @@ mod tests {
         assert!(
             labels
                 .iter()
-                .any(|label| label == "join a game by place id")
+                .any(|label| label == "join a game by place id or link")
         );
         assert!(
             labels

@@ -153,6 +153,11 @@ impl Row {
         }
     }
 
+    pub fn with_adjust(mut self, adjust: impl Fn(&AppState, i32) + 'static) -> Self {
+        self.adjust = Some(Rc::new(adjust));
+        self
+    }
+
     pub fn page(label: &str, value: impl Into<String>, page: Page) -> Self {
         Self {
             open: Some(page),

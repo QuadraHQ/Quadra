@@ -1,6 +1,20 @@
 use crate::backend::StudioTarget;
+use crate::pages::servers::place_link::place_id_in;
+use crate::state::{AppState, Client};
 use gtk::glib;
 use std::path::PathBuf;
+
+pub const BUSY_MESSAGE: &str = "quadra is busy, try again when it is idle.";
+
+pub fn launch_problem(state: &AppState, client: Client) -> Option<String> {
+    if state.busy() {
+        Some(BUSY_MESSAGE.to_owned())
+    } else if state.is_running(client) {
+        Some(format!("{} is already running.", client.name()).to_lowercase())
+    } else {
+        None
+    }
+}
 
 pub fn roblox_link(text: &str) -> Result<String, String> {
     let link = text.trim();
@@ -11,9 +25,7 @@ pub fn roblox_link(text: &str) -> Result<String, String> {
 }
 
 pub fn place_id(text: &str) -> Result<u64, String> {
-    text.trim()
-        .parse()
-        .map_err(|_| "enter the place id, a whole number".to_owned())
+    place_id_in(text).ok_or_else(|| "enter a place id or a roblox.com game link".to_owned())
 }
 
 fn scheme_of(text: &str) -> Option<String> {
@@ -59,8 +71,12 @@ mod tests {
     }
 
     #[test]
-    fn place_ids_are_whole_numbers() {
+    fn place_ids_are_whole_numbers_or_game_links() {
         assert_eq!(place_id(" 920587237 "), Ok(920587237));
+        assert_eq!(
+            place_id("https://www.roblox.com/games/920587237/Adopt-Me"),
+            Ok(920587237)
+        );
         assert!(place_id("-1").is_err());
         assert!(place_id("game").is_err());
     }

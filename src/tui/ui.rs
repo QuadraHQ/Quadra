@@ -18,7 +18,7 @@ const POPUP_WIDTH: u16 = 62;
 const POPUP_HEIGHT: u16 = 9;
 const INPUT_HEIGHT: u16 = 7;
 const SIDE_MARGIN: u16 = 2;
-pub const SCREEN_TITLES: [&str; 4] = ["home", "settings", "appearance", "log"];
+pub const SCREEN_TITLES: [&str; 5] = ["home", "servers", "settings", "appearance", "log"];
 
 #[derive(Clone, Copy)]
 pub struct Look {
@@ -31,13 +31,20 @@ pub struct Look {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Screen {
     Home,
+    Servers,
     Settings,
     Appearance,
     Log,
 }
 
 impl Screen {
-    pub const ALL: [Screen; 4] = [Self::Home, Self::Settings, Self::Appearance, Self::Log];
+    pub const ALL: [Screen; 5] = [
+        Self::Home,
+        Self::Servers,
+        Self::Settings,
+        Self::Appearance,
+        Self::Log,
+    ];
 
     pub fn title(self) -> &'static str {
         SCREEN_TITLES[self.index()]
@@ -95,6 +102,7 @@ pub struct View<'a> {
     pub selected: usize,
     pub list: Option<ListView>,
     pub log: &'a [String],
+    pub log_title: String,
     pub log_offset: usize,
     pub input: Option<InputView>,
     pub confirm: Option<String>,
@@ -128,7 +136,7 @@ pub fn draw(frame: &mut Frame, view: &View) {
     };
     match view.screen {
         Screen::Home => draw_home(frame, body, view),
-        Screen::Settings | Screen::Appearance => draw_settings(frame, body, view),
+        Screen::Servers | Screen::Settings | Screen::Appearance => draw_rows(frame, body, view),
         Screen::Log => draw_log(frame, body, view),
     }
     frame.render_widget(
@@ -311,16 +319,11 @@ fn framed<'a>(look: &Look, title: &'a str) -> Block<'a> {
         .title(format!(" {title} "))
 }
 
-fn draw_settings(frame: &mut Frame, area: Rect, view: &View) {
+fn draw_rows(frame: &mut Frame, area: Rect, view: &View) {
     if let Some(list) = &view.list {
         draw_list(frame, area, view, list);
         return;
     }
-    let title = if view.screen == Screen::Appearance {
-        "appearance"
-    } else {
-        "settings"
-    };
     let (bar, list_area) = if view.categories.is_empty() {
         (None, area)
     } else {
@@ -332,7 +335,7 @@ fn draw_settings(frame: &mut Frame, area: Rect, view: &View) {
     }
 
     let palette = view.look.palette;
-    let label_width = usize::from(list_area.width / 2).clamp(20, LABEL_WIDTH);
+    let label_width = usize::from(list_area.width / 2).clamp(20, LABEL_WIDTH) - 1;
     let items: Vec<ListItem> = view
         .rows
         .iter()
@@ -344,17 +347,17 @@ fn draw_settings(frame: &mut Frame, area: Rect, view: &View) {
                     .add_modifier(Modifier::BOLD),
             )),
             RowKind::Disabled => ListItem::new(Line::styled(
-                format!("{:<label_width$}{}", row.label, row.value),
+                format!("{:<label_width$} {}", row.label, row.value),
                 Style::new().fg(palette.dim),
             )),
             RowKind::Item => ListItem::new(Line::from(vec![
-                Span::raw(format!("{:<label_width$}", row.label)),
+                Span::raw(format!("{:<label_width$} ", row.label)),
                 Span::styled(row.value.clone(), Style::new().fg(palette.highlight)),
             ])),
         })
         .collect();
     let list = List::new(items)
-        .block(framed(&view.look, title))
+        .block(framed(&view.look, view.screen.title()))
         .highlight_symbol("> ")
         .highlight_style(Style::new().add_modifier(Modifier::BOLD | Modifier::REVERSED));
     let mut state = ListState::default().with_selected(Some(view.selected));
@@ -406,18 +409,18 @@ fn draw_list(frame: &mut Frame, area: Rect, view: &View, list: &ListView) {
 fn draw_log(frame: &mut Frame, area: Rect, view: &View) {
     let palette = view.look.palette;
     let title = if view.log_offset > 0 {
-        "log (scrolled)"
+        format!("{} (scrolled)", view.log_title)
     } else {
-        "log"
+        view.log_title.clone()
     };
-    let block = framed(&view.look, title);
+    let block = framed(&view.look, &title);
     let inner = block.inner(area);
     frame.render_widget(block, area);
 
     if view.log.is_empty() {
         frame.render_widget(
             Paragraph::new(Span::styled(
-                "nothing here yet. start roblox or studio from the home screen.",
+                "nothing here yet. start it from the home screen.",
                 Style::new().fg(palette.dim),
             )),
             inner,
@@ -563,6 +566,7 @@ mod tests {
             selected: 1,
             list: None,
             log,
+            log_title: "roblox log".to_owned(),
             log_offset: 0,
             input: None,
             confirm: None,

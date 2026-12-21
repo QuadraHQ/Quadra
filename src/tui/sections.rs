@@ -59,7 +59,7 @@ pub fn visible(state: &AppState) -> Vec<Category> {
     Category::ALL
         .into_iter()
         .filter(|category| match category {
-            Category::Roblox | Category::Advanced => advanced,
+            Category::Advanced => advanced,
             Category::Integration => !is_running_in_flatpak(),
             _ => true,
         })
@@ -114,7 +114,7 @@ fn general(state: &AppState) -> Vec<Row> {
     ));
     rows.push(
         rows::toggle(state, "advanced settings", "advanced-settings-visible")
-            .hint("shows the roblox and advanced categories"),
+            .hint("shows the advanced category"),
     );
 
     rows.push(Row::header("discord"));
@@ -133,6 +133,13 @@ fn general(state: &AppState) -> Vec<Row> {
     rows.push(rows::pick(state, "gpu", "gpu", "available-gpus").disabled_when(!metal));
     rows.push(
         rows::choice::<PresentationMode>(state, "vulkan presentation mode", "presentation-mode")
+            .disabled_when(!metal),
+    );
+    rows.push(
+        rows::toggle(state, "limit fps to the refresh rate", "display-sync")
+            .hint(
+                "one frame per refresh, at the refresh rate below or the monitor's. less gpu load",
+            )
             .disabled_when(!metal),
     );
     rows.push(
@@ -710,14 +717,14 @@ mod tests {
     }
 
     #[test]
-    fn the_roblox_and_advanced_categories_wait_for_advanced_settings() {
+    fn only_the_advanced_category_waits_for_advanced_settings() {
         let state = state();
         let shown = visible(&state);
-        assert!(!shown.contains(&Category::Roblox));
+        assert!(shown.contains(&Category::Roblox));
         assert!(!shown.contains(&Category::Advanced));
         state.set_advanced_settings_visible(true);
         let shown = visible(&state);
-        assert!(shown.contains(&Category::Roblox) && shown.contains(&Category::Advanced));
+        assert!(shown.contains(&Category::Advanced));
         assert_eq!(shown.first(), Some(&Category::General));
     }
 
@@ -763,6 +770,7 @@ mod tests {
             "renderer",
             "gpu",
             "vulkan presentation mode",
+            "limit fps to the refresh rate",
             "opengl swap interval",
             "refresh rate",
             "mangohud overlay",
@@ -832,6 +840,7 @@ mod tests {
         };
         assert!(!find("gpu"));
         assert!(!find("vulkan presentation mode"));
+        assert!(!find("limit fps to the refresh rate"));
         assert!(find("opengl swap interval"));
     }
 
