@@ -1,6 +1,7 @@
 use crate::state::Client;
 use std::path::PathBuf;
 
+#[derive(Debug, PartialEq, Eq)]
 pub enum StudioTarget {
     StartPage,
     Link(String),

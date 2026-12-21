@@ -1,9 +1,9 @@
 mod history_group;
 mod join_availability;
 mod join_by_link_row;
-mod place_link;
+pub mod place_link;
 mod region_row;
-mod time_since;
+pub mod time_since;
 
 use crate::backend;
 use crate::state::AppState;

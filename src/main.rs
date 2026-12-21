@@ -4,6 +4,7 @@ mod components;
 mod pages;
 mod quadra;
 mod state;
+mod tui;
 mod utils;
 
 use adw::{Application, prelude::*};
@@ -16,7 +17,7 @@ use std::rc::Rc;
 const APP_ID: &str = "org.quadrahq.Quadra";
 
 fn main() -> glib::ExitCode {
-    if let Some(exit_code) = command_line::run_report_if_requested() {
+    if let Some(exit_code) = command_line::run_without_window_if_requested() {
         return exit_code;
     }
 
