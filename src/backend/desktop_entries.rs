@@ -2,6 +2,7 @@ use super::{paths, updater};
 use crate::state::Interface;
 use crate::utils::{APP_ICON_PNG, is_running_in_flatpak};
 use anyhow::Context;
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -37,13 +38,22 @@ impl Launcher {
                 std::env::var("FLATPAK_ID").context("Couldn't find Quadra's Flatpak ID")?;
             return Ok(Self::Flatpak { app_id });
         }
-        match updater::running_appimage() {
-            Some(appimage) => Ok(Self::Executable(appimage)),
+        match updater::running_appimage()
+            .or_else(|| fhs_launcher_from(std::env::var_os("QUADRA_FHS_LAUNCHER")))
+        {
+            Some(executable) => Ok(Self::Executable(executable)),
             None => std::env::current_exe()
                 .map(Self::Executable)
                 .context("Couldn't find Quadra's executable"),
         }
     }
+}
+
+fn fhs_launcher_from(value: Option<OsString>) -> Option<PathBuf> {
+    value
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from)
+        .filter(|path| path.is_file())
 }
 
 impl DesktopEntry {
@@ -270,6 +280,18 @@ mod tests {
             entry(Opens::File, Some("--studio")).exec(&launcher),
             "\"/home/someone/My Apps/Quadra.AppImage\" --studio %f"
         );
+    }
+
+    #[test]
+    fn fhs_launcher_is_used_only_when_it_exists() {
+        let existing = std::env::current_exe().unwrap();
+        assert_eq!(
+            fhs_launcher_from(Some(existing.clone().into_os_string())),
+            Some(existing)
+        );
+        assert_eq!(fhs_launcher_from(Some("/nowhere/bin/quadra".into())), None);
+        assert_eq!(fhs_launcher_from(Some("".into())), None);
+        assert_eq!(fhs_launcher_from(None), None);
     }
 
     #[test]

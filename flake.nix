@@ -106,16 +106,60 @@
             '';
           };
 
+        runInFhsEnvironment =
+          unwrapped:
+          pkgs.buildFHSEnv {
+            pname = "quadra";
+            inherit (unwrapped) version;
+            targetPkgs =
+              pkgs: with pkgs; [
+                alsa-lib
+                curl
+                dbus
+                glib-networking
+                libdecor
+                libdrm
+                libgbm
+                libGL
+                libpulseaudio
+                libx11
+                libxcursor
+                libxext
+                libxfixes
+                libxi
+                libxkbcommon
+                libxrandr
+                libxscrnsaver
+                libxtst
+                pipewire
+                udev
+                vulkan-loader
+                wayland
+                webkitgtk_6_0
+                zlib
+              ];
+            extraPreBwrapCmds = ''
+              export QUADRA_FHS_LAUNCHER="$(${pkgs.coreutils}/bin/realpath --no-symlinks "$0")"
+            '';
+            runScript = "${unwrapped}/bin/quadra";
+            extraInstallCommands = ''
+              ln -s ${unwrapped}/share "$out/share"
+            '';
+          };
+
         thisCheckoutIsANewRelease = versionOf self != versionOf latest-release;
         gitRevision = self.shortRev or self.dirtyShortRev or "unknown";
       in
       {
         packages.quadra =
-          if thisCheckoutIsANewRelease then self.packages.${system}.quadra-source else prebuiltQuadra;
-        packages.quadra-source = compileQuadra (
-          if thisCheckoutIsANewRelease then self else latest-release
-        ) "";
-        packages.quadra-git = compileQuadra self "+git.${gitRevision}";
+          if thisCheckoutIsANewRelease then
+            self.packages.${system}.quadra-source
+          else
+            runInFhsEnvironment prebuiltQuadra;
+        packages.quadra-source = runInFhsEnvironment (
+          compileQuadra (if thisCheckoutIsANewRelease then self else latest-release) ""
+        );
+        packages.quadra-git = runInFhsEnvironment (compileQuadra self "+git.${gitRevision}");
         packages.default = self.packages.${system}.quadra;
       }
     );
