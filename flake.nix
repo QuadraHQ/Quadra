@@ -5,7 +5,7 @@
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     latest-release = {
-      url = "github:QuadraHQ/quadra/v0.54.0";
+      url = "github:QuadraHQ/quadra/v0.55.0";
       flake = false;
     };
   };

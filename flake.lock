@@ -21,16 +21,16 @@
     "latest-release": {
       "flake": false,
       "locked": {
-        "lastModified": 1797040099,
-        "narHash": "sha256-IyXMxHwwAMEvF8u52WOJK9kOSshSNllzgdCT+gREEO8=",
+        "lastModified": 1797863030,
+        "narHash": "sha256-HhvG9d6d8H66eQDHblZ11n/6a7m9hmRtBZU1KMukPqY=",
         "owner": "QuadraHQ",
         "repo": "quadra",
-        "rev": "b115803366d7ddb9d1789d3cf80b883796d1230f",
+        "rev": "c96fbe0e1ed11bcb4093b0c7a1606b388c2a4f4d",
         "type": "github"
       },
       "original": {
         "owner": "QuadraHQ",
-        "ref": "v0.54.0",
+        "ref": "v0.55.0",
         "repo": "quadra",
         "type": "github"
       }
