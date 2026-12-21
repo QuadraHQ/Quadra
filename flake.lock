@@ -18,6 +18,23 @@
         "type": "github"
       }
     },
+    "latest-release": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797040099,
+        "narHash": "sha256-IyXMxHwwAMEvF8u52WOJK9kOSshSNllzgdCT+gREEO8=",
+        "owner": "QuadraHQ",
+        "repo": "quadra",
+        "rev": "b115803366d7ddb9d1789d3cf80b883796d1230f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "QuadraHQ",
+        "ref": "v0.54.0",
+        "repo": "quadra",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796840808,
@@ -37,6 +54,7 @@
     "root": {
       "inputs": {
         "flake-utils": "flake-utils",
+        "latest-release": "latest-release",
         "nixpkgs": "nixpkgs"
       }
     },

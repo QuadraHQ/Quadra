@@ -91,6 +91,12 @@ Try it without installing:
 nix run github:QuadraHQ/quadra
 ```
 
+This builds the latest tagged release. To build the latest git version instead, use `quadra-git`:
+
+```sh
+nix run github:QuadraHQ/quadra#quadra-git
+```
+
 Flake input:
 
 ```Nix
@@ -109,6 +115,10 @@ Flake input:
   ];
 }
 ```
+
+For the latest git version, replace `.quadra` at the end with `.quadra-git`.
+
+To get newer versions, update the input with `nix flake update quadra`.
 
 **GUIX:**
 
