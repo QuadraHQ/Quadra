@@ -1,4 +1,4 @@
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use adw::prelude::*;
 use gtk::glib;
 
@@ -94,19 +94,27 @@ impl LiveLog {
     }
 }
 
-pub fn logs_dialog(state: &AppState) -> adw::Dialog {
+pub fn logs_dialog(state: &AppState, client: Client) -> adw::Dialog {
     let live_log = LiveLog::new();
-    live_log.replace(&state.log());
+    live_log.replace(&state.log(client));
 
     let appended = state.connect_log_appended(glib::clone!(
         #[strong]
         live_log,
-        move |_, text| live_log.append(text)
+        move |_, appended_client, text| {
+            if appended_client == client {
+                live_log.append(text);
+            }
+        }
     ));
     let cleared = state.connect_log_cleared(glib::clone!(
         #[strong]
         live_log,
-        move |_| live_log.replace("")
+        move |_, cleared_client| {
+            if cleared_client == client {
+                live_log.replace("");
+            }
+        }
     ));
 
     let toolbar_view = adw::ToolbarView::new();

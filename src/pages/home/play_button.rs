@@ -8,7 +8,7 @@ const ACTION_STYLE_CLASSES: [&str; 2] = ["suggested-action", "destructive-action
 fn style_class(action: PlayAction) -> Option<&'static str> {
     match action {
         PlayAction::Install(_) | PlayAction::Play(_) => Some("suggested-action"),
-        PlayAction::Stop => Some("destructive-action"),
+        PlayAction::Stop(_) => Some("destructive-action"),
         PlayAction::Opening | PlayAction::Stopping => None,
     }
 }

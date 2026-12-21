@@ -50,7 +50,7 @@ pub fn initialize(state: &AppState) {
     state.connect_log_appended(glib::clone!(
         #[strong]
         presence,
-        move |state, output| {
+        move |state, _, output| {
             for event in game_activity::events_in(output) {
                 match event {
                     GameEvent::Joining { place_id, .. } => join_game(state, &presence, place_id),

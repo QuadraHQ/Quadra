@@ -1,6 +1,6 @@
 use gtk::glib;
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, glib::Enum)]
 #[enum_type(name = "QuadraClient")]
 pub enum Client {
     #[default]

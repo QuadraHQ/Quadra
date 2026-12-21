@@ -19,7 +19,7 @@ thread_local! {
 }
 
 pub fn initialize(state: &AppState) {
-    state.connect_log_appended(|state, output| {
+    state.connect_log_appended(|state, _, output| {
         for event in game_activity::events_in(output) {
             match event {
                 GameEvent::Joining { job_id, .. } => {

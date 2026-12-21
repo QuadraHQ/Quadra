@@ -16,7 +16,7 @@ pub fn client_page(state: &AppState, client: Client) -> gtk::Widget {
 
     let subtitle = status_label(state, client);
 
-    let logs_button = logs_button(state);
+    let logs_button = logs_button(state, client);
 
     let play_button = play_button(state, client);
 
