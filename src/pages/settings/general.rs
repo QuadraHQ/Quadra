@@ -45,7 +45,6 @@ pub fn general_section(state: &AppState) -> gtk::Box {
     section.append(&input_group(state));
 
     section.append(&session_group(state));
-    section.append(&super::privacy::privacy_group(state));
     section.append(&account_group(state));
     section.append(&support_group(state));
 
