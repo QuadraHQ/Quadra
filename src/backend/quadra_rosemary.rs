@@ -374,7 +374,7 @@ mod tests {
         let archives = RefCell::new(Vec::new());
         let result = unpack_working_build(release, web_views_can_open, &unpacking, |archive| {
             archives.borrow_mut().push(archive.name.clone());
-            let program = if light_build_runs { "true" } else { "false" };
+            let program = if light_build_runs { "bash" } else { "false" };
             put_program_as_rosemary(program, &unpacking);
             Ok(())
         });

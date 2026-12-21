@@ -8,6 +8,14 @@
       url = "github:QuadraHQ/quadra/v0.55.0";
       flake = false;
     };
+    latest-release-x86_64-linux = {
+      url = "https://github.com/QuadraHQ/quadra/releases/download/v0.55.0/Quadra-v0.55.0-x86_64.tar.gz";
+      flake = false;
+    };
+    latest-release-aarch64-linux = {
+      url = "https://github.com/QuadraHQ/quadra/releases/download/v0.55.0/Quadra-v0.55.0-aarch64.tar.gz";
+      flake = false;
+    };
   };
 
   outputs =
@@ -16,13 +24,61 @@
       nixpkgs,
       flake-utils,
       latest-release,
+      latest-release-x86_64-linux,
+      latest-release-aarch64-linux,
     }:
-    flake-utils.lib.eachDefaultSystem (
+    let
+      prebuiltReleases = {
+        x86_64-linux = latest-release-x86_64-linux;
+        aarch64-linux = latest-release-aarch64-linux;
+      };
+    in
+    flake-utils.lib.eachSystem (builtins.attrNames prebuiltReleases) (
       system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
         versionOf = src: (fromTOML (builtins.readFile "${src}/Cargo.toml")).package.version;
-        buildQuadra =
+
+        libraries = with pkgs; [
+          gtk4
+          gtk4-layer-shell
+          libadwaita
+          adwaita-icon-theme
+          hicolor-icon-theme
+          librsvg
+        ];
+        addIconThemes = ''
+          gappsWrapperArgs+=(
+            --prefix XDG_DATA_DIRS : "${pkgs.adwaita-icon-theme}/share"
+            --prefix XDG_DATA_DIRS : "${pkgs.hicolor-icon-theme}/share"
+          )
+        '';
+
+        prebuiltQuadra = pkgs.stdenv.mkDerivation {
+          pname = "quadra";
+          version = versionOf latest-release;
+          src = prebuiltReleases.${system};
+
+          nativeBuildInputs = with pkgs; [
+            autoPatchelfHook
+            wrapGAppsHook4
+          ];
+          buildInputs = libraries ++ [ pkgs.stdenv.cc.cc.lib ];
+
+          installPhase = ''
+            runHook preInstall
+            mkdir -p "$out"
+            cp -r bin share "$out/"
+            install -Dm644 ${latest-release}/data/org.quadrahq.Quadra.xml \
+              "$out/share/mime/packages/org.quadrahq.Quadra.xml"
+            runHook postInstall
+          '';
+
+          preFixup = addIconThemes;
+          meta.mainProgram = "quadra";
+        };
+
+        compileQuadra =
           src: versionSuffix:
           pkgs.rustPlatform.buildRustPackage {
             pname = "quadra";
@@ -36,21 +92,9 @@
               lld
               clang
             ];
-            buildInputs = with pkgs; [
-              gtk4
-              gtk4-layer-shell
-              libadwaita
-              adwaita-icon-theme
-              hicolor-icon-theme
-              librsvg
-            ];
+            buildInputs = libraries;
 
-            preFixup = ''
-              gappsWrapperArgs+=(
-                --prefix XDG_DATA_DIRS : "${pkgs.adwaita-icon-theme}/share"
-                --prefix XDG_DATA_DIRS : "${pkgs.hicolor-icon-theme}/share"
-              )
-            '';
+            preFixup = addIconThemes;
 
             postInstall = ''
               install -Dm644 data/org.quadrahq.Quadra.desktop \
@@ -63,12 +107,15 @@
           };
 
         thisCheckoutIsANewRelease = versionOf self != versionOf latest-release;
-        releaseSource = if thisCheckoutIsANewRelease then self else latest-release;
         gitRevision = self.shortRev or self.dirtyShortRev or "unknown";
       in
       {
-        packages.quadra = buildQuadra releaseSource "";
-        packages.quadra-git = buildQuadra self "+git.${gitRevision}";
+        packages.quadra =
+          if thisCheckoutIsANewRelease then self.packages.${system}.quadra-source else prebuiltQuadra;
+        packages.quadra-source = compileQuadra (
+          if thisCheckoutIsANewRelease then self else latest-release
+        ) "";
+        packages.quadra-git = compileQuadra self "+git.${gitRevision}";
         packages.default = self.packages.${system}.quadra;
       }
     );

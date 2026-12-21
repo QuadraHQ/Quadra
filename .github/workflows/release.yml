@@ -134,7 +134,8 @@ jobs:
         env:
           TAG: ${{ needs.version.outputs.tag }}
         run: |
-          sed -i "s|\"github:QuadraHQ/quadra/v[^\"]*\"|\"github:QuadraHQ/quadra/$TAG\"|" flake.nix
+          pinned="$(sed -n 's|.*"github:QuadraHQ/quadra/\(v[^"]*\)".*|\1|p' flake.nix)"
+          sed -i "s|${pinned//./\\.}|$TAG|g" flake.nix
           nix flake lock
 
       - name: Commit

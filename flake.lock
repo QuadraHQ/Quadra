@@ -35,6 +35,32 @@
         "type": "github"
       }
     },
+    "latest-release-aarch64-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797863876,
+        "narHash": "sha256-sbjwf2AFGMAsyXUgXcUdx7zT2nbpkJ2TdOut4BjfOFc=",
+        "type": "tarball",
+        "url": "https://github.com/QuadraHQ/quadra/releases/download/v0.55.0/Quadra-v0.55.0-aarch64.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/QuadraHQ/quadra/releases/download/v0.55.0/Quadra-v0.55.0-aarch64.tar.gz"
+      }
+    },
+    "latest-release-x86_64-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797863859,
+        "narHash": "sha256-vQ2r7d4nr4lD6J6IVi0Ap19TjCLleARCsdnxR9f/j7Y=",
+        "type": "tarball",
+        "url": "https://github.com/QuadraHQ/quadra/releases/download/v0.55.0/Quadra-v0.55.0-x86_64.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/QuadraHQ/quadra/releases/download/v0.55.0/Quadra-v0.55.0-x86_64.tar.gz"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796840808,
@@ -55,6 +81,8 @@
       "inputs": {
         "flake-utils": "flake-utils",
         "latest-release": "latest-release",
+        "latest-release-aarch64-linux": "latest-release-aarch64-linux",
+        "latest-release-x86_64-linux": "latest-release-x86_64-linux",
         "nixpkgs": "nixpkgs"
       }
     },
