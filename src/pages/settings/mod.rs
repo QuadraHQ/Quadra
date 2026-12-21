@@ -19,8 +19,8 @@ mod mods;
 mod network;
 mod privacy;
 pub mod roblox_settings;
+pub mod rosemary;
 mod rosemary_options;
-mod rosemary_runtime;
 mod search;
 mod session;
 mod studio;
@@ -36,6 +36,7 @@ use general::general_section;
 use integration::integration_section;
 use mods::mods_section;
 use roblox_settings::roblox_settings_section;
+use rosemary::rosemary_section;
 use search::search_entry;
 use studio::studio_section;
 
@@ -48,6 +49,12 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         Some("general"),
         "General",
         "preferences-system-symbolic",
+    );
+    stack.add_titled_with_icon(
+        &scrollable(&rosemary_section(state)),
+        Some("rosemary"),
+        "Rosemary",
+        "package-x-generic-symbolic",
     );
     stack.add_titled_with_icon(
         &scrollable(&roblox_settings_section(state)),

@@ -8,6 +8,7 @@ mod mods;
 mod regions;
 mod roblox_settings;
 mod rosemary_options;
+mod rosemary_versions;
 mod server_history;
 mod session;
 mod tui;
@@ -22,6 +23,7 @@ pub use mods::{CursorStyle, DeathSound, FontStyle};
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
+pub use rosemary_versions::{RosemaryVersion, RosemaryVersions};
 pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
 pub use session::Session;
 pub use tui::{
@@ -252,6 +254,7 @@ mod imp {
             darwin_base_installed: bool,
             newer_darwin_base: String,
             newer_quadra_rosemary: String,
+            rosemary_versions: RosemaryVersions,
             available_studio_runners: Vec<String>,
             regions: Regions,
             roblox_settings: RobloxSettings,

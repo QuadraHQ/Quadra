@@ -6,6 +6,7 @@ mod log_buffer;
 mod logo;
 mod palette;
 mod roblox_rows;
+mod rosemary_rows;
 mod rows;
 mod sections;
 mod servers;

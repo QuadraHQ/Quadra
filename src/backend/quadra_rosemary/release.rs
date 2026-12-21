@@ -3,8 +3,11 @@ use crate::backend::updater::version::Version;
 use serde::Deserialize;
 
 const LATEST_RELEASE_URL: &str = "https://manifest.quadrahq.org/rosemary/latest";
+const ALL_RELEASES_URL: &str =
+    "https://api.github.com/repos/QuadraHQ/rosemary-fork/releases?per_page=100";
 const QUADRA_BUILD_MARKER: &str = "-quadra.";
-const ARCHIVE_PREFIX: &str = "rosemary-steam-tool-";
+const LIGHT_ARCHIVE_PREFIX: &str = "Rosemary-";
+const STEAM_TOOL_ARCHIVE_PREFIX: &str = "rosemary-steam-tool-";
 const CHECKSUMS_NAME: &str = "SHA256SUMS";
 
 #[derive(Deserialize)]
@@ -27,9 +30,15 @@ struct GithubAsset {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RosemaryRelease {
     pub version: String,
-    pub archive_name: String,
-    pub archive_url: String,
     pub checksums_url: String,
+    pub light_archive: Option<Archive>,
+    pub steam_tool_archive: Option<Archive>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Archive {
+    pub name: String,
+    pub url: String,
 }
 
 pub fn newest() -> anyhow::Result<Option<RosemaryRelease>> {
@@ -44,6 +53,17 @@ pub fn newest_after(current: &str) -> anyhow::Result<Option<RosemaryRelease>> {
         get_json(LATEST_RELEASE_URL)?,
         Some(current),
     ))
+}
+
+pub fn all() -> anyhow::Result<Vec<RosemaryRelease>> {
+    Ok(quadra_builds_in(get_json(ALL_RELEASES_URL)?))
+}
+
+fn quadra_builds_in(releases: Vec<GithubRelease>) -> Vec<RosemaryRelease> {
+    releases
+        .into_iter()
+        .filter_map(|release| quadra_build_newer_than(release, None))
+        .collect()
 }
 
 fn quadra_build_newer_than(
@@ -61,22 +81,34 @@ fn quadra_build_newer_than(
 }
 
 fn release_of(release: GithubRelease) -> Option<RosemaryRelease> {
+    let arch = std::env::consts::ARCH;
+    let archive = |prefix: &str, suffix: &str| {
+        release
+            .assets
+            .iter()
+            .find(|asset| asset.name.starts_with(prefix) && asset.name.ends_with(suffix))
+            .map(|asset| Archive {
+                name: asset.name.clone(),
+                url: asset.browser_download_url.clone(),
+            })
+    };
+    let light_archive = archive(LIGHT_ARCHIVE_PREFIX, &format!("-{arch}-linux.tar.gz"));
+    let steam_tool_archive = archive(STEAM_TOOL_ARCHIVE_PREFIX, &format!("-{arch}.tar.gz"));
+    if light_archive.is_none() && steam_tool_archive.is_none() {
+        return None;
+    }
     let checksums_url = release
         .assets
         .iter()
         .find(|asset| asset.name == CHECKSUMS_NAME)?
         .browser_download_url
         .clone();
-    let archive_suffix = format!("-{}.tar.gz", std::env::consts::ARCH);
-    let archive = release.assets.into_iter().find(|asset| {
-        asset.name.starts_with(ARCHIVE_PREFIX) && asset.name.ends_with(&archive_suffix)
-    })?;
 
     Some(RosemaryRelease {
         version: release.tag_name,
-        archive_name: archive.name,
-        archive_url: archive.browser_download_url,
         checksums_url,
+        light_archive,
+        steam_tool_archive,
     })
 }
 
@@ -127,15 +159,80 @@ mod tests {
     fn a_newer_quadra_build_is_offered() {
         let newest = quadra_build_newer_than(quadra_build("v0.6.0-quadra.1"), installed()).unwrap();
         assert_eq!(newest.version, "v0.6.0-quadra.1");
+        let steam_tool_name = format!("rosemary-steam-tool-0.6.0-quadra.1-{ARCH}.tar.gz");
         assert_eq!(
-            newest.archive_name,
-            format!("rosemary-steam-tool-0.6.0-quadra.1-{ARCH}.tar.gz")
+            newest.steam_tool_archive,
+            Some(Archive {
+                url: format!("https://example/{steam_tool_name}"),
+                name: steam_tool_name,
+            })
         );
-        assert_eq!(
-            newest.archive_url,
-            format!("https://example/rosemary-steam-tool-0.6.0-quadra.1-{ARCH}.tar.gz")
-        );
+        assert_eq!(newest.light_archive, None);
         assert_eq!(newest.checksums_url, "https://example/SHA256SUMS");
+    }
+
+    fn light_archive_name_of(assets: &[String]) -> Option<String> {
+        let mut release = quadra_build("v0.6.1-quadra.2");
+        release.assets.extend(assets.iter().map(|name| asset(name)));
+        quadra_build_newer_than(release, None)
+            .unwrap()
+            .light_archive
+            .map(|archive| archive.name)
+    }
+
+    #[test]
+    fn only_the_linux_archive_for_this_computer_is_the_light_one() {
+        let start = "Rosemary-0.6.1-quadra.2";
+        let lookalikes = [
+            format!("{start}-{ARCH}-macos.tar.gz"),
+            format!("{start}-{ARCH}-freebsd.tar.gz"),
+            format!("{start}-{ARCH}.AppImage"),
+            format!("{start}-{ARCH}-linux.intoto.jsonl"),
+            format!("{start}-{}-linux.tar.gz", other_arch()),
+        ];
+        assert_eq!(light_archive_name_of(&lookalikes), None);
+
+        let linux = format!("{start}-{ARCH}-linux.tar.gz");
+        let assets = [&lookalikes[..], std::slice::from_ref(&linux)].concat();
+        assert_eq!(light_archive_name_of(&assets), Some(linux));
+    }
+
+    #[test]
+    fn a_release_with_only_the_light_archive_is_still_offered() {
+        let mut release = quadra_build("v0.7.0-quadra.1");
+        release
+            .assets
+            .retain(|asset| !asset.name.starts_with(STEAM_TOOL_ARCHIVE_PREFIX));
+        release.assets.push(asset(&format!(
+            "Rosemary-0.7.0-quadra.1-{ARCH}-linux.tar.gz"
+        )));
+        let release = quadra_build_newer_than(release, None).unwrap();
+        assert!(release.light_archive.is_some());
+        assert_eq!(release.steam_tool_archive, None);
+    }
+
+    #[test]
+    fn the_list_keeps_only_installable_quadra_builds() {
+        let mut prerelease = quadra_build("v0.7.0-quadra.1");
+        prerelease.prerelease = true;
+        let mut draft = quadra_build("v0.7.0-quadra.2");
+        draft.draft = true;
+        let mut without_archives = quadra_build("v0.7.0-quadra.3");
+        without_archives
+            .assets
+            .retain(|asset| asset.name == CHECKSUMS_NAME);
+        let versions: Vec<String> = quadra_builds_in(vec![
+            prerelease,
+            draft,
+            without_archives,
+            quadra_build("v0.6.1-quadra.2"),
+            quadra_build("v0.6.0"),
+            quadra_build("v0.5.0-quadra.12"),
+        ])
+        .into_iter()
+        .map(|release| release.version)
+        .collect();
+        assert_eq!(versions, ["v0.6.1-quadra.2", "v0.5.0-quadra.12"]);
     }
 
     #[test]

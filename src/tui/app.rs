@@ -3,7 +3,7 @@ use super::lists::{self, EXPORT_FILE_NAME};
 use super::log_buffer::LogBuffer;
 use super::logo::SECONDS_PER_TURN;
 use super::palette::Palette;
-use super::rows::{self, Apply, Count, Notices, Page, Perform, Row};
+use super::rows::{self, Apply, Count, Notices, Page, Perform, Row, Run, Selection};
 use super::sections::{self, Category};
 use super::servers::{self, ExpandedGames};
 use super::targets::{self, launch_problem};
@@ -99,9 +99,9 @@ pub struct App {
     screen: Screen,
     home_selection: usize,
     category: Category,
-    selections: [usize; Category::ALL.len()],
-    appearance_selection: usize,
-    servers_selection: usize,
+    selections: [Selection; Category::ALL.len()],
+    appearance_selection: Selection,
+    servers_selection: Selection,
     expanded_games: ExpandedGames,
     page: Option<(Page, usize)>,
     modal: Option<Modal>,
@@ -133,9 +133,9 @@ impl App {
             screen: Screen::Home,
             home_selection: 0,
             category: Category::General,
-            selections: [0; Category::ALL.len()],
-            appearance_selection: 0,
-            servers_selection: 0,
+            selections: Default::default(),
+            appearance_selection: Selection::default(),
+            servers_selection: Selection::default(),
             expanded_games: ExpandedGames::default(),
             page: None,
             modal: None,
@@ -326,27 +326,29 @@ impl App {
         }
     }
 
-    fn selection(&self) -> usize {
-        match self.screen {
-            Screen::Appearance => self.appearance_selection,
-            Screen::Servers => self.servers_selection,
-            _ => self.selections[self.category.index()],
-        }
+    fn selection(&self, rows: &[Row]) -> usize {
+        let selection = match self.screen {
+            Screen::Appearance => &self.appearance_selection,
+            Screen::Servers => &self.servers_selection,
+            _ => &self.selections[self.category.index()],
+        };
+        selection.index_in(rows)
     }
 
-    fn set_selection(&mut self, index: usize) {
+    fn select(&mut self, rows: &[Row], index: usize) {
+        let selection = Selection::at(rows, index);
         match self.screen {
-            Screen::Appearance => self.appearance_selection = index,
-            Screen::Servers => self.servers_selection = index,
-            _ => self.selections[self.category.index()] = index,
+            Screen::Appearance => self.appearance_selection = selection,
+            Screen::Servers => self.servers_selection = selection,
+            _ => self.selections[self.category.index()] = selection,
         }
     }
 
     fn select_first_row(&mut self) {
         let rows = self.current_rows();
-        let selected = self.selection();
+        let selected = self.selection(&rows);
         if rows.get(selected).is_none_or(|row| !row.is_selectable()) {
-            self.set_selection(rows::first_selectable(&rows));
+            self.select(&rows, rows::first_selectable(&rows));
         }
     }
 
@@ -370,7 +372,7 @@ impl App {
         };
         let selected = match self.screen {
             Screen::Home => self.home_selection.min(self.home_actions().len() - 1),
-            _ => self.selection().min(rows.len().saturating_sub(1)),
+            _ => self.selection(&rows).min(rows.len().saturating_sub(1)),
         };
         let hint = rows
             .get(selected)
@@ -475,6 +477,9 @@ impl App {
         let screen = match self.screen {
             Screen::Home => "up/down choose   enter start   s stop",
             Screen::Servers => "up/down choose   enter join   left/right hide or show servers",
+            Screen::Settings if self.category == Category::Rosemary => {
+                "up/down choose   left/right change   enter install, use or edit   d remove   [ ] category"
+            }
             Screen::Settings => "up/down choose   left/right change   enter edit   [ ] category",
             Screen::Appearance => "up/down choose   left/right change   enter edit",
             Screen::Log => {
@@ -532,8 +537,10 @@ impl App {
     }
 
     fn refresh_category(&mut self) {
-        if self.category == Category::Roblox {
-            backend::reload_roblox_settings(&self.state);
+        match self.category {
+            Category::Roblox => backend::reload_roblox_settings(&self.state),
+            Category::Rosemary => backend::load_rosemary_releases(&self.state),
+            _ => {}
         }
         self.select_first_row();
     }
@@ -678,19 +685,20 @@ impl App {
         if rows.is_empty() {
             return;
         }
-        let selected = self.selection().min(rows.len() - 1);
+        let selected = self.selection(&rows).min(rows.len() - 1);
         match code {
             KeyCode::Up | KeyCode::Char('k') => {
-                self.set_selection(rows::next_selectable(&rows, selected, -1));
+                self.select(&rows, rows::next_selectable(&rows, selected, -1));
             }
             KeyCode::Down | KeyCode::Char('j') => {
-                self.set_selection(rows::next_selectable(&rows, selected, 1));
+                self.select(&rows, rows::next_selectable(&rows, selected, 1));
             }
             KeyCode::Char('[') => self.move_category(-1),
             KeyCode::Char(']') => self.move_category(1),
             KeyCode::Left | KeyCode::Char('h') => self.adjust(&rows[selected], -1),
             KeyCode::Right | KeyCode::Char('l') => self.adjust(&rows[selected], 1),
             KeyCode::Enter | KeyCode::Char(' ') => self.activate(&rows[selected]),
+            KeyCode::Char('d') | KeyCode::Delete => self.remove(&rows[selected]),
             _ => {}
         }
     }
@@ -720,21 +728,33 @@ impl App {
             return;
         }
         if let Some(run) = &row.run {
-            match &run.confirm {
-                Some(message) => {
-                    self.modal = Some(Modal::Confirm {
-                        message: message.clone(),
-                        perform: run.perform.clone(),
-                    });
-                }
-                None => (run.perform)(&self.state, &self.notices),
-            }
+            self.run_or_confirm(run);
         } else if let Some(page) = row.open {
             self.page = Some((page, 0));
         } else if let Some(edit) = &row.edit {
             self.ask(&edit.prompt, &edit.initial, edit.apply.clone());
         } else {
             self.adjust(row, 1);
+        }
+    }
+
+    fn remove(&mut self, row: &Row) {
+        if row.enabled
+            && let Some(removal) = &row.removal
+        {
+            self.run_or_confirm(removal);
+        }
+    }
+
+    fn run_or_confirm(&mut self, run: &Run) {
+        match &run.confirm {
+            Some(message) => {
+                self.modal = Some(Modal::Confirm {
+                    message: message.clone(),
+                    perform: run.perform.clone(),
+                });
+            }
+            None => (run.perform)(&self.state, &self.notices),
         }
     }
 
@@ -837,6 +857,7 @@ mod tests {
     use crate::state::{EnvironmentVariables, Renderer};
     use gtk::glib;
     use gtk::prelude::*;
+    use gtk::subclass::prelude::*;
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
 
@@ -874,7 +895,7 @@ mod tests {
 
     fn selected_label(app: &App) -> String {
         let rows = app.current_rows();
-        rows[app.selection()].label.clone()
+        rows[app.selection(&rows)].label.clone()
     }
 
     fn arguments(text: &str) -> Vec<String> {
@@ -958,11 +979,12 @@ mod tests {
         let (mut app, state) = app();
         press(&mut app, KeyCode::Char('3'));
         state.set_renderer(Renderer::OpenGl);
-        app.selections[0] = app
-            .current_rows()
+        let rows = app.current_rows();
+        let presentation_mode = rows
             .iter()
             .position(|row| row.label == "vulkan presentation mode")
             .unwrap();
+        app.select(&rows, presentation_mode);
         press(&mut app, KeyCode::Right);
         assert_eq!(
             state.presentation_mode(),
@@ -973,11 +995,13 @@ mod tests {
     #[test]
     fn brackets_move_between_categories_and_advanced_unlocks_more() {
         let (mut app, state) = app();
+        app.category = Category::Roblox;
         press(&mut app, KeyCode::Char('3'));
         press(&mut app, KeyCode::Char(']'));
-        assert_eq!(app.category, Category::Roblox);
+        assert_eq!(app.category, Category::Mods);
         press(&mut app, KeyCode::Char('['));
-        assert_eq!(app.category, Category::General);
+        assert_eq!(app.category, Category::Roblox);
+        app.category = Category::General;
         press(&mut app, KeyCode::Char('['));
         assert_eq!(app.category, Category::Integration);
         state.set_advanced_settings_visible(true);
@@ -1021,7 +1045,7 @@ mod tests {
         let (mut app, state) = app();
         press(&mut app, KeyCode::Char('3'));
         while app.category != Category::Studio {
-            press(&mut app, KeyCode::Char(']'));
+            press(&mut app, KeyCode::Char('['));
         }
         while selected_label(&app) != "environment variables" {
             press(&mut app, KeyCode::Down);
@@ -1058,6 +1082,41 @@ mod tests {
         assert!(variables().is_empty());
         press(&mut app, KeyCode::Esc);
         assert!(app.page.is_none());
+    }
+
+    #[test]
+    fn removing_a_row_waits_for_a_yes() {
+        let (mut app, state) = app();
+        state.set_available_prefixes(vec![
+            "Quadra".to_owned(),
+            "Made up by a Quadra test".to_owned(),
+        ]);
+        state.imp().running.replace(true);
+        app.screen = Screen::Settings;
+        app.category = Category::Rosemary;
+        app.select_first_row();
+        while selected_label(&app) != "quadra" {
+            press(&mut app, KeyCode::Down);
+        }
+        press(&mut app, KeyCode::Char('d'));
+        assert!(app.modal.is_none());
+
+        press(&mut app, KeyCode::Down);
+        assert_eq!(selected_label(&app), "made up by a quadra test");
+        for refusal in [KeyCode::Char('n'), KeyCode::Esc] {
+            press(&mut app, KeyCode::Char('d'));
+            assert!(drawn(&app, 100, 30).contains("delete the prefix made up by a quadra test?"));
+            press(&mut app, KeyCode::Enter);
+            assert!(app.modal.is_some());
+            press(&mut app, refusal);
+            assert!(app.modal.is_none());
+            assert_eq!(state.error_message(), "");
+        }
+
+        press(&mut app, KeyCode::Delete);
+        press(&mut app, KeyCode::Char('y'));
+        assert!(app.modal.is_none());
+        assert!(state.error_message().contains("Close Roblox"));
     }
 
     #[test]
