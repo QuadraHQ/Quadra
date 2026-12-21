@@ -9,6 +9,7 @@ mod regions;
 mod roblox_settings;
 mod rosemary_options;
 mod server_history;
+mod session;
 mod tui;
 
 pub use choice::Choice;
@@ -22,10 +23,12 @@ pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
 pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
+pub use session::Session;
 pub use tui::{
     DEFAULT_TUI_ANIMATION_SPEED, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
 };
 
+use std::cell::RefCell;
 use std::error::Error;
 use std::fs;
 use std::io::ErrorKind;
@@ -57,6 +60,7 @@ const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
     "rosemary-installed",
     "runner",
 ];
+const PROPERTIES_THAT_DECIDE_RUNNING: [&str; 2] = ["player-session", "studio-session"];
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
 #[enum_type(name = "QuadraTheme")]
@@ -190,6 +194,7 @@ mod imp {
             prefix: String = QUADRA_PREFIX.to_owned(),
             gpu: String = AUTOMATIC_GPU.to_owned(),
             mangohud: bool,
+            display_sync: bool,
             refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
             show_menu_bar: bool = true,
             #[serde(rename = "ctrl_edit_shortcuts")]
@@ -258,14 +263,12 @@ mod imp {
             roblox_version: String,
             studio_version: String,
             selected_client: Client = Client::default(),
-            running_client: Client = Client::default(),
+            player_session: Session = Session::default(),
+            studio_session: Session = Session::default(),
             busy: bool,
             task_description: String,
             task_progress: f64,
             error_message: String,
-            running: bool,
-            roblox_graphics_started: bool,
-            stopping: bool,
             roblox_installed: bool,
             studio_installed: bool,
             rosemary_installed: bool,
@@ -273,10 +276,12 @@ mod imp {
         read_only {
             can_play: bool,
             can_open_studio: bool,
+            running: bool,
         }
         internal {
             pending_save: RefCell<Option<glib::SourceId>>,
-            log: RefCell<String>,
+            player_log: RefCell<String>,
+            studio_log: RefCell<String>,
         }
     }
 
@@ -292,9 +297,11 @@ mod imp {
             static SIGNALS: OnceLock<Vec<Signal>> = OnceLock::new();
             SIGNALS.get_or_init(|| {
                 vec![
-                    Signal::builder(LOG_CLEARED).build(),
+                    Signal::builder(LOG_CLEARED)
+                        .param_types([Client::static_type()])
+                        .build(),
                     Signal::builder(LOG_APPENDED)
-                        .param_types([String::static_type()])
+                        .param_types([Client::static_type(), String::static_type()])
                         .build(),
                 ]
             })
@@ -341,6 +348,7 @@ impl AppState {
         });
         state.follow_properties(&["available-runners"], Self::offer_runners_to_studio);
         state.follow_properties(&PROPERTIES_THAT_DECIDE_CAN_PLAY, Self::update_can_play);
+        state.follow_properties(&PROPERTIES_THAT_DECIDE_RUNNING, Self::update_running);
 
         if state.first_launch() || save_repaired_settings {
             state.schedule_save();
@@ -390,40 +398,56 @@ impl AppState {
         self.set_error_message(message);
     }
 
-    pub fn log(&self) -> String {
-        self.imp().log.borrow().clone()
+    fn log_of(&self, client: Client) -> &RefCell<String> {
+        match client {
+            Client::Player => &self.imp().player_log,
+            Client::Studio => &self.imp().studio_log,
+        }
     }
 
-    pub fn clear_log(&self) {
-        self.imp().log.borrow_mut().clear();
-        self.emit_by_name::<()>(LOG_CLEARED, &[]);
+    pub fn log(&self, client: Client) -> String {
+        self.log_of(client).borrow().clone()
     }
 
-    pub fn append_log(&self, text: &str) {
-        self.imp().log.borrow_mut().push_str(text);
-        self.emit_by_name::<()>(LOG_APPENDED, &[&text]);
+    pub fn clear_log(&self, client: Client) {
+        self.log_of(client).borrow_mut().clear();
+        self.emit_by_name::<()>(LOG_CLEARED, &[&client]);
     }
 
-    pub fn connect_log_cleared(&self, handler: impl Fn(&Self) + 'static) -> glib::SignalHandlerId {
+    pub fn append_log(&self, client: Client, text: &str) {
+        self.log_of(client).borrow_mut().push_str(text);
+        self.emit_by_name::<()>(LOG_APPENDED, &[&client, &text]);
+    }
+
+    pub fn connect_log_cleared(
+        &self,
+        handler: impl Fn(&Self, Client) + 'static,
+    ) -> glib::SignalHandlerId {
         self.connect_local(LOG_CLEARED, false, move |values| {
             let state = values[0]
                 .get::<Self>()
                 .expect("signal is emitted by AppState");
-            handler(&state);
+            let client = values[1]
+                .get::<Client>()
+                .expect("log-cleared carries the client");
+            handler(&state, client);
             None
         })
     }
 
     pub fn connect_log_appended(
         &self,
-        handler: impl Fn(&Self, &str) + 'static,
+        handler: impl Fn(&Self, Client, &str) + 'static,
     ) -> glib::SignalHandlerId {
         self.connect_local(LOG_APPENDED, false, move |values| {
             let state = values[0]
                 .get::<Self>()
                 .expect("signal is emitted by AppState");
-            let text = values[1].get::<&str>().expect("log-appended carries text");
-            handler(&state, text);
+            let client = values[1]
+                .get::<Client>()
+                .expect("log-appended carries the client");
+            let text = values[2].get::<&str>().expect("log-appended carries text");
+            handler(&state, client, text);
             None
         })
     }
@@ -456,15 +480,42 @@ impl AppState {
         }
     }
 
+    pub fn session(&self, client: Client) -> Session {
+        match client {
+            Client::Player => self.player_session(),
+            Client::Studio => self.studio_session(),
+        }
+    }
+
+    pub fn set_session(&self, client: Client, session: Session) {
+        match client {
+            Client::Player => self.set_player_session(session),
+            Client::Studio => self.set_studio_session(session),
+        }
+    }
+
     pub fn is_running(&self, client: Client) -> bool {
-        self.running() && self.running_client() == client
+        self.session(client) != Session::Closed
     }
 
     pub fn current_client(&self) -> Client {
-        if self.running() {
-            self.running_client()
-        } else {
-            self.selected_client()
+        let selected_client = self.selected_client();
+        if self.busy() || self.is_running(selected_client) {
+            return selected_client;
+        }
+        Client::ALL
+            .into_iter()
+            .find(|&client| self.is_running(client))
+            .unwrap_or(selected_client)
+    }
+
+    fn update_running(&self) {
+        let running = Client::ALL
+            .into_iter()
+            .any(|client| self.is_running(client));
+        let was_running = self.imp().running.replace(running);
+        if was_running != running {
+            self.notify_running();
         }
     }
 
@@ -858,6 +909,24 @@ mod tests {
         assert!(loaded.tui_compact);
         assert!(!loaded.tui_show_logo);
         assert!(!loaded.tui_rounded_borders);
+    }
+
+    #[test]
+    fn the_selected_client_is_current_unless_only_the_other_one_runs() {
+        let state: AppState = glib::Object::builder()
+            .property("selected-client", Client::Studio)
+            .build();
+        assert_eq!(state.current_client(), Client::Studio);
+
+        state.set_session(Client::Player, Session::Open);
+        assert_eq!(state.current_client(), Client::Player);
+
+        state.set_busy(true);
+        assert_eq!(state.current_client(), Client::Studio);
+        state.set_busy(false);
+
+        state.set_session(Client::Studio, Session::Opening);
+        assert_eq!(state.current_client(), Client::Studio);
     }
 
     #[test]

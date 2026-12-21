@@ -49,7 +49,7 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         "General",
         "preferences-system-symbolic",
     );
-    let roblox = stack.add_titled_with_icon(
+    stack.add_titled_with_icon(
         &scrollable(&roblox_settings_section(state)),
         Some("roblox"),
         "Roblox",
@@ -86,11 +86,6 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     let advanced_page = stack.page(&advanced_content);
     state
         .bind_property("advanced-settings-visible", &advanced_page, "visible")
-        .sync_create()
-        .build();
-
-    state
-        .bind_property("advanced-settings-visible", &roblox, "visible")
         .sync_create()
         .build();
 

@@ -110,11 +110,13 @@ pub struct App {
 impl App {
     pub fn new(state: &AppState, start: Start) -> Self {
         let log = Rc::new(RefCell::new(LogBuffer::default()));
-        log.borrow_mut().push(&state.log());
+        for client in Client::ALL {
+            log.borrow_mut().push(&state.log(client));
+        }
         let appended = log.clone();
-        state.connect_log_appended(move |_, text| appended.borrow_mut().push(text));
+        state.connect_log_appended(move |_, _, text| appended.borrow_mut().push(text));
         let cleared = log.clone();
-        state.connect_log_cleared(move |_| cleared.borrow_mut().clear());
+        state.connect_log_cleared(move |_, _| cleared.borrow_mut().clear());
 
         let mut app = Self {
             state: state.clone(),
@@ -198,7 +200,7 @@ impl App {
         if self.state.running() {
             actions.push((
                 HomeAction::Stop,
-                format!("stop {}", self.state.running_client().name()),
+                format!("stop {}", self.state.current_client().name()),
             ));
         }
         actions.push((HomeAction::JoinLink, "join with a roblox link".to_owned()));
@@ -219,7 +221,7 @@ impl App {
             }
         };
         let status = if self.state.running() {
-            format!("running {}", self.state.running_client().name())
+            format!("running {}", self.state.current_client().name())
         } else if self.state.busy() {
             "working".to_owned()
         } else {
@@ -545,7 +547,7 @@ impl App {
 
     fn run_home_action(&mut self, action: HomeAction) {
         match action {
-            HomeAction::Stop => backend::stop(&self.state),
+            HomeAction::Stop => backend::stop(&self.state, self.state.current_client()),
             HomeAction::Start(client) if !self.state.is_installed(client) => {
                 backend::install(&self.state, client);
             }
@@ -731,7 +733,9 @@ impl App {
             KeyCode::Char('g') | KeyCode::Home => self.log_offset = furthest,
             KeyCode::Char('G') | KeyCode::End => self.log_offset = 0,
             KeyCode::Char('c') => {
-                self.state.clear_log();
+                for client in Client::ALL {
+                    self.state.clear_log(client);
+                }
                 self.log_offset = 0;
             }
             _ => {}

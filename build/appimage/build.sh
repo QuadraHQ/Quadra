@@ -15,9 +15,12 @@ download_tool() {
     fi
 }
 
+arch=$(uname -m)
+linuxdeploy=linuxdeploy-$arch.AppImage
+
 mkdir -p "$tools"
-download_tool linuxdeploy-x86_64.AppImage \
-    https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+download_tool "$linuxdeploy" \
+    "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/$linuxdeploy"
 download_tool linuxdeploy-plugin-gtk.sh \
     https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gtk/master/linuxdeploy-plugin-gtk.sh
 
@@ -32,7 +35,7 @@ for icon in ../../data/icons/hicolor/*/apps/org.quadrahq.Quadra.png; do
 done
 
 rm -rf "$appdir"
-linuxdeploy-x86_64.AppImage \
+"$linuxdeploy" \
     --appdir "$appdir" \
     --executable ../../target/release/quadra \
     --desktop-file ../../data/org.quadrahq.Quadra.desktop \
@@ -46,4 +49,4 @@ mkdir -p "$bundled_icons"
 cp -r /usr/share/icons/Adwaita/{index.theme,scalable,symbolic} "$bundled_icons/"
 gtk4-update-icon-cache --force --quiet "$bundled_icons"
 
-linuxdeploy-x86_64.AppImage --appdir "$appdir" --output appimage
+"$linuxdeploy" --appdir "$appdir" --output appimage

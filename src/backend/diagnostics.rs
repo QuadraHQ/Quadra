@@ -2,7 +2,8 @@ mod archive;
 mod redaction;
 mod system_report;
 
-use crate::state::{AppState, settings_path};
+use super::paths;
+use crate::state::{AppState, Client, settings_path};
 use anyhow::Context;
 use archive::Archive;
 use redaction::redact;
@@ -38,7 +39,10 @@ pub fn collect(quadra_summary: &str, directory: &Path) -> anyhow::Result<PathBuf
     let mut archive = Archive::create(&path)?;
     archive.add("report.txt", &report)?;
     archive.add("settings.toml", &settings_without_secrets())?;
-    archive.add("roblox.log", &redact(&log_tail(&system_report::log_file())))?;
+    for client in Client::ALL {
+        let log = redact(&log_tail(&paths::log_file(client)));
+        archive.add(paths::log_file_name(client), &log)?;
+    }
     archive.finish()?;
     Ok(path)
 }

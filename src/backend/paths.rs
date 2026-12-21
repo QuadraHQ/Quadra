@@ -1,3 +1,4 @@
+use crate::state::Client;
 use crate::utils::is_running_in_flatpak;
 use gtk::glib;
 use std::path::PathBuf;
@@ -75,6 +76,17 @@ pub fn web_window_directory() -> PathBuf {
 
 pub fn logs_directory() -> PathBuf {
     quadra_data_directory().join("logs")
+}
+
+pub fn log_file_name(client: Client) -> &'static str {
+    match client {
+        Client::Player => "roblox.log",
+        Client::Studio => "studio.log",
+    }
+}
+
+pub fn log_file(client: Client) -> PathBuf {
+    logs_directory().join(log_file_name(client))
 }
 
 pub fn downloads_directory() -> PathBuf {

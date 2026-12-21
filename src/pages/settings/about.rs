@@ -11,7 +11,7 @@ pub fn show_about(parent: &impl IsA<gtk::Widget>) {
         .developer_name("QuadraHQ")
         .version(VERSION)
         .website(WEBSITE)
-        .license_type(gtk::License::Gpl30Only)
+        .license_type(gtk::License::MitX11)
         .comments("A bootstrapper for the macOS Roblox Player and Studio, running on Linux through Rosemary.")
         .build();
     dialog.add_link("Discord", DISCORD);

@@ -16,9 +16,17 @@ concurrency:
 
 jobs:
   appimage:
-    name: Build AppImage
+    name: Build AppImage (${{ matrix.arch }})
     if: ${{ inputs.release || !startsWith(github.event.head_commit.message, 'release:') }}
-    runs-on: ${{ inputs.release && 'ubuntu-24.04' || 'kvm' }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ${{ inputs.release && 'ubuntu-24.04' || 'kvm' }}
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
     container:
       image: debian:forky
     env:
@@ -44,6 +52,6 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: Quadra-x86_64.AppImage
-          path: build/appimage/Quadra-x86_64.AppImage
+          name: Quadra-${{ matrix.arch }}.AppImage
+          path: build/appimage/Quadra-${{ matrix.arch }}.AppImage
           if-no-files-found: error

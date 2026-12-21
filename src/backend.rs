@@ -27,6 +27,7 @@ mod live_log;
 mod mangohud;
 mod mime_defaults;
 mod mods;
+mod native_arm64;
 mod paths;
 mod prefix;
 mod quadra_rosemary;
@@ -53,6 +54,7 @@ pub use desktop_entries::Shortcut;
 pub use diagnostics::hardware_report;
 pub use discord_access::{MissingDiscordAccess, missing as missing_discord_access};
 pub use fast_flag_allowlist::is_ignored as flag_is_ignored;
+pub use gpus::refresh as list_gpus;
 pub use handlers::Handler;
 pub use handlers::is_enabled as handler_is_enabled;
 pub use launch::launch_wrapper_problem;
@@ -69,6 +71,7 @@ pub const ROVALRA_IS_ENABLED: bool = false;
 
 use crate::state::{
     AppState, Client, Interface, QUADRA_PREFIX, QUADRA_RUNNER, Regions, SAME_RUNNER_AS_PLAYER,
+    Session,
 };
 use crate::utils::{is_executable_file, is_running_in_flatpak};
 use background::{Progress, run_quietly, run_task};
@@ -97,7 +100,6 @@ pub fn initialize(state: &AppState) {
     discord_presence::initialize(state);
     server_history::initialize(state);
     server_location::initialize(state);
-    gpus::refresh(state);
     refresh(state);
     refresh_desktop_entries(state);
     if state.first_launch() {
@@ -236,17 +238,35 @@ pub fn install_rosemary(state: &AppState) {
     });
 }
 
+enum RunnerUpkeep {
+    UpdateBeforeLaunch { prefix_to_update: Option<PathBuf> },
+    InUseByAnotherClient,
+}
+
+fn runner_upkeep(state: &AppState) -> RunnerUpkeep {
+    if state.running() {
+        RunnerUpkeep::InUseByAnotherClient
+    } else {
+        RunnerUpkeep::UpdateBeforeLaunch {
+            prefix_to_update: updatable_prefix(state),
+        }
+    }
+}
+
 fn prepare_runner(
     runner: Runner,
-    prefix_to_update: Option<&Path>,
+    upkeep: &RunnerUpkeep,
     progress: &Progress,
 ) -> anyhow::Result<Runner> {
     if runner.is_quadra() && !runner.is_installed() {
         quadra_rosemary::install(progress)?;
     }
+    let RunnerUpkeep::UpdateBeforeLaunch { prefix_to_update } = upkeep else {
+        return Ok(runner.with_current_executable());
+    };
     update_quadra_rosemary_before_launch(&runner, progress);
     let runner = runner.with_current_executable();
-    update_darwin_base_before_launch(&runner.executable, prefix_to_update, progress);
+    update_darwin_base_before_launch(&runner.executable, prefix_to_update.as_deref(), progress);
     Ok(runner)
 }
 
@@ -315,7 +335,7 @@ pub fn finish_sign_in(state: &AppState, request: &LaunchRequest) -> bool {
     let Some(link) = request.sign_in_link() else {
         return false;
     };
-    if !state.running() || state.running_client() != client {
+    if !state.is_running(client) {
         return false;
     }
     if let Err(error) = launch::hand_to_running_roblox(client, link) {
@@ -398,7 +418,7 @@ pub fn collect_diagnostics(directory: &Path) -> anyhow::Result<std::path::PathBu
 }
 
 fn start_playing(state: &AppState, destination: Destination) {
-    if state.busy() || state.running() {
+    if state.busy() || state.is_running(Client::Player) {
         return;
     }
     let Some(runner) = selected_runner(state) else {
@@ -407,12 +427,12 @@ fn start_playing(state: &AppState, destination: Destination) {
     };
     let installed = roblox::installed_release(Client::Player);
     let mod_settings = mods::ModSettings::of(state);
-    let prefix_to_update = updatable_prefix(state);
+    let runner_upkeep = runner_upkeep(state);
 
     run_task(
         state,
         move |progress| {
-            let runner = prepare_runner(runner, prefix_to_update.as_deref(), progress)?;
+            let runner = prepare_runner(runner, &runner_upkeep, progress)?;
             roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
             progress.step("Applying mods");
             mods::prepare(&mod_settings)?;
@@ -431,7 +451,7 @@ fn start_playing(state: &AppState, destination: Destination) {
 }
 
 pub fn open_studio(state: &AppState, target: StudioTarget) {
-    if state.busy() || state.running() {
+    if state.busy() || state.is_running(Client::Studio) {
         return;
     }
     let Some(runner) = studio_runner(state) else {
@@ -441,12 +461,12 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         return;
     };
     let installed = roblox::installed_release(Client::Studio);
-    let prefix_to_update = updatable_prefix(state);
+    let runner_upkeep = runner_upkeep(state);
 
     run_task(
         state,
         move |progress| {
-            let runner = prepare_runner(runner, prefix_to_update.as_deref(), progress)?;
+            let runner = prepare_runner(runner, &runner_upkeep, progress)?;
             roblox::install_or_update(Client::Studio, installed.as_ref(), progress)?;
             Ok(runner)
         },
@@ -509,10 +529,10 @@ pub fn set_handler_enabled(state: &AppState, handler: Handler, enabled: bool) {
     }
 }
 
-pub fn stop(state: &AppState) {
-    if state.running() && !state.stopping() {
-        state.set_stopping(true);
-        launch::stop_roblox();
+pub fn stop(state: &AppState, client: Client) {
+    if matches!(state.session(client), Session::Opening | Session::Open) {
+        state.set_session(client, Session::Stopping);
+        launch::stop_roblox(state, client);
     }
 }
 

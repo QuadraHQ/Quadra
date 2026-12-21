@@ -16,7 +16,6 @@ use std::cell::RefCell;
 use std::fs::{self, File};
 use std::path::PathBuf;
 
-const SUPPORTED_ARCHITECTURE: &str = "x86_64";
 const EXECUTABLE_INSIDE_ARCHIVE: &str = "Rosemary/bin/rosemary";
 
 thread_local! {
@@ -50,8 +49,13 @@ pub fn installed_version() -> Option<String> {
 
 pub fn install(progress: &Progress) -> anyhow::Result<()> {
     progress.step("Finding the latest Rosemary");
-    let latest =
-        release::newest()?.context("No Quadra build of Rosemary has been released yet.")?;
+    let latest = release::newest()?.with_context(|| {
+        format!(
+            "No Quadra build of Rosemary has been released for {} computers yet. \
+             Install Rosemary yourself or with Butter instead.",
+            std::env::consts::ARCH
+        )
+    })?;
     update(&latest, progress)
 }
 
@@ -135,12 +139,6 @@ fn remove_versions_other_than(kept_version: &str) {
 }
 
 fn install_archive(archive: &Archive, progress: &Progress) -> anyhow::Result<()> {
-    if std::env::consts::ARCH != SUPPORTED_ARCHITECTURE {
-        bail!(
-            "Quadra's Rosemary is only built for {SUPPORTED_ARCHITECTURE} computers. \
-             Install Rosemary yourself or with Butter instead."
-        );
-    }
     let version = archive.version;
 
     let downloaded = paths::downloads_directory().join(archive.name);

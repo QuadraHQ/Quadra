@@ -1,4 +1,4 @@
-use crate::state::{AppState, Client};
+use crate::state::{AppState, Client, Session};
 use gtk::glib;
 use std::fs::File;
 use std::io::Read;
@@ -16,8 +16,8 @@ fn started_marker(client: Client) -> &'static str {
     }
 }
 
-pub fn follow(state: &AppState, log: File, writer_finished: Arc<AtomicBool>) {
-    state.clear_log();
+pub fn follow(state: &AppState, client: Client, log: File, writer_finished: Arc<AtomicBool>) {
+    state.clear_log(client);
 
     let (output_sender, output_receiver) = async_channel::unbounded();
     std::thread::spawn(move || read_until_writer_finishes(log, &writer_finished, &output_sender));
@@ -28,10 +28,10 @@ pub fn follow(state: &AppState, log: File, writer_finished: Arc<AtomicBool>) {
             while let Ok(more_output) = output_receiver.try_recv() {
                 output.push_str(&more_output);
             }
-            state.append_log(&output);
-            let has_started = output.contains(started_marker(state.running_client()));
-            if !state.roblox_graphics_started() && has_started {
-                state.set_roblox_graphics_started(true);
+            state.append_log(client, &output);
+            let has_started = output.contains(started_marker(client));
+            if has_started && state.session(client) == Session::Opening {
+                state.set_session(client, Session::Open);
             }
         }
     });

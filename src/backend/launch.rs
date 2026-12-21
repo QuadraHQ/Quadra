@@ -5,7 +5,7 @@ use super::{
     cpu_limit, fast_flags, gpus, live_log, mods, paths, prefix, release_channel, roblox, telemetry,
 };
 use crate::state::{
-    AppState, Client, CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar,
+    AppState, Client, CommandKey, PresentationMode, Renderer, Session, SwapInterval, TitleBar,
     USE_MONITOR_REFRESH_RATE,
 };
 use crate::utils::{find_in_path, is_executable_file};
@@ -15,6 +15,7 @@ use nix::sys::prctl::set_pdeathsig;
 use nix::sys::signal::{Signal, killpg, raise};
 use nix::unistd::{Pid, getppid};
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::Write;
@@ -25,7 +26,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-const LOG_FILE: &str = "roblox.log";
 const FORCE_STOP_DELAY: Duration = Duration::from_secs(10);
 const PROTOCOL_STRING_ARGUMENT: &str = "-protocolString";
 const VULKAN_DRIVERS_VARIABLE: &str = "VK_DRIVER_FILES";
@@ -38,7 +38,7 @@ struct RunningRoblox {
 }
 
 thread_local! {
-    static RUNNING_ROBLOX: RefCell<Option<RunningRoblox>> = const { RefCell::new(None) };
+    static RUNNING_ROBLOX: RefCell<HashMap<Client, RunningRoblox>> = RefCell::default();
 }
 
 pub fn start_roblox(
@@ -88,7 +88,7 @@ fn run(
     web_window: Option<WebWindow>,
 ) -> anyhow::Result<()> {
     fs::create_dir_all(paths::logs_directory())?;
-    let log_path = paths::logs_directory().join(LOG_FILE);
+    let log_path = paths::log_file(client);
     let mut log = File::create(&log_path)?;
     let log_reader = File::open(&log_path)?;
     let web_window =
@@ -106,17 +106,20 @@ fn run(
     let mut child = command
         .spawn()
         .with_context(|| format!("Couldn't start {}", command.get_program().display()))?;
-    RUNNING_ROBLOX.replace(Some(RunningRoblox {
-        process_group: child.id() as i32,
-        rosemary: runner.executable.clone(),
-        prefix_directory: prefix::directory_for(&state.prefix()),
-    }));
-    state.set_roblox_graphics_started(false);
-    state.set_running_client(client);
-    state.set_running(true);
+    RUNNING_ROBLOX.with_borrow_mut(|running_roblox| {
+        running_roblox.insert(
+            client,
+            RunningRoblox {
+                process_group: child.id() as i32,
+                rosemary: runner.executable.clone(),
+                prefix_directory: prefix::directory_for(&state.prefix()),
+            },
+        )
+    });
+    state.set_session(client, Session::Opening);
 
     let roblox_exited = Arc::new(AtomicBool::new(false));
-    live_log::follow(state, log_reader, roblox_exited.clone());
+    live_log::follow(state, client, log_reader, roblox_exited.clone());
 
     let (exit_sender, exit_receiver) = async_channel::bounded(1);
     std::thread::spawn(move || {
@@ -129,15 +132,13 @@ fn run(
     let state = state.clone();
     glib::spawn_future_local(async move {
         let exited_cleanly = exit_receiver.recv().await.unwrap_or(true);
-        RUNNING_ROBLOX.replace(None);
-        let crashed = !exited_cleanly && !state.stopping();
+        RUNNING_ROBLOX.with_borrow_mut(|running_roblox| running_roblox.remove(&client));
+        let crashed = !exited_cleanly && state.session(client) != Session::Stopping;
         if client == Client::Player {
             state.set_playtime_seconds(state.playtime_seconds() + started_at.elapsed().as_secs());
             report_mods_set_aside(&state, crashed);
         }
-        state.set_stopping(false);
-        state.set_running(false);
-        state.set_roblox_graphics_started(false);
+        state.set_session(client, Session::Closed);
         super::refresh(&state);
     });
 
@@ -187,7 +188,9 @@ fn report_mods_set_aside(state: &AppState, crashed: bool) {
 
 pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> {
     RUNNING_ROBLOX.with_borrow(|running_roblox| {
-        let running_roblox = running_roblox.as_ref().context("Roblox isn't running.")?;
+        let running_roblox = running_roblox
+            .get(&client)
+            .with_context(|| format!("{} isn't running.", client.name()))?;
         let mut handover = second_launch(
             &running_roblox.rosemary,
             &roblox::app_path(client),
@@ -222,39 +225,51 @@ fn second_launch(
     command
 }
 
-pub fn stop_roblox() {
+pub fn stop_roblox(state: &AppState, client: Client) {
     RUNNING_ROBLOX.with_borrow(|running_roblox| {
-        let Some(running_roblox) = running_roblox else {
+        let Some(stopped_roblox) = running_roblox.get(&client) else {
             return;
         };
 
-        let process_group = running_roblox.process_group;
+        let process_group = stopped_roblox.process_group;
         signal_process_group(process_group, Signal::SIGTERM);
         glib::timeout_add_local_once(FORCE_STOP_DELAY, move || {
-            if is_still_running(process_group) {
+            if is_still_running(client, process_group) {
                 signal_process_group(process_group, Signal::SIGKILL);
             }
         });
 
-        let mut stop_prefix_server = Command::new(&running_roblox.rosemary);
-        stop_prefix_server
-            .args(["server", "--stop"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        if let Some(prefix_directory) = &running_roblox.prefix_directory {
-            stop_prefix_server.env("ROSEMARY_PREFIX", prefix_directory);
-        }
-        if let Ok(mut stopping) = stop_prefix_server.spawn() {
-            std::thread::spawn(move || stopping.wait());
+        let another_client_keeps_using_the_prefix =
+            running_roblox.iter().any(|(&other_client, other_roblox)| {
+                other_client != client
+                    && state.session(other_client) != Session::Stopping
+                    && other_roblox.prefix_directory == stopped_roblox.prefix_directory
+            });
+        if !another_client_keeps_using_the_prefix {
+            stop_prefix_server(stopped_roblox);
         }
     });
 }
 
-fn is_still_running(process_group: i32) -> bool {
+fn stop_prefix_server(running_roblox: &RunningRoblox) {
+    let mut stop_prefix_server = Command::new(&running_roblox.rosemary);
+    stop_prefix_server
+        .args(["server", "--stop"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    if let Some(prefix_directory) = &running_roblox.prefix_directory {
+        stop_prefix_server.env("ROSEMARY_PREFIX", prefix_directory);
+    }
+    if let Ok(mut stopping) = stop_prefix_server.spawn() {
+        std::thread::spawn(move || stopping.wait());
+    }
+}
+
+fn is_still_running(client: Client, process_group: i32) -> bool {
     RUNNING_ROBLOX.with_borrow(|running_roblox| {
         running_roblox
-            .as_ref()
+            .get(&client)
             .is_some_and(|running_roblox| running_roblox.process_group == process_group)
     })
 }
@@ -345,6 +360,9 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
                 presentation_mode.to_owned(),
             ));
         }
+        if let Some(display_sync) = display_sync_value(state.display_sync()) {
+            environment.push(("ROSEMARY_METAL_DISPLAY_SYNC", display_sync.to_owned()));
+        }
         if let Some(device) = gpus::device_select_value(&state.gpu()) {
             environment.push(("MESA_VK_DEVICE_SELECT", device.to_owned()));
             environment.push(("MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE", "1".to_owned()));
@@ -424,6 +442,11 @@ fn studio_arguments(state: &AppState, target: &StudioTarget) -> Vec<OsString> {
     }
 }
 
+/// Rosemary renders as fast as it can unless told to pace Roblox to the display.
+fn display_sync_value(on: bool) -> Option<&'static str> {
+    on.then_some("1")
+}
+
 fn presentation_mode_value(mode: PresentationMode) -> Option<&'static str> {
     match mode {
         PresentationMode::Default => None,
@@ -475,6 +498,12 @@ mod tests {
     fn only_a_hidden_menu_bar_sets_the_rosemary_menu() {
         assert_eq!(menu_value(true), None);
         assert_eq!(menu_value(false), Some("none"));
+    }
+
+    #[test]
+    fn only_a_limited_frame_rate_sets_rosemary_display_sync() {
+        assert_eq!(display_sync_value(false), None);
+        assert_eq!(display_sync_value(true), Some("1"));
     }
 
     #[test]

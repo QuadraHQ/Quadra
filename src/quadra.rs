@@ -13,8 +13,8 @@ use crate::components::update_banner::update_banner;
 use crate::pages::home::home_page;
 use crate::pages::servers::servers_page;
 use crate::pages::settings::settings_page;
-use crate::state::{AppState, LaunchMode};
-use crate::utils::show_only_while_roblox_is_selected;
+use crate::state::{AppState, Client, LaunchMode};
+use crate::utils::{run_after_first_frame, show_only_while_roblox_is_selected};
 use adw::{Application, ApplicationWindow, ToolbarView, ViewStack, prelude::*};
 use gtk::glib;
 use std::cell::{Cell, RefCell};
@@ -72,6 +72,15 @@ impl Quadra {
             quits_once_roblox_exits: Cell::new(false),
         });
 
+        run_after_first_frame(
+            &quadra.window,
+            glib::clone!(
+                #[strong]
+                state,
+                move || backend::list_gpus(&state)
+            ),
+        );
+
         quadra.window.connect_visible_notify(glib::clone!(
             #[weak]
             quadra,
@@ -121,7 +130,7 @@ impl Quadra {
         if backend::finish_sign_in(&self.state, &request) {
             return;
         }
-        if self.state.running() || self.state.busy() {
+        if self.state.is_running(request.client()) || self.state.busy() {
             self.show(Page::Home);
             return;
         }
@@ -183,7 +192,9 @@ impl Quadra {
         }
         self.quits_once_roblox_exits.set(true);
         self.window.set_visible(false);
-        backend::stop(&self.state);
+        for client in Client::ALL {
+            backend::stop(&self.state, client);
+        }
     }
 
     fn adjust_window_to_running_roblox(&self) {

@@ -39,6 +39,13 @@ Options go after `bash -s --`, for example `curl -fsSL https://quadrahq.org/inst
 
 The installer checks every download against the release's `SHA256SUMS` before installing it.
 
+### ARM64
+
+Quadra runs on aarch64 Linux too. Without help, Rosemary emulates Roblox's Intel build there, which is slow.
+Loading [Rosemary's kernel module](https://github.com/QuadraHQ/rosemary-fork/blob/quadra-vr/docs/installing.md#native-arm64-on-aarch64-linux)
+lets Quadra install Roblox's arm64 build and run it natively instead; Quadra switches builds by itself once
+`/dev/rosemary` exists. Kernels that use KPTI clear the register the module sets, so on those Roblox stays emulated.
+
 ## Build instructions
 
 **Prerequisites:**
@@ -74,7 +81,7 @@ cd build/flatpak && flatpak-builder --force-clean --user --install-deps-from=fla
 ./build/appimage/build.sh
 ```
 
-The AppImage is written to `build/appimage/Quadra-x86_64.AppImage`.
+The AppImage is written to `build/appimage/Quadra-<arch>.AppImage`, where `<arch>` is `x86_64` or `aarch64`.
 
 **Nix:**
 
@@ -103,6 +110,36 @@ Flake input:
 }
 ```
 
+**GUIX:**
+
+Channel input:
+
+```Scheme
+(cons*
+
+(channel
+ (name 'quadra)
+ (url "https://github.com/QuadraHQ/Quadra.git")
+ (branch "main"))
+
+%default-channels)
+```
+
+Update channel:
+
+
+```sh
+guix pull
+```
+
+Add to packages:
+
+
+```Scheme
+(packages (append (list
+	  quadra) %base-packages))
+```
+
 ## Relevant directories
 
 - `~/.local/share/quadra`: Where Quadra stores its data
@@ -118,4 +155,4 @@ Flake input:
 
 ## License
 
-GPL-3.0-only.
+MIT.
