@@ -77,8 +77,8 @@ pub use web_window::is_installed as web_window_is_installed;
 pub const ROVALRA_IS_ENABLED: bool = true;
 
 use crate::state::{
-    AppState, Client, Interface, QUADRA_PREFIX, QUADRA_RUNNER, Regions, SAME_RUNNER_AS_PLAYER,
-    Session,
+    AppState, Client, Interface, PreferredPackage, QUADRA_PREFIX, QUADRA_RUNNER, Regions,
+    SAME_RUNNER_AS_PLAYER, Session,
 };
 use crate::utils::{is_executable_file, is_running_in_flatpak};
 use anyhow::{Context, ensure};
@@ -227,12 +227,13 @@ pub fn install(state: &AppState, client: Client) {
     let prefix_without_darwin_base =
         prefix::directory_for(&state.prefix()).filter(|_| !state.darwin_base_installed());
     let client_is_missing = !state.is_installed(client);
+    let package = state.rosemary_package();
 
     run_task(
         state,
         move |progress| {
             let rosemary = if should_install_quadra_rosemary {
-                quadra_rosemary::install_latest(progress)?;
+                quadra_rosemary::install_latest(package, progress)?;
                 Some(quadra_rosemary::executable())
             } else {
                 installed_rosemary
@@ -257,20 +258,30 @@ pub fn install(state: &AppState, client: Client) {
 }
 
 pub fn install_rosemary(state: &AppState) {
-    run_task(state, quadra_rosemary::install_latest, |state, ()| {
-        refresh(state);
-        state.set_runner(QUADRA_RUNNER);
-        quadra_rosemary::look_for_update(state);
-    });
+    let package = state.rosemary_package();
+    run_task(
+        state,
+        move |progress| quadra_rosemary::install_latest(package, progress),
+        |state, ()| {
+            refresh(state);
+            state.set_runner(QUADRA_RUNNER);
+            quadra_rosemary::look_for_update(state);
+        },
+    );
 }
 
 pub fn install_rosemary_version(state: &AppState, version: &str) {
+    if state.running() {
+        state.report_error("Close Roblox before installing a Rosemary version.");
+        return;
+    }
     let Some(release) = quadra_rosemary::release_of(version) else {
         return;
     };
+    let package = state.rosemary_package();
     run_task(
         state,
-        move |progress| quadra_rosemary::install(&release, progress),
+        move |progress| quadra_rosemary::install(&release, package, progress),
         |state, ()| {
             refresh(state);
             quadra_rosemary::look_for_update(state);
@@ -329,11 +340,12 @@ fn runner_upkeep(state: &AppState) -> RunnerUpkeep {
 
 fn prepare_runner(
     runner: Runner,
+    package: PreferredPackage,
     upkeep: &RunnerUpkeep,
     progress: &Progress,
 ) -> anyhow::Result<Runner> {
     if runner.is_quadra() && !runner.is_installed() {
-        quadra_rosemary::install_latest(progress)?;
+        quadra_rosemary::install_latest(package, progress)?;
     }
     let RunnerUpkeep::UpdateBeforeLaunch {
         superseded_rosemary,
@@ -342,7 +354,12 @@ fn prepare_runner(
     else {
         return Ok(runner.with_current_executable());
     };
-    update_quadra_rosemary_before_launch(&runner, superseded_rosemary.as_deref(), progress);
+    update_quadra_rosemary_before_launch(
+        &runner,
+        package,
+        superseded_rosemary.as_deref(),
+        progress,
+    );
     let runner = runner.with_current_executable();
     update_darwin_base_before_launch(&runner.executable, prefix_to_update.as_deref(), progress);
     Ok(runner)
@@ -350,6 +367,7 @@ fn prepare_runner(
 
 fn update_quadra_rosemary_before_launch(
     runner: &Runner,
+    package: PreferredPackage,
     superseded_version: Option<&str>,
     progress: &Progress,
 ) {
@@ -360,7 +378,7 @@ fn update_quadra_rosemary_before_launch(
     else {
         return;
     };
-    if let Err(error) = quadra_rosemary::update(&release, superseded_version, progress) {
+    if let Err(error) = quadra_rosemary::update(&release, package, superseded_version, progress) {
         eprintln!("Couldn't update Rosemary, launching with the current one: {error:#}");
     }
 }
@@ -385,10 +403,13 @@ pub fn update_quadra_rosemary(state: &AppState) {
         return;
     };
     let superseded_version = quadra_rosemary::version_superseded_by_update(state);
+    let package = state.rosemary_package();
 
     run_task(
         state,
-        move |progress| quadra_rosemary::update(&release, superseded_version.as_deref(), progress),
+        move |progress| {
+            quadra_rosemary::update(&release, package, superseded_version.as_deref(), progress)
+        },
         |state, ()| refresh(state),
     );
 }
@@ -556,11 +577,12 @@ fn start_playing(state: &AppState, destination: Destination) {
     let installed = roblox::installed_release(Client::Player);
     let mod_settings = mods::ModSettings::of(state);
     let runner_upkeep = runner_upkeep(state);
+    let package = state.rosemary_package();
 
     run_task(
         state,
         move |progress| {
-            let runner = prepare_runner(runner, &runner_upkeep, progress)?;
+            let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
             roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
             progress.step("Applying mods");
             mods::prepare(&mod_settings)?;
@@ -590,11 +612,12 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
     };
     let installed = roblox::installed_release(Client::Studio);
     let runner_upkeep = runner_upkeep(state);
+    let package = state.rosemary_package();
 
     run_task(
         state,
         move |progress| {
-            let runner = prepare_runner(runner, &runner_upkeep, progress)?;
+            let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
             roblox::install_or_update(Client::Studio, installed.as_ref(), progress)?;
             Ok(runner)
         },

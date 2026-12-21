@@ -8,6 +8,7 @@ mod mods;
 mod regions;
 mod roblox_settings;
 mod rosemary_options;
+mod rosemary_packages;
 mod rosemary_versions;
 mod server_history;
 mod session;
@@ -23,6 +24,7 @@ pub use mods::{CursorStyle, DeathSound, FontStyle};
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
+pub use rosemary_packages::{PreferredPackage, RosemaryPackage};
 pub use rosemary_versions::{RosemaryVersion, RosemaryVersions};
 pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
 pub use session::Session;
@@ -179,6 +181,7 @@ mod imp {
             presentation_mode: PresentationMode,
             opengl_swap_interval: SwapInterval,
             title_bar: TitleBar,
+            rosemary_package: PreferredPackage,
             command_key: CommandKey,
             death_sound: DeathSound,
             cursor_style: CursorStyle,

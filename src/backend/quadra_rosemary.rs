@@ -1,5 +1,6 @@
 mod release;
 
+use super::appimage_runners::{EXTRACTED_DIRECTORY, extract};
 use super::background::{Progress, run_quietly};
 use super::download::{
     checksum_listed_for, download_file, remove_directory_if_present, replace_directory,
@@ -8,16 +9,22 @@ use super::download::{
 use super::paths;
 use super::req_agent::get_text;
 use super::updater::version::Version;
-use crate::state::{AppState, RosemaryVersion, RosemaryVersions};
+use crate::state::{
+    AppState, Choice, PreferredPackage, RosemaryPackage, RosemaryVersion, RosemaryVersions,
+};
 use anyhow::{Context, bail, ensure};
 use flate2::read::GzDecoder;
 use release::{Archive, RosemaryRelease};
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 const EXECUTABLE_INSIDE_ARCHIVE: &str = "Rosemary/bin/rosemary";
+const ROSEMARY_DIRECTORY: &str = "Rosemary";
+const ONLY_IN_APPIMAGES: &str = "Rosemary/rosemary.desktop";
+const ONLY_IN_STEAM_TOOLS: &str = "Rosemary/toolmanifest.vdf";
 const WEB_VIEW_LIBRARY: &str = "libwebkitgtk-6.0.so.4";
 
 thread_local! {
@@ -67,26 +74,50 @@ fn newest_first(names: Vec<String>) -> Vec<String> {
 }
 
 pub fn refresh_versions(state: &AppState) {
+    let installed = installed_versions()
+        .into_iter()
+        .map(|version| {
+            let package = package_in(&paths::quadra_rosemary_directory(&version));
+            (version, package)
+        })
+        .collect();
     let released = RELEASES.with_borrow(|releases| {
         releases
             .iter()
-            .map(|release| release.version.clone())
+            .map(|release| {
+                let packages = release.archives.keys().copied().collect();
+                (release.version.clone(), packages)
+            })
             .collect()
     });
-    let versions = installed_and_released(installed_versions(), released);
+    let versions = installed_and_released(&installed, &released);
     if state.rosemary_versions() != versions {
         state.set_rosemary_versions(versions);
     }
 }
 
-fn installed_and_released(installed: Vec<String>, released: Vec<String>) -> RosemaryVersions {
-    let mut names = newest_first([installed.clone(), released].concat());
+fn package_in(version_directory: &Path) -> RosemaryPackage {
+    if version_directory.join(ONLY_IN_APPIMAGES).exists() {
+        RosemaryPackage::AppImage
+    } else if version_directory.join(ONLY_IN_STEAM_TOOLS).exists() {
+        RosemaryPackage::SteamTool
+    } else {
+        RosemaryPackage::SystemLibraries
+    }
+}
+
+fn installed_and_released(
+    installed: &HashMap<String, RosemaryPackage>,
+    released: &HashMap<String, Vec<RosemaryPackage>>,
+) -> RosemaryVersions {
+    let mut names = newest_first(installed.keys().chain(released.keys()).cloned().collect());
     names.dedup();
     RosemaryVersions(
         names
             .into_iter()
             .map(|name| RosemaryVersion {
-                installed: installed.contains(&name),
+                installed: installed.get(&name).copied(),
+                released: released.get(&name).cloned().unwrap_or_default(),
                 name,
             })
             .collect(),
@@ -120,7 +151,7 @@ pub fn release_of(version: &str) -> Option<RosemaryRelease> {
     })
 }
 
-pub fn install_latest(progress: &Progress) -> anyhow::Result<()> {
+pub fn install_latest(preferred: PreferredPackage, progress: &Progress) -> anyhow::Result<()> {
     progress.step("Finding the latest Rosemary");
     let latest = release::newest()?.with_context(|| {
         format!(
@@ -129,7 +160,7 @@ pub fn install_latest(progress: &Progress) -> anyhow::Result<()> {
             std::env::consts::ARCH
         )
     })?;
-    install(&latest, progress)
+    install(&latest, preferred, progress)
 }
 
 pub fn look_for_update(state: &AppState) {
@@ -185,10 +216,11 @@ fn superseded_among(installed_newest_first: &[String], state: &AppState) -> Opti
 
 pub fn update(
     release: &RosemaryRelease,
+    preferred: PreferredPackage,
     superseded_version: Option<&str>,
     progress: &Progress,
 ) -> anyhow::Result<()> {
-    install(release, progress)?;
+    install(release, preferred, progress)?;
     if let Some(superseded_version) = superseded_version
         && let Err(error) = remove(superseded_version)
     {
@@ -209,41 +241,66 @@ fn remove_from(versions_directory: &Path, version: &str) -> anyhow::Result<()> {
     remove_directory_if_present(&versions_directory.join(installed_version))
 }
 
-pub fn install(release: &RosemaryRelease, progress: &Progress) -> anyhow::Result<()> {
+pub fn install(
+    release: &RosemaryRelease,
+    preferred: PreferredPackage,
+    progress: &Progress,
+) -> anyhow::Result<()> {
     let version = &release.version;
     progress.step(format!("Finding the checksum of Rosemary {version}"));
     let checksums = get_text(&release.checksums_url)?;
 
     let destination = paths::quadra_rosemary_directory(version);
     let unpacking = destination.with_file_name(format!(".{version}.unpacking"));
-    unpack_working_build(release, web_views_can_open(), &unpacking, |archive| {
-        download_and_unpack(version, archive, &checksums, &unpacking, progress)
-    })?;
+    unpack_working_build(
+        release,
+        preferred,
+        web_views_can_open(),
+        &unpacking,
+        |package, archive| {
+            download_and_unpack(version, package, archive, &checksums, &unpacking, progress)
+        },
+    )?;
     replace_directory(&unpacking, &destination)
 }
 
 fn unpack_working_build(
     release: &RosemaryRelease,
+    preferred: PreferredPackage,
     web_views_can_open: bool,
     unpacking: &Path,
-    unpack: impl Fn(&Archive) -> anyhow::Result<()>,
+    unpack: impl Fn(RosemaryPackage, &Archive) -> anyhow::Result<()>,
 ) -> anyhow::Result<()> {
-    if web_views_can_open && let Some(light_archive) = &release.light_archive {
-        unpack(light_archive)?;
-        if starts(&unpacking.join(EXECUTABLE_INSIDE_ARCHIVE)) {
+    let version = &release.version;
+    let candidates: Vec<(RosemaryPackage, &Archive)> = release
+        .archives
+        .iter()
+        .map(|(package, archive)| (*package, archive))
+        .filter(|(package, _)| preferred.package().is_none_or(|wanted| wanted == *package))
+        .collect();
+    ensure!(
+        !candidates.is_empty(),
+        "Rosemary {version} has no \"{}\" package. Choose another package in Settings.",
+        preferred.label()
+    );
+
+    for (package, archive) in candidates {
+        let needs_system_libraries = package == RosemaryPackage::SystemLibraries;
+        if needs_system_libraries && !web_views_can_open {
+            continue;
+        }
+        unpack(package, archive)?;
+        if !needs_system_libraries || starts(&unpacking.join(EXECUTABLE_INSIDE_ARCHIVE)) {
             return Ok(());
         }
         remove_directory_if_present(unpacking)?;
     }
 
-    let steam_tool_archive = release.steam_tool_archive.as_ref().with_context(|| {
-        format!(
-            "Rosemary {} can't run on this system. It needs WebKitGTK 6.0, libcurl, \
-             libxkbcommon, zlib and glibc 2.39 or newer.",
-            release.version
-        )
-    })?;
-    unpack(steam_tool_archive)
+    bail!(
+        "Rosemary {version} can't use this system's libraries. It needs WebKitGTK 6.0, libcurl, \
+         libxkbcommon, zlib and glibc 2.39 or newer. Install them, or choose a package that \
+         bundles its libraries."
+    )
 }
 
 fn web_views_can_open() -> bool {
@@ -264,6 +321,7 @@ fn starts(rosemary: &Path) -> bool {
 
 fn download_and_unpack(
     version: &str,
+    package: RosemaryPackage,
     archive: &Archive,
     checksums: &str,
     unpacking: &Path,
@@ -293,19 +351,18 @@ fn download_and_unpack(
     remove_directory_if_present(unpacking)?;
     fs::create_dir_all(unpacking)?;
 
-    let mut tar = tar::Archive::new(GzDecoder::new(File::open(&downloaded)?));
-    tar.set_preserve_permissions(true);
-    for entry in tar.entries()? {
-        let mut entry = entry?;
-        let path = entry.path()?.into_owned();
-        let stayed_inside = entry
-            .unpack_in(unpacking)
-            .with_context(|| format!("Couldn't unpack {}", path.display()))?;
-        ensure!(
-            stayed_inside,
-            "Refused to unpack {}: it points outside the archive.",
-            path.display()
-        );
+    match package {
+        RosemaryPackage::AppImage => {
+            extract(&downloaded, unpacking)?;
+            fs::rename(
+                unpacking.join(EXTRACTED_DIRECTORY),
+                unpacking.join(ROSEMARY_DIRECTORY),
+            )
+            .context("The Rosemary AppImage is empty.")?;
+        }
+        RosemaryPackage::SystemLibraries | RosemaryPackage::SteamTool => {
+            unpack_tar(&downloaded, unpacking)?;
+        }
     }
 
     ensure!(
@@ -314,6 +371,24 @@ fn download_and_unpack(
     );
     let _ = fs::remove_file(&downloaded);
 
+    Ok(())
+}
+
+fn unpack_tar(archive: &Path, destination: &Path) -> anyhow::Result<()> {
+    let mut tar = tar::Archive::new(GzDecoder::new(File::open(archive)?));
+    tar.set_preserve_permissions(true);
+    for entry in tar.entries()? {
+        let mut entry = entry?;
+        let path = entry.path()?.into_owned();
+        let stayed_inside = entry
+            .unpack_in(destination)
+            .with_context(|| format!("Couldn't unpack {}", path.display()))?;
+        ensure!(
+            stayed_inside,
+            "Refused to unpack {}: it points outside the archive.",
+            path.display()
+        );
+    }
     Ok(())
 }
 
@@ -339,111 +414,204 @@ mod tests {
         symlink(find_in_path(program).unwrap(), executable).unwrap();
     }
 
-    fn archive(name: &str) -> Option<Archive> {
-        Some(Archive {
-            name: name.to_owned(),
-            url: String::new(),
-        })
-    }
+    const ALL_PACKAGES: [RosemaryPackage; 3] = [
+        RosemaryPackage::SystemLibraries,
+        RosemaryPackage::SteamTool,
+        RosemaryPackage::AppImage,
+    ];
 
-    fn release_with(
-        light_archive: Option<Archive>,
-        steam_tool_archive: Option<Archive>,
-    ) -> RosemaryRelease {
+    fn release_with(packages: &[RosemaryPackage]) -> RosemaryRelease {
+        let archive = |package: &RosemaryPackage| Archive {
+            name: package.label().to_owned(),
+            url: String::new(),
+        };
         RosemaryRelease {
             version: "v0.6.1-quadra.2".to_owned(),
             checksums_url: String::new(),
-            light_archive,
-            steam_tool_archive,
+            archives: packages
+                .iter()
+                .map(|package| (*package, archive(package)))
+                .collect(),
         }
     }
 
+    #[derive(Clone, Copy)]
+    struct System {
+        web_views_can_open: bool,
+        runs_system_libraries_build: bool,
+    }
+
+    const CAPABLE_SYSTEM: System = System {
+        web_views_can_open: true,
+        runs_system_libraries_build: true,
+    };
+    const WITHOUT_WEB_VIEWS: System = System {
+        web_views_can_open: false,
+        ..CAPABLE_SYSTEM
+    };
+    const WITH_OLD_LIBRARIES: System = System {
+        runs_system_libraries_build: false,
+        ..CAPABLE_SYSTEM
+    };
+
     struct Unpacked {
-        archives: Vec<String>,
+        packages: Vec<RosemaryPackage>,
         result: anyhow::Result<()>,
         left_something_behind: bool,
     }
 
     fn unpack(
         test_name: &str,
-        release: &RosemaryRelease,
-        web_views_can_open: bool,
-        light_build_runs: bool,
+        released: &[RosemaryPackage],
+        preferred: PreferredPackage,
+        system: System,
     ) -> Unpacked {
         let unpacking = test_directory(test_name);
-        let archives = RefCell::new(Vec::new());
-        let result = unpack_working_build(release, web_views_can_open, &unpacking, |archive| {
-            archives.borrow_mut().push(archive.name.clone());
-            let program = if light_build_runs { "bash" } else { "false" };
-            put_program_as_rosemary(program, &unpacking);
-            Ok(())
-        });
-        let left_something_behind = unpacking.exists();
+        let packages = RefCell::new(Vec::new());
+        let result = unpack_working_build(
+            &release_with(released),
+            preferred,
+            system.web_views_can_open,
+            &unpacking,
+            |package, _| {
+                packages.borrow_mut().push(package);
+                let program = if system.runs_system_libraries_build {
+                    "bash"
+                } else {
+                    "false"
+                };
+                put_program_as_rosemary(program, &unpacking);
+                Ok(())
+            },
+        );
+        let left_something_behind = unpacking.join(EXECUTABLE_INSIDE_ARCHIVE).exists();
         let _ = fs::remove_dir_all(&unpacking);
         Unpacked {
-            archives: archives.into_inner(),
+            packages: packages.into_inner(),
             result,
             left_something_behind,
         }
     }
 
     #[test]
-    fn the_light_archive_is_used_when_it_starts() {
-        let release = release_with(archive("light"), archive("steam"));
-        let unpacked = unpack("light", &release, true, true);
-        assert!(unpacked.result.is_ok());
-        assert_eq!(unpacked.archives, ["light"]);
+    fn automatic_takes_the_first_package_that_works_here() {
+        use RosemaryPackage::{AppImage, SteamTool, SystemLibraries};
+        let cases: [(&[RosemaryPackage], System, &[RosemaryPackage]); 5] = [
+            (&ALL_PACKAGES, CAPABLE_SYSTEM, &[SystemLibraries]),
+            (
+                &ALL_PACKAGES,
+                WITH_OLD_LIBRARIES,
+                &[SystemLibraries, SteamTool],
+            ),
+            (&ALL_PACKAGES, WITHOUT_WEB_VIEWS, &[SteamTool]),
+            (&[SteamTool, AppImage], CAPABLE_SYSTEM, &[SteamTool]),
+            (&[SystemLibraries, AppImage], WITHOUT_WEB_VIEWS, &[AppImage]),
+        ];
+        for (released, system, unpacked_packages) in cases {
+            let unpacked = unpack("automatic", released, PreferredPackage::Automatic, system);
+            assert!(unpacked.result.is_ok());
+            assert_eq!(unpacked.packages, unpacked_packages);
+        }
     }
 
     #[test]
-    fn the_steam_tool_is_used_when_the_light_build_cannot_work_here() {
-        let release = release_with(archive("light"), archive("steam"));
-        let unpacked = unpack("broken", &release, true, false);
-        assert!(unpacked.result.is_ok());
-        assert_eq!(unpacked.archives, ["light", "steam"]);
+    fn a_chosen_package_is_the_only_one_tried() {
+        for preferred in [
+            PreferredPackage::SystemLibraries,
+            PreferredPackage::SteamTool,
+            PreferredPackage::AppImage,
+        ] {
+            let unpacked = unpack("chosen", &ALL_PACKAGES, preferred, CAPABLE_SYSTEM);
+            assert!(unpacked.result.is_ok());
+            assert_eq!(unpacked.packages, [preferred.package().unwrap()]);
+        }
+    }
 
-        let unpacked = unpack("no-web-views", &release, false, true);
-        assert!(unpacked.result.is_ok());
-        assert_eq!(unpacked.archives, ["steam"]);
-
+    #[test]
+    fn a_chosen_package_that_was_not_released_is_refused() {
         let unpacked = unpack(
-            "steam-only",
-            &release_with(None, archive("steam")),
-            true,
-            true,
+            "unreleased",
+            &[RosemaryPackage::SteamTool, RosemaryPackage::AppImage],
+            PreferredPackage::SystemLibraries,
+            CAPABLE_SYSTEM,
         );
-        assert!(unpacked.result.is_ok());
-        assert_eq!(unpacked.archives, ["steam"]);
+        let problem = unpacked.result.unwrap_err().to_string();
+        assert!(problem.contains("System libraries"), "{problem}");
+        assert_eq!(unpacked.packages, []);
     }
 
     #[test]
-    fn a_light_build_that_cannot_start_is_refused_and_cleaned_up() {
-        let release = release_with(archive("light"), None);
-        let unpacked = unpack("refused", &release, true, false);
-        assert!(unpacked.result.is_err());
-        assert!(!unpacked.left_something_behind);
+    fn system_libraries_that_cannot_work_here_are_refused_and_cleaned_up() {
+        for system in [WITHOUT_WEB_VIEWS, WITH_OLD_LIBRARIES] {
+            let unpacked = unpack(
+                "refused",
+                &ALL_PACKAGES,
+                PreferredPackage::SystemLibraries,
+                system,
+            );
+            let problem = unpacked.result.unwrap_err().to_string();
+            assert!(problem.contains("WebKitGTK 6.0"), "{problem}");
+            assert!(!unpacked.packages.contains(&RosemaryPackage::SteamTool));
+            assert!(!unpacked.left_something_behind);
+        }
+    }
+
+    #[test]
+    fn the_installed_package_is_recognized_by_its_files() {
+        let directory = test_directory("package");
+        put_program_as_rosemary("true", &directory);
+        assert_eq!(package_in(&directory), RosemaryPackage::SystemLibraries);
+        fs::write(directory.join(ONLY_IN_STEAM_TOOLS), "").unwrap();
+        assert_eq!(package_in(&directory), RosemaryPackage::SteamTool);
+        fs::remove_file(directory.join(ONLY_IN_STEAM_TOOLS)).unwrap();
+        fs::write(directory.join(ONLY_IN_APPIMAGES), "").unwrap();
+        assert_eq!(package_in(&directory), RosemaryPackage::AppImage);
+        fs::remove_dir_all(&directory).unwrap();
     }
 
     #[test]
     fn installed_and_released_versions_are_merged_newest_first() {
-        let names = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect();
+        use RosemaryPackage::{AppImage, SteamTool, SystemLibraries};
+        let installed = [
+            ("v0.5.0-quadra.9", AppImage),
+            ("v0.4.0-quadra.1", SteamTool),
+        ];
+        let released = [
+            ("v0.5.0-quadra.10", vec![SteamTool, AppImage]),
+            ("v0.6.0-quadra.1", ALL_PACKAGES.to_vec()),
+            ("v0.5.0-quadra.9", vec![SteamTool, AppImage]),
+        ];
         let versions = installed_and_released(
-            names(&["v0.5.0-quadra.9", "v0.4.0-quadra.1"]),
-            names(&["v0.5.0-quadra.10", "v0.6.0-quadra.1", "v0.5.0-quadra.9"]),
+            &installed
+                .map(|(name, package)| (name.to_owned(), package))
+                .into(),
+            &released
+                .map(|(name, packages)| (name.to_owned(), packages))
+                .into(),
         );
         assert_eq!(versions.newest_installed(), Some("v0.5.0-quadra.9"));
-        let listed: Vec<(&str, bool)> = versions
+        let listed: Vec<_> = versions
             .0
             .iter()
-            .map(|version| (version.name.as_str(), version.installed))
+            .map(|version| {
+                (
+                    version.name.as_str(),
+                    version.installed,
+                    version.released.as_slice(),
+                )
+            })
             .collect();
         assert_eq!(
             listed,
             [
-                ("v0.6.0-quadra.1", false),
-                ("v0.5.0-quadra.10", false),
-                ("v0.5.0-quadra.9", true),
-                ("v0.4.0-quadra.1", true),
+                (
+                    "v0.6.0-quadra.1",
+                    None,
+                    &[SystemLibraries, SteamTool, AppImage][..]
+                ),
+                ("v0.5.0-quadra.10", None, &[SteamTool, AppImage]),
+                ("v0.5.0-quadra.9", Some(AppImage), &[SteamTool, AppImage]),
+                ("v0.4.0-quadra.1", Some(SteamTool), &[]),
             ]
         );
     }

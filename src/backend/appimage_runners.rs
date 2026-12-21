@@ -13,7 +13,7 @@ const FILE_EXTENSIONS: [&str; 2] = [".AppImage", ".appimage"];
 const SIGNATURE: [u8; 3] = *b"AI\x02";
 const SIGNATURE_OFFSET: u64 = 8;
 const EXECUTABLE_MODE: u32 = 0o755;
-const EXTRACTED_DIRECTORY: &str = "squashfs-root";
+pub const EXTRACTED_DIRECTORY: &str = "squashfs-root";
 const ROSEMARY_INSIDE_APPIMAGE: &str = "bin/rosemary";
 
 pub fn is_appimage(file: &Path) -> bool {
@@ -78,7 +78,7 @@ fn install_into(
     installed.map(|()| format!("{RUNNER_NAME_PREFIX}{name}"))
 }
 
-fn extract(appimage: &Path, destination: &Path) -> anyhow::Result<()> {
+pub fn extract(appimage: &Path, destination: &Path) -> anyhow::Result<()> {
     let runnable_copy = destination.join("runnable.AppImage");
     fs::copy(appimage, &runnable_copy)
         .with_context(|| format!("Couldn't read {}", appimage.display()))?;
@@ -102,6 +102,7 @@ fn extract(appimage: &Path, destination: &Path) -> anyhow::Result<()> {
         output.status,
         String::from_utf8_lossy(&output.stderr).trim()
     );
+    fs::remove_file(&runnable_copy)?;
     Ok(())
 }
 

@@ -156,7 +156,7 @@ Add to packages:
 - `~/.local/share/quadra`: Where Quadra stores its data
 - `~/.local/share/quadra/prefix`: The Rosemary prefix Roblox runs in, unless you choose another one in Settings
 - `~/.local/share/quadra/prefixes/<name>`: Rosemary prefixes you created
-- `~/.local/share/quadra/rosemary/<version>`: Installed Rosemary versions
+- `~/.local/share/quadra/rosemary/<version>`: Installed Rosemary versions, each as the package chosen in the Rosemary settings
 - `~/.local/share/quadra/appimage-runners/<name>`: Unpacked Rosemary AppImages you added as runners
 - `~/.local/share/quadra/roblox`: The Roblox Player installation
 - `~/.local/share/quadra/logs`: Quadra and Roblox logs

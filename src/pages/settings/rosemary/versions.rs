@@ -1,15 +1,21 @@
 use super::remove_button::remove_button;
-use super::version_status::version_status;
+use super::version_status::{install_label, version_status};
 use crate::backend;
 use crate::components::confirm_dialog::confirm_destruction;
-use crate::state::{AppState, RosemaryVersion};
+use crate::pages::settings::bound_rows::choice_row;
+use crate::state::{AppState, PreferredPackage, RosemaryVersion};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-const PROPERTIES_THAT_DECIDE_VERSION_ROWS: [&str; 4] =
-    ["runner", "studio-runner", "busy", "running"];
+const PROPERTIES_THAT_DECIDE_VERSION_ROWS: [&str; 5] = [
+    "runner",
+    "studio-runner",
+    "rosemary-package",
+    "busy",
+    "running",
+];
 
 struct VersionRow {
     version: RosemaryVersion,
@@ -29,6 +35,7 @@ pub fn versions_group(state: &AppState) -> adw::PreferencesGroup {
              and updates itself. Use a version to stay on it.",
         )
         .build();
+    group.add(&package_row(state));
     let rows = VersionRows::default();
 
     state.follow_properties(
@@ -51,6 +58,19 @@ pub fn versions_group(state: &AppState) -> adw::PreferencesGroup {
     ));
 
     group
+}
+
+fn package_row(state: &AppState) -> adw::ComboRow {
+    let row = choice_row::<PreferredPackage>(state, "rosemary-package", "Package");
+    state.follow_properties(
+        &["rosemary-package"],
+        glib::clone!(
+            #[weak]
+            row,
+            move |state| row.set_subtitle(state.rosemary_package().description())
+        ),
+    );
+    row
 }
 
 fn show_versions(group: &adw::PreferencesGroup, rows: &VersionRows, state: &AppState) {
@@ -95,10 +115,9 @@ impl VersionRow {
             move |button| confirm_removal(button, &state, &name)
         ));
 
-        use_button.set_visible(version.installed);
-        remove_button.set_visible(version.installed);
-        install_button.set_visible(!version.installed);
-        for button in [&use_button, &install_button, &remove_button] {
+        use_button.set_visible(version.installed.is_some());
+        remove_button.set_visible(version.installed.is_some());
+        for button in [&install_button, &use_button, &remove_button] {
             row.add_suffix(button);
         }
 
@@ -116,7 +135,11 @@ impl VersionRow {
     fn follow(&self, state: &AppState) {
         let is_idle = !state.busy() && !state.running();
         let is_selected = state.runner() == backend::pinned_runner_name(&self.version.name);
-        self.row.set_subtitle(version_status(state, &self.version));
+        self.row.set_subtitle(&version_status(state, &self.version));
+        self.install_button
+            .set_label(&install_label(state, &self.version));
+        self.install_button
+            .set_visible(self.version.can_be_installed_as(state.rosemary_package()));
         self.use_button.set_sensitive(is_idle && !is_selected);
         self.install_button.set_sensitive(is_idle);
         self.remove_button.set_sensitive(is_idle);

@@ -1,7 +1,9 @@
 use super::rows::{self, Row};
 use crate::backend;
-use crate::pages::settings::rosemary::version_status::{appimage_status, version_status};
-use crate::state::{AppState, QUADRA_RUNNER, RosemaryVersion};
+use crate::pages::settings::rosemary::version_status::{
+    appimage_status, install_label, version_status,
+};
+use crate::state::{AppState, PreferredPackage, QUADRA_RUNNER, RosemaryVersion};
 use std::path::Path;
 
 pub fn rows(state: &AppState) -> Vec<Row> {
@@ -45,12 +47,16 @@ pub fn rows(state: &AppState) -> Vec<Row> {
     );
 
     rows.push(Row::header("versions"));
+    rows.push(
+        rows::choice::<PreferredPackage>(state, "package", "rosemary-package")
+            .hint(state.rosemary_package().description().to_lowercase()),
+    );
     rows.extend(
         state
             .rosemary_versions()
             .0
             .iter()
-            .map(|version| version_row(state, version)),
+            .flat_map(|version| version_rows(state, version)),
     );
 
     let runners = state.available_runners();
@@ -75,27 +81,66 @@ pub fn rows(state: &AppState) -> Vec<Row> {
     rows
 }
 
-fn version_row(state: &AppState, version: &RosemaryVersion) -> Row {
+fn version_rows(state: &AppState, version: &RosemaryVersion) -> Vec<Row> {
+    let can_be_installed = version.can_be_installed_as(state.rosemary_package());
+    let mut rows = Vec::new();
+    if version.installed.is_some() {
+        rows.push(installed_version_row(state, version));
+        if can_be_installed {
+            rows.push(switch_package_row(state, version));
+        }
+    } else if can_be_installed {
+        rows.push(missing_version_row(state, version));
+    } else {
+        rows.push(Row::info(
+            &version.name.to_lowercase(),
+            version_status(state, version).to_lowercase(),
+        ));
+    }
+    let must_wait = state.busy() || state.running();
+    rows.into_iter()
+        .map(|row| row.disabled_when(must_wait))
+        .collect()
+}
+
+fn installed_version_row(state: &AppState, version: &RosemaryVersion) -> Row {
     let label = version.name.to_lowercase();
     let status = version_status(state, version).to_lowercase();
+    let used_version = version.name.clone();
+    let removed_version = version.name.clone();
+    Row::action(&label, status, None, move |state, _| {
+        state.set_runner(backend::pinned_runner_name(&used_version));
+    })
+    .hint("enter stays on this version, d removes it")
+    .removable(
+        format!(
+            "remove rosemary {label}? you can install it again while it's in the list of releases."
+        ),
+        move |state, _| backend::remove_rosemary_version(state, &removed_version),
+    )
+}
+
+fn missing_version_row(state: &AppState, version: &RosemaryVersion) -> Row {
+    let status = version_status(state, version).to_lowercase();
     let name = version.name.clone();
-    let row = if version.installed {
-        let removed_name = name.clone();
-        Row::action(&label, status, None, move |state, _| {
-            state.set_runner(backend::pinned_runner_name(&name));
-        })
-        .hint("enter stays on this version, d removes it")
-        .removable(
-            format!("remove rosemary {label}? you can install it again while it's in the list of releases."),
-            move |state, _| backend::remove_rosemary_version(state, &removed_name),
-        )
-    } else {
-        Row::action(&label, status, None, move |state, _| {
+    Row::action(
+        &version.name.to_lowercase(),
+        status,
+        None,
+        move |state, _| {
             backend::install_rosemary_version(state, &name);
-        })
-        .hint("enter installs this version")
-    };
-    row.disabled_when(state.busy() || state.running())
+        },
+    )
+    .hint("enter installs this version")
+}
+
+fn switch_package_row(state: &AppState, version: &RosemaryVersion) -> Row {
+    let label = format!("{} {}", install_label(state, version), version.name).to_lowercase();
+    let name = version.name.clone();
+    Row::action(&label, "", None, move |state, _| {
+        backend::install_rosemary_version(state, &name);
+    })
+    .hint("enter downloads this version again as the chosen package")
 }
 
 fn appimage_row(state: &AppState, runner: &str, name: &str) -> Row {
@@ -175,7 +220,7 @@ fn prefix_status(state: &AppState) -> Row {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::{QUADRA_PREFIX, ROSEMARY_DEFAULT_PREFIX, RosemaryVersions};
+    use crate::state::{QUADRA_PREFIX, ROSEMARY_DEFAULT_PREFIX, RosemaryPackage, RosemaryVersions};
     use gtk::glib;
     use gtk::subclass::prelude::*;
 
@@ -192,12 +237,16 @@ mod tests {
                 .to_vec(),
         );
         state.set_rosemary_versions(RosemaryVersions(
-            [(MISSING, false), (INSTALLED, true)]
-                .map(|(name, installed)| RosemaryVersion {
-                    name: name.to_owned(),
-                    installed,
-                })
-                .to_vec(),
+            [
+                (MISSING, None),
+                (INSTALLED, Some(RosemaryPackage::SteamTool)),
+            ]
+            .map(|(name, installed)| RosemaryVersion {
+                name: name.to_owned(),
+                installed,
+                released: vec![RosemaryPackage::SteamTool, RosemaryPackage::AppImage],
+            })
+            .to_vec(),
         ));
         state
     }
@@ -221,6 +270,7 @@ mod tests {
             labels[versions..],
             [
                 "versions",
+                "package",
                 MISSING,
                 INSTALLED,
                 "prefixes",
@@ -238,12 +288,45 @@ mod tests {
         let state = state();
         assert_eq!(
             row(&state, INSTALLED).value,
-            "installed, the quadra runner uses it"
+            "installed (steam tool), the quadra runner uses it"
         );
         enter(&state, INSTALLED);
         assert_eq!(state.runner(), format!("Quadra {INSTALLED}"));
-        assert_eq!(row(&state, INSTALLED).value, "installed, in use");
+        assert_eq!(
+            row(&state, INSTALLED).value,
+            "installed (steam tool), in use"
+        );
         assert_eq!(row(&state, MISSING).value, "not installed");
+    }
+
+    #[test]
+    fn versions_follow_the_chosen_package() {
+        let state = state();
+        let switches = |state: &AppState| -> Vec<String> {
+            rows(state)
+                .into_iter()
+                .map(|row| row.label)
+                .filter(|label| label.starts_with("switch to"))
+                .collect()
+        };
+        assert_eq!(row(&state, "package").value, "automatic");
+        assert!(switches(&state).is_empty());
+
+        state.set_rosemary_package(PreferredPackage::SteamTool);
+        assert!(switches(&state).is_empty());
+        assert!(row(&state, MISSING).run.is_some());
+
+        state.set_rosemary_package(PreferredPackage::AppImage);
+        assert_eq!(
+            switches(&state),
+            [format!("switch to appimage {INSTALLED}")]
+        );
+
+        state.set_rosemary_package(PreferredPackage::SystemLibraries);
+        assert!(switches(&state).is_empty());
+        assert!(row(&state, INSTALLED).run.is_some());
+        assert!(row(&state, MISSING).run.is_none());
+        assert_eq!(row(&state, MISSING).value, "no system libraries package");
     }
 
     #[test]

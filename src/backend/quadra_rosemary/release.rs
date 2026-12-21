@@ -1,13 +1,15 @@
 use crate::backend::req_agent::get_json;
 use crate::backend::updater::version::Version;
+use crate::state::RosemaryPackage;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 const LATEST_RELEASE_URL: &str = "https://manifest.quadrahq.org/rosemary/latest";
 const ALL_RELEASES_URL: &str =
     "https://api.github.com/repos/QuadraHQ/rosemary-fork/releases?per_page=100";
 const QUADRA_BUILD_MARKER: &str = "-quadra.";
-const LIGHT_ARCHIVE_PREFIX: &str = "Rosemary-";
-const STEAM_TOOL_ARCHIVE_PREFIX: &str = "rosemary-steam-tool-";
+const STANDALONE_PREFIX: &str = "Rosemary-";
+const STEAM_TOOL_PREFIX: &str = "rosemary-steam-tool-";
 const CHECKSUMS_NAME: &str = "SHA256SUMS";
 
 #[derive(Deserialize)]
@@ -31,8 +33,7 @@ struct GithubAsset {
 pub struct RosemaryRelease {
     pub version: String,
     pub checksums_url: String,
-    pub light_archive: Option<Archive>,
-    pub steam_tool_archive: Option<Archive>,
+    pub archives: BTreeMap<RosemaryPackage, Archive>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,19 +83,37 @@ fn quadra_build_newer_than(
 
 fn release_of(release: GithubRelease) -> Option<RosemaryRelease> {
     let arch = std::env::consts::ARCH;
-    let archive = |prefix: &str, suffix: &str| {
-        release
+    let archives: BTreeMap<RosemaryPackage, Archive> = [
+        (
+            RosemaryPackage::SystemLibraries,
+            STANDALONE_PREFIX,
+            format!("-{arch}-linux.tar.gz"),
+        ),
+        (
+            RosemaryPackage::SteamTool,
+            STEAM_TOOL_PREFIX,
+            format!("-{arch}.tar.gz"),
+        ),
+        (
+            RosemaryPackage::AppImage,
+            STANDALONE_PREFIX,
+            format!("-{arch}.AppImage"),
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(package, prefix, suffix)| {
+        let asset = release
             .assets
             .iter()
-            .find(|asset| asset.name.starts_with(prefix) && asset.name.ends_with(suffix))
-            .map(|asset| Archive {
-                name: asset.name.clone(),
-                url: asset.browser_download_url.clone(),
-            })
-    };
-    let light_archive = archive(LIGHT_ARCHIVE_PREFIX, &format!("-{arch}-linux.tar.gz"));
-    let steam_tool_archive = archive(STEAM_TOOL_ARCHIVE_PREFIX, &format!("-{arch}.tar.gz"));
-    if light_archive.is_none() && steam_tool_archive.is_none() {
+            .find(|asset| asset.name.starts_with(prefix) && asset.name.ends_with(&suffix))?;
+        let archive = Archive {
+            name: asset.name.clone(),
+            url: asset.browser_download_url.clone(),
+        };
+        Some((package, archive))
+    })
+    .collect();
+    if archives.is_empty() {
         return None;
     }
     let checksums_url = release
@@ -107,8 +126,7 @@ fn release_of(release: GithubRelease) -> Option<RosemaryRelease> {
     Some(RosemaryRelease {
         version: release.tag_name,
         checksums_url,
-        light_archive,
-        steam_tool_archive,
+        archives,
     })
 }
 
@@ -161,54 +179,69 @@ mod tests {
         assert_eq!(newest.version, "v0.6.0-quadra.1");
         let steam_tool_name = format!("rosemary-steam-tool-0.6.0-quadra.1-{ARCH}.tar.gz");
         assert_eq!(
-            newest.steam_tool_archive,
-            Some(Archive {
-                url: format!("https://example/{steam_tool_name}"),
-                name: steam_tool_name,
-            })
+            newest.archives,
+            BTreeMap::from([(
+                RosemaryPackage::SteamTool,
+                Archive {
+                    url: format!("https://example/{steam_tool_name}"),
+                    name: steam_tool_name,
+                }
+            )])
         );
-        assert_eq!(newest.light_archive, None);
         assert_eq!(newest.checksums_url, "https://example/SHA256SUMS");
     }
 
-    fn light_archive_name_of(assets: &[String]) -> Option<String> {
+    fn packages_of(assets: &[String]) -> Vec<(RosemaryPackage, String)> {
         let mut release = quadra_build("v0.6.1-quadra.2");
-        release.assets.extend(assets.iter().map(|name| asset(name)));
+        release.assets = assets.iter().map(|name| asset(name)).collect();
+        release.assets.push(asset(CHECKSUMS_NAME));
         quadra_build_newer_than(release, None)
-            .unwrap()
-            .light_archive
-            .map(|archive| archive.name)
+            .map(|release| release.archives)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(package, archive)| (package, archive.name))
+            .collect()
     }
 
     #[test]
-    fn only_the_linux_archive_for_this_computer_is_the_light_one() {
+    fn each_package_is_the_linux_file_for_this_computer() {
         let start = "Rosemary-0.6.1-quadra.2";
+        let steam_tool = "rosemary-steam-tool-0.6.1-quadra.2";
+        let other_arch = other_arch();
         let lookalikes = [
             format!("{start}-{ARCH}-macos.tar.gz"),
             format!("{start}-{ARCH}-freebsd.tar.gz"),
-            format!("{start}-{ARCH}.AppImage"),
             format!("{start}-{ARCH}-linux.intoto.jsonl"),
-            format!("{start}-{}-linux.tar.gz", other_arch()),
+            format!("{start}-{ARCH}.SOURCES.yaml"),
+            format!("{start}-{other_arch}-linux.tar.gz"),
+            format!("{start}-{other_arch}.AppImage"),
+            format!("{steam_tool}-{ARCH}.tar.zst"),
+            format!("{steam_tool}-{other_arch}.tar.gz"),
         ];
-        assert_eq!(light_archive_name_of(&lookalikes), None);
+        assert_eq!(packages_of(&lookalikes), []);
 
-        let linux = format!("{start}-{ARCH}-linux.tar.gz");
-        let assets = [&lookalikes[..], std::slice::from_ref(&linux)].concat();
-        assert_eq!(light_archive_name_of(&assets), Some(linux));
-    }
-
-    #[test]
-    fn a_release_with_only_the_light_archive_is_still_offered() {
-        let mut release = quadra_build("v0.7.0-quadra.1");
-        release
-            .assets
-            .retain(|asset| !asset.name.starts_with(STEAM_TOOL_ARCHIVE_PREFIX));
-        release.assets.push(asset(&format!(
-            "Rosemary-0.7.0-quadra.1-{ARCH}-linux.tar.gz"
-        )));
-        let release = quadra_build_newer_than(release, None).unwrap();
-        assert!(release.light_archive.is_some());
-        assert_eq!(release.steam_tool_archive, None);
+        let packages = [
+            (
+                RosemaryPackage::SystemLibraries,
+                format!("{start}-{ARCH}-linux.tar.gz"),
+            ),
+            (
+                RosemaryPackage::SteamTool,
+                format!("{steam_tool}-{ARCH}.tar.gz"),
+            ),
+            (
+                RosemaryPackage::AppImage,
+                format!("{start}-{ARCH}.AppImage"),
+            ),
+        ];
+        let names = packages.clone().map(|(_, name)| name);
+        assert_eq!(
+            packages_of(&[&lookalikes[..], &names[..]].concat()),
+            packages
+        );
+        for package in packages {
+            assert_eq!(packages_of(std::slice::from_ref(&package.1)), [package]);
+        }
     }
 
     #[test]
