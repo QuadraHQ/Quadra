@@ -1,5 +1,6 @@
 mod account;
 pub mod animations;
+mod appimage_runners;
 mod background;
 mod bloxstrap_rpc;
 mod butter_access;
@@ -45,6 +46,7 @@ mod updater;
 mod web_window;
 
 pub use account::sign_out;
+pub use appimage_runners::appimage_name;
 pub use butter_access::missing as missing_butter_access;
 pub use cache::clear as clear_roblox_cache;
 pub use controller_access::{
@@ -663,6 +665,10 @@ pub fn stop(state: &AppState, client: Client) {
 }
 
 pub fn use_custom_runner(state: &AppState, executable: &Path) {
+    if appimage_runners::is_appimage(executable) {
+        use_appimage_runner(state, executable);
+        return;
+    }
     if !is_executable_file(executable) {
         state.report_error(&format!(
             "{} isn't an executable file, so it can't be used as a runner.",
@@ -674,6 +680,46 @@ pub fn use_custom_runner(state: &AppState, executable: &Path) {
     state.set_custom_runner_path(executable.display().to_string());
     refresh(state);
     state.set_runner(runners::custom_runner_name(executable));
+}
+
+fn use_appimage_runner(state: &AppState, appimage: &Path) {
+    if state.running() {
+        state.report_error("Close Roblox before adding an AppImage.");
+        return;
+    }
+    if state.busy() {
+        state.report_error("Quadra is busy, try again when it is idle.");
+        return;
+    }
+    let appimage = appimage.to_owned();
+    run_task(
+        state,
+        move |progress| appimage_runners::install(&appimage, progress),
+        |state, runner| {
+            refresh(state);
+            state.set_runner(runner);
+        },
+    );
+}
+
+pub fn remove_appimage_runner(state: &AppState, runner: &str) {
+    if state.running() {
+        state.report_error("Close Roblox before removing an AppImage.");
+        return;
+    }
+    let runner = runner.to_owned();
+    let removed_runner = runner.clone();
+    run_task(
+        state,
+        move |progress| {
+            progress.step(format!("Removing {removed_runner}"));
+            appimage_runners::remove(&removed_runner)
+        },
+        move |state, ()| {
+            stop_selecting_runner(state, &runner);
+            refresh(state);
+        },
+    );
 }
 
 fn refresh_selected_runner_status(state: &AppState) {

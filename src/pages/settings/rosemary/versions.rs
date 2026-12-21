@@ -123,7 +123,7 @@ impl VersionRow {
     }
 }
 
-fn text_button(label: &str) -> gtk::Button {
+pub fn text_button(label: &str) -> gtk::Button {
     gtk::Button::builder()
         .label(label)
         .valign(gtk::Align::Center)

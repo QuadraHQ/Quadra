@@ -18,7 +18,7 @@ const PROPERTIES_THAT_DECIDE_RUNNER_DESCRIPTION: [&str; 2] = ["rosemary-installe
 
 pub fn rosemary_runtime_group(state: &AppState) -> adw::PreferencesGroup {
     let choose_custom_runner = ChoiceAction {
-        label: "Choose a runner file…",
+        label: "Choose a file or AppImage…",
         perform: Box::new(glib::clone!(
             #[weak]
             state,

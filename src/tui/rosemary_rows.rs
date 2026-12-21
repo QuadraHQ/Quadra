@@ -1,6 +1,6 @@
 use super::rows::{self, Row};
 use crate::backend;
-use crate::pages::settings::rosemary::version_status::version_status;
+use crate::pages::settings::rosemary::version_status::{appimage_status, version_status};
 use crate::state::{AppState, QUADRA_RUNNER, RosemaryVersion};
 use std::path::Path;
 
@@ -34,14 +34,14 @@ pub fn rows(state: &AppState) -> Vec<Row> {
         Row::editable(
             "use a runner file",
             "",
-            "path to a rosemary executable",
+            "path to a rosemary executable or appimage",
             "",
             |state, _, text| {
                 backend::use_custom_runner(state, Path::new(text.trim()));
                 Ok(())
             },
         )
-        .hint("picks any rosemary build on disk as the runner"),
+        .hint("picks any rosemary build or appimage on disk as the runner"),
     );
 
     rows.push(Row::header("versions"));
@@ -52,6 +52,16 @@ pub fn rows(state: &AppState) -> Vec<Row> {
             .iter()
             .map(|version| version_row(state, version)),
     );
+
+    let runners = state.available_runners();
+    let appimages: Vec<Row> = runners
+        .iter()
+        .filter_map(|runner| Some(appimage_row(state, runner, backend::appimage_name(runner)?)))
+        .collect();
+    if !appimages.is_empty() {
+        rows.push(Row::header("appimages"));
+        rows.extend(appimages);
+    }
 
     rows.push(Row::header("prefixes"));
     rows.extend(
@@ -86,6 +96,24 @@ fn version_row(state: &AppState, version: &RosemaryVersion) -> Row {
         .hint("enter installs this version")
     };
     row.disabled_when(state.busy() || state.running())
+}
+
+fn appimage_row(state: &AppState, runner: &str, name: &str) -> Row {
+    let label = name.to_lowercase();
+    let status = appimage_status(state, runner).to_lowercase();
+    let used_runner = runner.to_owned();
+    let removed_runner = runner.to_owned();
+    Row::action(&label, status, None, move |state, _| {
+        state.set_runner(used_runner.as_str());
+    })
+    .hint("enter uses this appimage, d removes it")
+    .removable(
+        format!(
+            "remove {label}? only quadra's unpacked copy is removed, not the appimage you chose."
+        ),
+        move |state, _| backend::remove_appimage_runner(state, &removed_runner),
+    )
+    .disabled_when(state.busy() || state.running())
 }
 
 fn prefix_row(state: &AppState, name: &str) -> Row {
@@ -216,6 +244,21 @@ mod tests {
         assert_eq!(state.runner(), format!("Quadra {INSTALLED}"));
         assert_eq!(row(&state, INSTALLED).value, "installed, in use");
         assert_eq!(row(&state, MISSING).value, "not installed");
+    }
+
+    #[test]
+    fn appimages_can_be_used_and_removed_once_there_are_any() {
+        let state = state();
+        assert!(rows(&state).iter().all(|row| row.label != "appimages"));
+
+        let runner = "AppImage: Rosemary-0.6.1-x86_64";
+        state.set_available_runners(vec![QUADRA_RUNNER.to_owned(), runner.to_owned()]);
+        let label = "rosemary-0.6.1-x86_64";
+        assert!(row(&state, label).removal.is_some());
+        assert_eq!(row(&state, label).value, "");
+        enter(&state, label);
+        assert_eq!(state.runner(), runner);
+        assert_eq!(row(&state, label).value, "in use");
     }
 
     #[test]

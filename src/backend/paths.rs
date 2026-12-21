@@ -15,6 +15,10 @@ pub fn quadra_rosemary_directory(version: &str) -> PathBuf {
     quadra_rosemary_versions_directory().join(version)
 }
 
+pub fn appimage_runners_directory() -> PathBuf {
+    quadra_data_directory().join("appimage-runners")
+}
+
 pub fn quadra_prefix_directory() -> PathBuf {
     quadra_data_directory().join("prefix")
 }
