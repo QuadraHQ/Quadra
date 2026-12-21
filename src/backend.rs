@@ -68,7 +68,7 @@ pub use server_history::forget_all as forget_server_history;
 pub use updater::{can_update_itself, check as check_for_updates, install as install_update};
 pub use web_window::is_installed as web_window_is_installed;
 
-pub const ROVALRA_IS_ENABLED: bool = false;
+pub const ROVALRA_IS_ENABLED: bool = true;
 
 use crate::state::{
     AppState, Client, Interface, QUADRA_PREFIX, QUADRA_RUNNER, Regions, SAME_RUNNER_AS_PLAYER,
