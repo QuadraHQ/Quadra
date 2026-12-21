@@ -62,7 +62,11 @@ pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mangohud::is_installed as mangohud_is_installed;
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
 pub use paths::logs_directory;
-pub use quadra_rosemary::installed_version as installed_quadra_rosemary_version;
+pub use prefix::location_of as prefix_location;
+pub use quadra_rosemary::{
+    installed_version as installed_quadra_rosemary_version,
+    load_releases as load_rosemary_releases, pinned_runner_name,
+};
 pub use roblox_settings::{change as change_roblox_setting, refresh as reload_roblox_settings};
 pub use server_history::forget_all as forget_server_history;
 pub use updater::{can_update_itself, check as check_for_updates, install as install_update};
@@ -75,6 +79,7 @@ use crate::state::{
     Session,
 };
 use crate::utils::{is_executable_file, is_running_in_flatpak};
+use anyhow::{Context, ensure};
 use background::{Progress, run_quietly, run_task};
 use destination::Destination;
 use gtk::glib;
@@ -100,6 +105,9 @@ fn start_services(state: &AppState) {
         refresh_selected_runner_status,
     );
     state.connect_properties_notify(&["prefix"], |state| {
+        state.set_newer_darwin_base("");
+        refresh_darwin_base(state);
+        look_for_newer_darwin_base(state);
         account::refresh(state);
         roblox_settings::refresh(state);
     });
@@ -125,7 +133,9 @@ pub fn refresh(state: &AppState) {
             .map(|runner| runner.name.clone())
             .collect::<Vec<_>>(),
     );
-    state.set_darwin_base_installed(prefix::has_darwin_base(&paths::quadra_prefix_directory()));
+    quadra_rosemary::refresh_versions(state);
+    refresh_available_prefixes(state);
+    refresh_darwin_base(state);
     quadra_rosemary::forget_installed_update(state);
     refresh_selected_runner_status(state);
 
@@ -149,6 +159,24 @@ pub fn refresh(state: &AppState) {
     roblox_settings::refresh(state);
 }
 
+fn refresh_available_prefixes(state: &AppState) {
+    let available_prefixes = prefix::available();
+    let selected_prefix_is_gone = !available_prefixes.contains(&state.prefix());
+    if state.available_prefixes() != available_prefixes {
+        state.set_available_prefixes(available_prefixes);
+    }
+    if selected_prefix_is_gone {
+        state.set_prefix(QUADRA_PREFIX);
+    }
+}
+
+fn refresh_darwin_base(state: &AppState) {
+    state.set_darwin_base_installed(
+        prefix::location_of(&state.prefix())
+            .is_some_and(|prefix_directory| prefix::has_darwin_base(&prefix_directory)),
+    );
+}
+
 fn look_for_newer_darwin_base(state: &AppState) {
     let runner = selected_runner(state).filter(Runner::is_installed);
     let (Some(runner), Some(prefix_directory)) = (runner, updatable_prefix(state)) else {
@@ -157,9 +185,11 @@ fn look_for_newer_darwin_base(state: &AppState) {
     };
 
     let state = state.clone();
+    let checked_prefix = state.prefix();
     run_quietly(
         move || prefix::newer_darwin_base(&runner.executable, &prefix_directory),
         move |newer_release| match newer_release {
+            _ if state.prefix() != checked_prefix => {}
             Ok(newer_release) => state.set_newer_darwin_base(newer_release.unwrap_or_default()),
             Err(error) => eprintln!("Couldn't check for a newer Darwin base: {error:#}"),
         },
@@ -167,8 +197,7 @@ fn look_for_newer_darwin_base(state: &AppState) {
 }
 
 fn updatable_prefix(state: &AppState) -> Option<PathBuf> {
-    (state.prefix() == QUADRA_PREFIX && state.darwin_base_installed())
-        .then(paths::quadra_prefix_directory)
+    prefix::directory_for(&state.prefix()).filter(|_| state.darwin_base_installed())
 }
 
 fn update_darwin_base_before_launch(
@@ -193,23 +222,24 @@ pub fn install(state: &AppState, client: Client) {
     let installed_rosemary = runner
         .filter(Runner::is_installed)
         .map(|runner| runner.executable);
-    let quadra_prefix_needs_darwin_base =
-        state.prefix() == QUADRA_PREFIX && !state.darwin_base_installed();
+    let prefix_without_darwin_base =
+        prefix::directory_for(&state.prefix()).filter(|_| !state.darwin_base_installed());
     let client_is_missing = !state.is_installed(client);
 
     run_task(
         state,
         move |progress| {
             let rosemary = if should_install_quadra_rosemary {
-                quadra_rosemary::install(progress)?;
+                quadra_rosemary::install_latest(progress)?;
                 Some(quadra_rosemary::executable())
             } else {
                 installed_rosemary
             };
 
-            if let Some(rosemary) = rosemary.filter(|_| quadra_prefix_needs_darwin_base) {
+            if let (Some(rosemary), Some(prefix_directory)) = (rosemary, prefix_without_darwin_base)
+            {
                 progress.step("Setting up the prefix");
-                prefix::install_darwin_base(&rosemary, &paths::quadra_prefix_directory())?;
+                prefix::install_darwin_base(&rosemary, &prefix_directory)?;
             }
 
             if client_is_missing {
@@ -225,15 +255,62 @@ pub fn install(state: &AppState, client: Client) {
 }
 
 pub fn install_rosemary(state: &AppState) {
-    run_task(state, quadra_rosemary::install, |state, ()| {
+    run_task(state, quadra_rosemary::install_latest, |state, ()| {
         refresh(state);
         state.set_runner(QUADRA_RUNNER);
         quadra_rosemary::look_for_update(state);
     });
 }
 
+pub fn install_rosemary_version(state: &AppState, version: &str) {
+    let Some(release) = quadra_rosemary::release_of(version) else {
+        return;
+    };
+    run_task(
+        state,
+        move |progress| quadra_rosemary::install(&release, progress),
+        |state, ()| {
+            refresh(state);
+            quadra_rosemary::look_for_update(state);
+        },
+    );
+}
+
+pub fn remove_rosemary_version(state: &AppState, version: &str) {
+    if state.running() {
+        state.report_error("Close Roblox before removing a Rosemary version.");
+        return;
+    }
+    let removed_version = version.to_owned();
+    let runner_of_version = pinned_runner_name(version);
+    run_task(
+        state,
+        move |progress| {
+            progress.step(format!("Removing Rosemary {removed_version}"));
+            quadra_rosemary::remove(&removed_version)
+        },
+        move |state, ()| {
+            stop_selecting_runner(state, &runner_of_version);
+            refresh(state);
+            quadra_rosemary::look_for_update(state);
+        },
+    );
+}
+
+fn stop_selecting_runner(state: &AppState, runner: &str) {
+    if state.runner() == runner {
+        state.set_runner(QUADRA_RUNNER);
+    }
+    if state.studio_runner() == runner {
+        state.set_studio_runner(SAME_RUNNER_AS_PLAYER);
+    }
+}
+
 enum RunnerUpkeep {
-    UpdateBeforeLaunch { prefix_to_update: Option<PathBuf> },
+    UpdateBeforeLaunch {
+        superseded_rosemary: Option<String>,
+        prefix_to_update: Option<PathBuf>,
+    },
     InUseByAnotherClient,
 }
 
@@ -242,6 +319,7 @@ fn runner_upkeep(state: &AppState) -> RunnerUpkeep {
         RunnerUpkeep::InUseByAnotherClient
     } else {
         RunnerUpkeep::UpdateBeforeLaunch {
+            superseded_rosemary: quadra_rosemary::version_superseded_by_update(state),
             prefix_to_update: updatable_prefix(state),
         }
     }
@@ -253,18 +331,26 @@ fn prepare_runner(
     progress: &Progress,
 ) -> anyhow::Result<Runner> {
     if runner.is_quadra() && !runner.is_installed() {
-        quadra_rosemary::install(progress)?;
+        quadra_rosemary::install_latest(progress)?;
     }
-    let RunnerUpkeep::UpdateBeforeLaunch { prefix_to_update } = upkeep else {
+    let RunnerUpkeep::UpdateBeforeLaunch {
+        superseded_rosemary,
+        prefix_to_update,
+    } = upkeep
+    else {
         return Ok(runner.with_current_executable());
     };
-    update_quadra_rosemary_before_launch(&runner, progress);
+    update_quadra_rosemary_before_launch(&runner, superseded_rosemary.as_deref(), progress);
     let runner = runner.with_current_executable();
     update_darwin_base_before_launch(&runner.executable, prefix_to_update.as_deref(), progress);
     Ok(runner)
 }
 
-fn update_quadra_rosemary_before_launch(runner: &Runner, progress: &Progress) {
+fn update_quadra_rosemary_before_launch(
+    runner: &Runner,
+    superseded_version: Option<&str>,
+    progress: &Progress,
+) {
     let Some(release) = runner
         .is_quadra()
         .then(quadra_rosemary::available_update)
@@ -272,7 +358,7 @@ fn update_quadra_rosemary_before_launch(runner: &Runner, progress: &Progress) {
     else {
         return;
     };
-    if let Err(error) = quadra_rosemary::update(&release, progress) {
+    if let Err(error) = quadra_rosemary::update(&release, superseded_version, progress) {
         eprintln!("Couldn't update Rosemary, launching with the current one: {error:#}");
     }
 }
@@ -296,10 +382,11 @@ pub fn update_quadra_rosemary(state: &AppState) {
     let Some(release) = quadra_rosemary::available_update() else {
         return;
     };
+    let superseded_version = quadra_rosemary::version_superseded_by_update(state);
 
     run_task(
         state,
-        move |progress| quadra_rosemary::update(&release, progress),
+        move |progress| quadra_rosemary::update(&release, superseded_version.as_deref(), progress),
         |state, ()| refresh(state),
     );
 }
@@ -309,6 +396,51 @@ pub fn update_darwin_base(state: &AppState) {
         state,
         "Updating the Darwin base",
         prefix::update_darwin_base,
+    );
+}
+
+pub fn prefix_can_be_removed(prefix_name: &str) -> bool {
+    prefix::named_directory(prefix_name).is_some()
+}
+
+pub fn create_prefix(state: &AppState, typed_name: &str) -> anyhow::Result<()> {
+    let name = prefix::new_name(typed_name, &state.available_prefixes())?;
+    let directory = prefix::named_directory(&name).context("That name is already taken.")?;
+    ensure!(!state.busy(), "Quadra is busy, try again when it is idle.");
+    let runner = installed_runner(state)?;
+
+    run_task(
+        state,
+        move |progress| {
+            progress.step(format!("Creating the prefix {name}"));
+            prefix::install_darwin_base(&runner.executable, &directory)?;
+            Ok(name)
+        },
+        |state, name| {
+            refresh(state);
+            state.set_prefix(name);
+        },
+    );
+    Ok(())
+}
+
+pub fn remove_prefix(state: &AppState, name: &str) {
+    let Some(directory) = prefix::named_directory(name) else {
+        state.report_error("Only prefixes you created can be deleted.");
+        return;
+    };
+    if state.running() {
+        state.report_error("Close Roblox before deleting a prefix.");
+        return;
+    }
+    let step = format!("Deleting the prefix {name}");
+    run_task(
+        state,
+        move |progress| {
+            progress.step(step);
+            prefix::remove(&directory)
+        },
+        |state, ()| refresh(state),
     );
 }
 
@@ -587,6 +719,12 @@ fn studio_runner(state: &AppState) -> Option<Runner> {
     }
 }
 
+fn installed_runner(state: &AppState) -> anyhow::Result<Runner> {
+    selected_runner(state)
+        .filter(Runner::is_installed)
+        .context("The selected runner isn't installed. Install it first.")
+}
+
 fn run_prefix_task(
     state: &AppState,
     description: &'static str,
@@ -595,16 +733,22 @@ fn run_prefix_task(
     if state.busy() {
         return;
     }
-    let Some(runner) = selected_runner(state).filter(Runner::is_installed) else {
-        state.report_error("The selected runner isn't installed. Install it first.");
+    let Some(prefix_directory) = prefix::location_of(&state.prefix()) else {
         return;
+    };
+    let runner = match installed_runner(state) {
+        Ok(runner) => runner,
+        Err(problem) => {
+            state.report_error(&problem.to_string());
+            return;
+        }
     };
 
     run_task(
         state,
         move |progress| {
             progress.step(description);
-            action(&runner.executable, &paths::quadra_prefix_directory())
+            action(&runner.executable, &prefix_directory)
         },
         |state, ()| refresh(state),
     );

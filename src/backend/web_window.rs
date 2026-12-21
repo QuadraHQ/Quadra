@@ -1,3 +1,4 @@
+use super::download::remove_directory_if_present;
 use super::paths;
 use crate::utils::{find_in_path, is_executable_file};
 use gtk::glib;
@@ -28,7 +29,7 @@ impl WebWindow {
         Some(Self {
             program: program()?,
             socket: glib::user_runtime_dir().join(format!("quadra-web-{}.sock", process::id())),
-            data_directory: paths::web_window_directory().join(data_name(prefix_directory)),
+            data_directory: data_directory(prefix_directory),
         })
     }
 
@@ -68,6 +69,14 @@ fn program() -> Option<PathBuf> {
         .map(|quadra| quadra.with_file_name(PROGRAM))
         .filter(|program| is_executable_file(program));
     beside_quadra.or_else(|| find_in_path(PROGRAM))
+}
+
+pub fn forget_prefix(prefix_directory: &Path) -> anyhow::Result<()> {
+    remove_directory_if_present(&data_directory(Some(prefix_directory)))
+}
+
+fn data_directory(prefix_directory: Option<&Path>) -> PathBuf {
+    paths::web_window_directory().join(data_name(prefix_directory))
 }
 
 fn data_name(prefix_directory: Option<&Path>) -> String {

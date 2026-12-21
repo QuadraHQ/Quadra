@@ -58,6 +58,7 @@ pub struct Row {
     pub edit: Option<Edit>,
     pub open: Option<Page>,
     pub run: Option<Run>,
+    pub removal: Option<Run>,
 }
 
 impl Row {
@@ -72,6 +73,7 @@ impl Row {
             edit: None,
             open: None,
             run: None,
+            removal: None,
         }
     }
 
@@ -153,6 +155,18 @@ impl Row {
         }
     }
 
+    pub fn removable(
+        mut self,
+        confirm: String,
+        perform: impl Fn(&AppState, &Notices) + 'static,
+    ) -> Self {
+        self.removal = Some(Run {
+            confirm: Some(confirm),
+            perform: Rc::new(perform),
+        });
+        self
+    }
+
     pub fn with_adjust(mut self, adjust: impl Fn(&AppState, i32) + 'static) -> Self {
         self.adjust = Some(Rc::new(adjust));
         self
@@ -171,6 +185,32 @@ impl Row {
                 || self.edit.is_some()
                 || self.open.is_some()
                 || self.run.is_some())
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct Selection {
+    index: usize,
+    label: String,
+}
+
+impl Selection {
+    pub fn at(rows: &[Row], index: usize) -> Self {
+        Self {
+            index,
+            label: rows
+                .get(index)
+                .map(|row| row.label.clone())
+                .unwrap_or_default(),
+        }
+    }
+
+    pub fn index_in(&self, rows: &[Row]) -> usize {
+        let is_selected_row = |row: &Row| row.is_selectable() && row.label == self.label;
+        if rows.get(self.index).is_some_and(is_selected_row) {
+            return self.index;
+        }
+        rows.iter().position(is_selected_row).unwrap_or(self.index)
     }
 }
 
@@ -355,6 +395,32 @@ mod tests {
         assert_eq!(next_selectable(&rows, 1, 1), 4);
         assert_eq!(next_selectable(&rows, 4, 1), 1);
         assert_eq!(next_selectable(&rows, 1, -1), 4);
+    }
+
+    #[test]
+    fn a_selection_stays_on_its_row_when_rows_above_it_come_and_go() {
+        let action = |label: &str| Row::action(label, "", None, |_, _| {});
+        let before = [
+            Row::header("a"),
+            action("install"),
+            action("one"),
+            action("two"),
+        ];
+        let selection = Selection::at(&before, 2);
+
+        let without_install = [Row::header("a"), action("one"), action("two")];
+        assert_eq!(selection.index_in(&without_install), 1);
+
+        let with_more = [
+            action("new"),
+            Row::header("one"),
+            action("zero"),
+            action("one"),
+        ];
+        assert_eq!(selection.index_in(&with_more), 3);
+
+        let without_the_row = [Row::header("a"), action("install"), action("two")];
+        assert_eq!(selection.index_in(&without_the_row), 2);
     }
 
     #[test]

@@ -49,6 +49,14 @@ pub fn discover(custom_runner_path: &str) -> Vec<Runner> {
         name: QUADRA_RUNNER.to_owned(),
         executable: quadra_rosemary::executable(),
     });
+    runners.extend(
+        quadra_rosemary::installed_versions()
+            .iter()
+            .map(|version| Runner {
+                name: quadra_rosemary::pinned_runner_name(version),
+                executable: quadra_rosemary::executable_of(version),
+            }),
+    );
 
     if let Some(system_executable) = find_in_path("rosemary") {
         runners.push(Runner {

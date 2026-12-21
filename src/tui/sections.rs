@@ -1,14 +1,14 @@
 use super::roblox_rows;
+use super::rosemary_rows;
 use super::rows::{self, Count, Notices, Page, Row};
 use crate::backend::{self, Handler, Shortcut};
 use crate::pages::settings::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKind};
 use crate::state::{
     AppState, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags, FontStyle, Interface,
-    LaunchMode, PresentationMode, QUADRA_PREFIX, QUADRA_RUNNER, Renderer, SwapInterval, TitleBar,
+    LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar,
 };
 use crate::utils::is_running_in_flatpak;
 use gtk::prelude::*;
-use std::path::Path;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MAX_VIDEO_MEMORY_MB: u32 = 65536;
@@ -18,6 +18,7 @@ const BYTES_PER_MEGABYTE: u64 = 1_000_000;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Category {
     General,
+    Rosemary,
     Roblox,
     Mods,
     Studio,
@@ -26,8 +27,9 @@ pub enum Category {
 }
 
 impl Category {
-    pub const ALL: [Category; 6] = [
+    pub const ALL: [Category; 7] = [
         Self::General,
+        Self::Rosemary,
         Self::Roblox,
         Self::Mods,
         Self::Studio,
@@ -38,6 +40,7 @@ impl Category {
     pub fn title(self) -> &'static str {
         match self {
             Self::General => "general",
+            Self::Rosemary => "rosemary",
             Self::Roblox => "roblox",
             Self::Mods => "mods",
             Self::Studio => "studio",
@@ -69,6 +72,7 @@ pub fn visible(state: &AppState) -> Vec<Category> {
 pub fn rows(state: &AppState, category: Category) -> Vec<Row> {
     match category {
         Category::General => general(state),
+        Category::Rosemary => rosemary_rows::rows(state),
         Category::Roblox => roblox_rows::rows(state),
         Category::Mods => mods(state),
         Category::Studio => studio(state),
@@ -123,9 +127,6 @@ fn general(state: &AppState) -> Vec<Row> {
         "show what you are playing",
         "discord-rich-presence",
     ));
-
-    rows.push(Row::header("rosemary"));
-    rows.extend(rosemary(state));
 
     rows.push(Row::header("graphics"));
     let metal = state.renderer() == Renderer::Metal;
@@ -331,74 +332,6 @@ fn account(state: &AppState) -> Row {
         |state, _| backend::sign_out(state),
     )
     .disabled_when(!state.signed_in() || state.running())
-}
-
-fn rosemary(state: &AppState) -> Vec<Row> {
-    let mut rows = Vec::new();
-    let quadra_runner = state.runner() == QUADRA_RUNNER;
-    if quadra_runner && !state.rosemary_installed() {
-        rows.push(
-            Row::action("install rosemary", "not installed", None, |state, _| {
-                backend::install_rosemary(state);
-            })
-            .disabled_when(state.busy()),
-        );
-    }
-    let newer = state.newer_quadra_rosemary();
-    if quadra_runner && state.rosemary_installed() && !newer.is_empty() {
-        rows.push(
-            Row::action(
-                "update rosemary",
-                format!("{} is available", newer.to_lowercase()),
-                None,
-                |state, _| {
-                    backend::update_quadra_rosemary(state);
-                },
-            )
-            .disabled_when(state.busy() || state.running()),
-        );
-    }
-    rows.push(rows::pick(state, "runner", "runner", "available-runners"));
-    rows.push(
-        Row::editable(
-            "use a runner file",
-            "",
-            "path to a rosemary executable",
-            "",
-            |state, _, text| {
-                backend::use_custom_runner(state, Path::new(text.trim()));
-                Ok(())
-            },
-        )
-        .hint("picks any rosemary build on disk as the runner"),
-    );
-    rows.push(rows::pick(state, "prefix", "prefix", "available-prefixes"));
-    rows.push(prefix_status(state));
-    rows
-}
-
-fn prefix_status(state: &AppState) -> Row {
-    let (value, action): (String, fn(&AppState)) = if !state.darwin_base_installed() {
-        (
-            "darwin base not installed, enter installs it".to_owned(),
-            backend::install_darwin_base,
-        )
-    } else if !state.newer_darwin_base().is_empty() {
-        (
-            format!(
-                "darwin base {} is available, enter updates it",
-                state.newer_darwin_base().to_lowercase()
-            ),
-            backend::update_darwin_base,
-        )
-    } else {
-        (
-            "darwin base installed, enter repairs it".to_owned(),
-            backend::repair_prefix,
-        )
-    };
-    let usable = state.prefix() == QUADRA_PREFIX && state.rosemary_installed() && !state.busy();
-    Row::action("prefix status", value, None, move |state, _| action(state)).disabled_when(!usable)
 }
 
 fn mods(state: &AppState) -> Vec<Row> {
@@ -765,8 +698,6 @@ mod tests {
             "use tui launcher",
             "advanced settings",
             "show what you are playing",
-            "runner",
-            "prefix",
             "renderer",
             "gpu",
             "vulkan presentation mode",
