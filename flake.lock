@@ -21,16 +21,16 @@
     "latest-release": {
       "flake": false,
       "locked": {
-        "lastModified": 1797863030,
-        "narHash": "sha256-HhvG9d6d8H66eQDHblZ11n/6a7m9hmRtBZU1KMukPqY=",
+        "lastModified": 1797898600,
+        "narHash": "sha256-FmW1nOwMItxjd17Mp/suiu0NKmiO6QlJ5aUZLwy1a0o=",
         "owner": "QuadraHQ",
         "repo": "quadra",
-        "rev": "c96fbe0e1ed11bcb4093b0c7a1606b388c2a4f4d",
+        "rev": "f8e8d407125dd64ded74bf791e63c092bc3b595a",
         "type": "github"
       },
       "original": {
         "owner": "QuadraHQ",
-        "ref": "v0.55.0",
+        "ref": "v0.55.1",
         "repo": "quadra",
         "type": "github"
       }
@@ -38,27 +38,27 @@
     "latest-release-aarch64-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1797863876,
-        "narHash": "sha256-sbjwf2AFGMAsyXUgXcUdx7zT2nbpkJ2TdOut4BjfOFc=",
+        "lastModified": 1797898723,
+        "narHash": "sha256-S3YG7LJl8M74jateupzV3XHikKcFatBlWl+KZwhSquM=",
         "type": "tarball",
-        "url": "https://github.com/QuadraHQ/quadra/releases/download/v0.55.0/Quadra-v0.55.0-aarch64.tar.gz"
+        "url": "https://github.com/QuadraHQ/quadra/releases/download/v0.55.1/Quadra-v0.55.1-aarch64.tar.gz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://github.com/QuadraHQ/quadra/releases/download/v0.55.0/Quadra-v0.55.0-aarch64.tar.gz"
+        "url": "https://github.com/QuadraHQ/quadra/releases/download/v0.55.1/Quadra-v0.55.1-aarch64.tar.gz"
       }
     },
     "latest-release-x86_64-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1797863859,
-        "narHash": "sha256-vQ2r7d4nr4lD6J6IVi0Ap19TjCLleARCsdnxR9f/j7Y=",
+        "lastModified": 1797898710,
+        "narHash": "sha256-mSQAHbgUqKD47OdfrSFMp5DAb9lF5KdL2+joLTJ5FdA=",
         "type": "tarball",
-        "url": "https://github.com/QuadraHQ/quadra/releases/download/v0.55.0/Quadra-v0.55.0-x86_64.tar.gz"
+        "url": "https://github.com/QuadraHQ/quadra/releases/download/v0.55.1/Quadra-v0.55.1-x86_64.tar.gz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://github.com/QuadraHQ/quadra/releases/download/v0.55.0/Quadra-v0.55.0-x86_64.tar.gz"
+        "url": "https://github.com/QuadraHQ/quadra/releases/download/v0.55.1/Quadra-v0.55.1-x86_64.tar.gz"
       }
     },
     "nixpkgs": {
