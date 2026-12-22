@@ -363,6 +363,10 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
         if let Some(display_sync) = display_sync_value(state.display_sync()) {
             environment.push(("ROSEMARY_METAL_DISPLAY_SYNC", display_sync.to_owned()));
         }
+        environment.push((
+            "ROSEMARY_METAL_MAP_MIX_TO_FMIX",
+            switch_value(state.fast_color_blending()).to_owned(),
+        ));
         if let Some(device) = gpus::device_select_value(&state.gpu()) {
             environment.push(("MESA_VK_DEVICE_SELECT", device.to_owned()));
             environment.push(("MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE", "1".to_owned()));
@@ -401,7 +405,7 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
     ));
     environment.push((
         "ROSEMARY_PLAIN_CTRL_CLICK",
-        if state.plain_ctrl_click() { "1" } else { "0" }.to_owned(),
+        switch_value(state.plain_ctrl_click()).to_owned(),
     ));
     if state.web_compositing() {
         environment.push(("WEBKIT_FORCE_COMPOSITING_MODE", "1".to_owned()));
@@ -445,6 +449,10 @@ fn studio_arguments(state: &AppState, target: &StudioTarget) -> Vec<OsString> {
 /// Rosemary renders as fast as it can unless told to pace Roblox to the display.
 fn display_sync_value(on: bool) -> Option<&'static str> {
     on.then_some("1")
+}
+
+fn switch_value(on: bool) -> &'static str {
+    if on { "1" } else { "0" }
 }
 
 fn presentation_mode_value(mode: PresentationMode) -> Option<&'static str> {
@@ -504,6 +512,28 @@ mod tests {
     fn only_a_limited_frame_rate_sets_rosemary_display_sync() {
         assert_eq!(display_sync_value(false), None);
         assert_eq!(display_sync_value(true), Some("1"));
+    }
+
+    fn sent_to_rosemary(state: &AppState, name: &str) -> Option<String> {
+        rosemary_environment(state, Client::Player)
+            .into_iter()
+            .rev()
+            .find(|(sent_name, _)| sent_name == name)
+            .map(|(_, value)| value)
+    }
+
+    #[test]
+    fn metal_blends_colors_fast_unless_turned_off() {
+        const FAST_MIX: &str = "ROSEMARY_METAL_MAP_MIX_TO_FMIX";
+        let state: AppState = gtk::glib::Object::new();
+
+        state.set_fast_color_blending(true);
+        assert_eq!(sent_to_rosemary(&state, FAST_MIX).as_deref(), Some("1"));
+        state.set_fast_color_blending(false);
+        assert_eq!(sent_to_rosemary(&state, FAST_MIX).as_deref(), Some("0"));
+
+        state.set_renderer(Renderer::OpenGl);
+        assert_eq!(sent_to_rosemary(&state, FAST_MIX), None);
     }
 
     #[test]

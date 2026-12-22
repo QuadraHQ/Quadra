@@ -144,6 +144,11 @@ fn general(state: &AppState) -> Vec<Row> {
             .disabled_when(!metal),
     );
     rows.push(
+        rows::toggle(state, "fast color blending", "fast-color-blending")
+            .hint("faster shaders, but fog and colors can look slightly different")
+            .disabled_when(!metal),
+    );
+    rows.push(
         rows::choice::<SwapInterval>(state, "opengl swap interval", "opengl-swap-interval")
             .disabled_when(metal),
     );

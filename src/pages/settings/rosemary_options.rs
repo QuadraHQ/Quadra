@@ -26,6 +26,10 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
         "Roblox draws one frame per refresh, as on a Mac: the Refresh rate below if set, else the monitor's. Less GPU load and power.",
     );
 
+    let fast_color_blending_row = switch_row(state, "fast-color-blending", "Fast color blending");
+    fast_color_blending_row
+        .set_subtitle("Faster shaders, but fog and colors can look slightly different.");
+
     let swap_interval_row =
         choice_row::<SwapInterval>(state, "opengl-swap-interval", "OpenGL swap interval");
     swap_interval_row
@@ -50,6 +54,12 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
         .build();
 
     state
+        .bind_property("renderer", &fast_color_blending_row, "sensitive")
+        .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::Metal))
+        .sync_create()
+        .build();
+
+    state
         .bind_property("renderer", &swap_interval_row, "sensitive")
         .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::OpenGl))
         .sync_create()
@@ -63,6 +73,7 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&gpu_row);
     group.add(&presentation_mode_row);
     group.add(&display_sync_row);
+    group.add(&fast_color_blending_row);
     group.add(&swap_interval_row);
     group.add(&refresh_rate_row(state));
     group.add(&mangohud_row(state));

@@ -200,6 +200,7 @@ mod imp {
             gpu: String = AUTOMATIC_GPU.to_owned(),
             mangohud: bool,
             display_sync: bool,
+            fast_color_blending: bool = true,
             refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
             show_menu_bar: bool = true,
             #[serde(rename = "ctrl_edit_shortcuts")]
