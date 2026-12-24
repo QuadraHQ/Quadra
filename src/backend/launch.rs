@@ -2,7 +2,8 @@ use super::launch_request::StudioTarget;
 use super::runners::Runner;
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    cpu_limit, fast_flags, gpus, live_log, mods, paths, prefix, release_channel, roblox, telemetry,
+    cpu_limit, fast_flags, gpus, live_log, mods, overlay, paths, prefix, release_channel, roblox,
+    telemetry,
 };
 use crate::state::{
     AppState, Client, CommandKey, PresentationMode, Renderer, Session, SwapInterval, TitleBar,
@@ -117,6 +118,11 @@ fn run(
         )
     });
     state.set_session(client, Session::Opening);
+    if client == Client::Player
+        && let Err(error) = overlay::start(state)
+    {
+        eprintln!("Couldn't start the overlay: {error:#}");
+    }
 
     let roblox_exited = Arc::new(AtomicBool::new(false));
     live_log::follow(state, client, log_reader, roblox_exited.clone());
@@ -135,6 +141,7 @@ fn run(
         RUNNING_ROBLOX.with_borrow_mut(|running_roblox| running_roblox.remove(&client));
         let crashed = !exited_cleanly && state.session(client) != Session::Stopping;
         if client == Client::Player {
+            overlay::stop();
             state.set_playtime_seconds(state.playtime_seconds() + started_at.elapsed().as_secs());
             report_mods_set_aside(&state, crashed);
         }

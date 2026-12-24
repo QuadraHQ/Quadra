@@ -37,10 +37,14 @@ fn main() -> glib::ExitCode {
             let state = AppState::load();
             backend::initialize(&state);
             follow_theme(&state);
+            quadra_overlay::initialize(app);
             app.connect_shutdown(glib::clone!(
                 #[strong]
                 state,
-                move |_| state.save_pending_changes()
+                move |_| {
+                    quadra_overlay::shutdown();
+                    state.save_pending_changes();
+                }
             ));
             quadra.get_or_init(|| Quadra::start(app, &state));
         }
@@ -50,6 +54,12 @@ fn main() -> glib::ExitCode {
         #[strong]
         quadra,
         move |_, command_line| {
+            if command_line::overlay_preview_requested_by(command_line) {
+                if let Err(error) = quadra_overlay::preview() {
+                    eprintln!("Couldn't show the overlay preview: {error}");
+                }
+                return glib::ExitCode::SUCCESS;
+            }
             if let Some(quadra) = quadra.get() {
                 match command_line::launch_requested_by(command_line) {
                     Some(request) => quadra.launch_directly(request),

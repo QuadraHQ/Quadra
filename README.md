@@ -151,6 +151,21 @@ Add to packages:
 	  quadra) %base-packages))
 ```
 
+## In-game overlay
+
+Quadra includes the GTK 4 in-game overlay in the main Quadra app. It is off by default. Open **Settings → Overlay** and turn on **Start with Roblox**. Quadra shows the overlay when a Roblox Player session starts and hides it when Roblox exits.
+
+The overlay has Servers, Badges, Games, History, Notes and Settings panels. It also has a dock, pinning and saved panel positions. It reads the current Quadra prefix, so it uses the existing Roblox session and does not add another login.
+
+On Wayland, the overlay uses `gtk4-layer-shell` to stay above Roblox. GNOME does not support layer-shell, so the overlay opens as a normal window there. Other desktops also get a normal window. KWin users can install and enable the optional shortcut script from **Settings → Overlay**. Change the toggle key in **System Settings → Shortcuts → KWin**.
+
+Overlay settings are in `~/.config/quadra/overlay.toml`. Notes are in `~/.config/quadra/overlay-notes.txt`. To preview the overlay with sample data from the Quadra binary:
+
+```
+cargo build
+./target/debug/quadra --overlay-preview
+```
+
 ## Relevant directories
 
 - `~/.local/share/quadra`: Where Quadra stores its data

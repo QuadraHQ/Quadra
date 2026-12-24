@@ -29,6 +29,7 @@ mod mangohud;
 mod mime_defaults;
 mod mods;
 mod native_arm64;
+pub mod overlay;
 mod paths;
 mod prefix;
 mod quadra_rosemary;

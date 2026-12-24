@@ -24,7 +24,7 @@ jobs:
       matrix:
         include:
           - arch: x86_64
-            runner: ${{ inputs.release && 'ubuntu-24.04' || 'kvm' }}
+            runner: ubuntu-24.04
           - arch: aarch64
             runner: ubuntu-24.04-arm
     container:
@@ -38,7 +38,7 @@ jobs:
           apt-get install -y --no-install-recommends \
             build-essential ca-certificates clang curl file git lld pkg-config \
             adwaita-icon-theme gtk-update-icon-cache libadwaita-1-dev libgtk-4-dev \
-            librsvg2-common \
+            libgtk4-layer-shell-dev libwebkitgtk-6.0-dev librsvg2-common \
             ibus-gtk4 fcitx5-frontend-gtk4
 
       - uses: actions/checkout@v7

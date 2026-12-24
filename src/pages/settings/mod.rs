@@ -17,6 +17,7 @@ mod launch_wrapper;
 mod mangohud;
 mod mods;
 mod network;
+mod overlay;
 mod privacy;
 pub mod roblox_settings;
 pub mod rosemary;
@@ -35,6 +36,7 @@ use adw::prelude::*;
 use general::general_section;
 use integration::integration_section;
 use mods::mods_section;
+use overlay::overlay_section;
 use roblox_settings::roblox_settings_section;
 use rosemary::rosemary_section;
 use search::search_entry;
@@ -82,6 +84,12 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
             "view-app-grid-symbolic",
         );
     }
+    stack.add_titled_with_icon(
+        &scrollable(&overlay_section(state)),
+        Some("overlay"),
+        "Overlay",
+        "view-fullscreen-symbolic",
+    );
     let advanced_content = scrollable(&advanced_section(state));
     stack.add_titled_with_icon(
         &advanced_content,
