@@ -8,19 +8,20 @@ mod controller_access;
 mod custom_flags;
 mod discord_access;
 mod environment_variables;
-mod fast_flag_allowlist;
+pub mod fast_flag_allowlist;
 mod fast_flags;
 mod general;
 mod integration;
+mod interface;
 mod launch_wrapper;
 mod mangohud;
 mod mods;
 mod network;
 mod overlay;
 mod privacy;
-mod roblox_settings;
+pub mod roblox_settings;
+pub mod rosemary;
 mod rosemary_options;
-mod rosemary_runtime;
 mod search;
 mod session;
 mod studio;
@@ -37,6 +38,7 @@ use integration::integration_section;
 use mods::mods_section;
 use overlay::overlay_section;
 use roblox_settings::roblox_settings_section;
+use rosemary::rosemary_section;
 use search::search_entry;
 use studio::studio_section;
 
@@ -50,7 +52,13 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
         "General",
         "preferences-system-symbolic",
     );
-    let roblox = stack.add_titled_with_icon(
+    stack.add_titled_with_icon(
+        &scrollable(&rosemary_section(state)),
+        Some("rosemary"),
+        "Rosemary",
+        "package-x-generic-symbolic",
+    );
+    stack.add_titled_with_icon(
         &scrollable(&roblox_settings_section(state)),
         Some("roblox"),
         "Roblox",
@@ -93,11 +101,6 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     let advanced_page = stack.page(&advanced_content);
     state
         .bind_property("advanced-settings-visible", &advanced_page, "visible")
-        .sync_create()
-        .build();
-
-    state
-        .bind_property("advanced-settings-visible", &roblox, "visible")
         .sync_create()
         .build();
 

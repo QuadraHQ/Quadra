@@ -1,3 +1,4 @@
+use crate::state::Client;
 use crate::utils::is_running_in_flatpak;
 use gtk::glib;
 use std::path::PathBuf;
@@ -14,8 +15,16 @@ pub fn quadra_rosemary_directory(version: &str) -> PathBuf {
     quadra_rosemary_versions_directory().join(version)
 }
 
+pub fn appimage_runners_directory() -> PathBuf {
+    quadra_data_directory().join("appimage-runners")
+}
+
 pub fn quadra_prefix_directory() -> PathBuf {
     quadra_data_directory().join("prefix")
+}
+
+pub fn named_prefixes_directory() -> PathBuf {
+    quadra_data_directory().join("prefixes")
 }
 
 pub fn rosemary_default_prefix_directory() -> PathBuf {
@@ -75,6 +84,17 @@ pub fn web_window_directory() -> PathBuf {
 
 pub fn logs_directory() -> PathBuf {
     quadra_data_directory().join("logs")
+}
+
+pub fn log_file_name(client: Client) -> &'static str {
+    match client {
+        Client::Player => "roblox.log",
+        Client::Studio => "studio.log",
+    }
+}
+
+pub fn log_file(client: Client) -> PathBuf {
+    logs_directory().join(log_file_name(client))
 }
 
 pub fn downloads_directory() -> PathBuf {

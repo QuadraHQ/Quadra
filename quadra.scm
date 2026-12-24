@@ -32,7 +32,7 @@
 (define-public quadra
   (package
    (name "quadra")
-   (version "0.54.0")
+   (version "0.55.1")
    (source (git-checkout
             (url "https://github.com/QuadraHQ/Quadra")
 	    (branch "main")))
@@ -67,6 +67,6 @@
    (description "A bootstrapper for the macOS Roblox Player & Studio client, running on Linux through Rosemary.")
    (synopsis "Rosemary Linux Roblox client")
    (home-page "quadrahq.org")
-   (license expat))) 
+   (license expat)))
 
 quadra

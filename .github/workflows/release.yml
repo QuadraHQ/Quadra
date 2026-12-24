@@ -114,3 +114,40 @@ jobs:
             --title "$TAG" \
             --notes-file release-notes.md \
             --prerelease="$PRERELEASE"
+
+  nix:
+    name: Pin the Nix flake
+    needs: [version, release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ github.token }}
+
+      - name: Pin the flake to the new tag
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          pinned="$(sed -n 's|.*"github:QuadraHQ/quadra/\(v[^"]*\)".*|\1|p' flake.nix)"
+          sed -i "s|${pinned//./\\.}|$TAG|g" flake.nix
+          nix flake lock
+
+      - name: Commit
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          if git diff --quiet -- flake.nix flake.lock; then
+            echo "Already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "nix: pin the flake to $TAG" -- flake.nix flake.lock
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -1,6 +1,6 @@
 [package]
 name = "quadra"
-version = "0.54.0"
+version = "0.55.1"
 edition = "2024"
 
 [dependencies]
@@ -22,11 +22,12 @@ ttf-parser = { version = "0.25", default-features = false, features = ["std"] }
 toml = "1.2.0"
 ureq = { version = "3.5.1", features = ["json"] }
 zip = { version = "9.3.0", default-features = false, features = ["deflate"] }
-nix = { version = "0.32.0", features = ["process", "signal", "sched", "ioctl"] }
+nix = { version = "0.32.0", features = ["process", "signal", "sched", "ioctl", "fs"] }
 ash = { version = "0.38", default-features = false, features = ["loaded"] }
 glow = "0.18.0"
 libloading = "0.9.1"
 quadra-overlay = { path = "overlay" }
+ratatui = "0.30.2"
 
 [workspace]
 members = ["web-window", "overlay", "overlay-config"]

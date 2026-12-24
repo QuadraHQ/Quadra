@@ -1,8 +1,12 @@
 use super::{paths, updater};
+use crate::state::Interface;
 use crate::utils::{APP_ICON_PNG, is_running_in_flatpak};
 use anyhow::Context;
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
+
+const TERMINAL_COMMAND: &str = "tui";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Opens {
@@ -19,6 +23,7 @@ pub struct DesktopEntry {
     pub opens: Opens,
     pub mime_types: &'static [&'static str],
     pub shown_in_app_menu: bool,
+    pub terminal: bool,
 }
 
 enum Launcher {
@@ -33,13 +38,22 @@ impl Launcher {
                 std::env::var("FLATPAK_ID").context("Couldn't find Quadra's Flatpak ID")?;
             return Ok(Self::Flatpak { app_id });
         }
-        match updater::running_appimage() {
-            Some(appimage) => Ok(Self::Executable(appimage)),
+        match updater::running_appimage()
+            .or_else(|| fhs_launcher_from(std::env::var_os("QUADRA_FHS_LAUNCHER")))
+        {
+            Some(executable) => Ok(Self::Executable(executable)),
             None => std::env::current_exe()
                 .map(Self::Executable)
                 .context("Couldn't find Quadra's executable"),
         }
     }
+}
+
+fn fhs_launcher_from(value: Option<OsString>) -> Option<PathBuf> {
+    value
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from)
+        .filter(|path| path.is_file())
 }
 
 impl DesktopEntry {
@@ -53,6 +67,19 @@ impl DesktopEntry {
 
     pub fn add(&self) -> anyhow::Result<()> {
         self.write(&Launcher::current()?)
+    }
+
+    pub fn launch(&self) -> anyhow::Result<()> {
+        let status = std::process::Command::new("gio")
+            .arg("launch")
+            .arg(self.path())
+            .status()
+            .context("couldn't run gio to open the shortcut")?;
+        anyhow::ensure!(
+            status.success(),
+            "gio couldn't open the shortcut ({status})"
+        );
+        Ok(())
     }
 
     pub fn refresh(&self) -> anyhow::Result<()> {
@@ -102,13 +129,14 @@ impl DesktopEntry {
              Comment={}\n\
              Exec={}\n\
              Icon={}\n\
-             Terminal=false\n\
+             Terminal={}\n\
              Categories=Game;\n\
              StartupNotify=true\n",
             self.name,
             self.description,
             self.exec(launcher),
-            icon.display()
+            icon.display(),
+            self.terminal
         );
         if !self.mime_types.is_empty() {
             contents.push_str(&format!("MimeType={};\n", self.mime_types.join(";")));
@@ -155,7 +183,18 @@ impl Shortcut {
     pub const ALL: [Self; 3] = [Self::Quadra, Self::Roblox, Self::Studio];
 
     pub fn entry(self) -> DesktopEntry {
+        self.entry_for(Interface::default())
+    }
+
+    pub fn entry_for(self, interface: Interface) -> DesktopEntry {
+        let in_terminal = self == Self::Quadra && interface == Interface::Terminal;
         let (file_name, name, description, command_line_option) = match self {
+            Self::Quadra if in_terminal => (
+                "org.quadrahq.Quadra.desktop",
+                "Quadra",
+                "Open Quadra's TUI",
+                Some(TERMINAL_COMMAND),
+            ),
             Self::Quadra => (
                 "org.quadrahq.Quadra.desktop",
                 "Quadra",
@@ -184,6 +223,7 @@ impl Shortcut {
             opens: Opens::Nothing,
             mime_types: &[],
             shown_in_app_menu: true,
+            terminal: in_terminal,
         }
     }
 }
@@ -220,6 +260,7 @@ mod tests {
             opens,
             mime_types: &[],
             shown_in_app_menu: false,
+            terminal: false,
         }
     }
 
@@ -242,6 +283,18 @@ mod tests {
     }
 
     #[test]
+    fn fhs_launcher_is_used_only_when_it_exists() {
+        let existing = std::env::current_exe().unwrap();
+        assert_eq!(
+            fhs_launcher_from(Some(existing.clone().into_os_string())),
+            Some(existing)
+        );
+        assert_eq!(fhs_launcher_from(Some("/nowhere/bin/quadra".into())), None);
+        assert_eq!(fhs_launcher_from(Some("".into())), None);
+        assert_eq!(fhs_launcher_from(None), None);
+    }
+
+    #[test]
     fn flatpak_entries_forward_opened_files() {
         let launcher = Launcher::Flatpak {
             app_id: "org.quadrahq.Quadra".to_owned(),
@@ -254,5 +307,75 @@ mod tests {
             entry(Opens::Nothing, None).exec(&launcher),
             "flatpak run org.quadrahq.Quadra"
         );
+    }
+
+    fn executable_launcher() -> Launcher {
+        Launcher::Executable(PathBuf::from("/opt/quadra/quadra"))
+    }
+
+    fn quadra_contents(interface: Interface) -> String {
+        Shortcut::Quadra
+            .entry_for(interface)
+            .contents(Path::new("/icon.png"), &executable_launcher())
+    }
+
+    #[test]
+    fn the_graphical_shortcut_runs_quadra_without_a_terminal() {
+        let contents = quadra_contents(Interface::Graphical);
+        assert!(contents.contains("\nExec=/opt/quadra/quadra\n"));
+        assert!(contents.contains("\nTerminal=false\n"));
+        assert!(contents.contains("\nComment=Opens Quadra\n"));
+    }
+
+    #[test]
+    fn the_terminal_shortcut_runs_the_tui_in_a_terminal() {
+        let contents = quadra_contents(Interface::Terminal);
+        assert!(contents.contains("\nExec=/opt/quadra/quadra tui\n"));
+        assert!(contents.contains("\nTerminal=true\n"));
+        assert!(contents.contains("\nComment=Open Quadra's TUI\n"));
+    }
+
+    #[test]
+    fn only_the_quadra_shortcut_follows_the_interface() {
+        for shortcut in [Shortcut::Roblox, Shortcut::Studio] {
+            let contents = shortcut
+                .entry_for(Interface::Terminal)
+                .contents(Path::new("/icon.png"), &executable_launcher());
+            assert!(contents.contains("\nTerminal=false\n"));
+            assert!(!contents.contains(" tui"));
+        }
+    }
+
+    #[test]
+    fn the_flatpak_terminal_shortcut_passes_the_subcommand() {
+        let launcher = Launcher::Flatpak {
+            app_id: "org.quadrahq.Quadra".to_owned(),
+        };
+        assert_eq!(
+            Shortcut::Quadra
+                .entry_for(Interface::Terminal)
+                .exec(&launcher),
+            "flatpak run org.quadrahq.Quadra tui"
+        );
+    }
+
+    #[test]
+    fn switching_interface_rewrites_the_shortcut_in_place() {
+        let directory = std::env::temp_dir().join(format!("quadra-entry-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let file = directory.join("org.quadrahq.Quadra.desktop");
+        let launcher = executable_launcher();
+        for interface in [Interface::Terminal, Interface::Graphical] {
+            let contents = Shortcut::Quadra
+                .entry_for(interface)
+                .contents(Path::new("/icon.png"), &launcher);
+            std::fs::write(&file, &contents).unwrap();
+            let written = std::fs::read_to_string(&file).unwrap();
+            assert_eq!(
+                written.contains("Terminal=true"),
+                interface == Interface::Terminal
+            );
+        }
+        std::fs::remove_dir_all(directory).unwrap();
     }
 }

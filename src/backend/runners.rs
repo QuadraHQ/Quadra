@@ -1,4 +1,4 @@
-use super::{paths, quadra_rosemary};
+use super::{appimage_runners, paths, quadra_rosemary};
 use crate::state::QUADRA_RUNNER;
 use crate::utils::{find_in_path, path_for_display};
 use serde::Deserialize;
@@ -49,6 +49,16 @@ pub fn discover(custom_runner_path: &str) -> Vec<Runner> {
         name: QUADRA_RUNNER.to_owned(),
         executable: quadra_rosemary::executable(),
     });
+    runners.extend(
+        quadra_rosemary::installed_versions()
+            .iter()
+            .map(|version| Runner {
+                name: quadra_rosemary::pinned_runner_name(version),
+                executable: quadra_rosemary::executable_of(version),
+            }),
+    );
+
+    runners.extend(appimage_runners::installed());
 
     if let Some(system_executable) = find_in_path("rosemary") {
         runners.push(Runner {
