@@ -1,5 +1,4 @@
 use super::Choice;
-use gtk::glib;
 use serde::{Deserialize, Serialize};
 use std::ops::RangeInclusive;
 
@@ -7,8 +6,7 @@ pub const TUI_ANIMATION_SPEEDS: RangeInclusive<u32> = 25..=300;
 pub const TUI_ANIMATION_SPEED_STEP: u32 = 25;
 pub const DEFAULT_TUI_ANIMATION_SPEED: u32 = 100;
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
-#[enum_type(name = "QuadraTuiAccent")]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TuiAccent {
     #[default]

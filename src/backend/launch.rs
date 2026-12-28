@@ -2,15 +2,16 @@ use super::launch_request::StudioTarget;
 use super::runners::Runner;
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    cpu_limit, fast_flags, gpus, live_log, mods, paths, prefix, release_channel, roblox, telemetry,
+    cpu_limit, fast_flags, gpus, live_log, mods, paths, prefix, release_channel, roblox,
+    rosemary_tuning, telemetry,
 };
+use crate::main_loop::{spawn_local, timeout_once};
 use crate::state::{
     AppState, Client, CommandKey, PresentationMode, Renderer, Session, SwapInterval, TitleBar,
     USE_MONITOR_REFRESH_RATE,
 };
 use crate::utils::{find_in_path, is_executable_file};
 use anyhow::Context;
-use gtk::glib;
 use nix::sys::prctl::set_pdeathsig;
 use nix::sys::signal::{Signal, killpg, raise};
 use nix::unistd::{Pid, getppid};
@@ -130,7 +131,7 @@ fn run(
     });
 
     let state = state.clone();
-    glib::spawn_future_local(async move {
+    spawn_local(async move {
         let exited_cleanly = exit_receiver.recv().await.unwrap_or(true);
         RUNNING_ROBLOX.with_borrow_mut(|running_roblox| running_roblox.remove(&client));
         let crashed = !exited_cleanly && state.session(client) != Session::Stopping;
@@ -233,7 +234,7 @@ pub fn stop_roblox(state: &AppState, client: Client) {
 
         let process_group = stopped_roblox.process_group;
         signal_process_group(process_group, Signal::SIGTERM);
-        glib::timeout_add_local_once(FORCE_STOP_DELAY, move || {
+        timeout_once(FORCE_STOP_DELAY, move || {
             if is_still_running(client, process_group) {
                 signal_process_group(process_group, Signal::SIGKILL);
             }
@@ -407,6 +408,9 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
         "ROSEMARY_PLAIN_CTRL_CLICK",
         switch_value(state.plain_ctrl_click()).to_owned(),
     ));
+    if client == Client::Player {
+        environment.extend(rosemary_tuning::environment(state));
+    }
     if state.web_compositing() {
         environment.push(("WEBKIT_FORCE_COMPOSITING_MODE", "1".to_owned()));
     }
@@ -525,7 +529,7 @@ mod tests {
     #[test]
     fn metal_blends_colors_fast_unless_turned_off() {
         const FAST_MIX: &str = "ROSEMARY_METAL_MAP_MIX_TO_FMIX";
-        let state: AppState = gtk::glib::Object::new();
+        let state = AppState::default();
 
         state.set_fast_color_blending(true);
         assert_eq!(sent_to_rosemary(&state, FAST_MIX).as_deref(), Some("1"));

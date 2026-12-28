@@ -1,110 +1,167 @@
-mod flag_rows;
 mod transfer;
 
-use crate::state::{AppState, FastFlags};
-use adw::prelude::*;
-use flag_rows::{FlagRows, add_flag, show_custom_flags};
-use glib::clone;
-use gtk::glib;
+use crate::components::icon::Symbol;
+use crate::components::ignored_flag_icon::ignored_flag_icon;
+use crate::components::preferences::{icon_button, preference_group, push_button};
+use crate::components::style::{self, Emphasis, Look};
+use crate::pages::settings::SettingsMessage;
+use crate::pages::settings::fast_flag_allowlist::is_listed;
+use crate::quadra::Message;
+use crate::state::{AppState, Client, FastFlagValue, FastFlags};
+use iced::widget::{Id, operation, row, text_input};
+use iced::{Alignment, Element, Task};
+use std::collections::BTreeMap;
 
-#[derive(Clone, Copy)]
-pub enum FlagsFor {
-    Player,
-    Studio,
+pub use transfer::{EXPORT_FILE_NAME, export_dialog, import_flags, save_exported};
+
+struct FlagRow {
+    id: Id,
+    text: String,
 }
 
-impl FlagsFor {
-    fn property(self) -> &'static str {
-        match self {
-            Self::Player => "fast-flags",
-            Self::Studio => "studio-fast-flags",
+#[derive(Debug, Clone)]
+pub enum CustomFlagMessage {
+    Add,
+    Changed(usize, String),
+    Remove(usize),
+}
+
+pub struct CustomFlags {
+    client: Client,
+    rows: Vec<FlagRow>,
+}
+
+fn is_shown_elsewhere(client: Client, name: &str) -> bool {
+    client == Client::Player && is_listed(name)
+}
+
+fn description(client: Client) -> &'static str {
+    match client {
+        Client::Player => {
+            "Any other FastFlag, written as NAME=value. Roblox only honours allowlisted flags."
+        }
+        Client::Studio => "FastFlags for Roblox Studio, written as NAME=value.",
+    }
+}
+
+impl CustomFlags {
+    pub fn from_state(state: &AppState, client: Client) -> Self {
+        Self {
+            client,
+            rows: state
+                .fast_flags_of(client)
+                .0
+                .iter()
+                .filter(|(name, _)| !is_shown_elsewhere(client, name))
+                .map(|(name, value)| FlagRow {
+                    id: Id::unique(),
+                    text: format!("{name}={}", value.as_text()),
+                })
+                .collect(),
         }
     }
 
-    pub fn flags(self, state: &AppState) -> FastFlags {
-        state.property(self.property())
-    }
-
-    pub fn set_flags(self, state: &AppState, flags: FastFlags) {
-        state.set_property(self.property(), flags);
-    }
-
-    pub fn follows_allowlist(self) -> bool {
-        matches!(self, Self::Player)
-    }
-
-    fn description(self) -> &'static str {
-        match self {
-            Self::Player => {
-                "Any other FastFlag, written as NAME=value. Roblox only honours allowlisted flags."
+    pub fn update(&mut self, state: &AppState, message: CustomFlagMessage) -> Task<Message> {
+        match message {
+            CustomFlagMessage::Add => {
+                let id = Id::unique();
+                self.rows.push(FlagRow {
+                    id: id.clone(),
+                    text: String::new(),
+                });
+                return Task::batch([
+                    operation::focus(id),
+                    operation::snap_to_end(crate::pages::settings::SCROLLER),
+                ]);
             }
-            Self::Studio => "FastFlags for Roblox Studio, written as NAME=value.",
+            CustomFlagMessage::Changed(position, text) => {
+                if let Some(row) = self.rows.get_mut(position) {
+                    row.text = text;
+                }
+            }
+            CustomFlagMessage::Remove(position) => {
+                if position < self.rows.len() {
+                    self.rows.remove(position);
+                }
+            }
         }
+        self.save(state);
+        Task::none()
+    }
+
+    fn save(&self, state: &AppState) {
+        let mut flags: BTreeMap<String, FastFlagValue> = state
+            .fast_flags_of(self.client)
+            .0
+            .into_iter()
+            .filter(|(name, _)| is_shown_elsewhere(self.client, name))
+            .collect();
+
+        for row in &self.rows {
+            let (name, value) = flag_of(&row.text);
+            if !name.is_empty() && !is_shown_elsewhere(self.client, name) {
+                flags.insert(name.to_owned(), FastFlagValue::parse(value));
+            }
+        }
+        state.set_fast_flags_of(self.client, FastFlags(flags));
     }
 }
 
-pub fn custom_flags_group(state: &AppState, flags_for: FlagsFor) -> adw::PreferencesGroup {
-    let add_button = header_button("Add a flag", Some("list-add-symbolic"), None);
-    let import_button = header_button("Import flags from JSON", None, Some("Import"));
-    let export_button = header_button("Export flags as JSON", None, Some("Export"));
+fn message(client: Client, message: CustomFlagMessage) -> Message {
+    Message::Settings(SettingsMessage::CustomFlag(client, message))
+}
 
-    let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    buttons.append(&add_button);
-    buttons.append(&import_button);
-    buttons.append(&export_button);
+pub fn custom_flags_group<'a>(flags: &'a CustomFlags, look: Look) -> Element<'a, Message> {
+    let client = flags.client;
+    let buttons = row![
+        icon_button(
+            look,
+            Symbol::Add,
+            "Add a flag",
+            Some(message(client, CustomFlagMessage::Add))
+        ),
+        push_button(look, "Import", Emphasis::Flat).on_press(Message::ShowFlagImport(client)),
+        push_button(look, "Export", Emphasis::Flat).on_press(Message::ShowFlagExport(client)),
+    ]
+    .spacing(6)
+    .align_y(Alignment::Center);
 
-    let group = adw::PreferencesGroup::builder()
+    let rows = flags.rows.iter().enumerate().map(|(position, flag)| {
+        row![]
+            .push(
+                (client == Client::Player).then(|| ignored_flag_icon(flag_of(&flag.text).0, look)),
+            )
+            .push(
+                text_input("NAME=value", &flag.text)
+                    .id(flag.id.clone())
+                    .font(look.mono)
+                    .size(look.sized(13.0))
+                    .padding([7, 10])
+                    .style(style::input(look, true))
+                    .on_input(move |text| {
+                        message(client, CustomFlagMessage::Changed(position, text))
+                    }),
+            )
+            .push(icon_button(
+                look,
+                Symbol::Trash,
+                "Remove this flag",
+                Some(message(client, CustomFlagMessage::Remove(position))),
+            ))
+            .spacing(8)
+            .padding([6, 12])
+            .align_y(Alignment::Center)
+    });
+
+    preference_group(look)
         .title("Custom flags")
-        .description(flags_for.description())
-        .header_suffix(&buttons)
-        .build();
-
-    let rows = FlagRows::default();
-    show_custom_flags(&group, &rows, state, flags_for);
-
-    add_button.connect_clicked(clone!(
-        #[weak]
-        group,
-        #[strong]
-        rows,
-        #[strong]
-        state,
-        move |_| add_flag(&group, &rows, &state, flags_for)
-    ));
-    import_button.connect_clicked(clone!(
-        #[weak]
-        group,
-        #[strong]
-        rows,
-        #[strong]
-        state,
-        move |button| {
-            let (group, rows) = (group.clone(), rows.clone());
-            transfer::show_import(button, &state, flags_for, move |state| {
-                show_custom_flags(&group, &rows, state, flags_for)
-            });
-        }
-    ));
-    export_button.connect_clicked(clone!(
-        #[strong]
-        state,
-        move |button| transfer::show_export(button, &state, flags_for)
-    ));
-
-    group
+        .description(description(client))
+        .header_suffix(buttons)
+        .extend(rows)
+        .into()
 }
 
-fn header_button(tooltip: &str, icon: Option<&str>, label: Option<&str>) -> gtk::Button {
-    let button = gtk::Button::builder()
-        .tooltip_text(tooltip)
-        .css_classes(["flat"])
-        .valign(gtk::Align::Center)
-        .build();
-    if let Some(icon) = icon {
-        button.set_icon_name(icon);
-    }
-    if let Some(label) = label {
-        button.set_label(label);
-    }
-    button
+fn flag_of(text: &str) -> (&str, &str) {
+    let (name, value) = text.split_once('=').unwrap_or((text, ""));
+    (name.trim(), value)
 }

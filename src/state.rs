@@ -9,13 +9,14 @@ mod regions;
 mod roblox_settings;
 mod rosemary_options;
 mod rosemary_packages;
+mod rosemary_tuning;
 mod rosemary_versions;
 mod server_history;
 mod session;
 mod tui;
 
 pub use choice::Choice;
-pub use client::Client;
+pub use client::{Client, PerClient};
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
 pub use interface::Interface;
@@ -25,6 +26,10 @@ pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
 pub use rosemary_packages::{PreferredPackage, RosemaryPackage};
+pub use rosemary_tuning::{
+    DEFAULT_LOCK_SPINS, DEFAULT_MOUSE_SMOOTHING, FULL_RENDER_SCALE, LATE_WARP_AHEADS,
+    MOUSE_SMOOTHINGS, MainThreadCore, RENDER_SCALES, Reflex, Upscaler,
+};
 pub use rosemary_versions::{RosemaryVersion, RosemaryVersions};
 pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
 pub use session::Session;
@@ -32,18 +37,20 @@ pub use tui::{
     DEFAULT_TUI_ANIMATION_SPEED, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
 };
 
+use std::any::Any;
 use std::cell::RefCell;
 use std::error::Error;
 use std::fs;
 use std::io::ErrorKind;
+use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use gtk::glib;
-use gtk::prelude::*;
-use gtk::subclass::prelude::*;
-use imp::SavedSettings;
+use crate::components::imported_theme::ImportedTheme;
+use crate::main_loop::{self, Source};
+use crate::utils::config_directory;
 use serde::{Deserialize, Serialize};
 
 pub const USE_MONITOR_REFRESH_RATE: u32 = 0;
@@ -52,12 +59,9 @@ pub const QUADRA_PREFIX: &str = "Quadra";
 pub const ROSEMARY_DEFAULT_PREFIX: &str = "Rosemary default";
 pub const SAME_RUNNER_AS_PLAYER: &str = "Same as Player";
 pub const AUTOMATIC_GPU: &str = "Automatic";
-pub const TEXT_SIZES: std::ops::RangeInclusive<u32> = 80..=150;
-pub const TEXT_SIZE_STEP: u32 = 10;
-const DEFAULT_TEXT_SIZE: u32 = 100;
-pub const DEFAULT_THEME_NAME: &str = "Aurora";
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
+const LONGEST_LOG_BYTES: usize = 2 * 1024 * 1024;
 const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
     "roblox-installed",
     "studio-installed",
@@ -66,32 +70,242 @@ const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
 ];
 const PROPERTIES_THAT_DECIDE_RUNNING: [&str; 2] = ["player-session", "studio-session"];
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
-#[enum_type(name = "QuadraTheme")]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum Theme {
-    Adwaita,
-    Grid,
-    Monochrome,
+    GridLight,
     #[default]
-    Imported,
+    #[serde(alias = "grid")]
+    GridDark,
+    Monochrome,
+    Aurora,
+    Wave,
+    Ember,
+    Forest,
+    Midnight,
+    Paper,
+    Sakura,
+    Phosphor,
+    Prism,
+    HighContrast,
+    Niko,
 }
 
-impl Choice for Theme {
-    const ALL: &'static [Self] = &[Self::Adwaita, Self::Grid, Self::Monochrome, Self::Imported];
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BackgroundAnimation {
+    #[default]
+    ThemeDefault,
+    None,
+    Aurora,
+    Embers,
+    Leaves,
+    Scanlines,
+    Waves,
+    Fireflies,
+    Bokeh,
+    Warp,
+    Rain,
+    Lava,
+    Silk,
+    Snow,
+    Petals,
+    Horizon,
+    Lines,
+    Facets,
+}
+
+impl Choice for BackgroundAnimation {
+    const ALL: &'static [Self] = &[
+        Self::ThemeDefault,
+        Self::None,
+        Self::Aurora,
+        Self::Embers,
+        Self::Leaves,
+        Self::Scanlines,
+        Self::Waves,
+        Self::Fireflies,
+        Self::Bokeh,
+        Self::Warp,
+        Self::Rain,
+        Self::Lava,
+        Self::Silk,
+        Self::Snow,
+        Self::Petals,
+        Self::Horizon,
+        Self::Lines,
+        Self::Facets,
+    ];
 
     fn label(self) -> &'static str {
         match self {
-            Self::Adwaita => "Adwaita",
-            Self::Grid => "Grid",
-            Self::Monochrome => "Monochrome",
-            Self::Imported => "Imported theme",
+            Self::ThemeDefault => "Theme's own",
+            Self::None => "None",
+            Self::Aurora => "Aurora",
+            Self::Embers => "Embers",
+            Self::Leaves => "Leaves",
+            Self::Scanlines => "Scanlines",
+            Self::Waves => "Waves",
+            Self::Fireflies => "Fireflies",
+            Self::Bokeh => "Bokeh",
+            Self::Warp => "Warp",
+            Self::Rain => "Rain",
+            Self::Lava => "Lava",
+            Self::Silk => "Silk",
+            Self::Snow => "Snow",
+            Self::Petals => "Petals",
+            Self::Horizon => "Horizon",
+            Self::Lines => "Lines",
+            Self::Facets => "Facets",
         }
     }
 }
 
-const LOG_CLEARED: &str = "log-cleared";
-const LOG_APPENDED: &str = "log-appended";
+impl BackgroundAnimation {
+    pub fn named(name: &str) -> Option<Self> {
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|animation| animation.label().eq_ignore_ascii_case(name))
+    }
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Animations {
+    #[default]
+    Full,
+    Reduced,
+    Off,
+}
+
+impl Choice for Animations {
+    const ALL: &'static [Self] = &[Self::Full, Self::Reduced, Self::Off];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Full => "Full",
+            Self::Reduced => "Reduced",
+            Self::Off => "Off",
+        }
+    }
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CursorEffect {
+    #[default]
+    None,
+    Glow,
+    Spotlight,
+    Ring,
+    Ripples,
+    Trail,
+}
+
+impl Choice for CursorEffect {
+    const ALL: &'static [Self] = &[
+        Self::None,
+        Self::Glow,
+        Self::Spotlight,
+        Self::Ring,
+        Self::Ripples,
+        Self::Trail,
+    ];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::None => "None",
+            Self::Glow => "Glow",
+            Self::Spotlight => "Spotlight",
+            Self::Ring => "Ring",
+            Self::Ripples => "Ripples",
+            Self::Trail => "Trail",
+        }
+    }
+}
+
+pub const CURSOR_EFFECT_SIZES: RangeInclusive<u32> = 40..=200;
+pub const CURSOR_EFFECT_SIZE_STEP: u32 = 10;
+const DEFAULT_CURSOR_EFFECT_SIZE: u32 = 100;
+
+pub const TEXT_SIZES: RangeInclusive<u32> = 80..=150;
+pub const TEXT_SIZE_STEP: u32 = 10;
+const DEFAULT_TEXT_SIZE: u32 = 100;
+pub const BACKGROUND_DIMMINGS: RangeInclusive<u32> = 0..=80;
+pub const BACKGROUND_DIMMING_STEP: u32 = 5;
+const DEFAULT_BACKGROUND_DIMMING: u32 = 35;
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum Picker {
+    #[default]
+    None,
+    Animation,
+    AppFont,
+    GameFont,
+    Cursor,
+}
+
+#[derive(Debug, Clone)]
+pub struct ImportedFont {
+    pub family: String,
+    pub weight: u16,
+    pub file: PathBuf,
+    pub bytes: Arc<[u8]>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ImportedFonts(pub Rc<Vec<ImportedFont>>);
+
+#[derive(Debug, Clone, Default)]
+pub struct BackgroundImage(pub Option<iced::widget::image::Handle>);
+
+#[derive(Debug, Clone, Default)]
+pub struct ImportedThemes(pub Rc<Vec<ImportedTheme>>);
+
+impl ImportedThemes {
+    pub fn named(&self, name: &str) -> Option<&ImportedTheme> {
+        self.0.iter().find(|theme| theme.name == name)
+    }
+}
+
+impl Choice for Theme {
+    const ALL: &'static [Self] = &[
+        Self::GridLight,
+        Self::GridDark,
+        Self::Monochrome,
+        Self::Aurora,
+        Self::Wave,
+        Self::Ember,
+        Self::Forest,
+        Self::Midnight,
+        Self::Paper,
+        Self::Sakura,
+        Self::Phosphor,
+        Self::Prism,
+        Self::HighContrast,
+        Self::Niko,
+    ];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::GridLight => "Grid Light",
+            Self::GridDark => "Grid Dark",
+            Self::Monochrome => "Monochrome",
+            Self::Aurora => "Aurora",
+            Self::Wave => "Wave",
+            Self::Ember => "Ember",
+            Self::Forest => "Forest",
+            Self::Midnight => "Midnight",
+            Self::Paper => "Paper",
+            Self::Sakura => "Sakura",
+            Self::Phosphor => "Phosphor",
+            Self::Prism => "Prism",
+            Self::HighContrast => "High Contrast",
+            Self::Niko => "Niko",
+        }
+    }
+}
 
 macro_rules! value_or_default {
     () => {
@@ -104,223 +318,306 @@ macro_rules! value_or_default {
 
 macro_rules! app_state_properties {
     (
-        saved_choices { $($choice:ident: $choice_value:ty,)* }
         saved {
-            $($(#[$saved_attribute:meta])* $saved_field:ident: $saved_value:ty $(= $saved_default:expr)?,)*
+            $($(#[$attribute:meta])* $saved:ident $set_saved:ident: $saved_value:ty $(= $default:expr)?,)*
         }
-        unsaved { $($field:ident: $value:ty $(= $default:expr)?,)* }
-        read_only { $($read_only_field:ident: $read_only_value:ty,)* }
-        internal { $($internal_field:ident: $internal_value:ty,)* }
+        unsaved { $($unsaved:ident $set_unsaved:ident: $unsaved_value:ty,)* }
     ) => {
-        #[derive(Default, glib::Properties)]
-        #[properties(wrapper_type = super::AppState)]
-        pub struct AppState {
-            $(
-                #[property(get, set, default)]
-                $choice: RefCell<$choice_value>,
-            )*
-            $(
-                #[property(get, set)]
-                $saved_field: RefCell<$saved_value>,
-            )*
-            $(
-                #[property(get, set $(, builder($default))?)]
-                $field: RefCell<$value>,
-            )*
-            $(
-                #[property(get)]
-                pub $read_only_field: RefCell<$read_only_value>,
-            )*
-            $(pub $internal_field: $internal_value,)*
+        #[derive(Default)]
+        struct Properties {
+            $($saved: RefCell<$saved_value>,)*
+            $($unsaved: RefCell<$unsaved_value>,)*
         }
 
         #[derive(Serialize, Deserialize)]
         #[serde(default)]
-        pub struct SavedSettings {
-            $(pub $choice: $choice_value,)*
-            $($(#[$saved_attribute])* pub $saved_field: $saved_value,)*
+        struct SavedSettings {
+            $($(#[$attribute])* $saved: $saved_value,)*
         }
 
         impl Default for SavedSettings {
             fn default() -> Self {
-                Self {
-                    $($choice: Default::default(),)*
-                    $($saved_field: value_or_default!($($saved_default)?),)*
-                }
+                Self { $($saved: value_or_default!($($default)?),)* }
             }
         }
 
         impl SavedSettings {
-            pub const FIELDS: &[&str] = &[$(stringify!($choice),)* $(stringify!($saved_field),)*];
+            const FIELDS: &[&str] = &[$(stringify!($saved),)*];
 
-            pub fn of(state: &AppState) -> Self {
-                Self {
-                    $($choice: state.$choice.borrow().clone(),)*
-                    $($saved_field: state.$saved_field.borrow().clone(),)*
-                }
+            fn of(state: &AppState) -> Self {
+                Self { $($saved: state.$saved(),)* }
             }
 
-            pub fn apply_to(self, state: &AppState) {
-                $(state.$choice.replace(self.$choice);)*
-                $(state.$saved_field.replace(self.$saved_field);)*
+            fn apply_to(self, state: &AppState) {
+                $(state.0.properties.$saved.replace(self.$saved);)*
+            }
+        }
+
+        impl AppState {
+            app_state_accessors! {
+                $($saved $set_saved: $saved_value,)*
+                $($unsaved $set_unsaved: $unsaved_value,)*
             }
         }
     };
 }
 
-mod imp {
-    use super::*;
-    use glib::subclass::Signal;
-    use std::cell::RefCell;
-    use std::sync::OnceLock;
+macro_rules! app_state_accessors {
+    ($($name:ident $set:ident: $value:ty,)*) => {
+        const PROPERTIES: &[&str] = &[$(stringify!($name),)*];
 
-    app_state_properties! {
-        saved_choices {
-            launch_mode: LaunchMode,
-            renderer: Renderer,
-            presentation_mode: PresentationMode,
-            opengl_swap_interval: SwapInterval,
-            title_bar: TitleBar,
-            rosemary_package: PreferredPackage,
-            command_key: CommandKey,
-            death_sound: DeathSound,
-            cursor_style: CursorStyle,
-            font_style: FontStyle,
-            theme: Theme,
-            tui_accent: TuiAccent,
-            interface: Interface,
+        $(
+            pub fn $name(&self) -> $value {
+                self.0.properties.$name.borrow().clone()
+            }
+
+            pub fn $set(&self, value: impl Into<$value>) {
+                self.0.properties.$name.replace(value.into());
+                self.notify(stringify!($name));
+            }
+        )*
+
+        pub fn property<T: 'static>(&self, name: &str) -> T {
+            let value: Box<dyn Any> = match property_called(name) {
+                $(stringify!($name) => Box::new(self.$name()),)*
+                _ => unreachable!("every property is listed above"),
+            };
+            *value
+                .downcast()
+                .unwrap_or_else(|_| panic!("{name} is read as the wrong type"))
         }
-        saved {
-            run_in_background: bool,
-            discord_rich_presence: bool,
-            runner: String = QUADRA_RUNNER.to_owned(),
-            #[serde(skip_serializing_if = "String::is_empty")]
-            custom_runner_path: String,
-            prefix: String = QUADRA_PREFIX.to_owned(),
-            gpu: String = AUTOMATIC_GPU.to_owned(),
-            mangohud: bool,
-            display_sync: bool,
-            fast_color_blending: bool = true,
-            refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
-            show_menu_bar: bool = true,
-            #[serde(rename = "ctrl_edit_shortcuts")]
-            ctrl_for_edit_shortcuts: bool = true,
-            plain_ctrl_click: bool = true,
-            environment_variables: EnvironmentVariables,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            launch_wrapper: String,
-            fast_flags: FastFlags,
-            studio_runner: String = SAME_RUNNER_AS_PLAYER.to_owned(),
-            studio_environment_variables: EnvironmentVariables,
-            studio_launch_wrapper: String,
-            studio_fast_flags: FastFlags,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            preferred_region: String,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            custom_death_sound: String,
-            old_character_sounds: bool,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            custom_cursor: String,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            custom_font: String,
-            custom_mods: bool = true,
-            hide_launcher_while_playing: bool,
-            open_after_exit: bool,
-            show_playtime: bool = true,
-            playtime_seconds: u64,
-            notify_server_location: bool,
-            cpu_core_limit: u32,
-            video_memory_mb: u32,
-            block_telemetry: bool,
-            web_window: bool,
-            web_compositing: bool,
-            advanced_settings_visible: bool,
-            imported_theme: String = DEFAULT_THEME_NAME.to_owned(),
-            #[serde(skip_serializing_if = "String::is_empty")]
-            ui_font: String,
-            text_size: u32 = DEFAULT_TEXT_SIZE,
-            animated_backgrounds: bool,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            background_picture: String,
-            tui_transparent: bool,
-            tui_animation: bool = true,
-            tui_animation_speed: u32 = DEFAULT_TUI_ANIMATION_SPEED,
-            tui_compact: bool,
-            tui_show_logo: bool = true,
-            tui_rounded_borders: bool = true,
+
+        pub fn set_property<T: 'static>(&self, name: &str, value: T) {
+            let value: Box<dyn Any> = Box::new(value);
+            match property_called(name) {
+                $(stringify!($name) => self.$set(
+                    *value
+                        .downcast::<$value>()
+                        .unwrap_or_else(|_| panic!("{name} is set to the wrong type")),
+                ),)*
+                _ => unreachable!("every property is listed above"),
+            }
         }
-        unsaved {
-            available_runners: Vec<String>,
-            available_prefixes: Vec<String>,
-            available_gpus: Vec<String>,
-            imported_themes: Vec<String>,
-            imported_fonts: Vec<String>,
-            darwin_base_installed: bool,
-            newer_darwin_base: String,
-            newer_quadra_rosemary: String,
-            rosemary_versions: RosemaryVersions,
-            available_studio_runners: Vec<String>,
-            regions: Regions,
-            roblox_settings: RobloxSettings,
-            server_history: ServerHistory,
-            signed_in: bool,
-            available_update: String,
-            update_status: String,
-            first_launch: bool,
-            roblox_version: String,
-            studio_version: String,
-            selected_client: Client = Client::default(),
-            player_session: Session = Session::default(),
-            studio_session: Session = Session::default(),
-            busy: bool,
-            task_description: String,
-            task_progress: f64,
-            error_message: String,
-            roblox_installed: bool,
-            studio_installed: bool,
-            rosemary_installed: bool,
-        }
-        read_only {
-            can_play: bool,
-            can_open_studio: bool,
-            running: bool,
-        }
-        internal {
-            pending_save: RefCell<Option<glib::SourceId>>,
-            player_log: RefCell<String>,
-            studio_log: RefCell<String>,
-        }
+    };
+}
+
+fn property_called(name: &str) -> &'static str {
+    let is_named = |property: &&&str| {
+        property.len() == name.len()
+            && property
+                .bytes()
+                .zip(name.bytes())
+                .all(|(wanted, given)| wanted == given || (wanted == b'_' && given == b'-'))
+    };
+    AppState::PROPERTIES
+        .iter()
+        .find(is_named)
+        .unwrap_or_else(|| panic!("AppState has no property called {name}"))
+}
+
+app_state_properties! {
+    saved {
+        launch_mode set_launch_mode: LaunchMode,
+        renderer set_renderer: Renderer,
+        presentation_mode set_presentation_mode: PresentationMode,
+        opengl_swap_interval set_opengl_swap_interval: SwapInterval,
+        title_bar set_title_bar: TitleBar,
+        rosemary_package set_rosemary_package: PreferredPackage,
+        command_key set_command_key: CommandKey,
+        death_sound set_death_sound: DeathSound,
+        cursor_style set_cursor_style: CursorStyle,
+        font_style set_font_style: FontStyle,
+        tui_accent set_tui_accent: TuiAccent,
+        interface set_interface: Interface,
+        run_in_background set_run_in_background: bool,
+        discord_rich_presence set_discord_rich_presence: bool,
+        runner set_runner: String = QUADRA_RUNNER.to_owned(),
+        #[serde(skip_serializing_if = "String::is_empty")]
+        custom_runner_path set_custom_runner_path: String,
+        prefix set_prefix: String = QUADRA_PREFIX.to_owned(),
+        gpu set_gpu: String = AUTOMATIC_GPU.to_owned(),
+        mangohud set_mangohud: bool,
+        display_sync set_display_sync: bool,
+        fast_color_blending set_fast_color_blending: bool = true,
+        refresh_rate set_refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
+        show_menu_bar set_show_menu_bar: bool = true,
+        #[serde(rename = "ctrl_edit_shortcuts")]
+        ctrl_for_edit_shortcuts set_ctrl_for_edit_shortcuts: bool = true,
+        plain_ctrl_click set_plain_ctrl_click: bool = true,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        launch_wrapper set_launch_wrapper: String,
+        studio_runner set_studio_runner: String = SAME_RUNNER_AS_PLAYER.to_owned(),
+        studio_launch_wrapper set_studio_launch_wrapper: String,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        preferred_region set_preferred_region: String,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        custom_death_sound set_custom_death_sound: String,
+        old_character_sounds set_old_character_sounds: bool,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        custom_cursor set_custom_cursor: String,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        custom_font set_custom_font: String,
+        custom_mods set_custom_mods: bool = true,
+        hide_launcher_while_playing set_hide_launcher_while_playing: bool,
+        open_after_exit set_open_after_exit: bool,
+        show_playtime set_show_playtime: bool = true,
+        playtime_seconds set_playtime_seconds: u64,
+        notify_server_location set_notify_server_location: bool,
+        cpu_core_limit set_cpu_core_limit: u32,
+        video_memory_mb set_video_memory_mb: u32,
+        block_telemetry set_block_telemetry: bool,
+        web_window set_web_window: bool,
+        web_compositing set_web_compositing: bool,
+        late_warp set_late_warp: bool,
+        late_warp_ahead set_late_warp_ahead: u32,
+        reflex set_reflex: Reflex,
+        reflex_fps set_reflex_fps: u32,
+        tick_fps set_tick_fps: u32,
+        mouse_smooth set_mouse_smooth: u32 = DEFAULT_MOUSE_SMOOTHING,
+        tick_on_input set_tick_on_input: bool = true,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        dlss_directory set_dlss_directory: String,
+        smooth_motion set_smooth_motion: bool,
+        render_scale set_render_scale: u32 = FULL_RENDER_SCALE,
+        upscaler set_upscaler: Upscaler,
+        background_fps set_background_fps: u32,
+        main_thread_core set_main_thread_core: MainThreadCore,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        spare_cpus set_spare_cpus: String,
+        lock_spins set_lock_spins: u32 = DEFAULT_LOCK_SPINS,
+        huge_pages set_huge_pages: bool,
+        dead_flags set_dead_flags: bool,
+        confine_pointer set_confine_pointer: bool,
+        advanced_settings_visible set_advanced_settings_visible: bool,
+        system_title_bar set_system_title_bar: bool,
+        theme set_theme: Theme,
+        theme_follows_system set_theme_follows_system: bool = true,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        imported_theme set_imported_theme: String,
+        background_animation set_background_animation: BackgroundAnimation,
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        animation_colors set_animation_colors: Vec<String>,
+        animations set_animations: Animations,
+        cursor_effect set_cursor_effect: CursorEffect,
+        cursor_effect_size set_cursor_effect_size: u32 = DEFAULT_CURSOR_EFFECT_SIZE,
+        grid_bulge set_grid_bulge: bool,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        background_picture set_background_picture: String,
+        background_dimming set_background_dimming: u32 = DEFAULT_BACKGROUND_DIMMING,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        ui_font set_ui_font: String,
+        text_size set_text_size: u32 = DEFAULT_TEXT_SIZE,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        accent_color set_accent_color: String,
+        tui_transparent set_tui_transparent: bool,
+        tui_animation set_tui_animation: bool = true,
+        tui_animation_speed set_tui_animation_speed: u32 = DEFAULT_TUI_ANIMATION_SPEED,
+        tui_compact set_tui_compact: bool,
+        tui_show_logo set_tui_show_logo: bool = true,
+        tui_rounded_borders set_tui_rounded_borders: bool = true,
+        environment_variables set_environment_variables: EnvironmentVariables,
+        fast_flags set_fast_flags: FastFlags,
+        studio_environment_variables set_studio_environment_variables: EnvironmentVariables,
+        studio_fast_flags set_studio_fast_flags: FastFlags,
     }
-
-    #[glib::object_subclass]
-    impl ObjectSubclass for AppState {
-        const NAME: &'static str = "QuadraAppState";
-        type Type = super::AppState;
-    }
-
-    #[glib::derived_properties]
-    impl ObjectImpl for AppState {
-        fn signals() -> &'static [Signal] {
-            static SIGNALS: OnceLock<Vec<Signal>> = OnceLock::new();
-            SIGNALS.get_or_init(|| {
-                vec![
-                    Signal::builder(LOG_CLEARED)
-                        .param_types([Client::static_type()])
-                        .build(),
-                    Signal::builder(LOG_APPENDED)
-                        .param_types([Client::static_type(), String::static_type()])
-                        .build(),
-                ]
-            })
-        }
+    unsaved {
+        available_runners set_available_runners: Vec<String>,
+        available_studio_runners set_available_studio_runners: Vec<String>,
+        available_prefixes set_available_prefixes: Vec<String>,
+        available_gpus set_available_gpus: Vec<String>,
+        imported_themes set_imported_themes: ImportedThemes,
+        imported_fonts set_imported_fonts: ImportedFonts,
+        background_image set_background_image: BackgroundImage,
+        darwin_base_installed set_darwin_base_installed: bool,
+        newer_darwin_base set_newer_darwin_base: String,
+        newer_quadra_rosemary set_newer_quadra_rosemary: String,
+        rosemary_versions set_rosemary_versions: RosemaryVersions,
+        regions set_regions: Regions,
+        roblox_settings set_roblox_settings: RobloxSettings,
+        server_history set_server_history: ServerHistory,
+        signed_in set_signed_in: bool,
+        available_update set_available_update: String,
+        update_status set_update_status: String,
+        first_launch set_first_launch: bool,
+        roblox_version set_roblox_version: String,
+        studio_version set_studio_version: String,
+        selected_client set_selected_client: Client,
+        player_session set_player_session: Session,
+        studio_session set_studio_session: Session,
+        running set_running: bool,
+        busy set_busy: bool,
+        task_description set_task_description: String,
+        task_progress set_task_progress: f64,
+        error_message set_error_message: String,
+        roblox_installed set_roblox_installed: bool,
+        studio_installed set_studio_installed: bool,
+        rosemary_installed set_rosemary_installed: bool,
+        can_play set_can_play: bool,
+        can_open_studio set_can_open_studio: bool,
+        open_picker set_open_picker: Picker,
+        system_reduces_motion set_system_reduces_motion: bool,
+        system_prefers_dark set_system_prefers_dark: bool,
+        window_button_layout set_window_button_layout: String,
     }
 }
 
-glib::wrapper! {
-    pub struct AppState(ObjectSubclass<imp::AppState>);
+pub type HandlerId = u64;
+
+type PropertyHandler = Rc<dyn Fn(&AppState)>;
+type LogHandler = Rc<dyn Fn(&AppState, Client, LogChange<'_>)>;
+
+#[derive(Clone, Copy)]
+pub enum LogChange<'a> {
+    Cleared,
+    Appended(&'a str),
+}
+
+#[derive(Default)]
+struct Handlers {
+    next_id: HandlerId,
+    property: Vec<(HandlerId, &'static str, PropertyHandler)>,
+    log: Vec<LogHandler>,
+}
+
+#[derive(Default)]
+struct Inner {
+    properties: Properties,
+    handlers: RefCell<Handlers>,
+    pending_save: RefCell<Option<Source>>,
+    player_log: RefCell<String>,
+    studio_log: RefCell<String>,
+}
+
+#[derive(Clone, Default)]
+pub struct AppState(Rc<Inner>);
+
+fn append_bounded(log: &mut String, text: &str) {
+    log.push_str(text);
+    if log.len() <= LONGEST_LOG_BYTES * 2 {
+        return;
+    }
+    let oldest_kept = log.len() - LONGEST_LOG_BYTES;
+    let line_start = log.as_bytes()[oldest_kept..]
+        .iter()
+        .position(|&byte| byte == b'\n')
+        .map(|line_end| oldest_kept + line_end + 1);
+    if let Some(line_start) = line_start {
+        log.drain(..line_start);
+    }
+}
+
+fn clamped(value: u32, range: &RangeInclusive<u32>) -> u32 {
+    value.clamp(*range.start(), *range.end())
 }
 
 impl AppState {
+    pub fn motion(&self) -> Animations {
+        match self.animations() {
+            Animations::Full if self.system_reduces_motion() => Animations::Reduced,
+            chosen => chosen,
+        }
+    }
+
     pub fn load() -> Self {
         let LoadedSettings {
             mut settings,
@@ -331,28 +628,25 @@ impl AppState {
         if settings.font_style == FontStyle::Stock && !settings.custom_font.is_empty() {
             settings.font_style = FontStyle::Custom;
         }
-        settings.text_size = settings
-            .text_size
-            .clamp(*TEXT_SIZES.start(), *TEXT_SIZES.end());
-        settings.tui_animation_speed = settings
-            .tui_animation_speed
-            .clamp(*TUI_ANIMATION_SPEEDS.start(), *TUI_ANIMATION_SPEEDS.end());
-        let state: Self = glib::Object::builder()
-            .property("available-runners", vec![QUADRA_RUNNER.to_owned()])
-            .property(
-                "available-prefixes",
-                vec![QUADRA_PREFIX.to_owned(), ROSEMARY_DEFAULT_PREFIX.to_owned()],
-            )
-            .property("available-gpus", gpus_until_listed(&settings.gpu))
-            .property("first-launch", !file_existed)
-            .build();
-        settings.apply_to(state.imp());
+        settings.text_size = clamped(settings.text_size, &TEXT_SIZES);
+        settings.cursor_effect_size = clamped(settings.cursor_effect_size, &CURSOR_EFFECT_SIZES);
+        settings.late_warp_ahead = clamped(settings.late_warp_ahead, &LATE_WARP_AHEADS);
+        settings.mouse_smooth = clamped(settings.mouse_smooth, &MOUSE_SMOOTHINGS);
+        settings.render_scale = clamped(settings.render_scale, &RENDER_SCALES);
+        settings.background_dimming = clamped(settings.background_dimming, &BACKGROUND_DIMMINGS);
+        settings.tui_animation_speed = clamped(settings.tui_animation_speed, &TUI_ANIMATION_SPEEDS);
 
-        state.connect_notify_local(None, |state, property| {
-            if SavedSettings::FIELDS.contains(&property.name().replace('-', "_").as_str()) {
-                state.schedule_save();
-            }
-        });
+        let state = Self::default();
+        state.set_available_runners(vec![QUADRA_RUNNER.to_owned()]);
+        state.set_available_prefixes(vec![
+            QUADRA_PREFIX.to_owned(),
+            ROSEMARY_DEFAULT_PREFIX.to_owned(),
+        ]);
+        state.set_available_gpus(gpus_until_listed(&settings.gpu));
+        state.set_first_launch(!file_existed);
+        settings.apply_to(&state);
+
+        state.connect_properties_notify(SavedSettings::FIELDS, Self::schedule_save);
         state.follow_properties(&["available-runners"], Self::offer_runners_to_studio);
         state.follow_properties(&PROPERTIES_THAT_DECIDE_CAN_PLAY, Self::update_can_play);
         state.follow_properties(&PROPERTIES_THAT_DECIDE_RUNNING, Self::update_running);
@@ -363,36 +657,49 @@ impl AppState {
 
         if let Some(problem) = problem {
             let state = state.clone();
-            glib::idle_add_local_once(move || state.report_error(&problem));
+            main_loop::idle_once(move || state.report_error(&problem));
         }
 
         state
+    }
+
+    fn notify(&self, property: &'static str) {
+        let handlers: Vec<PropertyHandler> = self
+            .0
+            .handlers
+            .borrow()
+            .property
+            .iter()
+            .filter(|(_, followed, _)| *followed == property)
+            .map(|(_, _, handler)| handler.clone())
+            .collect();
+        for handler in handlers {
+            handler(self);
+        }
+    }
+
+    pub fn connect_property_notify(&self, property: &str, handler: impl Fn(&Self) + 'static) {
+        self.connect_properties_notify(&[property], handler);
     }
 
     pub fn connect_properties_notify(
         &self,
         properties: &[&str],
         handler: impl Fn(&Self) + 'static,
-    ) -> Vec<glib::SignalHandlerId> {
-        let handler = Rc::new(handler);
+    ) -> Vec<HandlerId> {
+        let handler: PropertyHandler = Rc::new(handler);
+        let mut handlers = self.0.handlers.borrow_mut();
         properties
             .iter()
             .map(|property| {
-                assert!(
-                    self.find_property(property).is_some(),
-                    "AppState has no property called {property}"
-                );
-                let handler = handler.clone();
-                self.connect_notify_local(Some(property), move |state, _| handler(state))
+                handlers.next_id += 1;
+                let id = handlers.next_id;
+                handlers
+                    .property
+                    .push((id, property_called(property), handler.clone()));
+                id
             })
             .collect()
-    }
-
-    fn offer_runners_to_studio(&self) {
-        let runners = std::iter::once(SAME_RUNNER_AS_PLAYER.to_owned())
-            .chain(self.available_runners())
-            .collect::<Vec<_>>();
-        self.set_available_studio_runners(runners);
     }
 
     pub fn follow_properties(&self, properties: &[&str], handler: impl Fn(&Self) + 'static) {
@@ -400,15 +707,30 @@ impl AppState {
         self.connect_properties_notify(properties, handler);
     }
 
+    pub fn disconnect(&self, id: HandlerId) {
+        self.0
+            .handlers
+            .borrow_mut()
+            .property
+            .retain(|(handler_id, _, _)| *handler_id != id);
+    }
+
     pub fn report_error(&self, message: &str) {
         eprintln!("{message}");
         self.set_error_message(message);
     }
 
+    fn offer_runners_to_studio(&self) {
+        let runners: Vec<String> = std::iter::once(SAME_RUNNER_AS_PLAYER.to_owned())
+            .chain(self.available_runners())
+            .collect();
+        self.set_available_studio_runners(runners);
+    }
+
     fn log_of(&self, client: Client) -> &RefCell<String> {
         match client {
-            Client::Player => &self.imp().player_log,
-            Client::Studio => &self.imp().studio_log,
+            Client::Player => &self.0.player_log,
+            Client::Studio => &self.0.studio_log,
         }
     }
 
@@ -418,49 +740,35 @@ impl AppState {
 
     pub fn clear_log(&self, client: Client) {
         self.log_of(client).borrow_mut().clear();
-        self.emit_by_name::<()>(LOG_CLEARED, &[&client]);
+        self.emit_log_change(client, LogChange::Cleared);
     }
 
     pub fn append_log(&self, client: Client, text: &str) {
-        self.log_of(client).borrow_mut().push_str(text);
-        self.emit_by_name::<()>(LOG_APPENDED, &[&client, &text]);
+        append_bounded(&mut self.log_of(client).borrow_mut(), text);
+        self.emit_log_change(client, LogChange::Appended(text));
     }
 
-    pub fn connect_log_cleared(
-        &self,
-        handler: impl Fn(&Self, Client) + 'static,
-    ) -> glib::SignalHandlerId {
-        self.connect_local(LOG_CLEARED, false, move |values| {
-            let state = values[0]
-                .get::<Self>()
-                .expect("signal is emitted by AppState");
-            let client = values[1]
-                .get::<Client>()
-                .expect("log-cleared carries the client");
-            handler(&state, client);
-            None
-        })
+    fn emit_log_change(&self, client: Client, change: LogChange<'_>) {
+        let handlers = self.0.handlers.borrow().log.clone();
+        for handler in handlers {
+            handler(self, client, change);
+        }
     }
 
-    pub fn connect_log_appended(
-        &self,
-        handler: impl Fn(&Self, Client, &str) + 'static,
-    ) -> glib::SignalHandlerId {
-        self.connect_local(LOG_APPENDED, false, move |values| {
-            let state = values[0]
-                .get::<Self>()
-                .expect("signal is emitted by AppState");
-            let client = values[1]
-                .get::<Client>()
-                .expect("log-appended carries the client");
-            let text = values[2].get::<&str>().expect("log-appended carries text");
-            handler(&state, client, text);
-            None
-        })
+    pub fn connect_log_changed(&self, handler: impl Fn(&Self, Client, LogChange<'_>) + 'static) {
+        self.0.handlers.borrow_mut().log.push(Rc::new(handler));
+    }
+
+    pub fn connect_log_appended(&self, handler: impl Fn(&Self, Client, &str) + 'static) {
+        self.connect_log_changed(move |state, client, change| {
+            if let LogChange::Appended(text) = change {
+                handler(state, client, text);
+            }
+        });
     }
 
     pub fn save_pending_changes(&self) {
-        if let Some(pending_save) = self.imp().pending_save.take() {
+        if let Some(pending_save) = self.0.pending_save.take() {
             pending_save.remove();
             self.save();
         }
@@ -516,13 +824,58 @@ impl AppState {
             .unwrap_or(selected_client)
     }
 
+    pub fn fast_flags_of(&self, client: Client) -> FastFlags {
+        match client {
+            Client::Player => self.fast_flags(),
+            Client::Studio => self.studio_fast_flags(),
+        }
+    }
+
+    pub fn set_fast_flags_of(&self, client: Client, value: impl Into<FastFlags>) {
+        match client {
+            Client::Player => self.set_fast_flags(value),
+            Client::Studio => self.set_studio_fast_flags(value),
+        }
+    }
+
+    pub fn environment_variables_of(&self, client: Client) -> EnvironmentVariables {
+        match client {
+            Client::Player => self.environment_variables(),
+            Client::Studio => self.studio_environment_variables(),
+        }
+    }
+
+    pub fn set_environment_variables_of(
+        &self,
+        client: Client,
+        value: impl Into<EnvironmentVariables>,
+    ) {
+        match client {
+            Client::Player => self.set_environment_variables(value),
+            Client::Studio => self.set_studio_environment_variables(value),
+        }
+    }
+
+    pub fn launch_wrapper_of(&self, client: Client) -> String {
+        match client {
+            Client::Player => self.launch_wrapper(),
+            Client::Studio => self.studio_launch_wrapper(),
+        }
+    }
+
+    pub fn set_launch_wrapper_of(&self, client: Client, value: impl Into<String>) {
+        match client {
+            Client::Player => self.set_launch_wrapper(value),
+            Client::Studio => self.set_studio_launch_wrapper(value),
+        }
+    }
+
     fn update_running(&self) {
         let running = Client::ALL
             .into_iter()
             .any(|client| self.is_running(client));
-        let was_running = self.imp().running.replace(running);
-        if was_running != running {
-            self.notify_running();
+        if self.running() != running {
+            self.set_running(running);
         }
     }
 
@@ -531,34 +884,32 @@ impl AppState {
         let runner_is_ready = self.rosemary_installed() || runner_will_be_installed_on_play;
 
         let can_play = self.roblox_installed() && runner_is_ready;
-        let could_play = self.imp().can_play.replace(can_play);
-        if could_play != can_play {
-            self.notify_can_play();
+        if self.can_play() != can_play {
+            self.set_can_play(can_play);
         }
 
         let can_open_studio = self.studio_installed() && runner_is_ready;
-        let could_open_studio = self.imp().can_open_studio.replace(can_open_studio);
-        if could_open_studio != can_open_studio {
-            self.notify_can_open_studio();
+        if self.can_open_studio() != can_open_studio {
+            self.set_can_open_studio(can_open_studio);
         }
     }
 
     fn schedule_save(&self) {
-        if let Some(previous_save) = self.imp().pending_save.take() {
+        if let Some(previous_save) = self.0.pending_save.take() {
             previous_save.remove();
         }
 
         let state = self.clone();
-        let pending_save = glib::timeout_add_local_once(SAVE_DELAY_AFTER_LAST_CHANGE, move || {
-            state.imp().pending_save.take();
+        let pending_save = main_loop::timeout_once(SAVE_DELAY_AFTER_LAST_CHANGE, move || {
+            state.0.pending_save.take();
             state.save();
         });
 
-        self.imp().pending_save.replace(Some(pending_save));
+        self.0.pending_save.replace(Some(pending_save));
     }
 
     fn save(&self) {
-        if let Err(error) = write_saved_settings(&SavedSettings::of(self.imp())) {
+        if let Err(error) = write_saved_settings(&SavedSettings::of(self)) {
             eprintln!(
                 "Failed to save settings to {}: {error}",
                 settings_path().display()
@@ -576,7 +927,7 @@ fn gpus_until_listed(saved_gpu: &str) -> Vec<String> {
 }
 
 pub fn settings_path() -> PathBuf {
-    glib::user_config_dir().join("quadra").join("config.toml")
+    config_directory().join("quadra").join("config.toml")
 }
 
 enum SettingsProblem {
@@ -591,6 +942,8 @@ fn parse_settings(contents: &str) -> (SavedSettings, Option<SettingsProblem>) {
     let table = hidden_title_bar_as_hidden_menu_bar(table);
     let table = forced_opengl_as_renderer(table);
     let table = studio_copies_players_launch_options(table);
+    let table = cursor_glow_as_cursor_effect(table);
+    let table = theme_from_other_versions(table);
     if let Ok(settings) = table.clone().try_into::<SavedSettings>() {
         return (settings, None);
     }
@@ -641,6 +994,59 @@ fn studio_copies_players_launch_options(mut table: toml::Table) -> toml::Table {
     table
 }
 
+fn cursor_glow_as_cursor_effect(mut table: toml::Table) -> toml::Table {
+    let glowed = table
+        .remove("cursor_glow")
+        .is_some_and(|glow| glow.as_bool() == Some(true));
+    if glowed && !table.contains_key("cursor_effect") {
+        table.insert("cursor_effect".to_owned(), "glow".into());
+    }
+    table
+}
+
+fn theme_from_other_versions(mut table: toml::Table) -> toml::Table {
+    if table.contains_key("theme_follows_system") {
+        return table;
+    }
+    let was_saved_by_gtk_version = table.contains_key("animated_backgrounds");
+    let shown_import = table
+        .get("imported_theme")
+        .and_then(toml::Value::as_str)
+        .and_then(built_in_theme_called);
+    let theme = table
+        .get("theme")
+        .and_then(toml::Value::as_str)
+        .map(str::to_owned);
+
+    match theme.as_deref() {
+        Some("imported") => {
+            table.remove("theme");
+            if let Some(theme) = shown_import.and_then(|theme| toml::Value::try_from(theme).ok()) {
+                table.insert("theme".to_owned(), theme);
+                table.remove("imported_theme");
+            }
+        }
+        chosen => {
+            if was_saved_by_gtk_version {
+                table.remove("imported_theme");
+            }
+            if matches!(chosen, Some("adwaita" | "system")) {
+                table.remove("theme");
+            }
+        }
+    }
+    let follows_system = !table.contains_key("theme");
+    table.insert("theme_follows_system".to_owned(), follows_system.into());
+    table
+}
+
+fn built_in_theme_called(name: &str) -> Option<Theme> {
+    Theme::ALL
+        .iter()
+        .copied()
+        .find(|theme| theme.label() == name)
+}
+
 struct LoadedSettings {
     settings: SavedSettings,
     file_existed: bool,
@@ -682,16 +1088,6 @@ fn keep_copy_of_damaged_settings(path: &Path) -> Option<PathBuf> {
             None
         }
     }
-}
-
-/// Whether the saved settings turn animated backgrounds on. Only reads the
-/// file (no repairs, no copies), so it is safe to call before anything starts.
-pub fn animated_backgrounds_saved_on() -> bool {
-    fs::read_to_string(settings_path())
-        .ok()
-        .and_then(|contents| contents.parse::<toml::Table>().ok())
-        .and_then(|table| table.get("animated_backgrounds")?.as_bool())
-        .unwrap_or(false)
 }
 
 fn read_saved_settings() -> LoadedSettings {
@@ -749,6 +1145,108 @@ fn write_saved_settings(settings: &SavedSettings) -> Result<(), Box<dyn Error>> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn chosen_theme(contents: &str) -> (Option<Theme>, String) {
+        let (settings, problem) = parse_settings(contents);
+        assert!(problem.is_none(), "{contents}");
+        let theme = (!settings.theme_follows_system).then_some(settings.theme);
+        (theme, settings.imported_theme)
+    }
+
+    #[test]
+    fn themes_saved_by_older_versions_load() {
+        for system in ["", "theme = \"adwaita\"", "theme = \"system\""] {
+            assert_eq!(chosen_theme(system), (None, String::new()));
+        }
+        for (saved, theme) in [
+            ("grid", Theme::GridDark),
+            ("grid-dark", Theme::GridDark),
+            ("grid-light", Theme::GridLight),
+            ("aurora", Theme::Aurora),
+        ] {
+            let saved = format!("theme = \"{saved}\"");
+            assert_eq!(chosen_theme(&saved), (Some(theme), String::new()));
+        }
+    }
+
+    #[test]
+    fn themes_saved_by_the_gtk_version_load() {
+        let saved = |theme: &str, imported: &str| {
+            format!(
+                "theme = \"{theme}\"\nimported_theme = \"{imported}\"\nanimated_backgrounds = false"
+            )
+        };
+        assert_eq!(
+            chosen_theme(&saved("imported", "High Contrast")),
+            (Some(Theme::HighContrast), String::new())
+        );
+        assert_eq!(
+            chosen_theme(&saved("imported", "My theme")),
+            (None, "My theme".to_owned())
+        );
+        assert_eq!(
+            chosen_theme(&saved("monochrome", "My theme")),
+            (Some(Theme::Monochrome), String::new())
+        );
+        assert_eq!(
+            chosen_theme(&saved("adwaita", "Aurora")),
+            (None, String::new())
+        );
+    }
+
+    #[test]
+    fn a_chosen_theme_survives_saving_and_loading() {
+        for &theme in Theme::ALL {
+            let settings = SavedSettings {
+                theme,
+                theme_follows_system: false,
+                ..SavedSettings::default()
+            };
+            let saved = toml::to_string_pretty(&settings).unwrap();
+            assert_eq!(chosen_theme(&saved), (Some(theme), String::new()));
+        }
+        let saved = toml::to_string_pretty(&SavedSettings::default()).unwrap();
+        assert_eq!(chosen_theme(&saved), (None, String::new()));
+    }
+
+    #[test]
+    fn the_old_cursor_glow_becomes_a_cursor_effect() {
+        let effect_of = |contents: &str| parse_settings(contents).0.cursor_effect;
+        assert_eq!(effect_of("cursor_glow = true"), CursorEffect::Glow);
+        assert_eq!(effect_of("cursor_glow = false"), CursorEffect::None);
+        assert_eq!(
+            effect_of("cursor_glow = true\ncursor_effect = \"ring\""),
+            CursorEffect::Ring
+        );
+    }
+
+    #[test]
+    fn a_long_session_keeps_only_its_newest_log_lines() {
+        let state = AppState::default();
+        let line = format!("{}é\n", "x".repeat(1_000));
+        for _ in 0..(3 * LONGEST_LOG_BYTES / line.len()) {
+            state.append_log(Client::Player, &line);
+        }
+        state.append_log(Client::Player, "newest\n");
+
+        let log = state.log(Client::Player);
+        assert!(log.len() <= LONGEST_LOG_BYTES * 2);
+        assert!(log.starts_with('x') && log.ends_with("newest\n"));
+        assert!(
+            log.lines()
+                .rev()
+                .skip(1)
+                .all(|kept| kept == line.trim_end())
+        );
+    }
+
+    #[test]
+    fn properties_are_reachable_by_name() {
+        let state = AppState::default();
+        state.set_property("text-size", 120u32);
+        assert_eq!(state.text_size(), 120);
+        assert_eq!(state.property::<u32>("text_size"), 120);
+    }
 
     #[test]
     fn reads_a_valid_settings_file() {
@@ -851,14 +1349,14 @@ mod tests {
     fn saving_and_loading_keeps_every_setting() {
         let settings = SavedSettings {
             runner: "Butter".to_owned(),
-            theme: Theme::Grid,
+            theme: Theme::GridDark,
             launch_wrapper: "gamemoderun".to_owned(),
             ..SavedSettings::default()
         };
         let (loaded, problem) = parse_settings(&toml::to_string_pretty(&settings).unwrap());
         assert!(problem.is_none());
         assert_eq!(loaded.runner, "Butter");
-        assert_eq!(loaded.theme, Theme::Grid);
+        assert_eq!(loaded.theme, Theme::GridDark);
         assert_eq!(loaded.studio_launch_wrapper, "");
     }
 
@@ -920,9 +1418,8 @@ mod tests {
 
     #[test]
     fn the_selected_client_is_current_unless_only_the_other_one_runs() {
-        let state: AppState = glib::Object::builder()
-            .property("selected-client", Client::Studio)
-            .build();
+        let state = AppState::default();
+        state.set_selected_client(Client::Studio);
         assert_eq!(state.current_client(), Client::Studio);
 
         state.set_session(Client::Player, Session::Open);

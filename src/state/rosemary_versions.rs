@@ -1,5 +1,4 @@
 use super::{PreferredPackage, RosemaryPackage};
-use gtk::glib;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RosemaryVersion {
@@ -17,8 +16,7 @@ impl RosemaryVersion {
     }
 }
 
-#[derive(Debug, Default, Clone, PartialEq, Eq, glib::Boxed)]
-#[boxed_type(name = "QuadraRosemaryVersions")]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct RosemaryVersions(pub Vec<RosemaryVersion>);
 
 impl RosemaryVersions {

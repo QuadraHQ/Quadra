@@ -1,33 +1,38 @@
+use super::Settings;
 use super::bound_rows::named_choice_row;
-use super::custom_flags::{FlagsFor, custom_flags_group};
+use super::custom_flags::custom_flags_group;
 use super::environment_variables::environment_variables_group;
 use super::launch_wrapper::launch_wrapper_group;
-use crate::state::AppState;
-use adw::prelude::*;
+use crate::components::preferences::preference_group;
+use crate::components::style::Look;
+use crate::quadra::Message;
+use crate::state::{AppState, Client};
+use iced::Element;
 
-pub fn studio_section(state: &AppState) -> gtk::Box {
+pub fn studio_section<'a>(
+    settings: &'a Settings,
+    state: &AppState,
+    look: Look,
+) -> Vec<Element<'a, Message>> {
     let runner_row = named_choice_row(
-        state,
-        "studio-runner",
-        "available-studio-runners",
+        look,
         "Runner",
+        state.available_studio_runners(),
+        state.studio_runner(),
+        |state, runner| state.set_studio_runner(runner),
         None,
-    );
-    runner_row.set_subtitle("The Rosemary that runs Roblox Studio.");
+        true,
+    )
+    .subtitle("The Rosemary that runs Roblox Studio.");
 
-    let runner_group = adw::PreferencesGroup::builder()
-        .title("Roblox Studio")
-        .description("These settings apply to Roblox Studio only. Everything else is shared.")
-        .build();
-    runner_group.add(&runner_row);
-
-    let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    section.append(&runner_group);
-    section.append(&launch_wrapper_group(state, "studio-launch-wrapper"));
-    section.append(&environment_variables_group(
-        state,
-        "studio-environment-variables",
-    ));
-    section.append(&custom_flags_group(state, FlagsFor::Studio));
-    section
+    vec![
+        preference_group(look)
+            .title("Roblox Studio")
+            .description("These settings apply to Roblox Studio only. Everything else is shared.")
+            .push(runner_row)
+            .into(),
+        launch_wrapper_group(settings, state, Client::Studio, look),
+        environment_variables_group(settings.variables.of(Client::Studio), look),
+        custom_flags_group(settings.custom_flags.of(Client::Studio), look),
+    ]
 }

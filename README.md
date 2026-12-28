@@ -51,9 +51,8 @@ lets Quadra install Roblox's arm64 build and run it natively instead; Quadra swi
 **Prerequisites:**
 
 - Git
-- Rust 1.88+
-- GTK4, `gtk4-layer-shell` and libadwaita
-- clang for VR support (optional; without it Quadra builds without VR)
+- Rust 1.92+
+- A C compiler (Quadra's GUI, iced, loads Wayland/X11, xkbcommon and the GPU driver at runtime, so no GUI headers are needed)
 - flatpak-builder for building Flatpaks
 - curl for building AppImages
 
@@ -91,12 +90,7 @@ Try it without installing:
 nix run github:QuadraHQ/quadra
 ```
 
-This downloads the pre-built latest release. To compile Quadra from source instead, use `quadra-source` for the same release or `quadra-git` for the latest git version:
-
-```sh
-nix run github:QuadraHQ/quadra#quadra-source
-nix run github:QuadraHQ/quadra#quadra-git
-```
+This compiles Quadra from source.
 
 Flake input:
 
@@ -116,8 +110,6 @@ Flake input:
   ];
 }
 ```
-
-To compile from source, replace `.quadra` at the end with `.quadra-source` or `.quadra-git`.
 
 To get newer versions, update the input with `nix flake update quadra`.
 
@@ -163,8 +155,58 @@ Add to packages:
 - `~/.local/share/quadra/modifications`: Your own files that Quadra overlays onto the Roblox client (see the Mods settings)
 - `~/.local/share/quadra/mods-backup`: The original Roblox files that mods replaced, so they can be put back
 - `~/.cache/quadra/downloads`: Downloaded files, such as Rosemary and Roblox packages
-- `~/.cache/quadra/vr`: The VR library Rosemary loads into Roblox
+- `~/.config/quadra/themes`: Themes you imported from CSS files
+- `~/.config/quadra/fonts`: Fonts you imported for Quadra's own text
 - `~/.local/share/butter/runners` and `~/.var/app/io.github.microlift.butter/data/butter/runners`: Butter runner directories that Quadra also detects runners from
+
+## Late warp and Rosemary tuning
+
+Settings › Rosemary has controls for the late warp build of Rosemary ([redybcs/rosemary](https://github.com/redybcs/rosemary)): late warp and its prediction, NVIDIA Reflex, DLSS antialiasing, Smooth Motion and a separate game frame rate, along with render scale and CPU options. They apply to Roblox, not Studio, the next time it starts, and builds without a feature ignore its setting. An environment variable for the same thing wins over the setting; Move here turns such variables into settings.
+
+## Terminal interface
+
+`quadra tui` opens Quadra in the terminal instead of a window, with the same launch actions, settings and logs. `--screen`, `--category` and `--page` choose where it starts, for example `quadra tui --screen settings --category mods`. Settings › General › Use TUI launcher makes the app menu shortcut open it.
+
+## Background picture
+
+Settings › General › Appearance › Background picture shows a PNG, JPEG or WebP picture behind Quadra instead of the theme's background. The chosen background animation plays over it, adding only its light, such as rain, petals or snow. Picture dimming shades the picture in the theme's window colour so text stays readable.
+
+## Font, text size and accent colour
+
+Settings › General › Appearance › Font changes the font of Quadra's own text, whatever the theme. It offers Quadra's built-in fonts, the preset game fonts and any `.ttf` or `.otf` font you import; each one is shown in its own typeface. Text size makes Quadra's text from 80% to 150% of its usual size. Accent colour replaces the theme's accent with any colour you type.
+
+## Custom themes
+
+Quadra's own themes are CSS files too: see [`data/themes/`](data/themes) for complete examples.
+
+The Import CSS theme card in Settings › General › Appearance imports a theme from a CSS file. Quadra only reads custom properties, so a theme sets colours and a few other values, not selectors or layout:
+
+```css
+:root {
+  --name: "Midnight";
+  --window: #0d1520;
+  --card: rgba(255, 255, 255, 0.05);
+  --text: #e6edf3;
+  --accent: #58a6ff;
+  --radius: 12px;
+  --font: "Inter";
+  --background: linear-gradient(180deg, #0d1520, #10263d);
+  --animation: waves;
+  --animation-colors: #1d4f91, #2389c9, #7fd3f0;
+}
+```
+
+- Colours: `--window`, `--card`, `--text`, `--dimmed`, `--accent`, `--on-accent`, `--accent-text`, `--border`, `--strong-border`, `--raised`, `--hovered`, `--pressed`, `--field`, `--dialog`, `--shade`, `--title-bar`, `--destructive`, `--success`, `--warning`. Use `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()` or `rgba()`.
+- `--radius` in pixels, `--font` and `--mono-font` as the name of an installed font, and `--name` for the name shown in Settings (the file name otherwise).
+- `--background`: a colour or a `linear-gradient(…)` with up to 8 colours. It shows when the theme has no animation.
+- `--pattern`: `grid`, `lines`, `scanlines` or `none`, drawn behind the window instead of `--background`, in `--pattern-color`.
+- `--animation`: `aurora`, `embers`, `leaves`, `scanlines`, `waves`, `fireflies`, `bokeh`, `warp`, `rain`, `lava`, `silk`, `snow`, `petals`, `horizon`, `lines`, `facets` or `none`, with up to three `--animation-colors`. Most of them add light, so they look best on dark themes.
+
+Anything left out comes from Adwaita's light or dark look, picked by how bright `--window` is. Values Quadra can't read are skipped and named in the log. The animation and its colours can also be changed for any theme under Background animation.
+
+## Fonts
+
+The preset fonts for the game's text are under the SIL Open Font License; each one's licence sits next to it in `data/mods/fonts/`.
 
 ## License
 

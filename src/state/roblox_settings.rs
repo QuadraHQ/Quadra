@@ -1,4 +1,3 @@
-use gtk::glib;
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -54,8 +53,7 @@ pub enum SettingValue {
     Decimal(f64),
 }
 
-#[derive(Debug, Default, Clone, PartialEq, glib::Boxed)]
-#[boxed_type(name = "QuadraRobloxSettings")]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub enum RobloxSettings {
     #[default]
     NotCreated,

@@ -64,14 +64,6 @@ impl PlayAction {
         }
     }
 
-    pub fn icon_name(self) -> &'static str {
-        match self {
-            Self::Install(_) => "folder-download-symbolic",
-            Self::Play(_) | Self::Opening => "media-playback-start-symbolic",
-            Self::Stop(_) | Self::Stopping => "media-playback-stop-symbolic",
-        }
-    }
-
     pub fn perform(self, state: &AppState) {
         match self {
             Self::Install(client) => backend::install(state, client),
@@ -86,14 +78,12 @@ impl PlayAction {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gtk::glib;
 
     #[test]
     fn each_client_shows_the_action_for_its_own_session() {
-        let state: AppState = glib::Object::builder()
-            .property("roblox-installed", true)
-            .property("studio-installed", true)
-            .build();
+        let state = AppState::default();
+        state.set_roblox_installed(true);
+        state.set_studio_installed(true);
 
         state.set_session(Client::Player, Session::Open);
         assert_eq!(

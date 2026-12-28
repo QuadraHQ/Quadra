@@ -397,7 +397,6 @@ mod tests {
     use super::*;
     use crate::state::QUADRA_RUNNER;
     use crate::utils::find_in_path;
-    use gtk::glib;
     use std::os::unix::fs::symlink;
 
     fn test_directory(name: &str) -> PathBuf {
@@ -643,7 +642,7 @@ mod tests {
     #[test]
     fn an_update_supersedes_the_newest_version_unless_a_runner_is_pinned_to_it() {
         let installed = ["v0.6.0-quadra.1", "v0.5.0-quadra.12"].map(str::to_owned);
-        let state: AppState = glib::Object::new();
+        let state = AppState::default();
         let superseded = || superseded_among(&installed, &state);
 
         state.set_runner(QUADRA_RUNNER);

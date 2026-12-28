@@ -1,17 +1,22 @@
+use super::{Editing, RobloxMessage, message};
 use crate::backend;
-use crate::state::{AppState, RobloxSetting, SettingValue};
-use adw::prelude::*;
-use gtk::glib;
-use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use crate::components::icon::Symbol;
+use crate::components::preferences::{PreferenceRow, icon_button, preference_row, with_tooltip};
+use crate::components::style::{self, Look};
+use crate::pages::settings::bound_rows::switch;
+use crate::quadra::{Message, act};
+use crate::state::{AppState, RobloxSetting, RobloxSettings, SettingValue};
+use iced::widget::{pick_list, row, text, text_input};
+use iced::{Alignment, Element};
+use std::borrow::Cow;
+use std::fmt;
 
-pub const PROPERTIES_THAT_DECIDE_ROWS: [&str; 2] = ["roblox-settings", "running"];
 const PERCENT: f64 = 100.0;
-const UNLISTED_LABEL: &str = "Other";
+const NUMBER_WIDTH: f32 = 76.0;
 
 pub type Choices = &'static [(i64, &'static str)];
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct NumberRange {
     pub lowest: f64,
     pub highest: f64,
@@ -20,7 +25,7 @@ pub struct NumberRange {
     pub shown_as: ShownAs,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub enum ShownAs {
     Integer,
     Decimal,
@@ -28,6 +33,11 @@ pub enum ShownAs {
 }
 
 impl NumberRange {
+    fn rounded(self, number: f64) -> f64 {
+        let precision = 10f64.powi(self.digits as i32);
+        (number * precision).round() / precision
+    }
+
     fn shown(self, value: SettingValue) -> Option<f64> {
         let number = match (self.shown_as, value) {
             (ShownAs::Integer, SettingValue::Integer(number)) => number as f64,
@@ -35,8 +45,7 @@ impl NumberRange {
             (ShownAs::Percentage, SettingValue::Decimal(fraction)) => fraction * PERCENT,
             _ => return None,
         };
-        let precision = 10f64.powi(self.digits as i32);
-        Some((number * precision).round() / precision)
+        Some(self.rounded(number))
     }
 
     fn stored(self, shown: f64) -> SettingValue {
@@ -46,181 +55,150 @@ impl NumberRange {
             ShownAs::Percentage => SettingValue::Decimal(shown / PERCENT),
         }
     }
+
+    fn stepped(self, shown: f64, direction: f64) -> f64 {
+        self.rounded(shown + direction * self.step)
+            .clamp(self.lowest, self.highest)
+    }
+
+    pub fn typed(self, text: &str) -> Option<SettingValue> {
+        let number: f64 = text.trim().parse().ok()?;
+        (self.lowest..=self.highest)
+            .contains(&number)
+            .then(|| self.stored(self.rounded(number)))
+    }
 }
 
-pub fn toggle_row(
-    state: &AppState,
-    setting: RobloxSetting,
-    title: &str,
-    subtitle: &str,
-) -> adw::SwitchRow {
-    let row = adw::SwitchRow::builder()
-        .title(title)
-        .subtitle(subtitle)
-        .build();
-    let is_showing_saved_value = Rc::new(Cell::new(false));
-
-    state.follow_properties(
-        &PROPERTIES_THAT_DECIDE_ROWS,
-        glib::clone!(
-            #[weak]
-            row,
-            #[strong]
-            is_showing_saved_value,
-            move |state| {
-                let saved = state.roblox_settings().get(setting);
-                row.set_sensitive(saved.is_some() && !state.running());
-                if let Some(SettingValue::Toggle(active)) = saved {
-                    is_showing_saved_value.set(true);
-                    row.set_active(active);
-                    is_showing_saved_value.set(false);
-                }
-            }
-        ),
-    );
-
-    row.connect_active_notify(glib::clone!(
-        #[strong]
-        state,
-        move |row| {
-            if !is_showing_saved_value.get() {
-                change(&state, setting, SettingValue::Toggle(row.is_active()));
-            }
-        }
-    ));
-
-    row
+#[derive(Clone, Copy)]
+pub struct Rows<'a> {
+    pub look: Look,
+    pub saved: &'a RobloxSettings,
+    pub editing: &'a Editing,
+    pub is_editable: bool,
 }
 
-pub fn number_row(
-    state: &AppState,
-    setting: RobloxSetting,
-    title: &str,
-    subtitle: &str,
-    range: NumberRange,
-) -> adw::SpinRow {
-    let row = adw::SpinRow::with_range(range.lowest, range.highest, range.step);
-    row.set_title(title);
-    row.set_subtitle(subtitle);
-    row.set_digits(range.digits);
-    let is_showing_saved_value = Rc::new(Cell::new(false));
-    let shown_value = move |state: &AppState| {
-        state
-            .roblox_settings()
-            .get(setting)
-            .and_then(|value| range.shown(value))
-    };
+impl Rows<'_> {
+    pub fn toggle<'e>(self, setting: RobloxSetting, title: &'static str) -> PreferenceRow<'e> {
+        let saved = match self.saved.get(setting) {
+            Some(SettingValue::Toggle(on)) => Some(on),
+            _ => None,
+        };
+        let enabled = self.is_editable && saved.is_some();
+        preference_row(self.look, title)
+            .suffix(switch(
+                self.look,
+                saved.unwrap_or_default(),
+                enabled,
+                move |on| act(move |state| change(state, setting, SettingValue::Toggle(on))),
+            ))
+            .enabled(enabled)
+    }
 
-    state.follow_properties(
-        &PROPERTIES_THAT_DECIDE_ROWS,
-        glib::clone!(
-            #[weak]
-            row,
-            #[strong]
-            is_showing_saved_value,
-            move |state| {
-                let saved = shown_value(state);
-                row.set_sensitive(saved.is_some() && !state.running());
-                if let Some(saved) = saved {
-                    is_showing_saved_value.set(true);
-                    let adjustment = row.adjustment();
-                    adjustment.set_lower(range.lowest.min(saved));
-                    adjustment.set_upper(range.highest.max(saved));
-                    row.set_value(saved);
-                    is_showing_saved_value.set(false);
-                }
-            }
-        ),
-    );
+    pub fn number<'e>(
+        self,
+        setting: RobloxSetting,
+        title: &'static str,
+        range: NumberRange,
+    ) -> PreferenceRow<'e> {
+        let look = self.look;
+        let saved = self.saved.get(setting).and_then(|value| range.shown(value));
+        let enabled = self.is_editable && saved.is_some();
+        let shown = saved.map_or_else(String::new, |number| {
+            format!("{number:.*}", range.digits as usize)
+        });
+        let step = |direction: f64| {
+            saved.filter(|_| enabled).and_then(|saved| {
+                let target = range.stepped(saved, direction);
+                (target != saved)
+                    .then(|| act(move |state| change(state, setting, range.stored(target))))
+            })
+        };
 
-    row.connect_value_notify(glib::clone!(
-        #[strong]
-        state,
-        move |row| {
-            let shown = row.value();
-            let is_unchanged =
-                shown_value(&state).is_none_or(|saved| (saved - shown).abs() <= f64::EPSILON);
-            if is_showing_saved_value.get() || is_unchanged {
-                return;
-            }
-            if shown < range.lowest {
-                row.set_value(range.lowest);
-            } else {
-                change(&state, setting, range.stored(shown));
-            }
+        let input = number_input(
+            look,
+            self.editing.text_for(setting).unwrap_or(&shown),
+            !self.editing.is_invalid(setting),
+        )
+        .on_input_maybe(enabled.then_some(move |text| message(RobloxMessage::Typed(setting, text))))
+        .on_submit_maybe(enabled.then(|| message(RobloxMessage::Entered(setting, range))));
+        let explanation = if self.editing.is_invalid(setting) {
+            "That number is out of range"
+        } else {
+            "Press Enter to apply"
+        };
+        let spinner = row![
+            icon_button(look, Symbol::Remove, "Decrease", step(-1.0)),
+            with_tooltip(look, input, explanation),
+            icon_button(look, Symbol::Add, "Increase", step(1.0)),
+        ]
+        .spacing(2)
+        .align_y(Alignment::Center);
+
+        preference_row(look, title).suffix(spinner).enabled(enabled)
+    }
+
+    pub fn choice<'e>(
+        self,
+        setting: RobloxSetting,
+        title: &'static str,
+        choices: Choices,
+    ) -> PreferenceRow<'e> {
+        let look = self.look;
+        let saved = self.saved_number(setting);
+        let selected = saved.map(|saved| ValueChoice::of(choices, saved));
+        let enabled = self.is_editable && saved.is_some();
+        let picker: Element<'e, Message> = if enabled {
+            picker(look, offered(choices, saved), selected, move |choice| {
+                let value = SettingValue::Integer(choice.value);
+                act(move |state| change(state, setting, value))
+            })
+        } else {
+            disabled_choice(look, selected)
+        };
+        preference_row(look, title).suffix(picker).enabled(enabled)
+    }
+
+    pub fn saved_number(self, setting: RobloxSetting) -> Option<i64> {
+        match self.saved.get(setting)? {
+            SettingValue::Integer(number) => Some(number),
+            SettingValue::Toggle(_) | SettingValue::Decimal(_) => None,
         }
-    ));
-
-    row
+    }
 }
 
-pub fn choice_row(
-    state: &AppState,
-    setting: RobloxSetting,
-    title: &str,
-    subtitle: &str,
-    choices: Choices,
-) -> adw::ComboRow {
-    let labels = gtk::StringList::new(&[]);
-    let row = adw::ComboRow::builder()
-        .title(title)
-        .subtitle(subtitle)
-        .model(&labels)
-        .build();
-    let offered: Rc<RefCell<Vec<i64>>> = Rc::default();
-    let is_showing_saved_value = Rc::new(Cell::new(false));
+pub fn number_input<'e>(
+    look: Look,
+    shown: &str,
+    is_valid: bool,
+) -> iced::widget::TextInput<'e, Message> {
+    text_input("", shown)
+        .font(look.mono)
+        .size(look.sized(13.0))
+        .width(NUMBER_WIDTH)
+        .align_x(Alignment::Center)
+        .padding([6, 8])
+        .style(style::input(look, is_valid))
+}
 
-    state.follow_properties(
-        &PROPERTIES_THAT_DECIDE_ROWS,
-        glib::clone!(
-            #[weak]
-            row,
-            #[weak]
-            labels,
-            #[strong]
-            offered,
-            #[strong]
-            is_showing_saved_value,
-            move |state| {
-                let saved = saved_number(state, setting);
-                row.set_sensitive(saved.is_some() && !state.running());
-                let Some(saved) = saved else {
-                    return;
-                };
-                is_showing_saved_value.set(true);
-                let values = offered_values(choices, saved);
-                if *offered.borrow() != values {
-                    let new_labels: Vec<String> = values
-                        .iter()
-                        .map(|&value| label_of(choices, value))
-                        .collect();
-                    let new_labels: Vec<&str> = new_labels.iter().map(String::as_str).collect();
-                    offered.replace(values.clone());
-                    labels.splice(0, labels.n_items(), &new_labels);
-                }
-                if let Some(position) = values.iter().position(|&value| value == saved) {
-                    row.set_selected(position as u32);
-                }
-                is_showing_saved_value.set(false);
-            }
-        ),
-    );
+pub fn picker<'e>(
+    look: Look,
+    offered: Vec<ValueChoice>,
+    selected: Option<ValueChoice>,
+    on_select: impl Fn(ValueChoice) -> Message + 'e,
+) -> Element<'e, Message> {
+    pick_list(offered, selected, on_select)
+        .font(look.font)
+        .text_size(look.sized(14.0))
+        .style(style::choice(look))
+        .menu_style(style::menu(look))
+        .into()
+}
 
-    row.connect_selected_notify(glib::clone!(
-        #[strong]
-        state,
-        move |row| {
-            if is_showing_saved_value.get() {
-                return;
-            }
-            let chosen = offered.borrow().get(row.selected() as usize).copied();
-            if let Some(chosen) = chosen {
-                change(&state, setting, SettingValue::Integer(chosen));
-            }
-        }
-    ));
-
-    row
+pub fn disabled_choice<'e>(look: Look, selected: Option<ValueChoice>) -> Element<'e, Message> {
+    text(selected.map(|choice| choice.label).unwrap_or_default())
+        .font(look.font)
+        .style(style::dimmed(look))
+        .into()
 }
 
 pub fn change(state: &AppState, setting: RobloxSetting, value: SettingValue) {
@@ -229,29 +207,39 @@ pub fn change(state: &AppState, setting: RobloxSetting, value: SettingValue) {
     }
 }
 
-pub fn saved_number(state: &AppState, setting: RobloxSetting) -> Option<i64> {
-    match state.roblox_settings().get(setting)? {
-        SettingValue::Integer(number) => Some(number),
-        SettingValue::Toggle(_) | SettingValue::Decimal(_) => None,
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValueChoice {
+    pub value: i64,
+    pub label: Cow<'static, str>,
+}
+
+impl fmt::Display for ValueChoice {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.label)
     }
 }
 
-fn offered_values(choices: Choices, saved: i64) -> Vec<i64> {
-    let mut values: Vec<i64> = choices.iter().map(|&(value, _)| value).collect();
-    if !values.contains(&saved) {
-        values.push(saved);
+impl ValueChoice {
+    fn of(choices: Choices, value: i64) -> Self {
+        let label = choices
+            .iter()
+            .find(|&&(choice, _)| choice == value)
+            .map_or_else(
+                || Cow::Owned(format!("Other ({value})")),
+                |&(_, label)| Cow::Borrowed(label),
+            );
+        Self { value, label }
     }
-    values
 }
 
-fn label_of(choices: Choices, value: i64) -> String {
+fn offered(choices: Choices, saved: Option<i64>) -> Vec<ValueChoice> {
+    let unlisted = saved.filter(|saved| !choices.iter().any(|(value, _)| value == saved));
     choices
         .iter()
-        .find(|&&(choice, _)| choice == value)
-        .map_or_else(
-            || format!("{UNLISTED_LABEL} ({value})"),
-            |&(_, label)| label.to_owned(),
-        )
+        .map(|&(value, _)| value)
+        .chain(unlisted)
+        .map(|value| ValueChoice::of(choices, value))
+        .collect()
 }
 
 #[cfg(test)]
@@ -259,12 +247,48 @@ mod tests {
     use super::*;
 
     const CHOICES: Choices = &[(1, "Medium"), (2, "Large")];
+    const VOLUME: NumberRange = NumberRange {
+        lowest: 0.0,
+        highest: 100.0,
+        step: 10.0,
+        digits: 0,
+        shown_as: ShownAs::Percentage,
+    };
+    const SENSITIVITY: NumberRange = NumberRange {
+        lowest: 0.01,
+        highest: 4.0,
+        step: 0.05,
+        digits: 2,
+        shown_as: ShownAs::Decimal,
+    };
 
     #[test]
     fn offers_an_unlisted_saved_value_after_the_listed_ones() {
-        assert_eq!(offered_values(CHOICES, 2), [1, 2]);
-        assert_eq!(offered_values(CHOICES, 9), [1, 2, 9]);
-        assert_eq!(label_of(CHOICES, 1), "Medium");
-        assert_eq!(label_of(CHOICES, 9), "Other (9)");
+        let labels = |saved| -> Vec<String> {
+            offered(CHOICES, saved)
+                .iter()
+                .map(ToString::to_string)
+                .collect()
+        };
+        assert_eq!(labels(Some(2)), ["Medium", "Large"]);
+        assert_eq!(labels(Some(9)), ["Medium", "Large", "Other (9)"]);
+        assert_eq!(labels(None), ["Medium", "Large"]);
+    }
+
+    #[test]
+    fn typed_numbers_are_stored_only_inside_the_range() {
+        assert_eq!(VOLUME.typed(" 50 "), Some(SettingValue::Decimal(0.5)));
+        assert_eq!(SENSITIVITY.typed("0.2"), Some(SettingValue::Decimal(0.2)));
+        for text in ["", "101", "-1", "NaN", "inf", "loud"] {
+            assert_eq!(VOLUME.typed(text), None, "{text}");
+        }
+        assert_eq!(SENSITIVITY.typed("0"), None);
+    }
+
+    #[test]
+    fn stepping_stays_inside_the_range_without_drifting() {
+        assert_eq!(SENSITIVITY.stepped(0.2, 1.0), 0.25);
+        assert_eq!(SENSITIVITY.stepped(0.01, -1.0), 0.01);
+        assert_eq!(VOLUME.stepped(95.0, 1.0), 100.0);
     }
 }

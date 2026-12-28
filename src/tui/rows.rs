@@ -1,6 +1,4 @@
 use crate::state::{AppState, Choice};
-use gtk::glib;
-use gtk::prelude::*;
 use std::cell::RefCell;
 use std::ops::RangeInclusive;
 use std::rc::Rc;
@@ -272,7 +270,7 @@ pub fn toggle(state: &AppState, label: &str, property: &'static str) -> Row {
 
 pub fn choice<T>(state: &AppState, label: &str, property: &'static str) -> Row
 where
-    T: Choice + glib::value::ValueType + Into<glib::Value>,
+    T: Choice,
 {
     let value = state.property::<T>(property).label().to_lowercase();
     Row::adjustable(label, value, move |state, direction| {
@@ -295,7 +293,7 @@ pub fn pick(
         let current = state.property::<String>(property);
         let position = options.iter().position(|option| *option == current);
         if let Some(next) = options.get(cycled_index(options.len(), position, direction)) {
-            state.set_property(property, next);
+            state.set_property(property, next.clone());
         }
     })
 }
@@ -351,7 +349,7 @@ mod tests {
     use crate::state::{Renderer, TuiAccent};
 
     fn state() -> AppState {
-        glib::Object::new()
+        AppState::default()
     }
 
     #[test]
@@ -455,7 +453,7 @@ mod tests {
             "available-runners",
             vec!["Quadra".to_owned(), "Butter".to_owned()],
         );
-        state.set_property("runner", "Quadra");
+        state.set_property("runner", "Quadra".to_owned());
         let row = pick(&state, "runner", "runner", "available-runners");
         (row.adjust.unwrap())(&state, 1);
         assert_eq!(state.property::<String>("runner"), "Butter");

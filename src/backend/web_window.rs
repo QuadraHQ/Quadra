@@ -1,7 +1,6 @@
 use super::download::remove_directory_if_present;
 use super::paths;
-use crate::utils::{find_in_path, is_executable_file};
-use gtk::glib;
+use crate::utils::{find_in_path, is_executable_file, runtime_directory};
 use sha2::{Digest, Sha256};
 use std::env;
 use std::fs;
@@ -28,7 +27,7 @@ impl WebWindow {
     pub fn for_prefix(prefix_directory: Option<&Path>) -> Option<Self> {
         Some(Self {
             program: program()?,
-            socket: glib::user_runtime_dir().join(format!("quadra-web-{}.sock", process::id())),
+            socket: runtime_directory().join(format!("quadra-web-{}.sock", process::id())),
             data_directory: data_directory(prefix_directory),
         })
     }

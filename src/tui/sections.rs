@@ -5,10 +5,9 @@ use crate::backend::{self, Handler, Shortcut};
 use crate::pages::settings::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKind};
 use crate::state::{
     AppState, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags, FontStyle, Interface,
-    LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar,
+    LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar, USE_MONITOR_REFRESH_RATE,
 };
 use crate::utils::is_running_in_flatpak;
-use gtk::prelude::*;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MAX_VIDEO_MEMORY_MB: u32 = 65536;
@@ -312,7 +311,7 @@ fn refresh_rate(state: &AppState) -> Row {
         |state, _, text| {
             let text = text.trim();
             let rate = if text.is_empty() {
-                0
+                USE_MONITOR_REFRESH_RATE
             } else {
                 text.parse()
                     .map_err(|_| "enter a whole number of hz".to_owned())?
@@ -634,10 +633,9 @@ fn allowlisted_flag(state: &AppState, flag: &'static AllowlistedFlag) -> Row {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gtk::glib;
 
     fn state() -> AppState {
-        glib::Object::new()
+        AppState::default()
     }
 
     #[test]

@@ -11,7 +11,7 @@ use super::ui::{InputView, ListView, Look, RowKind, RowView, Screen, Task, View}
 use crate::backend::{self, LaunchRequest};
 use crate::components::play_action::PlayAction;
 use crate::state::{
-    AppState, Client, Session, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
+    AppState, Client, LogChange, Session, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
 };
 use crate::utils::format_playtime;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -121,12 +121,14 @@ impl App {
             log.push(&state.log(client));
             (client, Rc::new(RefCell::new(log)))
         }));
-        let appended = logs.clone();
-        state.connect_log_appended(move |_, client, text| {
-            appended[&client].borrow_mut().push(text);
+        let followed = logs.clone();
+        state.connect_log_changed(move |_, client, change| {
+            let mut log = followed[&client].borrow_mut();
+            match change {
+                LogChange::Appended(text) => log.push(text),
+                LogChange::Cleared => log.clear(),
+            }
         });
-        let cleared = logs.clone();
-        state.connect_log_cleared(move |_, client| cleared[&client].borrow_mut().clear());
 
         let mut app = Self {
             state: state.clone(),
@@ -855,14 +857,11 @@ impl App {
 mod tests {
     use super::*;
     use crate::state::{EnvironmentVariables, Renderer};
-    use gtk::glib;
-    use gtk::prelude::*;
-    use gtk::subclass::prelude::*;
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
 
     fn app() -> (App, AppState) {
-        let state: AppState = glib::Object::new();
+        let state = AppState::default();
         state.set_property("available-runners", vec!["Quadra".to_owned()]);
         (App::new(&state, Start::default()), state)
     }
@@ -927,7 +926,7 @@ mod tests {
 
     #[test]
     fn starting_on_a_page_opens_its_list() {
-        let state: AppState = glib::Object::new();
+        let state = AppState::default();
         let start = Start {
             page: Some(Page::PlayerEnvironment),
             ..Start::default()
@@ -1091,7 +1090,7 @@ mod tests {
             "Quadra".to_owned(),
             "Made up by a Quadra test".to_owned(),
         ]);
-        state.imp().running.replace(true);
+        state.set_running(true);
         app.screen = Screen::Settings;
         app.category = Category::Rosemary;
         app.select_first_row();
@@ -1188,10 +1187,9 @@ mod tests {
     }
 
     fn installed_app() -> (App, AppState) {
-        let state: AppState = glib::Object::builder()
-            .property("roblox-installed", true)
-            .property("studio-installed", true)
-            .build();
+        let state = AppState::default();
+        state.set_roblox_installed(true);
+        state.set_studio_installed(true);
         (App::new(&state, Start::default()), state)
     }
 
@@ -1292,7 +1290,7 @@ mod tests {
         let (app, state) = installed_app();
         state.set_show_playtime(true);
         assert!(!drawn(&app, 100, 40).contains("played"));
-        state.set_playtime_seconds(3 * 60 * 60);
+        state.set_playtime_seconds(3u64 * 60 * 60);
         assert!(drawn(&app, 100, 40).contains("3 h"));
         state.set_show_playtime(false);
         assert!(!drawn(&app, 100, 40).contains("played"));

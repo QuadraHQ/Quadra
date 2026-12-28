@@ -2,18 +2,18 @@ pub mod choices;
 mod frame_rate;
 mod rows;
 
-use crate::backend;
-use crate::state::{AppState, RobloxSetting, RobloxSettings};
-use adw::prelude::*;
+use super::SettingsMessage;
+use crate::components::preferences::preference_group;
+use crate::components::style::Look;
+use crate::quadra::Message;
+use crate::state::{AppState, RobloxSetting, RobloxSettings, SettingValue};
 use choices::{
     CAMERA_MOVEMENT_MODES, CONTROL_MODES, CUSTOM_CAMERA_MODES, MOVEMENT_MODES, OPTIMIZATION_MODES,
     PEOPLE_PAGE_LAYOUTS, SAVED_QUALITY_LEVELS, TEXT_SIZES, VR_COMFORT_PRESETS,
 };
-use frame_rate::frame_rate_rows;
-use gtk::glib;
-use rows::{Choices, NumberRange, ShownAs, choice_row, number_row, toggle_row};
-
-const PROPERTIES_THAT_DECIDE_STATUS: [&str; 2] = ["roblox-settings", "running"];
+use frame_rate::{frame_rate_rows, parse_frame_rate};
+use iced::Element;
+use rows::{NumberRange, Rows, ShownAs, change};
 
 const ENGINE_QUALITY: NumberRange = NumberRange {
     lowest: 0.0,
@@ -45,55 +45,149 @@ const GAMEPAD_SENSITIVITY: NumberRange = NumberRange {
     ..MOUSE_SENSITIVITY
 };
 
-pub fn roblox_settings_section(state: &AppState) -> gtk::Box {
-    let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    section.append(&status_group(state));
-    for group in [
-        graphics_group(state),
-        audio_group(state),
-        camera_group(state),
-        controller_group(state),
-        interface_group(state),
-        accessibility_group(state),
-        vr_group(state),
-        profiler_group(state),
-    ] {
-        show_only_when_found(&group, state);
-        section.append(&group);
+#[derive(Debug, Clone)]
+pub enum RobloxMessage {
+    Typed(RobloxSetting, String),
+    Entered(RobloxSetting, NumberRange),
+    FrameRatePicked(Option<i64>),
+    FrameRateEntered,
+}
+
+fn message(message: RobloxMessage) -> Message {
+    Message::Settings(SettingsMessage::Roblox(message))
+}
+
+struct TypedNumber {
+    setting: RobloxSetting,
+    text: String,
+    is_invalid: bool,
+}
+
+#[derive(Default)]
+pub struct Editing {
+    typed: Option<TypedNumber>,
+    picked_custom_frame_rate: bool,
+}
+
+impl Editing {
+    fn typed_for(&self, setting: RobloxSetting) -> Option<&TypedNumber> {
+        self.typed.as_ref().filter(|typed| typed.setting == setting)
     }
-    section.connect_map(glib::clone!(
-        #[strong]
-        state,
-        move |_| backend::reload_roblox_settings(&state)
-    ));
 
-    section
+    fn text_for(&self, setting: RobloxSetting) -> Option<&str> {
+        self.typed_for(setting).map(|typed| typed.text.as_str())
+    }
+
+    fn is_invalid(&self, setting: RobloxSetting) -> bool {
+        self.typed_for(setting)
+            .is_some_and(|typed| typed.is_invalid)
+    }
+
+    pub fn update(&mut self, state: &AppState, message: RobloxMessage) {
+        match message {
+            RobloxMessage::Typed(setting, text) => {
+                self.typed = Some(TypedNumber {
+                    setting,
+                    text,
+                    is_invalid: false,
+                });
+            }
+            RobloxMessage::Entered(setting, range) => {
+                self.enter(state, setting, |text| range.typed(text));
+            }
+            RobloxMessage::FrameRatePicked(preset) => {
+                self.typed = None;
+                self.picked_custom_frame_rate = preset.is_none();
+                if let Some(frame_rate) = preset {
+                    change(
+                        state,
+                        frame_rate::SETTING,
+                        SettingValue::Integer(frame_rate),
+                    );
+                }
+            }
+            RobloxMessage::FrameRateEntered => {
+                let entered = self.enter(state, frame_rate::SETTING, |text| {
+                    parse_frame_rate(text).map(SettingValue::Integer)
+                });
+                if entered {
+                    self.picked_custom_frame_rate = false;
+                }
+            }
+        }
+    }
+
+    fn enter(
+        &mut self,
+        state: &AppState,
+        setting: RobloxSetting,
+        parse: impl Fn(&str) -> Option<SettingValue>,
+    ) -> bool {
+        let Some(typed) = self.typed.as_mut().filter(|typed| typed.setting == setting) else {
+            return false;
+        };
+        if typed.text.trim().is_empty() {
+            self.typed = None;
+            return false;
+        }
+        match parse(&typed.text) {
+            Some(value) => {
+                self.typed = None;
+                change(state, setting, value);
+                true
+            }
+            None => {
+                typed.is_invalid = true;
+                false
+            }
+        }
+    }
 }
 
-fn status_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("Roblox settings");
-    state.follow_properties(
-        &PROPERTIES_THAT_DECIDE_STATUS,
-        glib::clone!(
-            #[weak]
-            group,
-            move |state| group.set_description(Some(&status_description(state)))
-        ),
-    );
-    group
+pub fn roblox_settings_section<'a>(
+    editing: &Editing,
+    state: &AppState,
+    look: Look,
+) -> Vec<Element<'a, Message>> {
+    let saved = state.roblox_settings();
+    let is_running = state.running();
+    let mut sections = vec![
+        preference_group(look)
+            .title("Roblox settings")
+            .description(status_description(&saved, is_running))
+            .into(),
+    ];
+    if matches!(saved, RobloxSettings::Found(_)) {
+        let rows = Rows {
+            look,
+            saved: &saved,
+            editing,
+            is_editable: !is_running,
+        };
+        sections.extend([
+            graphics_group(rows),
+            audio_group(rows),
+            camera_group(rows),
+            controller_group(rows),
+            interface_group(rows),
+            accessibility_group(rows),
+            vr_group(rows),
+            profiler_group(rows),
+        ]);
+    }
+    sections
 }
 
-fn status_description(state: &AppState) -> String {
-    match state.roblox_settings() {
+fn status_description(saved: &RobloxSettings, is_running: bool) -> String {
+    match saved {
         RobloxSettings::NotCreated => {
             "Roblox hasn't saved any settings in this prefix yet. Play once, then come back."
                 .to_owned()
         }
         RobloxSettings::Unreadable(reason) => {
-            let reason = glib::markup_escape_text(&reason);
             format!("Quadra couldn't read Roblox's settings file: {reason}")
         }
-        RobloxSettings::Found(_) if state.running() => {
+        RobloxSettings::Found(_) if is_running => {
             "Close Roblox to change these. It overwrites its settings file while it runs."
                 .to_owned()
         }
@@ -103,43 +197,44 @@ fn status_description(state: &AppState) -> String {
     }
 }
 
-fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("Graphics and display");
-    let (frame_rate_row, custom_frame_rate_row) = frame_rate_rows(state);
-    group.add(&frame_rate_row);
-    group.add(&custom_frame_rate_row);
-    group.add(&token_row(
-        state,
-        "SavedQualityLevel",
-        "Graphics quality",
-        "The level Roblox applies when it next starts",
-        SAVED_QUALITY_LEVELS,
-    ));
-    group.add(&token_row(
-        state,
-        "GraphicsOptimizationMode",
-        "Manual quality preference",
-        "Has no effect while graphics quality is automatic",
-        OPTIMIZATION_MODES,
-    ));
-    group.add(&number_row(
-        state,
-        RobloxSetting::integer("GraphicsQualityLevel"),
-        "Current quality level",
-        "A separate value from graphics quality, on its own scale",
-        ENGINE_QUALITY,
-    ));
-    group.add(&toggle(state, "Fullscreen", "Fullscreen"));
-    group.add(&toggle(
-        state,
-        "PerformanceStatsVisible",
+fn graphics_group<'e>(rows: Rows<'_>) -> Element<'e, Message> {
+    let mut group = preference_group(rows.look).title("Graphics and display");
+    let (frame_rate_row, custom_frame_rate_row) = frame_rate_rows(rows);
+    group = group.push(frame_rate_row).push_maybe(custom_frame_rate_row);
+    group = group.push(
+        rows.choice(
+            RobloxSetting::token("SavedQualityLevel"),
+            "Graphics quality",
+            SAVED_QUALITY_LEVELS,
+        )
+        .subtitle("The level Roblox applies when it next starts"),
+    );
+    group = group.push(
+        rows.choice(
+            RobloxSetting::token("GraphicsOptimizationMode"),
+            "Manual quality preference",
+            OPTIMIZATION_MODES,
+        )
+        .subtitle("Has no effect while graphics quality is automatic"),
+    );
+    group = group.push(
+        rows.number(
+            RobloxSetting::integer("GraphicsQualityLevel"),
+            "Current quality level",
+            ENGINE_QUALITY,
+        )
+        .subtitle("A separate value from graphics quality, on its own scale"),
+    );
+    group = group.push(rows.toggle(RobloxSetting::toggle("Fullscreen"), "Fullscreen"));
+    group = group.push(rows.toggle(
+        RobloxSetting::toggle("PerformanceStatsVisible"),
         "Show performance stats",
     ));
-    group
+    group.into()
 }
 
-fn audio_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("Audio");
+fn audio_group<'e>(rows: Rows<'_>) -> Element<'e, Message> {
+    let mut group = preference_group(rows.look).title("Audio");
     for (name, title, range) in [
         ("MasterVolume", "Volume (%)", FRACTION_VOLUME),
         (
@@ -154,42 +249,43 @@ fn audio_group(state: &AppState) -> adw::PreferencesGroup {
         ),
     ] {
         let setting = RobloxSetting::decimal(name);
-        group.add(&number_row(state, setting, title, "", range));
+        group = group.push(rows.number(setting, title, range));
     }
-    group
+    group.into()
 }
 
-fn camera_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("Camera and movement");
-    group.add(&token_row(
-        state,
-        "ComputerCameraMovementMode",
+fn camera_group<'e>(rows: Rows<'_>) -> Element<'e, Message> {
+    let mut group = preference_group(rows.look).title("Camera and movement");
+    group = group.push(rows.choice(
+        RobloxSetting::token("ComputerCameraMovementMode"),
         "Camera mode",
-        "",
         CAMERA_MOVEMENT_MODES,
     ));
-    group.add(&token_row(
-        state,
-        "CameraMode",
-        "Custom camera mode",
-        "Stored separately from camera mode",
-        CUSTOM_CAMERA_MODES,
-    ));
-    group.add(&token_row(
-        state,
-        "ComputerMovementMode",
+    group = group.push(
+        rows.choice(
+            RobloxSetting::token("CameraMode"),
+            "Custom camera mode",
+            CUSTOM_CAMERA_MODES,
+        )
+        .subtitle("Stored separately from camera mode"),
+    );
+    group = group.push(rows.choice(
+        RobloxSetting::token("ComputerMovementMode"),
         "Movement mode",
-        "",
         MOVEMENT_MODES,
     ));
-    group.add(&token_row(
-        state,
-        "ControlMode",
-        "Control mode",
-        "Mouse lock switch lets you toggle locking the mouse",
-        CONTROL_MODES,
+    group = group.push(
+        rows.choice(
+            RobloxSetting::token("ControlMode"),
+            "Control mode",
+            CONTROL_MODES,
+        )
+        .subtitle("Mouse lock switch lets you toggle locking the mouse"),
+    );
+    group = group.push(rows.toggle(
+        RobloxSetting::toggle("CameraYInverted"),
+        "Invert vertical camera",
     ));
-    group.add(&toggle(state, "CameraYInverted", "Invert vertical camera"));
     for (setting, title) in [
         (
             RobloxSetting::decimal("MouseSensitivity"),
@@ -212,45 +308,39 @@ fn camera_group(state: &AppState) -> adw::PreferencesGroup {
             "Third person sensitivity (Y)",
         ),
     ] {
-        group.add(&number_row(state, setting, title, "", MOUSE_SENSITIVITY));
+        group = group.push(rows.number(setting, title, MOUSE_SENSITIVITY));
     }
-    group
+    group.into()
 }
 
-fn controller_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("Gamepad");
-    group.add(&number_row(
-        state,
+fn controller_group<'e>(rows: Rows<'_>) -> Element<'e, Message> {
+    let mut group = preference_group(rows.look).title("Gamepad");
+    group = group.push(rows.number(
         RobloxSetting::decimal("GamepadCameraSensitivity"),
         "Gamepad camera sensitivity",
-        "",
         GAMEPAD_SENSITIVITY,
     ));
-    group.add(&number_row(
-        state,
+    group = group.push(rows.number(
         RobloxSetting::decimal("HapticStrength"),
         "Vibration strength (%)",
-        "",
         FRACTION_VOLUME,
     ));
-    group
+    group.into()
 }
 
-fn interface_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("Interface and chat");
+fn interface_group<'e>(rows: Rows<'_>) -> Element<'e, Message> {
+    let mut group = preference_group(rows.look).title("Interface and chat");
     for (name, title) in [
         ("ChatVisible", "Show chat"),
         ("PlayerListVisible", "Show the player list"),
         ("PlayerNamesEnabled", "Show player names"),
         ("BadgeVisible", "Show badge notifications"),
     ] {
-        group.add(&toggle(state, name, title));
+        group = group.push(rows.toggle(RobloxSetting::toggle(name), title));
     }
-    group.add(&token_row(
-        state,
-        "PeoplePageLayout",
+    group = group.push(rows.choice(
+        RobloxSetting::token("PeoplePageLayout"),
         "People page layout",
-        "",
         PEOPLE_PAGE_LAYOUTS,
     ));
     for (name, title) in [
@@ -259,41 +349,41 @@ fn interface_group(state: &AppState) -> adw::PreferencesGroup {
         ("UiNavigationKeyBindEnabled", "UI navigation key"),
         ("AllTutorialsDisabled", "Disable all tutorials"),
     ] {
-        group.add(&toggle(state, name, title));
+        group = group.push(rows.toggle(RobloxSetting::toggle(name), title));
     }
-    group
+    group.into()
 }
 
-fn accessibility_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("Accessibility");
-    group.add(&token_row(
-        state,
-        "PreferredTextSize",
+fn accessibility_group<'e>(rows: Rows<'_>) -> Element<'e, Message> {
+    let mut group = preference_group(rows.look).title("Accessibility");
+    group = group.push(rows.choice(
+        RobloxSetting::token("PreferredTextSize"),
         "Text size",
-        "",
         TEXT_SIZES,
     ));
-    group.add(&number_row(
-        state,
-        RobloxSetting::decimal("PreferredTransparency"),
-        "Background transparency (%)",
-        "100 is the default, 0 makes backgrounds solid",
-        FRACTION_VOLUME,
-    ));
-    group.add(&toggle(state, "ReducedMotion", "Reduce motion"));
-    group.add(&toggle(state, "ReadAloud", "Read aloud"));
-    group
+    group = group.push(
+        rows.number(
+            RobloxSetting::decimal("PreferredTransparency"),
+            "Background transparency (%)",
+            FRACTION_VOLUME,
+        )
+        .subtitle("100 is the default, 0 makes backgrounds solid"),
+    );
+    group = group.push(rows.toggle(RobloxSetting::toggle("ReducedMotion"), "Reduce motion"));
+    group = group.push(rows.toggle(RobloxSetting::toggle("ReadAloud"), "Read aloud"));
+    group.into()
 }
 
-fn vr_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("VR comfort");
-    group.add(&token_row(
-        state,
-        "VRComfortSetting",
-        "Comfort preset",
-        "Custom lets the options be set one by one",
-        VR_COMFORT_PRESETS,
-    ));
+fn vr_group<'e>(rows: Rows<'_>) -> Element<'e, Message> {
+    let mut group = preference_group(rows.look).title("VR comfort");
+    group = group.push(
+        rows.choice(
+            RobloxSetting::token("VRComfortSetting"),
+            "Comfort preset",
+            VR_COMFORT_PRESETS,
+        )
+        .subtitle("Custom lets the options be set one by one"),
+    );
     for (name, title) in [
         ("VignetteEnabled", "Vignette"),
         ("VRSmoothRotationEnabled", "Smooth rotation"),
@@ -311,50 +401,60 @@ fn vr_group(state: &AppState) -> adw::PreferencesGroup {
             "Custom preset: third person follow camera",
         ),
     ] {
-        group.add(&toggle(state, name, title));
+        group = group.push(rows.toggle(RobloxSetting::toggle(name), title));
     }
-    group
+    group.into()
 }
 
-fn profiler_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group("MicroProfiler");
-    group.add(&toggle(
-        state,
-        "OnScreenProfilerEnabled",
+fn profiler_group<'e>(rows: Rows<'_>) -> Element<'e, Message> {
+    let mut group = preference_group(rows.look).title("MicroProfiler");
+    group = group.push(rows.toggle(
+        RobloxSetting::toggle("OnScreenProfilerEnabled"),
         "On-screen profiler",
     ));
-    group.add(&toggle(
-        state,
-        "MicroProfilerWebServerEnabled",
+    group = group.push(rows.toggle(
+        RobloxSetting::toggle("MicroProfilerWebServerEnabled"),
         "Profiler web server",
     ));
-    group
+    group.into()
 }
 
-fn toggle(state: &AppState, name: &'static str, title: &str) -> adw::SwitchRow {
-    toggle_row(state, RobloxSetting::toggle(name), title, "")
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-fn token_row(
-    state: &AppState,
-    name: &'static str,
-    title: &str,
-    subtitle: &str,
-    choices: Choices,
-) -> adw::ComboRow {
-    choice_row(state, RobloxSetting::token(name), title, subtitle, choices)
-}
+    fn typed_into(editing: &mut Editing, state: &AppState, text: &str) {
+        editing.update(
+            state,
+            RobloxMessage::Typed(frame_rate::SETTING, text.to_owned()),
+        );
+        editing.update(state, RobloxMessage::FrameRateEntered);
+    }
 
-fn group(title: &str) -> adw::PreferencesGroup {
-    adw::PreferencesGroup::builder().title(title).build()
-}
+    #[test]
+    fn a_rejected_number_stays_in_the_field_until_it_is_fixed() {
+        let state = AppState::default();
+        let mut editing = Editing::default();
+        editing.update(&state, RobloxMessage::FrameRatePicked(None));
+        assert!(editing.picked_custom_frame_rate);
 
-fn show_only_when_found(group: &adw::PreferencesGroup, state: &AppState) {
-    state
-        .bind_property("roblox-settings", group, "visible")
-        .transform_to(|_, settings: RobloxSettings| {
-            Some(matches!(settings, RobloxSettings::Found(_)))
-        })
-        .sync_create()
-        .build();
+        typed_into(&mut editing, &state, "fast");
+        assert_eq!(editing.text_for(frame_rate::SETTING), Some("fast"));
+        assert!(editing.is_invalid(frame_rate::SETTING));
+
+        editing.update(
+            &state,
+            RobloxMessage::Typed(frame_rate::SETTING, "14".to_owned()),
+        );
+        assert!(!editing.is_invalid(frame_rate::SETTING));
+    }
+
+    #[test]
+    fn clearing_a_number_puts_the_saved_one_back() {
+        let state = AppState::default();
+        let mut editing = Editing::default();
+        typed_into(&mut editing, &state, "  ");
+        assert_eq!(editing.text_for(frame_rate::SETTING), None);
+        assert_eq!(state.error_message(), "");
+    }
 }

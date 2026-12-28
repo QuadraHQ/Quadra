@@ -1,7 +1,7 @@
 use crate::backend::StudioTarget;
 use crate::pages::servers::place_link::place_id_in;
 use crate::state::{AppState, Client};
-use gtk::glib;
+use crate::utils::{home_directory, scheme_of};
 use std::path::PathBuf;
 
 pub const BUSY_MESSAGE: &str = "quadra is busy, try again when it is idle.";
@@ -28,15 +28,9 @@ pub fn place_id(text: &str) -> Result<u64, String> {
     place_id_in(text).ok_or_else(|| "enter a place id or a roblox.com game link".to_owned())
 }
 
-fn scheme_of(text: &str) -> Option<String> {
-    glib::Uri::peek_scheme(text)
-        .map(|scheme| scheme.to_string())
-        .filter(|scheme| scheme != "file")
-}
-
 fn expand_home(text: &str) -> PathBuf {
     match text.strip_prefix("~/") {
-        Some(rest) => glib::home_dir().join(rest),
+        Some(rest) => home_directory().join(rest),
         None => PathBuf::from(text),
     }
 }

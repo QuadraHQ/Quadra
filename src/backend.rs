@@ -1,13 +1,14 @@
 mod account;
-pub mod animations;
 mod appimage_runners;
 mod background;
+mod background_picture;
 mod bloxstrap_rpc;
 mod butter_access;
 mod cache;
 mod controller_access;
 mod cpu_limit;
 mod desktop_entries;
+mod desktop_settings;
 mod destination;
 mod diagnostics;
 mod discord_access;
@@ -17,11 +18,12 @@ mod download;
 mod fast_flag_allowlist;
 mod fast_flags;
 mod flatpak_override;
-pub mod fonts;
+mod fonts;
 mod game_activity;
 mod game_details;
 mod gpus;
 mod handlers;
+mod key_file;
 mod launch;
 mod launch_request;
 mod live_log;
@@ -37,11 +39,12 @@ mod release_channel;
 mod req_agent;
 mod roblox;
 mod roblox_settings;
+pub mod rosemary_tuning;
 mod runners;
 mod server_history;
 mod server_location;
 mod telemetry;
-pub mod themes;
+mod themes;
 mod updater;
 mod web_window;
 
@@ -53,16 +56,20 @@ pub use controller_access::{
     command_to_change as controller_access_command, is_granted as controller_access_is_granted,
 };
 pub use desktop_entries::Shortcut;
+pub use desktop_settings::{load_layout as load_window_button_layout, load_motion_preference};
 pub use diagnostics::hardware_report;
-pub use discord_access::{MissingDiscordAccess, missing as missing_discord_access};
+pub use discord_access::missing as missing_discord_access;
 pub use fast_flag_allowlist::is_ignored as flag_is_ignored;
 pub use gpus::refresh as list_gpus;
 pub use handlers::Handler;
 pub use handlers::is_enabled as handler_is_enabled;
 pub use launch::launch_wrapper_problem;
 pub use launch_request::{LaunchRequest, StudioTarget};
+pub use live_log::set_watched as set_log_watched;
 pub use mangohud::is_installed as mangohud_is_installed;
-pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};
+pub use mods::{
+    cursor_arrow, disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder,
+};
 pub use paths::logs_directory;
 pub use prefix::location_of as prefix_location;
 pub use quadra_rosemary::{
@@ -80,11 +87,12 @@ use crate::state::{
     AppState, Client, Interface, PreferredPackage, QUADRA_PREFIX, QUADRA_RUNNER, Regions,
     SAME_RUNNER_AS_PLAYER, Session,
 };
-use crate::utils::{is_executable_file, is_running_in_flatpak};
+use crate::utils::{
+    documents_directory, is_executable_file, is_running_in_flatpak, open_with_default_app,
+};
 use anyhow::{Context, ensure};
 use background::{Progress, run_quietly, run_task};
 use destination::Destination;
-use gtk::glib;
 use runners::Runner;
 use std::path::{Path, PathBuf};
 
@@ -93,11 +101,13 @@ const PROPERTIES_THAT_DECIDE_SELECTED_RUNNER: [&str; 2] = ["runner", "custom-run
 pub fn initialize(state: &AppState) {
     fonts::load(state);
     themes::load(state);
+    background_picture::initialize(state);
     start_services(state);
 }
 
 pub fn initialize_for_terminal(state: &AppState) {
     start_services(state);
+    live_log::set_watched(true);
     list_gpus(state);
 }
 
@@ -531,16 +541,14 @@ pub fn load_regions(state: &AppState) {
 }
 
 pub fn diagnostics_directory() -> std::path::PathBuf {
-    glib::user_special_dir(glib::UserDirectory::Documents).unwrap_or_else(glib::home_dir)
+    documents_directory()
 }
 
 pub fn collect_diagnostics_in_background(state: &AppState) {
     collect_diagnostics_then(state, |_, archive| {
-        gtk::FileLauncher::new(Some(&gtk::gio::File::for_path(archive))).open_containing_folder(
-            gtk::Window::NONE,
-            gtk::gio::Cancellable::NONE,
-            |_| {},
-        );
+        if let Some(folder) = archive.parent() {
+            open_with_default_app(folder);
+        }
     });
 }
 
@@ -632,6 +640,30 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
 
 pub fn has_shortcut(shortcut: Shortcut) -> bool {
     shortcut.entry().exists()
+}
+
+pub fn import_theme(state: &AppState, file: &Path) {
+    if let Err(error) = themes::import(state, file) {
+        state.report_error(&format!("Couldn't import the theme: {error:#}"));
+    }
+}
+
+pub fn import_font(state: &AppState, file: &Path) {
+    if let Err(error) = fonts::import(state, file) {
+        state.report_error(&format!("Couldn't import the font: {error:#}"));
+    }
+}
+
+pub fn remove_font(state: &AppState, family: &str) {
+    if let Err(error) = fonts::remove(state, family) {
+        state.report_error(&format!("{error:#}"));
+    }
+}
+
+pub fn remove_theme(state: &AppState, name: &str) {
+    if let Err(error) = themes::remove(state, name) {
+        state.report_error(&format!("{error:#}"));
+    }
 }
 
 pub fn add_shortcut(state: &AppState, shortcut: Shortcut) {

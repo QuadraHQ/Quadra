@@ -8,6 +8,7 @@ pub enum StudioTarget {
     PlaceFile(PathBuf),
 }
 
+#[derive(Debug, PartialEq, Eq)]
 pub enum LaunchRequest {
     Roblox { link: Option<String> },
     Studio(StudioTarget),

@@ -104,10 +104,9 @@ fn join(state: &AppState, notices: &Notices, start: impl FnOnce(&AppState)) {
 mod tests {
     use super::*;
     use crate::state::{ServerHistory, Session};
-    use gtk::glib;
 
     fn state_with_history() -> AppState {
-        let state: AppState = glib::Object::new();
+        let state = AppState::default();
         let server = |job_id: &str, location: Option<&str>| JoinedServer {
             job_id: job_id.to_owned(),
             address: None,
@@ -131,7 +130,7 @@ mod tests {
 
     #[test]
     fn an_empty_history_offers_nothing_to_select() {
-        let state: AppState = glib::Object::new();
+        let state = AppState::default();
         let rows = rows(&state, &ExpandedGames::default());
         assert_eq!(rows.len(), 1);
         assert!(!rows[0].is_selectable());

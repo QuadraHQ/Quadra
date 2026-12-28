@@ -453,8 +453,6 @@ pub fn rows(state: &AppState) -> Vec<Row> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gtk::glib;
-    use gtk::prelude::*;
     use std::collections::BTreeMap;
 
     #[test]
@@ -501,7 +499,7 @@ mod tests {
 
     #[test]
     fn shows_only_a_status_until_roblox_has_saved_settings() {
-        let state: AppState = glib::Object::new();
+        let state = AppState::default();
         let rows = rows(&state);
         assert_eq!(rows.len(), 2);
         assert!(rows[1].value.contains("play once"));
@@ -509,7 +507,7 @@ mod tests {
 
     #[test]
     fn lists_every_group_once_settings_are_found() {
-        let state: AppState = glib::Object::new();
+        let state = AppState::default();
         let mut values = BTreeMap::new();
         values.insert(
             ("Fullscreen".to_owned(), crate::state::SettingKind::Toggle),

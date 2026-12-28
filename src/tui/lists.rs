@@ -2,7 +2,6 @@ use super::rows::Page;
 use crate::backend;
 use crate::pages::settings::fast_flag_allowlist::is_listed;
 use crate::state::{AppState, EnvironmentVariable, EnvironmentVariables, FastFlagValue, FastFlags};
-use gtk::prelude::*;
 use std::fs;
 use std::path::Path;
 
@@ -255,7 +254,6 @@ pub fn export(state: &AppState, page: Page, path: &str) -> Result<String, String
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gtk::glib;
 
     fn variable(name: &str, value: &str, enabled: bool) -> EnvironmentVariable {
         EnvironmentVariable {
@@ -331,7 +329,7 @@ mod tests {
 
     #[test]
     fn the_player_list_leaves_out_flags_with_their_own_rows() {
-        let state: AppState = glib::Object::new();
+        let state = AppState::default();
         let flags = flags_with(FastFlags::default(), None, "FIntDebugForceMSAASamples=4").unwrap();
         let flags = flags_with(flags, None, "FFlagMine=true").unwrap();
         state.set_property("fast-flags", flags.clone());
@@ -347,7 +345,7 @@ mod tests {
 
     #[test]
     fn environment_entries_show_whether_they_are_enabled() {
-        let state: AppState = glib::Object::new();
+        let state = AppState::default();
         state.set_property(
             "environment-variables",
             EnvironmentVariables(vec![variable("A", "1", true), variable("B", "2", false)]),
@@ -366,11 +364,11 @@ mod tests {
         fs::create_dir_all(&directory).unwrap();
         let file = directory.join(EXPORT_FILE_NAME);
 
-        let state: AppState = glib::Object::new();
+        let state = AppState::default();
         add(&state, Page::StudioFlags, "FFlagA=true").unwrap();
         export(&state, Page::StudioFlags, file.to_str().unwrap()).unwrap();
 
-        let other: AppState = glib::Object::new();
+        let other = AppState::default();
         import(&other, Page::StudioFlags, file.to_str().unwrap()).unwrap();
         assert_eq!(
             other

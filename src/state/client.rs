@@ -1,7 +1,4 @@
-use gtk::glib;
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, glib::Enum)]
-#[enum_type(name = "QuadraClient")]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Client {
     #[default]
     Player,
@@ -42,6 +39,35 @@ impl Client {
         match self {
             Self::Player => "Quadra",
             Self::Studio => "Quadra Studio",
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct PerClient<T> {
+    player: T,
+    studio: T,
+}
+
+impl<T> PerClient<T> {
+    pub fn new(mut value: impl FnMut(Client) -> T) -> Self {
+        Self {
+            player: value(Client::Player),
+            studio: value(Client::Studio),
+        }
+    }
+
+    pub fn of(&self, client: Client) -> &T {
+        match client {
+            Client::Player => &self.player,
+            Client::Studio => &self.studio,
+        }
+    }
+
+    pub fn of_mut(&mut self, client: Client) -> &mut T {
+        match client {
+            Client::Player => &mut self.player,
+            Client::Studio => &mut self.studio,
         }
     }
 }

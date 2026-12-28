@@ -3,6 +3,7 @@
   --window: #2b7a99;
   --title-bar: rgba(30, 95, 125, 0.5);
   --card: rgba(255, 255, 255, 0.14);
+  --pressed: rgba(8, 45, 65, 0.35);
   --dialog: #276d8a;
   --border: rgba(127, 208, 245, 0.35);
   --strong-border: rgba(127, 208, 245, 0.7);

@@ -1,9 +1,13 @@
-use super::rows::{self, Row};
+use super::rows::{self, Count, Row};
 use crate::backend;
+use crate::backend::rosemary_tuning as tuning;
 use crate::pages::settings::rosemary::version_status::{
     appimage_status, install_label, version_status,
 };
-use crate::state::{AppState, PreferredPackage, QUADRA_RUNNER, RosemaryVersion};
+use crate::state::{
+    AppState, LATE_WARP_AHEADS, MOUSE_SMOOTHINGS, MainThreadCore, PreferredPackage, QUADRA_RUNNER,
+    RENDER_SCALES, Reflex, RosemaryVersion, Upscaler,
+};
 use std::path::Path;
 
 pub fn rows(state: &AppState) -> Vec<Row> {
@@ -46,6 +50,8 @@ pub fn rows(state: &AppState) -> Vec<Row> {
         .hint("picks any rosemary build or appimage on disk as the runner"),
     );
 
+    rows.extend(tuning_rows(state));
+
     rows.push(Row::header("versions"));
     rows.push(
         rows::choice::<PreferredPackage>(state, "package", "rosemary-package")
@@ -79,6 +85,164 @@ pub fn rows(state: &AppState) -> Vec<Row> {
     rows.push(prefix_status(state));
     rows.push(create_prefix(state));
     rows
+}
+
+fn tuning_rows(state: &AppState) -> Vec<Row> {
+    let variables = state.environment_variables();
+    let unless_overridden =
+        |variable: &str, row: Row| match tuning::overriding_value(&variables, variable) {
+            Some(value) => row
+                .hint(format!("set to {value} by your environment variables").to_lowercase())
+                .disabled_when(true),
+            None => row,
+        };
+    let toggle = |label, property, variable| {
+        unless_overridden(variable, rows::toggle(state, label, property))
+    };
+    let number = |label, property, variable, range, step, zero_means, suffix| {
+        let count = Count {
+            range,
+            step,
+            zero_means,
+            suffix,
+        };
+        unless_overridden(variable, rows::number(state, label, property, count))
+    };
+
+    let mut rows = vec![Row::header("late warp and latency")];
+    if tuning::has_movable_variables(&variables) {
+        rows.push(
+            Row::action("move environment variables here", "", None, |state, _| {
+                tuning::move_variables_into_settings(state);
+            })
+            .hint("puts their values into these settings and turns the variables off"),
+        );
+    }
+    rows.extend([
+        toggle("late warp", "late-warp", tuning::LATE_WARP),
+        number(
+            "late warp prediction",
+            "late-warp-ahead",
+            tuning::LATE_WARP_AHEAD,
+            LATE_WARP_AHEADS,
+            25,
+            "off",
+            "%",
+        ),
+        unless_overridden(
+            tuning::REFLEX,
+            rows::choice::<Reflex>(state, "nvidia reflex", "reflex"),
+        ),
+        number(
+            "reflex frame rate cap",
+            "reflex-fps",
+            tuning::REFLEX_FPS,
+            0..=1000,
+            10,
+            "none",
+            " fps",
+        ),
+        number(
+            "game frame rate",
+            "tick-fps",
+            tuning::TICK_FPS,
+            0..=1000,
+            10,
+            "off",
+            " fps",
+        ),
+        number(
+            "mouse smoothing",
+            "mouse-smooth",
+            tuning::MOUSE_SMOOTH,
+            MOUSE_SMOOTHINGS,
+            1,
+            "off",
+            " ms",
+        ),
+        toggle(
+            "start a frame early on input",
+            "tick-on-input",
+            tuning::TICK_ON_INPUT,
+        ),
+        unless_overridden(
+            tuning::DLSS,
+            rows::path(state, "dlss folder", "dlss-directory"),
+        ),
+        toggle(
+            "nvidia smooth motion",
+            "smooth-motion",
+            tuning::SMOOTH_MOTION,
+        ),
+        Row::header("rosemary performance"),
+        number(
+            "render scale",
+            "render-scale",
+            tuning::RENDER_SCALE,
+            RENDER_SCALES,
+            5,
+            "",
+            "%",
+        ),
+        unless_overridden(
+            tuning::UPSCALER,
+            rows::choice::<Upscaler>(state, "upscaler", "upscaler"),
+        ),
+        number(
+            "background frame rate",
+            "background-fps",
+            tuning::BACKGROUND_FPS,
+            0..=1000,
+            5,
+            "no limit",
+            " fps",
+        ),
+        unless_overridden(
+            tuning::MAIN_THREAD_CORE,
+            rows::choice::<MainThreadCore>(state, "core for the main thread", "main-thread-core"),
+        ),
+        unless_overridden(tuning::SPARE_CPUS, spare_cpus(state)),
+        number(
+            "lock spins",
+            "lock-spins",
+            tuning::LOCK_SPINS,
+            0..=100_000,
+            1000,
+            "never",
+            "",
+        ),
+        toggle("huge pages", "huge-pages", tuning::HUGE_PAGES),
+        toggle("skip unused cpu flags", "dead-flags", tuning::DEAD_FLAGS),
+        toggle(
+            "keep the pointer in the window",
+            "confine-pointer",
+            tuning::CONFINE_POINTER,
+        ),
+    ]);
+    rows
+}
+
+fn spare_cpus(state: &AppState) -> Row {
+    let current = state.spare_cpus();
+    let value = if current.is_empty() {
+        "none".to_owned()
+    } else {
+        current.clone()
+    };
+    Row::editable(
+        "spare cpus",
+        value,
+        "cpus for background threads, like 8-15,24-31",
+        current,
+        |state, _, text| {
+            let text = text.trim();
+            if !text.is_empty() && !tuning::is_cpu_list(text) {
+                return Err("write cpus like 8-15,24-31".to_owned());
+            }
+            state.set_spare_cpus(text);
+            Ok(())
+        },
+    )
 }
 
 fn version_rows(state: &AppState, version: &RosemaryVersion) -> Vec<Row> {
@@ -221,14 +385,12 @@ fn prefix_status(state: &AppState) -> Row {
 mod tests {
     use super::*;
     use crate::state::{QUADRA_PREFIX, ROSEMARY_DEFAULT_PREFIX, RosemaryPackage, RosemaryVersions};
-    use gtk::glib;
-    use gtk::subclass::prelude::*;
 
     const INSTALLED: &str = "v0.6.0-quadra.1";
     const MISSING: &str = "v0.6.1-quadra.2";
 
     fn state() -> AppState {
-        let state: AppState = glib::Object::new();
+        let state = AppState::default();
         state.set_runner(QUADRA_RUNNER);
         state.set_prefix(QUADRA_PREFIX);
         state.set_available_prefixes(
@@ -368,7 +530,7 @@ mod tests {
         let busy = state();
         busy.set_busy(true);
         let running = state();
-        running.imp().running.replace(true);
+        running.set_running(true);
         for (state, enabled) in [(state(), true), (busy, false), (running, false)] {
             assert_eq!(row(&state, INSTALLED).enabled, enabled);
             assert_eq!(row(&state, MISSING).enabled, enabled);

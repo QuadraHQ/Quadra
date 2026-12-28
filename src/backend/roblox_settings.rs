@@ -29,7 +29,6 @@ pub fn change(state: &AppState, setting: RobloxSetting, value: SettingValue) {
     let changed = try_change(state, setting, value);
     refresh(state);
     if let Err(error) = changed {
-        state.notify_roblox_settings();
         state.report_error(&format!("{error:#}"));
     }
 }
