@@ -3,7 +3,7 @@ use super::preferences::{caption, title};
 use super::roblox_status::status_text;
 use super::style::{self, Look};
 use crate::quadra::Message;
-use crate::state::AppState;
+use crate::state::{AppState, Session};
 use iced::widget::{column, container, progress_bar, row, space};
 use iced::{Alignment, Element, Length, Size};
 
@@ -12,8 +12,7 @@ const PULSE_STEPS: u32 = 40;
 const PULSE_WIDTH: u16 = 10;
 
 pub fn launch_finished(state: &AppState) -> bool {
-    let roblox_is_open_or_gone = state.roblox_graphics_started() || !state.running();
-    !state.busy() && roblox_is_open_or_gone
+    !state.busy() && state.session(state.current_client()) != Session::Opening
 }
 
 pub fn has_measurable_progress(state: &AppState) -> bool {

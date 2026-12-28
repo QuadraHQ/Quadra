@@ -44,13 +44,13 @@ impl Choice for CursorStyle {
         Self::Stock,
         Self::Classic2006,
         Self::Classic2013,
+        Self::PurpleCross,
+        Self::Dot,
         Self::Modern,
         Self::Dark,
         Self::Neon,
         Self::Crosshair,
         Self::Ring,
-        Self::PurpleCross,
-        Self::Dot,
         Self::Custom,
     ];
 

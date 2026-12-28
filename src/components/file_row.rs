@@ -21,6 +21,7 @@ pub enum ChosenPath {
     Cursor,
     Font,
     BackgroundPicture,
+    DlssDirectory,
 }
 
 impl ChosenPath {
@@ -30,6 +31,7 @@ impl ChosenPath {
             Self::Cursor => state.custom_cursor(),
             Self::Font => state.custom_font(),
             Self::BackgroundPicture => state.background_picture(),
+            Self::DlssDirectory => state.dlss_directory(),
         }
     }
 
@@ -39,6 +41,7 @@ impl ChosenPath {
             Self::Cursor => state.set_custom_cursor(path),
             Self::Font => state.set_custom_font(path),
             Self::BackgroundPicture => state.set_background_picture(path),
+            Self::DlssDirectory => state.set_dlss_directory(path),
         }
     }
 }

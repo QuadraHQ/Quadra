@@ -18,6 +18,12 @@
 
 ## Install
 
+<a href='https://flathub.org/apps/org.quadrahq.Quadra'>
+  <img width='180' alt='Get it on Flathub' src='https://flathub.org/api/badge?locale=en'/>
+</a>
+
+or via the installation script:
+
 ```
 curl -fsSL https://quadrahq.org/install.sh | bash
 ```
@@ -33,6 +39,13 @@ Options go after `bash -s --`, for example `curl -fsSL https://quadrahq.org/inst
 
 The installer checks every download against the release's `SHA256SUMS` before installing it.
 
+### ARM64
+
+Quadra runs on aarch64 Linux too. Without help, Rosemary emulates Roblox's Intel build there, which is slow.
+Loading [Rosemary's kernel module](https://github.com/QuadraHQ/rosemary-fork/blob/quadra-vr/docs/installing.md#native-arm64-on-aarch64-linux)
+lets Quadra install Roblox's arm64 build and run it natively instead; Quadra switches builds by itself once
+`/dev/rosemary` exists. Kernels that use KPTI clear the register the module sets, so on those Roblox stays emulated.
+
 ## Build instructions
 
 **Prerequisites:**
@@ -40,7 +53,6 @@ The installer checks every download against the release's `SHA256SUMS` before in
 - Git
 - Rust 1.92+
 - A C compiler (Quadra's GUI, iced, loads Wayland/X11, xkbcommon and the GPU driver at runtime, so no GUI headers are needed)
-- clang for VR support (optional; without it Quadra builds without VR)
 - flatpak-builder for building Flatpaks
 - curl for building AppImages
 
@@ -59,16 +71,16 @@ cargo build
 **Build Flatpak:**
 
 ```
-cd flatpak && flatpak-builder --force-clean --user --install-deps-from=flathub --repo=repo --install build-dir org.quadrahq.Quadra.yml
+cd build/flatpak && flatpak-builder --force-clean --user --install-deps-from=flathub --repo=repo --install build-dir org.quadrahq.Quadra.yml
 ```
 
 **Build AppImage:**
 
 ```
-./appimage/build.sh
+./build/appimage/build.sh
 ```
 
-The AppImage is written to `appimage/Quadra-x86_64.AppImage`.
+The AppImage is written to `build/appimage/Quadra-<arch>.AppImage`, where `<arch>` is `x86_64` or `aarch64`.
 
 **Nix:**
 
@@ -77,6 +89,8 @@ Try it without installing:
 ```sh
 nix run github:QuadraHQ/quadra
 ```
+
+This compiles Quadra from source.
 
 Flake input:
 
@@ -97,20 +111,61 @@ Flake input:
 }
 ```
 
+To get newer versions, update the input with `nix flake update quadra`.
+
+**GUIX:**
+
+Channel input:
+
+```Scheme
+(cons*
+
+(channel
+ (name 'quadra)
+ (url "https://github.com/QuadraHQ/Quadra.git")
+ (branch "main"))
+
+%default-channels)
+```
+
+Update channel:
+
+
+```sh
+guix pull
+```
+
+Add to packages:
+
+
+```Scheme
+(packages (append (list
+	  quadra) %base-packages))
+```
+
 ## Relevant directories
 
 - `~/.local/share/quadra`: Where Quadra stores its data
-- `~/.local/share/quadra/prefix`: The Rosemary prefix Roblox runs in
-- `~/.local/share/quadra/rosemary/<version>`: Installed Rosemary versions
+- `~/.local/share/quadra/prefix`: The Rosemary prefix Roblox runs in, unless you choose another one in Settings
+- `~/.local/share/quadra/prefixes/<name>`: Rosemary prefixes you created
+- `~/.local/share/quadra/rosemary/<version>`: Installed Rosemary versions, each as the package chosen in the Rosemary settings
+- `~/.local/share/quadra/appimage-runners/<name>`: Unpacked Rosemary AppImages you added as runners
 - `~/.local/share/quadra/roblox`: The Roblox Player installation
 - `~/.local/share/quadra/logs`: Quadra and Roblox logs
 - `~/.local/share/quadra/modifications`: Your own files that Quadra overlays onto the Roblox client (see the Mods settings)
 - `~/.local/share/quadra/mods-backup`: The original Roblox files that mods replaced, so they can be put back
 - `~/.cache/quadra/downloads`: Downloaded files, such as Rosemary and Roblox packages
-- `~/.cache/quadra/vr`: The VR library Rosemary loads into Roblox
 - `~/.config/quadra/themes`: Themes you imported from CSS files
 - `~/.config/quadra/fonts`: Fonts you imported for Quadra's own text
 - `~/.local/share/butter/runners` and `~/.var/app/io.github.microlift.butter/data/butter/runners`: Butter runner directories that Quadra also detects runners from
+
+## Late warp and Rosemary tuning
+
+Settings › Rosemary has controls for the late warp build of Rosemary ([redybcs/rosemary](https://github.com/redybcs/rosemary)): late warp and its prediction, NVIDIA Reflex, DLSS antialiasing, Smooth Motion and a separate game frame rate, along with render scale and CPU options. They apply to Roblox, not Studio, the next time it starts, and builds without a feature ignore its setting. An environment variable for the same thing wins over the setting; Move here turns such variables into settings.
+
+## Terminal interface
+
+`quadra tui` opens Quadra in the terminal instead of a window, with the same launch actions, settings and logs. `--screen`, `--category` and `--page` choose where it starts, for example `quadra tui --screen settings --category mods`. Settings › General › Use TUI launcher makes the app menu shortcut open it.
 
 ## Background picture
 
@@ -155,4 +210,4 @@ The preset fonts for the game's text are under the SIL Open Font License; each o
 
 ## License
 
-GPL-3.0-only.
+MIT.

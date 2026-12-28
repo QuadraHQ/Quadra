@@ -1,0 +1,22 @@
+:root {
+  --name: "Midnight";
+  --window: #0b1020;
+  --title-bar: rgba(11, 16, 32, 0.6);
+  --card: rgba(120, 160, 255, 0.07);
+  --dialog: #121a33;
+  --border: rgba(120, 160, 255, 0.16);
+  --strong-border: rgba(120, 160, 255, 0.32);
+  --shade: rgba(0, 0, 8, 0.6);
+  --text: #e8eefc;
+  --dimmed: #9aa8cc;
+  --accent: #5cc8ff;
+  --on-accent: #04121c;
+  --accent-text: #8fdcff;
+  --success: #6fe3b0;
+  --warning: #ffd36e;
+  --destructive: #ff8a8a;
+  --radius: 12px;
+  --background: linear-gradient(135deg, #0f1838, #070a16);
+  --animation: facets;
+  --animation-colors: #5cc8ff, #7b7bff;
+}

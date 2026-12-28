@@ -5,6 +5,7 @@ use std::io;
 use std::path::Path;
 
 const IGNORED_NAMES: [&str; 2] = ["README.txt", ".DS_Store"];
+const BLOCKED_EXTENSIONS: [&str; 1] = ["mesh"];
 const DELETE_MARKER: &str = "_Delete";
 const README: &str = "Place custom files here to override Roblox content.\n\
 For example: textures/Cursors/KeyboardMouse/ArrowCursor.png\n\
@@ -26,7 +27,8 @@ pub fn apply(files: &mut ContentFiles, mods_directory: &Path) -> io::Result<()> 
             let is_ignored = source
                 .file_name()
                 .and_then(|name| name.to_str())
-                .is_some_and(|name| IGNORED_NAMES.contains(&name));
+                .is_some_and(|name| IGNORED_NAMES.contains(&name))
+                || is_blocked(&source);
             let Ok(relative) = source.strip_prefix(mods_directory) else {
                 continue;
             };
@@ -50,4 +52,15 @@ fn deletion_target(relative: &Path) -> Option<std::path::PathBuf> {
         None => original_stem.to_owned(),
     };
     Some(relative.with_file_name(name))
+}
+
+fn is_blocked(source: &Path) -> bool {
+    source
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            BLOCKED_EXTENSIONS
+                .iter()
+                .any(|blocked| extension.eq_ignore_ascii_case(blocked))
+        })
 }

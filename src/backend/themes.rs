@@ -1,12 +1,13 @@
 use crate::components::imported_theme::{ImportedTheme, parse_theme};
 use crate::state::{AppState, ImportedThemes};
 use crate::utils::config_directory;
-use anyhow::{Context, anyhow};
+use anyhow::{Context, anyhow, ensure};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 const THEME_EXTENSION: &str = "css";
+const LARGEST_THEME_FILE: u64 = 256 * 1024;
 
 pub fn folder() -> PathBuf {
     config_directory().join("quadra").join("themes")
@@ -62,7 +63,7 @@ fn theme_files() -> Vec<PathBuf> {
         .filter_map(|entry| entry.ok().map(|entry| entry.path()))
         .filter(|path| {
             path.extension()
-                .is_some_and(|extension| extension == THEME_EXTENSION)
+                .is_some_and(|extension| extension.eq_ignore_ascii_case(THEME_EXTENSION))
         })
         .collect();
     files.sort();
@@ -70,6 +71,13 @@ fn theme_files() -> Vec<PathBuf> {
 }
 
 fn read_theme(file: &Path) -> anyhow::Result<ImportedTheme> {
+    let size = fs::metadata(file)
+        .with_context(|| format!("Couldn't read {}", file.display()))?
+        .len();
+    ensure!(
+        size <= LARGEST_THEME_FILE,
+        "The file is too big to be a theme"
+    );
     let css =
         fs::read_to_string(file).with_context(|| format!("Couldn't read {}", file.display()))?;
     let file_name = file

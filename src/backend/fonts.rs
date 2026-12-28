@@ -1,12 +1,13 @@
 use crate::state::{AppState, ImportedFont, ImportedFonts};
 use crate::utils::config_directory;
-use anyhow::{Context, anyhow};
+use anyhow::{Context, anyhow, ensure};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
 const FONT_EXTENSIONS: [&str; 2] = ["ttf", "otf"];
+const LARGEST_FONT_FILE: u64 = 40 * 1024 * 1024;
 const FAMILY_NAME: u16 = 1;
 const TYPOGRAPHIC_FAMILY_NAME: u16 = 16;
 
@@ -77,6 +78,10 @@ fn is_font(path: &Path) -> bool {
 }
 
 fn read_font(file: &Path) -> anyhow::Result<ImportedFont> {
+    let size = fs::metadata(file)
+        .with_context(|| format!("Couldn't read {}", file.display()))?
+        .len();
+    ensure!(size <= LARGEST_FONT_FILE, "The font file is too big");
     let bytes = fs::read(file).with_context(|| format!("Couldn't read {}", file.display()))?;
     let face = ttf_parser::Face::parse(&bytes, 0).context("It isn't a font Quadra can read")?;
     let weight = face.weight().to_number();

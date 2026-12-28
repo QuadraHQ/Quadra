@@ -4,7 +4,7 @@ use crate::components::icon::Symbol;
 use crate::components::preferences::{icon_button, preference_group, with_tooltip};
 use crate::components::style::{self, Look};
 use crate::quadra::Message;
-use crate::state::{AppState, EnvironmentVariable, EnvironmentVariables};
+use crate::state::{AppState, Client, EnvironmentVariable, EnvironmentVariables};
 use iced::widget::{Id, operation, row, text_input};
 use iced::{Alignment, Element, Task};
 
@@ -22,13 +22,17 @@ pub enum VariableMessage {
     Remove(usize),
 }
 
-pub struct EnvironmentVariableRows(Vec<VariableRow>);
+pub struct EnvironmentVariableRows {
+    client: Client,
+    rows: Vec<VariableRow>,
+}
 
 impl EnvironmentVariableRows {
-    pub fn from_state(state: &AppState) -> Self {
-        Self(
-            state
-                .environment_variables()
+    pub fn from_state(state: &AppState, client: Client) -> Self {
+        Self {
+            client,
+            rows: state
+                .environment_variables_of(client)
                 .0
                 .iter()
                 .map(|variable| VariableRow {
@@ -37,7 +41,7 @@ impl EnvironmentVariableRows {
                     enabled: variable.enabled,
                 })
                 .collect(),
-        )
+        }
     }
 
     pub fn update(&mut self, state: &AppState, message: VariableMessage) -> Task<Message> {
@@ -46,25 +50,25 @@ impl EnvironmentVariableRows {
             VariableMessage::Add => {
                 let id = Id::unique();
                 focus = operation::focus(id.clone());
-                self.0.push(VariableRow {
+                self.rows.push(VariableRow {
                     id,
                     text: String::new(),
                     enabled: true,
                 });
             }
             VariableMessage::Changed(position, text) => {
-                if let Some(row) = self.0.get_mut(position) {
+                if let Some(row) = self.rows.get_mut(position) {
                     row.text = text;
                 }
             }
             VariableMessage::Toggled(position, enabled) => {
-                if let Some(row) = self.0.get_mut(position) {
+                if let Some(row) = self.rows.get_mut(position) {
                     row.enabled = enabled;
                 }
             }
             VariableMessage::Remove(position) => {
-                if position < self.0.len() {
-                    self.0.remove(position);
+                if position < self.rows.len() {
+                    self.rows.remove(position);
                 }
             }
         }
@@ -74,23 +78,24 @@ impl EnvironmentVariableRows {
 
     fn save(&self, state: &AppState) {
         let variables = self
-            .0
+            .rows
             .iter()
             .map(|row| variable_from_text(&row.text, row.enabled))
             .collect();
-        state.set_environment_variables(EnvironmentVariables(variables));
+        state.set_environment_variables_of(self.client, EnvironmentVariables(variables));
     }
 }
 
-fn message(message: VariableMessage) -> Message {
-    Message::Settings(SettingsMessage::EnvironmentVariable(message))
+fn message(client: Client, message: VariableMessage) -> Message {
+    Message::Settings(SettingsMessage::EnvironmentVariable(client, message))
 }
 
 pub fn environment_variables_group<'a>(
     rows: &'a EnvironmentVariableRows,
     look: Look,
 ) -> Element<'a, Message> {
-    let variable_rows = rows.0.iter().enumerate().map(|(position, variable)| {
+    let client = rows.client;
+    let variable_rows = rows.rows.iter().enumerate().map(|(position, variable)| {
         row![
             text_input("NAME=value", &variable.text)
                 .id(variable.id.clone())
@@ -98,11 +103,11 @@ pub fn environment_variables_group<'a>(
                 .size(look.sized(13.0))
                 .padding([7, 10])
                 .style(style::input(look, true))
-                .on_input(move |text| message(VariableMessage::Changed(position, text))),
+                .on_input(move |text| message(client, VariableMessage::Changed(position, text))),
             with_tooltip(
                 look,
                 switch(look, variable.enabled, true, move |enabled| {
-                    message(VariableMessage::Toggled(position, enabled))
+                    message(client, VariableMessage::Toggled(position, enabled))
                 }),
                 "Pass this variable to Rosemary",
             ),
@@ -110,7 +115,7 @@ pub fn environment_variables_group<'a>(
                 look,
                 Symbol::Trash,
                 "Remove this variable",
-                Some(message(VariableMessage::Remove(position))),
+                Some(message(client, VariableMessage::Remove(position))),
             ),
         ]
         .spacing(8)
@@ -127,7 +132,7 @@ pub fn environment_variables_group<'a>(
             look,
             Symbol::Add,
             "Add a variable",
-            Some(message(VariableMessage::Add)),
+            Some(message(client, VariableMessage::Add)),
         ))
         .extend(variable_rows)
         .into()

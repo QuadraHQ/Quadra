@@ -38,6 +38,9 @@ pub fn run_task<T: Send + 'static>(
     work: impl FnOnce(&Progress) -> anyhow::Result<T> + Send + 'static,
     when_finished: impl FnOnce(&AppState, T) + 'static,
 ) {
+    if state.busy() {
+        return;
+    }
     let (update_sender, update_receiver) = async_channel::unbounded();
     let (result_sender, result_receiver) = async_channel::bounded(1);
 

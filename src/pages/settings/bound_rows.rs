@@ -4,11 +4,14 @@ use crate::components::style::{self, Look};
 use crate::components::switch::switch as animated_switch;
 use crate::quadra::{Message, act};
 use crate::state::{AppState, Choice};
-use iced::widget::{pick_list, row, text};
-use iced::{Alignment, Element};
+use iced::widget::{pick_list, row, text, text_input};
+use iced::{Alignment, Element, Length};
 use std::fmt;
 use std::ops::RangeInclusive;
 
+const TYPED_NUMBER_WIDTH: f32 = 76.0;
+const LONGEST_FITTING_NAME: usize = 32;
+const LONG_NAMES_WIDTH: f32 = 280.0;
 const NOTHING_CHOSEN_LABEL: &str = "None";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -147,6 +150,55 @@ pub fn spin_row<'a>(
     preference_row(look, title).suffix(spinner).enabled(enabled)
 }
 
+pub fn typed_spin_row<'a>(
+    look: Look,
+    title: &'a str,
+    value: u32,
+    maximum: u32,
+    step: u32,
+    set: fn(&AppState, u32),
+    enabled: bool,
+) -> PreferenceRow<'a> {
+    let change_to = move |target: u32| {
+        (enabled && target != value).then(|| act(move |state| set(state, target)))
+    };
+    let input = text_input("0", &value.to_string())
+        .font(look.mono)
+        .size(look.sized(13.0))
+        .width(TYPED_NUMBER_WIDTH)
+        .align_x(Alignment::Center)
+        .padding([6, 8])
+        .style(style::input(look, true))
+        .on_input_maybe(enabled.then_some(move |typed: String| {
+            let typed = typed.trim();
+            let number = if typed.is_empty() {
+                Some(0)
+            } else {
+                typed.parse().ok().filter(|number| *number <= maximum)
+            };
+            number.and_then(change_to).unwrap_or(Message::Ignored)
+        }));
+    let spinner = row![
+        icon_button(
+            look,
+            Symbol::Remove,
+            "Decrease",
+            change_to(value.saturating_sub(step))
+        ),
+        input,
+        icon_button(
+            look,
+            Symbol::Add,
+            "Increase",
+            change_to(value.saturating_add(step).min(maximum))
+        ),
+    ]
+    .spacing(2)
+    .align_y(Alignment::Center);
+
+    preference_row(look, title).suffix(spinner).enabled(enabled)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum NamedEntry {
     Name(String),
@@ -176,7 +228,13 @@ pub fn named_choice_row<'a>(
     chosen: String,
     set: fn(&AppState, String),
     action: Option<ChoiceAction>,
+    enabled: bool,
 ) -> PreferenceRow<'a> {
+    if !enabled {
+        let shown = text(chosen).font(look.font).style(style::dimmed(look));
+        return preference_row(look, title).suffix(shown).enabled(false);
+    }
+
     let has_action = action.is_some();
     let mut entries: Vec<NamedEntry> = names.into_iter().map(NamedEntry::Name).collect();
     if has_action && entries.is_empty() {
@@ -187,6 +245,9 @@ pub fn named_choice_row<'a>(
         action.message
     });
 
+    let has_long_entry = entries
+        .iter()
+        .any(|entry| entry.to_string().chars().count() > LONGEST_FITTING_NAME);
     let selected = entries
         .iter()
         .find(|entry| matches!(entry, NamedEntry::Name(name) if *name == chosen))
@@ -201,6 +262,11 @@ pub fn named_choice_row<'a>(
         NamedEntry::Name(name) => act(move |state| set(state, name.clone())),
         NamedEntry::Action(_) => action_message.clone().unwrap_or(Message::Ignored),
         NamedEntry::NothingChosen => Message::Ignored,
+    })
+    .width(if has_long_entry {
+        Length::Fixed(LONG_NAMES_WIDTH)
+    } else {
+        Length::Shrink
     })
     .font(look.font)
     .text_size(look.sized(14.0))

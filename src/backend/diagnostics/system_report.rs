@@ -1,4 +1,4 @@
-use crate::backend::{self, paths, roblox};
+use crate::backend::{self, roblox};
 use crate::state::{AppState, Client};
 use std::fmt::Write;
 use std::fs;
@@ -69,10 +69,6 @@ pub fn environment_section() -> String {
         .into_iter()
         .map(|(name, value)| format!("{name}={value}\n"))
         .collect()
-}
-
-pub fn log_file() -> std::path::PathBuf {
-    paths::logs_directory().join("roblox.log")
 }
 
 fn os_name() -> String {

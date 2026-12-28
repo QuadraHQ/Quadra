@@ -6,6 +6,7 @@ mod pages;
 mod quadra;
 mod single_instance;
 mod state;
+mod tui;
 mod utils;
 
 use command_line::Invocation;
@@ -16,7 +17,7 @@ const APP_ID: &str = "org.quadrahq.Quadra";
 
 fn main() -> ExitCode {
     let invocation = Invocation::of_this_process();
-    if let Some(exit_code) = command_line::run_report_if_requested(&invocation) {
+    if let Some(exit_code) = command_line::run_without_window_if_requested(&invocation) {
         return exit_code;
     }
 

@@ -18,7 +18,11 @@ pub fn initialize(state: &AppState) {
 }
 
 pub fn write_client_settings(flags: &FastFlags) -> anyhow::Result<()> {
-    write_if_changed(&client_settings_in_app(), flags)
+    write_if_changed(&client_settings_in_app(Client::Player), flags)
+}
+
+pub fn write_studio_client_settings(flags: &FastFlags) -> anyhow::Result<()> {
+    write_if_changed(&client_settings_in_app(Client::Studio), flags)
 }
 
 pub fn reapply_remembered() -> anyhow::Result<()> {
@@ -26,7 +30,7 @@ pub fn reapply_remembered() -> anyhow::Result<()> {
     if !remembered.is_file() {
         return Ok(());
     }
-    let destination = client_settings_in_app();
+    let destination = client_settings_in_app(Client::Player);
     create_parent_of(&destination)?;
     fs::copy(&remembered, &destination).with_context(|| {
         format!(
@@ -40,13 +44,13 @@ pub fn reapply_remembered() -> anyhow::Result<()> {
 fn remember(flags: &FastFlags) -> anyhow::Result<()> {
     write_if_changed(&paths::fast_flags_file(), flags)?;
     if roblox::installed_release(Client::Player).is_some() {
-        write_if_changed(&client_settings_in_app(), flags)?;
+        write_if_changed(&client_settings_in_app(Client::Player), flags)?;
     }
     Ok(())
 }
 
-fn client_settings_in_app() -> PathBuf {
-    roblox::app_path(Client::Player).join(CLIENT_SETTINGS_INSIDE_APP)
+fn client_settings_in_app(client: Client) -> PathBuf {
+    roblox::app_path(client).join(CLIENT_SETTINGS_INSIDE_APP)
 }
 
 fn write_if_changed(path: &Path, flags: &FastFlags) -> anyhow::Result<()> {

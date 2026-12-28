@@ -48,7 +48,7 @@ pub fn initialize(state: &AppState) {
     let presence = SharedPresence::default();
 
     let following_log = presence.clone();
-    state.connect_log_appended(move |state, output| {
+    state.connect_log_appended(move |state, _, output| {
         let presence = &following_log;
         for event in game_activity::events_in(output) {
             match event {

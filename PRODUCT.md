@@ -14,7 +14,7 @@ Linux players who want to launch and play Roblox, first. Roblox Studio developer
 
 ## Product Purpose
 
-Quadra is a bootstrapper that installs, updates and runs the macOS Roblox Player and Studio clients on Linux through Rosemary, with the settings, mods and integrations around them (FastFlags, sounds, cursors, fonts, VR, app menu entries, link handling, server joining and history).
+Quadra is a bootstrapper that installs, updates and runs the macOS Roblox Player and Studio clients on Linux through Rosemary, with the settings, mods and integrations around them (FastFlags, sounds, cursors, fonts, app menu entries, link handling, server joining and history).
 
 Quadra's interface is built with iced, replacing the earlier GTK4/libadwaita one. Success means a player opens Quadra, gets into Roblox quickly, and enjoys an interface that feels fast and personal without losing anything the GTK version could do.
 

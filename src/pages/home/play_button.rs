@@ -9,7 +9,7 @@ use iced::Element;
 fn emphasis(action: PlayAction) -> Emphasis {
     match action {
         PlayAction::Install(_) | PlayAction::Play(_) => Emphasis::Suggested,
-        PlayAction::Stop => Emphasis::Destructive,
+        PlayAction::Stop(_) => Emphasis::Destructive,
         PlayAction::Opening | PlayAction::Stopping => Emphasis::Normal,
     }
 }
@@ -18,7 +18,7 @@ fn symbol(action: PlayAction) -> Symbol {
     match action {
         PlayAction::Install(_) => Symbol::Download,
         PlayAction::Play(_) | PlayAction::Opening => Symbol::Play,
-        PlayAction::Stop | PlayAction::Stopping => Symbol::Stop,
+        PlayAction::Stop(_) | PlayAction::Stopping => Symbol::Stop,
     }
 }
 

@@ -7,37 +7,36 @@ mod controller_access;
 mod custom_flags;
 mod discord_access;
 mod environment_variables;
-mod fast_flag_allowlist;
+pub mod fast_flag_allowlist;
 mod fast_flags;
 mod general;
 mod integration;
+mod interface;
 mod launch_wrapper;
 mod mangohud;
 mod mods;
 mod network;
 mod privacy;
+pub mod roblox_settings;
+pub mod rosemary;
 mod rosemary_options;
-mod rosemary_runtime;
-mod runtime;
 mod session;
+mod studio;
 mod support;
 mod updates;
-mod vr;
-mod vr_access;
 
 use crate::backend::{self, Handler, Shortcut};
 use crate::components::file_dialog;
+use crate::components::icon::{self, Symbol};
 use crate::components::preferences::{MAXIMUM_CONTENT_WIDTH, caption, page, searching};
 use crate::components::style::{self, Look};
 use crate::quadra::Message;
-use crate::state::{AppState, Client, QUADRA_PREFIX};
+use crate::state::{AppState, Client, PerClient};
 use crate::utils::is_running_in_flatpak;
 use bound_rows::keep_named_choice_valid;
 use custom_flags::CustomFlags;
 use environment_variables::EnvironmentVariableRows;
-use iced::widget::{
-    button, column, container, responsive, row, scrollable, space, text, text_input,
-};
+use iced::widget::{button, column, container, responsive, row, scrollable, text, text_input};
 use iced::{Element, Length, Task};
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -46,27 +45,53 @@ use std::rc::Rc;
 
 pub use custom_flags::{EXPORT_FILE_NAME, export_dialog, import_flags, save_exported};
 
-pub const SEARCH_WIDTH: f32 = 200.0;
-const ONE_LINE_HEADER_WIDTH: f32 = 660.0;
-const SEARCH_FIELD: &str = "settings-search";
+const SIDEBAR_WIDTH: f32 = 176.0;
+const SIDEBAR_FITS_FROM: f32 = 640.0;
+pub const SEARCH_FIELD: &str = "settings-search";
 const SCROLLER: &str = "settings-scroller";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Tab {
     #[default]
     General,
+    Rosemary,
+    Roblox,
     Mods,
-    Vr,
+    Studio,
     Integration,
     Advanced,
 }
 
 impl Tab {
+    const ALL: [Self; 7] = [
+        Self::General,
+        Self::Rosemary,
+        Self::Roblox,
+        Self::Mods,
+        Self::Studio,
+        Self::Integration,
+        Self::Advanced,
+    ];
+
+    fn symbol(self) -> Symbol {
+        match self {
+            Self::General => Symbol::Settings,
+            Self::Rosemary => Symbol::Package,
+            Self::Roblox => Symbol::Display,
+            Self::Mods => Symbol::Puzzle,
+            Self::Studio => Symbol::Tools,
+            Self::Integration => Symbol::Grid,
+            Self::Advanced => Symbol::Sliders,
+        }
+    }
+
     fn title(self) -> &'static str {
         match self {
             Self::General => "General",
+            Self::Rosemary => "Rosemary",
+            Self::Roblox => "Roblox",
             Self::Mods => "Mods",
-            Self::Vr => "VR",
+            Self::Studio => "Studio",
             Self::Integration => "Integration",
             Self::Advanced => "Advanced",
         }
@@ -74,8 +99,7 @@ impl Tab {
 
     fn is_shown(self, state: &AppState) -> bool {
         match self {
-            Self::General => true,
-            Self::Mods | Self::Vr => state.selected_client() == Client::Player,
+            Self::General | Self::Rosemary | Self::Roblox | Self::Mods | Self::Studio => true,
             Self::Integration => !is_running_in_flatpak(),
             Self::Advanced => state.advanced_settings_visible(),
         }
@@ -87,20 +111,22 @@ pub enum SettingsMessage {
     ShowTab(Tab),
     DiscordPresenceToggled(bool),
     MangoHudToggled(bool),
-    LaunchWrapperChanged(String),
+    LaunchWrapperChanged(Client, String),
     RefreshRateChanged(String),
     NumberFlagChanged(&'static str, String),
-    CustomFlag(custom_flags::CustomFlagMessage),
-    EnvironmentVariable(environment_variables::VariableMessage),
+    CustomFlag(Client, custom_flags::CustomFlagMessage),
+    EnvironmentVariable(Client, environment_variables::VariableMessage),
     PickRunner,
     RunnerPicked(Option<PathBuf>),
     ClearCache,
     ReenableMod(String),
     ToggleShortcut(Shortcut),
     ToggleHandler(Handler, bool),
-    VrToggled(bool),
     ControllerAccessToggled(bool),
-    PresetChosen(fast_flags::PresetChoice),
+    Roblox(roblox_settings::RobloxMessage),
+    PrefixNameChanged(String),
+    MoveTuningVariables,
+    CreatePrefix,
     ImportTheme,
     ThemeFilePicked(Option<PathBuf>),
     RemoveTheme(String),
@@ -115,11 +141,11 @@ pub enum SettingsMessage {
 pub struct Settings {
     tab: Tab,
     search: String,
-    custom_flags: CustomFlags,
-    variables: EnvironmentVariableRows,
+    custom_flags: PerClient<CustomFlags>,
+    variables: PerClient<EnvironmentVariableRows>,
     invalid_numbers: HashMap<&'static str, String>,
     invalid_refresh_rate: Option<String>,
-    launch_wrapper_problem: Option<String>,
+    launch_wrapper_problems: PerClient<Option<String>>,
     cleared_cache_bytes: Rc<Cell<Option<u64>>>,
     set_aside_mods: Vec<String>,
     mod_problems: HashMap<String, String>,
@@ -127,7 +153,10 @@ pub struct Settings {
     enabled_handlers: Vec<Handler>,
     butter_access_command: Option<String>,
     allows_controllers: bool,
-    chosen_preset: Option<fast_flags::ChosenPreset>,
+    has_web_window: bool,
+    has_listed_gpus: bool,
+    new_prefix_name: String,
+    roblox_editing: roblox_settings::Editing,
 }
 
 impl Settings {
@@ -135,11 +164,13 @@ impl Settings {
         Self {
             tab: Tab::default(),
             search: String::new(),
-            custom_flags: CustomFlags::from_state(state),
-            variables: EnvironmentVariableRows::from_state(state),
+            custom_flags: PerClient::new(|client| CustomFlags::from_state(state, client)),
+            variables: PerClient::new(|client| EnvironmentVariableRows::from_state(state, client)),
             invalid_numbers: HashMap::new(),
             invalid_refresh_rate: None,
-            launch_wrapper_problem: backend::launch_wrapper_problem(&state.launch_wrapper()),
+            launch_wrapper_problems: PerClient::new(|client| {
+                backend::launch_wrapper_problem(&state.launch_wrapper_of(client))
+            }),
             cleared_cache_bytes: Rc::default(),
             set_aside_mods: Vec::new(),
             mod_problems: HashMap::new(),
@@ -147,12 +178,36 @@ impl Settings {
             enabled_handlers: Vec::new(),
             butter_access_command: backend::missing_butter_access(),
             allows_controllers: backend::controller_access_is_granted(),
-            chosen_preset: None,
+            has_web_window: backend::web_window_is_installed(),
+            has_listed_gpus: false,
+            new_prefix_name: String::new(),
+            roblox_editing: roblox_settings::Editing::default(),
         }
     }
 
-    pub fn reload_custom_flags(&mut self, state: &AppState) {
-        self.custom_flags = CustomFlags::from_state(state);
+    pub fn reload_custom_flags(&mut self, state: &AppState, client: Client) {
+        *self.custom_flags.of_mut(client) = CustomFlags::from_state(state, client);
+    }
+
+    pub fn shown(&mut self, state: &AppState) {
+        if !self.has_listed_gpus {
+            self.has_listed_gpus = true;
+            backend::list_gpus(state);
+        }
+        self.refresh_tab(state, self.shown_tab(state));
+    }
+
+    fn refresh_tab(&mut self, state: &AppState, tab: Tab) {
+        match tab {
+            Tab::Rosemary => backend::load_rosemary_releases(state),
+            Tab::Roblox => {
+                self.roblox_editing = roblox_settings::Editing::default();
+                backend::reload_roblox_settings(state);
+            }
+            Tab::Mods => self.refresh_set_aside_mods(),
+            Tab::Integration => self.refresh_integration(),
+            Tab::General | Tab::Studio | Tab::Advanced => {}
+        }
     }
 
     fn shown_tab(&self, state: &AppState) -> Tab {
@@ -169,11 +224,7 @@ impl Settings {
             SettingsMessage::ShowTab(tab) => {
                 self.search.clear();
                 self.tab = tab;
-                match tab {
-                    Tab::Mods => self.refresh_set_aside_mods(),
-                    Tab::Integration => self.refresh_integration(),
-                    Tab::General | Tab::Vr | Tab::Advanced => {}
-                }
+                self.refresh_tab(state, tab);
             }
             SettingsMessage::DiscordPresenceToggled(on) => {
                 state.set_discord_rich_presence(on);
@@ -187,9 +238,10 @@ impl Settings {
                     return Task::done(Message::Alert(dialog));
                 }
             }
-            SettingsMessage::LaunchWrapperChanged(wrapper) => {
-                self.launch_wrapper_problem = backend::launch_wrapper_problem(&wrapper);
-                state.set_launch_wrapper(wrapper);
+            SettingsMessage::LaunchWrapperChanged(client, wrapper) => {
+                *self.launch_wrapper_problems.of_mut(client) =
+                    backend::launch_wrapper_problem(&wrapper);
+                state.set_launch_wrapper_of(client, wrapper);
             }
             SettingsMessage::RefreshRateChanged(text) => {
                 match rosemary_options::refresh_rate_from_text(&text) {
@@ -203,11 +255,11 @@ impl Settings {
             SettingsMessage::NumberFlagChanged(name, text) => {
                 fast_flags::number_changed(state, &mut self.invalid_numbers, name, text);
             }
-            SettingsMessage::CustomFlag(message) => {
-                return self.custom_flags.update(state, message);
+            SettingsMessage::CustomFlag(client, message) => {
+                return self.custom_flags.of_mut(client).update(state, message);
             }
-            SettingsMessage::EnvironmentVariable(message) => {
-                return self.variables.update(state, message);
+            SettingsMessage::EnvironmentVariable(client, message) => {
+                return self.variables.of_mut(client).update(state, message);
             }
             SettingsMessage::PickRunner => {
                 return file_dialog::pick_file("Choose a Rosemary runner", &[])
@@ -274,20 +326,24 @@ impl Settings {
                 }
                 self.refresh_integration();
             }
-            SettingsMessage::VrToggled(on) => {
-                state.set_vr(on);
-                if let Some(dialog) = on.then(vr_access::dialog_if_needed).flatten() {
-                    return Task::done(Message::Alert(dialog));
-                }
-            }
             SettingsMessage::ControllerAccessToggled(allow) => {
                 self.allows_controllers = allow;
                 if let Some(dialog) = controller_access::dialog_if_needed(allow) {
                     return Task::done(Message::Alert(dialog));
                 }
             }
-            SettingsMessage::PresetChosen(choice) => {
-                self.chosen_preset = Some(fast_flags::choose_preset(state, choice));
+            SettingsMessage::Roblox(message) => self.roblox_editing.update(state, message),
+            SettingsMessage::MoveTuningVariables => {
+                backend::rosemary_tuning::move_variables_into_settings(state);
+                *self.variables.of_mut(Client::Player) =
+                    EnvironmentVariableRows::from_state(state, Client::Player);
+            }
+            SettingsMessage::PrefixNameChanged(name) => self.new_prefix_name = name,
+            SettingsMessage::CreatePrefix => {
+                match backend::create_prefix(state, &self.new_prefix_name) {
+                    Ok(()) => self.new_prefix_name.clear(),
+                    Err(problem) => state.report_error(&problem.to_string()),
+                }
             }
             SettingsMessage::ToggleHandler(handler, enabled) => {
                 if enabled != backend::handler_is_enabled(handler) {
@@ -322,55 +378,52 @@ impl Settings {
     fn view_at<'a>(&'a self, width: f32, state: &AppState, look: Look) -> Element<'a, Message> {
         let shown_tab = self.shown_tab(state);
         let is_searching = !self.search.trim().is_empty();
-        let shown_tabs: Vec<Tab> = [
-            Tab::General,
-            Tab::Mods,
-            Tab::Vr,
-            Tab::Integration,
-            Tab::Advanced,
-        ]
-        .into_iter()
-        .filter(|tab| tab.is_shown(state))
-        .collect();
+        let shown_tabs: Vec<Tab> = Tab::ALL
+            .into_iter()
+            .filter(|tab| tab.is_shown(state))
+            .collect();
+        let has_sidebar = width >= SIDEBAR_FITS_FROM;
         let tabs = shown_tabs.iter().map(|&tab| {
-            button(text(tab.title()).font(look.font).size(look.sized(13.0)))
-                .padding([5, 14])
-                .style(style::tab(look, tab == shown_tab && !is_searching))
+            let is_shown = tab == shown_tab && !is_searching;
+            let color = if is_shown {
+                look.selected_text()
+            } else {
+                look.text
+            };
+            let label = text(tab.title()).font(look.font).size(look.sized(13.0));
+            let content = row![]
+                .push(has_sidebar.then(|| icon::tinted(tab.symbol(), color)))
+                .push(label)
+                .spacing(10)
+                .align_y(iced::Alignment::Center);
+            button(content)
+                .padding(if has_sidebar { [8, 12] } else { [5, 12] })
+                .width(if has_sidebar {
+                    Length::Fill
+                } else {
+                    Length::Shrink
+                })
+                .style(style::tab(look, is_shown))
                 .on_press(Message::Settings(SettingsMessage::ShowTab(tab)))
                 .into()
         });
-        let tabs = container(row(tabs).spacing(4))
-            .padding(3)
-            .style(style::card(look));
-        let fits_one_line = width >= ONE_LINE_HEADER_WIDTH;
+        let tabs: Element<'a, Message> = if has_sidebar {
+            scrollable(iced::widget::Column::with_children(tabs).spacing(4))
+                .style(style::scrollbar(look))
+                .into()
+        } else {
+            container(row(tabs).spacing(4).wrap())
+                .padding(3)
+                .style(style::card(look))
+                .into()
+        };
         let search = text_input("Search settings", &self.search)
             .id(SEARCH_FIELD)
             .font(look.font)
             .size(look.sized(13.0))
             .padding([6, 12])
-            .width(if fits_one_line {
-                Length::Fixed(SEARCH_WIDTH)
-            } else {
-                Length::Fill
-            })
             .style(style::input(look, true))
             .on_input(|query| Message::Settings(SettingsMessage::Search(query)));
-        let header: Element<'a, Message> = if fits_one_line {
-            row![tabs, space::horizontal(), search]
-                .align_y(iced::Alignment::Center)
-                .into()
-        } else {
-            column![tabs, search]
-                .spacing(8)
-                .align_x(iced::Alignment::Center)
-                .into()
-        };
-        let header = container(
-            container(header)
-                .max_width(MAXIMUM_CONTENT_WIDTH)
-                .padding(iced::padding::top(12).left(16).right(16)),
-        )
-        .center_x(Length::Fill);
 
         let sections = if is_searching {
             let (mut sections, found) = searching(&self.search, || {
@@ -394,14 +447,31 @@ impl Settings {
             self.sections_of(shown_tab, state, look)
         };
 
-        column![
-            header,
-            scrollable(page(sections))
-                .id(SCROLLER)
-                .height(Length::Fill)
-                .style(style::scrollbar(look))
-        ]
-        .into()
+        let sections = scrollable(page(sections))
+            .id(SCROLLER)
+            .height(Length::Fill)
+            .style(style::scrollbar(look));
+        let in_content_width = |header: Element<'a, Message>| {
+            container(
+                container(header)
+                    .max_width(MAXIMUM_CONTENT_WIDTH)
+                    .padding(iced::padding::top(12).left(16).right(16)),
+            )
+            .center_x(Length::Fill)
+        };
+
+        if has_sidebar {
+            row![
+                container(tabs)
+                    .width(SIDEBAR_WIDTH)
+                    .padding(iced::padding::all(12).right(0)),
+                column![in_content_width(search.into()), sections],
+            ]
+            .into()
+        } else {
+            let header = column![tabs, search].spacing(8);
+            column![in_content_width(header.into()), sections].into()
+        }
     }
 }
 
@@ -414,8 +484,12 @@ impl Settings {
     ) -> Vec<Element<'a, Message>> {
         match tab {
             Tab::General => general::general_section(self, state, look),
+            Tab::Rosemary => rosemary::rosemary_section(self, state, look),
+            Tab::Roblox => {
+                roblox_settings::roblox_settings_section(&self.roblox_editing, state, look)
+            }
             Tab::Mods => mods::mods_section(self, state, look),
-            Tab::Vr => vr::vr_section(state, look),
+            Tab::Studio => studio::studio_section(self, state, look),
             Tab::Integration => integration::integration_section(self, look),
             Tab::Advanced => advanced::advanced_section(self, state, look),
         }
@@ -432,13 +506,16 @@ pub fn keep_choices_valid(state: &AppState) {
     );
     keep_named_choice_valid(
         state,
-        "available-prefixes",
-        AppState::available_prefixes,
-        AppState::prefix,
-        |state, prefix| state.set_prefix(prefix),
+        "available-studio-runners",
+        AppState::available_studio_runners,
+        AppState::studio_runner,
+        |state, runner| state.set_studio_runner(runner),
     );
-}
-
-fn is_quadra_prefix(state: &AppState) -> bool {
-    state.prefix() == QUADRA_PREFIX
+    keep_named_choice_valid(
+        state,
+        "available-gpus",
+        AppState::available_gpus,
+        AppState::gpu,
+        |state, gpu| state.set_gpu(gpu),
+    );
 }

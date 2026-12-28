@@ -26,7 +26,7 @@ pub fn client_page<'a>(state: &AppState, look: Look, client: Client) -> Element<
         .push(space().height(0))
         .push(
             symbol_button(look, Symbol::Terminal, "Show Logs", Emphasis::Flat)
-                .on_press(Message::ShowLogs),
+                .on_press(Message::ShowLogs(client)),
         )
         .push(play_button(state, look, client))
         .spacing(12)

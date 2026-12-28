@@ -1,4 +1,5 @@
 mod account;
+mod appimage_runners;
 mod background;
 mod background_picture;
 mod bloxstrap_rpc;
@@ -20,6 +21,7 @@ mod flatpak_override;
 mod fonts;
 mod game_activity;
 mod game_details;
+mod gpus;
 mod handlers;
 mod key_file;
 mod launch;
@@ -28,6 +30,7 @@ mod live_log;
 mod mangohud;
 mod mime_defaults;
 mod mods;
+mod native_arm64;
 mod paths;
 mod prefix;
 mod quadra_rosemary;
@@ -35,36 +38,59 @@ mod regions;
 mod release_channel;
 mod req_agent;
 mod roblox;
+mod roblox_settings;
+pub mod rosemary_tuning;
 mod runners;
 mod server_history;
 mod server_location;
 mod telemetry;
 mod themes;
-mod transport_patch;
 mod updater;
-mod vr;
-mod vr_access;
+mod web_window;
 
+pub use account::sign_out;
+pub use appimage_runners::appimage_name;
 pub use butter_access::missing as missing_butter_access;
+pub use cache::clear as clear_roblox_cache;
 pub use controller_access::{
     command_to_change as controller_access_command, is_granted as controller_access_is_granted,
 };
 pub use desktop_entries::Shortcut;
 pub use desktop_settings::{load_layout as load_window_button_layout, load_motion_preference};
+pub use diagnostics::hardware_report;
 pub use discord_access::missing as missing_discord_access;
-pub use fonts::load as load_fonts;
+pub use fast_flag_allowlist::is_ignored as flag_is_ignored;
+pub use gpus::refresh as list_gpus;
 pub use handlers::Handler;
+pub use handlers::is_enabled as handler_is_enabled;
 pub use launch::launch_wrapper_problem;
 pub use launch_request::{LaunchRequest, StudioTarget};
+pub use live_log::set_watched as set_log_watched;
+pub use mangohud::is_installed as mangohud_is_installed;
 pub use mods::{
     cursor_arrow, disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder,
 };
-pub use quadra_rosemary::VERSION as QUADRA_ROSEMARY_VERSION;
-pub use themes::load as load_themes;
-pub use vr_access::missing as missing_vr_access;
+pub use paths::logs_directory;
+pub use prefix::location_of as prefix_location;
+pub use quadra_rosemary::{
+    installed_version as installed_quadra_rosemary_version,
+    load_releases as load_rosemary_releases, pinned_runner_name,
+};
+pub use roblox_settings::{change as change_roblox_setting, refresh as reload_roblox_settings};
+pub use server_history::forget_all as forget_server_history;
+pub use updater::{can_update_itself, check as check_for_updates, install as install_update};
+pub use web_window::is_installed as web_window_is_installed;
 
-use crate::state::{AppState, Client, QUADRA_PREFIX, QUADRA_RUNNER, Regions};
-use crate::utils::{documents_directory, is_executable_file, open_with_default_app};
+pub const ROVALRA_IS_ENABLED: bool = true;
+
+use crate::state::{
+    AppState, Client, Interface, PreferredPackage, QUADRA_PREFIX, QUADRA_RUNNER, Regions,
+    SAME_RUNNER_AS_PLAYER, Session,
+};
+use crate::utils::{
+    documents_directory, is_executable_file, is_running_in_flatpak, open_with_default_app,
+};
+use anyhow::{Context, ensure};
 use background::{Progress, run_quietly, run_task};
 use destination::Destination;
 use runners::Runner;
@@ -73,13 +99,31 @@ use std::path::{Path, PathBuf};
 const PROPERTIES_THAT_DECIDE_SELECTED_RUNNER: [&str; 2] = ["runner", "custom-runner-path"];
 
 pub fn initialize(state: &AppState) {
+    fonts::load(state);
+    themes::load(state);
+    background_picture::initialize(state);
+    start_services(state);
+}
+
+pub fn initialize_for_terminal(state: &AppState) {
+    start_services(state);
+    live_log::set_watched(true);
+    list_gpus(state);
+}
+
+fn start_services(state: &AppState) {
     state.connect_properties_notify(
         &PROPERTIES_THAT_DECIDE_SELECTED_RUNNER,
         refresh_selected_runner_status,
     );
-    state.connect_property_notify("prefix", account::refresh);
+    state.connect_properties_notify(&["prefix"], |state| {
+        state.set_newer_darwin_base("");
+        refresh_darwin_base(state);
+        look_for_newer_darwin_base(state);
+        account::refresh(state);
+        roblox_settings::refresh(state);
+    });
     updater::initialize(state);
-    background_picture::initialize(state);
     quadra_rosemary::look_for_update(state);
     fast_flag_allowlist::initialize();
     fast_flags::initialize(state);
@@ -87,7 +131,7 @@ pub fn initialize(state: &AppState) {
     server_history::initialize(state);
     server_location::initialize(state);
     refresh(state);
-    refresh_desktop_entries();
+    refresh_desktop_entries(state);
     if state.first_launch() {
         prefer_an_installed_runner(state);
     }
@@ -101,7 +145,9 @@ pub fn refresh(state: &AppState) {
             .map(|runner| runner.name.clone())
             .collect::<Vec<_>>(),
     );
-    state.set_darwin_base_installed(prefix::has_darwin_base(&paths::quadra_prefix_directory()));
+    quadra_rosemary::refresh_versions(state);
+    refresh_available_prefixes(state);
+    refresh_darwin_base(state);
     quadra_rosemary::forget_installed_update(state);
     refresh_selected_runner_status(state);
 
@@ -122,6 +168,25 @@ pub fn refresh(state: &AppState) {
     );
 
     account::refresh(state);
+    roblox_settings::refresh(state);
+}
+
+fn refresh_available_prefixes(state: &AppState) {
+    let available_prefixes = prefix::available();
+    let selected_prefix_is_gone = !available_prefixes.contains(&state.prefix());
+    if state.available_prefixes() != available_prefixes {
+        state.set_available_prefixes(available_prefixes);
+    }
+    if selected_prefix_is_gone {
+        state.set_prefix(QUADRA_PREFIX);
+    }
+}
+
+fn refresh_darwin_base(state: &AppState) {
+    state.set_darwin_base_installed(
+        prefix::location_of(&state.prefix())
+            .is_some_and(|prefix_directory| prefix::has_darwin_base(&prefix_directory)),
+    );
 }
 
 fn look_for_newer_darwin_base(state: &AppState) {
@@ -132,9 +197,11 @@ fn look_for_newer_darwin_base(state: &AppState) {
     };
 
     let state = state.clone();
+    let checked_prefix = state.prefix();
     run_quietly(
         move || prefix::newer_darwin_base(&runner.executable, &prefix_directory),
         move |newer_release| match newer_release {
+            _ if state.prefix() != checked_prefix => {}
             Ok(newer_release) => state.set_newer_darwin_base(newer_release.unwrap_or_default()),
             Err(error) => eprintln!("Couldn't check for a newer Darwin base: {error:#}"),
         },
@@ -142,8 +209,7 @@ fn look_for_newer_darwin_base(state: &AppState) {
 }
 
 fn updatable_prefix(state: &AppState) -> Option<PathBuf> {
-    (state.prefix() == QUADRA_PREFIX && state.darwin_base_installed())
-        .then(paths::quadra_prefix_directory)
+    prefix::directory_for(&state.prefix()).filter(|_| state.darwin_base_installed())
 }
 
 fn update_darwin_base_before_launch(
@@ -161,10 +227,6 @@ fn update_darwin_base_before_launch(
 }
 
 pub fn install(state: &AppState, client: Client) {
-    if state.busy() {
-        return;
-    }
-
     let runner = selected_runner(state);
     let should_install_quadra_rosemary = runner
         .as_ref()
@@ -172,23 +234,25 @@ pub fn install(state: &AppState, client: Client) {
     let installed_rosemary = runner
         .filter(Runner::is_installed)
         .map(|runner| runner.executable);
-    let quadra_prefix_needs_darwin_base =
-        state.prefix() == QUADRA_PREFIX && !state.darwin_base_installed();
+    let prefix_without_darwin_base =
+        prefix::directory_for(&state.prefix()).filter(|_| !state.darwin_base_installed());
     let client_is_missing = !state.is_installed(client);
+    let package = state.rosemary_package();
 
     run_task(
         state,
         move |progress| {
             let rosemary = if should_install_quadra_rosemary {
-                quadra_rosemary::install(progress)?;
+                quadra_rosemary::install_latest(package, progress)?;
                 Some(quadra_rosemary::executable())
             } else {
                 installed_rosemary
             };
 
-            if let Some(rosemary) = rosemary.filter(|_| quadra_prefix_needs_darwin_base) {
+            if let (Some(rosemary), Some(prefix_directory)) = (rosemary, prefix_without_darwin_base)
+            {
                 progress.step("Setting up the prefix");
-                prefix::install_darwin_base(&rosemary, &paths::quadra_prefix_directory())?;
+                prefix::install_darwin_base(&rosemary, &prefix_directory)?;
             }
 
             if client_is_missing {
@@ -204,18 +268,119 @@ pub fn install(state: &AppState, client: Client) {
 }
 
 pub fn install_rosemary(state: &AppState) {
-    if state.busy() {
-        return;
-    }
-
-    run_task(state, quadra_rosemary::install, |state, ()| {
-        refresh(state);
-        state.set_runner(QUADRA_RUNNER);
-        quadra_rosemary::look_for_update(state);
-    });
+    let package = state.rosemary_package();
+    run_task(
+        state,
+        move |progress| quadra_rosemary::install_latest(package, progress),
+        |state, ()| {
+            refresh(state);
+            state.set_runner(QUADRA_RUNNER);
+            quadra_rosemary::look_for_update(state);
+        },
+    );
 }
 
-fn update_quadra_rosemary_before_launch(runner: &Runner, progress: &Progress) {
+pub fn install_rosemary_version(state: &AppState, version: &str) {
+    if state.running() {
+        state.report_error("Close Roblox before installing a Rosemary version.");
+        return;
+    }
+    let Some(release) = quadra_rosemary::release_of(version) else {
+        return;
+    };
+    let package = state.rosemary_package();
+    run_task(
+        state,
+        move |progress| quadra_rosemary::install(&release, package, progress),
+        |state, ()| {
+            refresh(state);
+            quadra_rosemary::look_for_update(state);
+        },
+    );
+}
+
+pub fn remove_rosemary_version(state: &AppState, version: &str) {
+    if state.running() {
+        state.report_error("Close Roblox before removing a Rosemary version.");
+        return;
+    }
+    let removed_version = version.to_owned();
+    let runner_of_version = pinned_runner_name(version);
+    run_task(
+        state,
+        move |progress| {
+            progress.step(format!("Removing Rosemary {removed_version}"));
+            quadra_rosemary::remove(&removed_version)
+        },
+        move |state, ()| {
+            stop_selecting_runner(state, &runner_of_version);
+            refresh(state);
+            quadra_rosemary::look_for_update(state);
+        },
+    );
+}
+
+fn stop_selecting_runner(state: &AppState, runner: &str) {
+    if state.runner() == runner {
+        state.set_runner(QUADRA_RUNNER);
+    }
+    if state.studio_runner() == runner {
+        state.set_studio_runner(SAME_RUNNER_AS_PLAYER);
+    }
+}
+
+enum RunnerUpkeep {
+    UpdateBeforeLaunch {
+        superseded_rosemary: Option<String>,
+        prefix_to_update: Option<PathBuf>,
+    },
+    InUseByAnotherClient,
+}
+
+fn runner_upkeep(state: &AppState) -> RunnerUpkeep {
+    if state.running() {
+        RunnerUpkeep::InUseByAnotherClient
+    } else {
+        RunnerUpkeep::UpdateBeforeLaunch {
+            superseded_rosemary: quadra_rosemary::version_superseded_by_update(state),
+            prefix_to_update: updatable_prefix(state),
+        }
+    }
+}
+
+fn prepare_runner(
+    runner: Runner,
+    package: PreferredPackage,
+    upkeep: &RunnerUpkeep,
+    progress: &Progress,
+) -> anyhow::Result<Runner> {
+    if runner.is_quadra() && !runner.is_installed() {
+        quadra_rosemary::install_latest(package, progress)?;
+    }
+    let RunnerUpkeep::UpdateBeforeLaunch {
+        superseded_rosemary,
+        prefix_to_update,
+    } = upkeep
+    else {
+        return Ok(runner.with_current_executable());
+    };
+    update_quadra_rosemary_before_launch(
+        &runner,
+        package,
+        superseded_rosemary.as_deref(),
+        progress,
+    );
+    let runner = runner.with_current_executable();
+    update_darwin_base_before_launch(&runner.executable, prefix_to_update.as_deref(), progress);
+    Ok(runner)
+}
+
+fn update_quadra_rosemary_before_launch(
+    runner: &Runner,
+    package: PreferredPackage,
+    superseded_version: Option<&str>,
+    progress: &Progress,
+) {
     let Some(release) = runner
         .is_quadra()
         .then(quadra_rosemary::available_update)
@@ -223,7 +388,7 @@ fn update_quadra_rosemary_before_launch(runner: &Runner, progress: &Progress) {
     else {
         return;
     };
-    if let Err(error) = quadra_rosemary::update(&release, progress) {
+    if let Err(error) = quadra_rosemary::update(&release, package, superseded_version, progress) {
         eprintln!("Couldn't update Rosemary, launching with the current one: {error:#}");
     }
 }
@@ -247,16 +412,16 @@ pub fn update_quadra_rosemary(state: &AppState) {
     let Some(release) = quadra_rosemary::available_update() else {
         return;
     };
+    let superseded_version = quadra_rosemary::version_superseded_by_update(state);
+    let package = state.rosemary_package();
 
     run_task(
         state,
-        move |progress| quadra_rosemary::update(&release, progress),
+        move |progress| {
+            quadra_rosemary::update(&release, package, superseded_version.as_deref(), progress)
+        },
         |state, ()| refresh(state),
     );
-}
-
-pub fn installed_quadra_rosemary_version() -> Option<String> {
-    quadra_rosemary::installed_version()
 }
 
 pub fn update_darwin_base(state: &AppState) {
@@ -264,6 +429,51 @@ pub fn update_darwin_base(state: &AppState) {
         state,
         "Updating the Darwin base",
         prefix::update_darwin_base,
+    );
+}
+
+pub fn prefix_can_be_removed(prefix_name: &str) -> bool {
+    prefix::named_directory(prefix_name).is_some()
+}
+
+pub fn create_prefix(state: &AppState, typed_name: &str) -> anyhow::Result<()> {
+    let name = prefix::new_name(typed_name, &state.available_prefixes())?;
+    let directory = prefix::named_directory(&name).context("That name is already taken.")?;
+    ensure!(!state.busy(), "Quadra is busy, try again when it is idle.");
+    let runner = installed_runner(state)?;
+
+    run_task(
+        state,
+        move |progress| {
+            progress.step(format!("Creating the prefix {name}"));
+            prefix::install_darwin_base(&runner.executable, &directory)?;
+            Ok(name)
+        },
+        |state, name| {
+            refresh(state);
+            state.set_prefix(name);
+        },
+    );
+    Ok(())
+}
+
+pub fn remove_prefix(state: &AppState, name: &str) {
+    let Some(directory) = prefix::named_directory(name) else {
+        state.report_error("Only prefixes you created can be deleted.");
+        return;
+    };
+    if state.running() {
+        state.report_error("Close Roblox before deleting a prefix.");
+        return;
+    }
+    let step = format!("Deleting the prefix {name}");
+    run_task(
+        state,
+        move |progress| {
+            progress.step(step);
+            prefix::remove(&directory)
+        },
+        |state, ()| refresh(state),
     );
 }
 
@@ -279,9 +489,23 @@ pub fn launch(state: &AppState, request: LaunchRequest) {
     }
 }
 
+pub fn finish_sign_in(state: &AppState, request: &LaunchRequest) -> bool {
+    let client = request.client();
+    let Some(link) = request.sign_in_link() else {
+        return false;
+    };
+    if !state.is_running(client) {
+        return false;
+    }
+    if let Err(error) = launch::hand_to_running_roblox(client, link) {
+        state.report_error(&format!("{error:#}"));
+    }
+    true
+}
+
 pub fn join_game(state: &AppState, place_id: u64) {
     let region_key = state.preferred_region();
-    let destination = if region_key.is_empty() {
+    let destination = if !ROVALRA_IS_ENABLED || region_key.is_empty() {
         Destination::AnyServer { place_id }
     } else {
         Destination::ServerInRegion {
@@ -305,7 +529,7 @@ pub fn rejoin_server(state: &AppState, place_id: u64, job_id: &str) {
 }
 
 pub fn load_regions(state: &AppState) {
-    if !state.regions().0.is_empty() {
+    if !ROVALRA_IS_ENABLED || !state.regions().0.is_empty() {
         return;
     }
 
@@ -316,42 +540,22 @@ pub fn load_regions(state: &AppState) {
     });
 }
 
-pub fn flag_is_ignored(name: &str) -> bool {
-    fast_flag_allowlist::is_ignored(name)
-}
-
-pub fn check_for_updates(state: &AppState) {
-    updater::check(state);
-}
-
-pub fn install_update(state: &AppState) {
-    updater::install(state);
-}
-
-pub fn can_update_itself() -> bool {
-    updater::can_update_itself()
-}
-
-pub fn hardware_report() -> String {
-    diagnostics::hardware_report()
-}
-
-pub fn sign_out(state: &AppState) {
-    account::sign_out(state);
-}
-
-pub fn clear_roblox_cache(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
-    cache::clear(state, when_finished);
-}
-
 pub fn diagnostics_directory() -> std::path::PathBuf {
     documents_directory()
 }
 
 pub fn collect_diagnostics_in_background(state: &AppState) {
-    if state.busy() {
-        return;
-    }
+    collect_diagnostics_then(state, |_, archive| {
+        if let Some(folder) = archive.parent() {
+            open_with_default_app(folder);
+        }
+    });
+}
+
+pub fn collect_diagnostics_then(
+    state: &AppState,
+    when_finished: impl FnOnce(&AppState, PathBuf) + 'static,
+) {
     let summary = diagnostics::quadra_summary(state);
     let directory = diagnostics_directory();
 
@@ -361,11 +565,7 @@ pub fn collect_diagnostics_in_background(state: &AppState) {
             progress.step("Collecting diagnostics");
             diagnostics::collect(&summary, &directory)
         },
-        |_, archive| {
-            if let Some(folder) = archive.parent() {
-                open_with_default_app(folder);
-            }
-        },
+        when_finished,
     );
 }
 
@@ -374,49 +574,34 @@ pub fn collect_diagnostics(directory: &Path) -> anyhow::Result<std::path::PathBu
     diagnostics::collect(&diagnostics::quadra_summary(&state), directory)
 }
 
-pub fn forget_server_history(state: &AppState) {
-    server_history::forget_all(state);
-}
-
 fn start_playing(state: &AppState, destination: Destination) {
-    if state.busy() || state.running() {
+    if state.busy() || state.is_running(Client::Player) {
         return;
     }
     let Some(runner) = selected_runner(state) else {
         state.report_error("The selected runner can't be found. Choose another one in Settings.");
         return;
     };
-    let should_install_quadra_rosemary = runner.is_quadra() && !runner.is_installed();
     let installed = roblox::installed_release(Client::Player);
-    let vr_settings = vr::VrSettings::wanted_by(state);
     let mod_settings = mods::ModSettings::of(state);
-    let prefix_to_update = updatable_prefix(state);
+    let runner_upkeep = runner_upkeep(state);
+    let package = state.rosemary_package();
 
     run_task(
         state,
         move |progress| {
-            if should_install_quadra_rosemary {
-                quadra_rosemary::install(progress)?;
-            }
-            update_quadra_rosemary_before_launch(&runner, progress);
-            let runner = runner.with_current_executable();
-            let rosemary = runner.executable.clone();
-
-            update_darwin_base_before_launch(&rosemary, prefix_to_update.as_deref(), progress);
+            let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
             roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
             progress.step("Applying mods");
             mods::prepare(&mod_settings)?;
-            let vr_session = vr_settings.map(|settings| vr::prepare(settings, &rosemary));
-            Ok((destination.resolve(progress), vr_session, runner))
+            Ok((destination.resolve(progress), runner))
         },
-        move |state, (launch, vr_session, runner)| {
+        move |state, (launch, runner)| {
             refresh(state);
             if let Some(picked_server) = launch.picked_server {
                 server_history::expect_join_to(picked_server);
             }
-            if let Err(error) =
-                launch::start_roblox(state, &runner, launch.uri.as_deref(), vr_session.as_ref())
-            {
+            if let Err(error) = launch::start_roblox(state, &runner, launch.uri.as_deref()) {
                 state.report_error(&format!("{error:#}"));
             }
         },
@@ -424,30 +609,23 @@ fn start_playing(state: &AppState, destination: Destination) {
 }
 
 pub fn open_studio(state: &AppState, target: StudioTarget) {
-    if state.busy() || state.running() {
+    if state.busy() || state.is_running(Client::Studio) {
         return;
     }
-    let Some(runner) = selected_runner(state) else {
-        state.report_error("The selected runner can't be found. Choose another one in Settings.");
+    let Some(runner) = studio_runner(state) else {
+        state.report_error(
+            "The runner chosen for Studio can't be found. Choose another one in Settings.",
+        );
         return;
     };
-    let should_install_quadra_rosemary = runner.is_quadra() && !runner.is_installed();
     let installed = roblox::installed_release(Client::Studio);
-    let prefix_to_update = updatable_prefix(state);
+    let runner_upkeep = runner_upkeep(state);
+    let package = state.rosemary_package();
 
     run_task(
         state,
         move |progress| {
-            if should_install_quadra_rosemary {
-                quadra_rosemary::install(progress)?;
-            }
-            update_quadra_rosemary_before_launch(&runner, progress);
-            let runner = runner.with_current_executable();
-            update_darwin_base_before_launch(
-                &runner.executable,
-                prefix_to_update.as_deref(),
-                progress,
-            );
+            let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
             roblox::install_or_update(Client::Studio, installed.as_ref(), progress)?;
             Ok(runner)
         },
@@ -489,19 +667,38 @@ pub fn remove_theme(state: &AppState, name: &str) {
 }
 
 pub fn add_shortcut(state: &AppState, shortcut: Shortcut) {
-    if let Err(error) = shortcut.entry().add() {
+    if let Err(error) = shortcut.entry_for(state.interface()).add() {
         state.report_error(&format!("{error:#}"));
     }
+}
+
+pub fn interface_can_be_changed() -> bool {
+    !is_running_in_flatpak()
+}
+
+pub fn set_interface(state: &AppState, interface: Interface) {
+    if !interface_can_be_changed() || state.interface() == interface {
+        return;
+    }
+    state.set_interface(interface);
+    let shortcut = Shortcut::Quadra.entry_for(interface);
+    let written = match shortcut.exists() {
+        true => shortcut.refresh(),
+        false => shortcut.add(),
+    };
+    if let Err(error) = written {
+        state.report_error(&format!("{error:#}"));
+    }
+}
+
+pub fn open_quadra_shortcut(state: &AppState) -> anyhow::Result<()> {
+    Shortcut::Quadra.entry_for(state.interface()).launch()
 }
 
 pub fn remove_shortcut(state: &AppState, shortcut: Shortcut) {
     if let Err(error) = shortcut.entry().remove() {
         state.report_error(&format!("{error:#}"));
     }
-}
-
-pub fn handler_is_enabled(handler: Handler) -> bool {
-    handlers::is_enabled(handler)
 }
 
 pub fn set_handler_enabled(state: &AppState, handler: Handler, enabled: bool) {
@@ -515,18 +712,18 @@ pub fn set_handler_enabled(state: &AppState, handler: Handler, enabled: bool) {
     }
 }
 
-pub fn mangohud_is_installed() -> bool {
-    mangohud::is_installed()
-}
-
-pub fn stop(state: &AppState) {
-    if state.running() && !state.stopping() {
-        state.set_stopping(true);
-        launch::stop_roblox();
+pub fn stop(state: &AppState, client: Client) {
+    if matches!(state.session(client), Session::Opening | Session::Open) {
+        state.set_session(client, Session::Stopping);
+        launch::stop_roblox(state, client);
     }
 }
 
 pub fn use_custom_runner(state: &AppState, executable: &Path) {
+    if appimage_runners::is_appimage(executable) {
+        use_appimage_runner(state, executable);
+        return;
+    }
     if !is_executable_file(executable) {
         state.report_error(&format!(
             "{} isn't an executable file, so it can't be used as a runner.",
@@ -540,17 +737,51 @@ pub fn use_custom_runner(state: &AppState, executable: &Path) {
     state.set_runner(runners::custom_runner_name(executable));
 }
 
+fn use_appimage_runner(state: &AppState, appimage: &Path) {
+    if state.running() {
+        state.report_error("Close Roblox before adding an AppImage.");
+        return;
+    }
+    if state.busy() {
+        state.report_error("Quadra is busy, try again when it is idle.");
+        return;
+    }
+    let appimage = appimage.to_owned();
+    run_task(
+        state,
+        move |progress| appimage_runners::install(&appimage, progress),
+        |state, runner| {
+            refresh(state);
+            state.set_runner(runner);
+        },
+    );
+}
+
+pub fn remove_appimage_runner(state: &AppState, runner: &str) {
+    if state.running() {
+        state.report_error("Close Roblox before removing an AppImage.");
+        return;
+    }
+    let runner = runner.to_owned();
+    let removed_runner = runner.clone();
+    run_task(
+        state,
+        move |progress| {
+            progress.step(format!("Removing {removed_runner}"));
+            appimage_runners::remove(&removed_runner)
+        },
+        move |state, ()| {
+            stop_selecting_runner(state, &runner);
+            refresh(state);
+        },
+    );
+}
+
 fn refresh_selected_runner_status(state: &AppState) {
     let selected_runner_is_installed =
         selected_runner(state).is_some_and(|runner| runner.is_installed());
     state.set_rosemary_installed(selected_runner_is_installed);
 
-    let installed_rosemary = selected_runner(state).filter(Runner::is_installed);
-    state.set_vr_status(vr::status(
-        installed_rosemary
-            .as_ref()
-            .map(|runner| runner.executable.as_path()),
-    ));
     look_for_newer_darwin_base(state);
 }
 
@@ -565,9 +796,10 @@ fn prefer_an_installed_runner(state: &AppState) {
     }
 }
 
-fn refresh_desktop_entries() {
+fn refresh_desktop_entries(state: &AppState) {
+    let interface = state.interface();
     let entries = Shortcut::ALL
-        .map(Shortcut::entry)
+        .map(|shortcut| shortcut.entry_for(interface))
         .into_iter()
         .chain(Handler::ALL.map(Handler::entry));
     for entry in entries {
@@ -581,6 +813,19 @@ fn selected_runner(state: &AppState) -> Option<Runner> {
     runners::find(&state.runner(), &state.custom_runner_path())
 }
 
+fn studio_runner(state: &AppState) -> Option<Runner> {
+    match state.studio_runner().as_str() {
+        SAME_RUNNER_AS_PLAYER => selected_runner(state),
+        name => runners::find(name, &state.custom_runner_path()),
+    }
+}
+
+fn installed_runner(state: &AppState) -> anyhow::Result<Runner> {
+    selected_runner(state)
+        .filter(Runner::is_installed)
+        .context("The selected runner isn't installed. Install it first.")
+}
+
 fn run_prefix_task(
     state: &AppState,
     description: &'static str,
@@ -589,16 +834,22 @@ fn run_prefix_task(
     if state.busy() {
         return;
     }
-    let Some(runner) = selected_runner(state).filter(Runner::is_installed) else {
-        state.report_error("The selected runner isn't installed. Install it first.");
+    let Some(prefix_directory) = prefix::location_of(&state.prefix()) else {
         return;
+    };
+    let runner = match installed_runner(state) {
+        Ok(runner) => runner,
+        Err(problem) => {
+            state.report_error(&problem.to_string());
+            return;
+        }
     };
 
     run_task(
         state,
         move |progress| {
             progress.step(description);
-            action(&runner.executable, &paths::quadra_prefix_directory())
+            action(&runner.executable, &prefix_directory)
         },
         |state, ()| refresh(state),
     );

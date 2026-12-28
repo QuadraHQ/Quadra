@@ -17,20 +17,28 @@ pub struct LiveLog {
     is_following: bool,
 }
 
-impl Default for LiveLog {
-    fn default() -> Self {
-        Self {
-            content: Content::new(),
-            is_following: true,
-        }
-    }
-}
-
-const FOLLOWING_FROM: f32 = 0.999;
+const SHOWN_LINES: usize = 2_000;
+const TRIMMED_FROM_LINES: usize = 2_500;
+const FOLLOWING_WITHIN: f32 = 4.0;
 const SCROLLER: &str = "live-log";
 const SCROLLBAR_GAP: f32 = 4.0;
 
+fn newest_lines(log: &str) -> &str {
+    let ends_mid_line = !log.ends_with('\n');
+    let older_line_ends = SHOWN_LINES - usize::from(ends_mid_line);
+    log.rmatch_indices('\n')
+        .nth(older_line_ends)
+        .map_or(log, |(line_end, _)| &log[line_end + 1..])
+}
+
 impl LiveLog {
+    pub fn showing(log: &str) -> Self {
+        Self {
+            content: Content::with_text(newest_lines(log)),
+            is_following: true,
+        }
+    }
+
     pub fn is_empty(&self) -> bool {
         self.content.is_empty()
     }
@@ -44,7 +52,7 @@ impl LiveLog {
             LogChange::Appended(text) => self.append(text),
         }
         if self.is_following {
-            operation::snap_to_end(SCROLLER)
+            Self::scroll_to_end()
         } else {
             Task::none()
         }
@@ -56,16 +64,17 @@ impl LiveLog {
         self.content
             .perform(Action::Edit(Edit::Paste(Arc::new(text.to_owned()))));
         self.content.move_to(reading_position);
+        if self.is_following && self.content.line_count() > TRIMMED_FROM_LINES {
+            self.content = Content::with_text(newest_lines(&self.content.text()));
+        }
     }
 
-    pub fn opened(&mut self) -> Task<Message> {
-        self.is_following = true;
+    pub fn scroll_to_end() -> Task<Message> {
         operation::snap_to_end(SCROLLER)
     }
 
     pub fn scrolled(&mut self, viewport: Viewport) {
-        self.is_following = viewport.relative_offset().y >= FOLLOWING_FROM
-            || viewport.content_bounds().height <= viewport.bounds().height;
+        self.is_following = viewport.absolute_offset_reversed().y <= FOLLOWING_WITHIN;
     }
 
     pub fn perform(&mut self, action: Action) {
@@ -92,5 +101,38 @@ impl LiveLog {
             .height(Length::Fill)
             .style(style::scrollbar(look))
             .into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn numbered_lines(count: usize) -> String {
+        (1..=count).map(|number| format!("{number}\n")).collect()
+    }
+
+    #[test]
+    fn a_long_log_opens_at_its_newest_lines() {
+        let log = numbered_lines(SHOWN_LINES + 5);
+        assert_eq!(newest_lines(&log).lines().count(), SHOWN_LINES);
+        assert!(newest_lines(&log).starts_with("6\n"));
+
+        let unfinished = format!("{log}last");
+        assert_eq!(newest_lines(&unfinished).lines().count(), SHOWN_LINES);
+        assert!(newest_lines(&unfinished).ends_with("last"));
+
+        assert_eq!(newest_lines("short\n"), "short\n");
+        assert_eq!(newest_lines(""), "");
+    }
+
+    #[test]
+    fn a_followed_log_stays_bounded_while_it_grows() {
+        let mut log = LiveLog::showing("");
+        for _ in 0..4 {
+            let _ = log.follow(LogChange::Appended(&numbered_lines(1_000)));
+        }
+        assert!(log.content.line_count() <= TRIMMED_FROM_LINES);
+        assert!(log.content.text().trim_end().ends_with("\n1000"));
     }
 }

@@ -1,4 +1,6 @@
-use super::bound_rows::{choice_row, choice_row_when, switch_row, switch_row_when};
+use super::bound_rows::{
+    choice_row, choice_row_when, named_choice_row, switch_row, switch_row_when,
+};
 use super::controller_access::controller_access_row;
 use super::mangohud::mangohud_row;
 use super::{Settings, SettingsMessage};
@@ -22,14 +24,22 @@ pub fn graphics_group<'a>(
         .title("Graphics")
         .description("Rosemary options for how Roblox draws to the screen.")
         .push(
-            choice_row_when(
+            choice_row(look, "Renderer", renderer, |state, renderer| {
+                state.set_renderer(renderer)
+            })
+            .subtitle("The graphics API used for Rosemary. Use OpenGL if you have older hardware."),
+        )
+        .push(
+            named_choice_row(
                 look,
-                "Renderer",
-                renderer,
-                |state, renderer| state.set_renderer(renderer),
-                !state.vr(),
+                "GPU",
+                state.available_gpus(),
+                state.gpu(),
+                |state, gpu| state.set_gpu(gpu),
+                None,
+                renderer == Renderer::Metal,
             )
-            .subtitle(renderer_subtitle(state.vr())),
+            .subtitle("The graphics card Metal runs on through Vulkan."),
         )
         .push(
             choice_row_when(
@@ -40,6 +50,29 @@ pub fn graphics_group<'a>(
                 renderer == Renderer::Metal,
             )
             .subtitle("How frames are shown on screen. Immediate turns V-Sync off."),
+        )
+        .push(
+            switch_row_when(
+                look,
+                "Limit FPS to the refresh rate",
+                state.display_sync(),
+                |state, on| state.set_display_sync(on),
+                renderer == Renderer::Metal,
+            )
+            .subtitle(
+                "Roblox draws one frame per refresh, as on a Mac: the Refresh rate below if set, \
+                 else the monitor's. Less GPU load and power.",
+            ),
+        )
+        .push(
+            switch_row_when(
+                look,
+                "Fast color blending",
+                state.fast_color_blending(),
+                |state, on| state.set_fast_color_blending(on),
+                renderer == Renderer::Metal,
+            )
+            .subtitle("Faster shaders, but fog and colors can look slightly different."),
         )
         .push(
             choice_row_when(
@@ -54,14 +87,6 @@ pub fn graphics_group<'a>(
         .push(refresh_rate_row(settings, state, look))
         .push(mangohud_row(state, look))
         .into()
-}
-
-fn renderer_subtitle(vr: bool) -> &'static str {
-    if vr {
-        "VR needs OpenGL. Turn off Play in VR to change this."
-    } else {
-        "The graphics API used for Rosemary. Use OpenGL if you have older hardware."
-    }
 }
 
 pub fn input_group<'a>(settings: &Settings, state: &AppState, look: Look) -> Element<'a, Message> {
@@ -109,6 +134,29 @@ pub fn input_group<'a>(settings: &Settings, state: &AppState, look: Look) -> Ele
                 |state, on| state.set_plain_ctrl_click(on),
             )
             .subtitle("Treat Ctrl+left click as a left click instead of a right click."),
+        )
+        .push(
+            switch_row_when(
+                look,
+                "Open web pages in a separate window",
+                state.web_window(),
+                |state, on| state.set_web_window(on),
+                settings.has_web_window,
+            )
+            .subtitle(if settings.has_web_window {
+                "Try this if Roblox's web pages are blank or freeze. Works with Quadra's Rosemary."
+            } else {
+                "This build of Quadra doesn't include the web page window."
+            }),
+        )
+        .push(
+            switch_row(
+                look,
+                "Force web page compositing",
+                state.web_compositing(),
+                |state, on| state.set_web_compositing(on),
+            )
+            .subtitle("Try this if Roblox's web pages are blank or flicker."),
         )
         .push_maybe(controller_access_row(settings.allows_controllers, look))
         .into()

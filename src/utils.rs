@@ -34,6 +34,28 @@ pub const PRESET_FONTS: [PresetFont; 6] = [
     preset_font!("Atkinson Hyperlegible", "atkinson_hyperlegible"),
 ];
 
+pub fn declared_bold(font: &[u8]) -> Option<Vec<u8>> {
+    const TABLE_RECORDS_START: usize = 12;
+    const TABLE_RECORD_SIZE: usize = 16;
+    const WEIGHT_IN_OS2: usize = 4;
+    const BOLD: u16 = 700;
+
+    let table_count = usize::from(u16::from_be_bytes(font.get(4..6)?.try_into().ok()?));
+    let os2 = font
+        .get(TABLE_RECORDS_START..)?
+        .as_chunks::<TABLE_RECORD_SIZE>()
+        .0
+        .iter()
+        .take(table_count)
+        .find(|record| record.starts_with(b"OS/2"))?;
+    let weight = u32::from_be_bytes(os2[8..12].try_into().ok()?) as usize + WEIGHT_IN_OS2;
+
+    let mut bold = font.to_vec();
+    bold.get_mut(weight..weight + 2)?
+        .copy_from_slice(&BOLD.to_be_bytes());
+    Some(bold)
+}
+
 pub fn lasting_name(name: &str) -> &'static str {
     static NAMES: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
     let mut names = NAMES
@@ -86,6 +108,15 @@ pub fn open_with_default_app(target: impl AsRef<std::ffi::OsStr>) {
     }
 }
 
+pub fn scheme_of(text: &str) -> Option<String> {
+    let (scheme, _) = text.split_once(':')?;
+    let mut characters = scheme.chars();
+    let is_scheme = characters.next()?.is_ascii_alphabetic()
+        && characters
+            .all(|character| character.is_ascii_alphanumeric() || "+-.".contains(character));
+    (is_scheme && scheme != "file").then(|| scheme.to_ascii_lowercase())
+}
+
 pub fn find_in_path(program: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
     std::env::split_paths(&path)
@@ -106,7 +137,8 @@ pub fn path_for_display(path: &Path) -> String {
 }
 
 pub fn is_running_in_flatpak() -> bool {
-    Path::new("/.flatpak-info").exists()
+    cfg!(debug_assertions) && std::env::var_os("QUADRA_PRETEND_FLATPAK").is_some()
+        || Path::new("/.flatpak-info").exists()
 }
 
 pub fn files_under(path: &Path) -> std::io::Result<Vec<PathBuf>> {
@@ -154,7 +186,18 @@ pub fn decode_base64(text: &str) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
-    use super::decode_base64;
+    use super::{BUNDLED_FONTS, PRESET_FONTS, declared_bold, decode_base64};
+
+    #[test]
+    fn every_built_in_font_can_be_declared_bold() {
+        let presets = PRESET_FONTS.iter().map(|preset| preset.bytes);
+        for font in BUNDLED_FONTS.into_iter().chain(presets) {
+            let bold = declared_bold(font).expect("the font has an OS/2 table");
+            let face = ttf_parser::Face::parse(&bold, 0).expect("the font still parses");
+            assert_eq!(face.weight(), ttf_parser::Weight::Bold);
+        }
+        assert_eq!(declared_bold(b"not a font"), None);
+    }
 
     #[test]
     fn decodes_with_and_without_padding() {

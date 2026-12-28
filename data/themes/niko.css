@@ -1,0 +1,24 @@
+/* Colours only. For the full look, add your own OneShot picture in
+   Settings > General > Appearance > Background picture. */
+:root {
+  --name: "Niko";
+  --window: #2a1030;
+  --title-bar: rgba(42, 16, 48, 0.62);
+  --card: rgba(42, 16, 48, 0.78);
+  --dialog: #3a1740;
+  --border: rgba(255, 120, 170, 0.22);
+  --strong-border: rgba(255, 120, 170, 0.42);
+  --shade: rgba(15, 3, 20, 0.6);
+  --text: #fff1e6;
+  --dimmed: #d3adc9;
+  --accent: #ff4f8a;
+  --on-accent: #2a0a1c;
+  --accent-text: #ffb3cf;
+  --success: #9be8a5;
+  --warning: #ffd166;
+  --destructive: #ff7a7a;
+  --radius: 4px;
+  --background: linear-gradient(160deg, #4a1a47, #2a1030 55%, #1c0a24);
+  --animation: embers;
+  --animation-colors: #ffd166, #ff4f8a, #a98bff;
+}

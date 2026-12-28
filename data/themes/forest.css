@@ -1,0 +1,22 @@
+:root {
+  --name: "Forest";
+  --window: #0f1a14;
+  --title-bar: rgba(15, 26, 20, 0.6);
+  --card: rgba(255, 255, 255, 0.05);
+  --dialog: #15251b;
+  --border: rgba(123, 216, 143, 0.18);
+  --strong-border: rgba(123, 216, 143, 0.35);
+  --shade: rgba(0, 8, 3, 0.55);
+  --text: #e6f2e8;
+  --dimmed: #9db8a3;
+  --accent: #7bd88f;
+  --on-accent: #0b1f12;
+  --accent-text: #9ae8ab;
+  --success: #7bd88f;
+  --warning: #e6c466;
+  --destructive: #f08a7a;
+  --radius: 10px;
+  --background: linear-gradient(180deg, #14261b, #0b140f);
+  --animation: embers;
+  --animation-colors: #c8f56b, #7bd88f;
+}

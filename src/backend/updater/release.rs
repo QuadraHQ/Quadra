@@ -4,7 +4,6 @@ use anyhow::Context;
 use serde::Deserialize;
 
 const RELEASES_URL: &str = "https://api.github.com/repos/QuadraHQ/quadra/releases?per_page=30";
-const APPIMAGE_SUFFIX: &str = "-x86_64.AppImage";
 const CHECKSUMS_NAME: &str = "SHA256SUMS";
 
 #[derive(Deserialize)]
@@ -70,10 +69,11 @@ fn update_of(release: GithubRelease) -> Option<AppImageUpdate> {
         .iter()
         .find(|asset| asset.name == CHECKSUMS_NAME)
         .map(|asset| asset.browser_download_url.clone());
+    let appimage_suffix = format!("-{}.AppImage", std::env::consts::ARCH);
     let appimage = release
         .assets
         .into_iter()
-        .find(|asset| asset.name.ends_with(APPIMAGE_SUFFIX))?;
+        .find(|asset| asset.name.ends_with(&appimage_suffix))?;
 
     Some(AppImageUpdate {
         version: release.tag_name.trim_start_matches('v').to_owned(),
@@ -94,7 +94,7 @@ mod tests {
         }];
         if with_appimage {
             assets.push(GithubAsset {
-                name: format!("Quadra-{tag}-x86_64.AppImage"),
+                name: format!("Quadra-{tag}-{}.AppImage", std::env::consts::ARCH),
                 browser_download_url: format!("https://example/{tag}/app"),
             });
         }
@@ -115,7 +115,10 @@ mod tests {
         ];
         let update = newest_in(releases, "0.50.0-alpha.1").unwrap();
         assert_eq!(update.version, "0.50.0-alpha.3");
-        assert_eq!(update.file_name, "Quadra-v0.50.0-alpha.3-x86_64.AppImage");
+        assert_eq!(
+            update.file_name,
+            format!("Quadra-v0.50.0-alpha.3-{}.AppImage", std::env::consts::ARCH)
+        );
         assert_eq!(
             update.checksums_url.as_deref(),
             Some("https://example/v0.50.0-alpha.3/SHA256SUMS")

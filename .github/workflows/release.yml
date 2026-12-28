@@ -47,6 +47,13 @@ jobs:
     with:
       release: true
 
+  gentoo:
+    name: Gentoo
+    needs: version
+    uses: ./.github/workflows/gentoo.yml
+    with:
+      release: true
+
   flatpak:
     name: Flatpak
     needs: version
@@ -58,7 +65,7 @@ jobs:
 
   release:
     name: Create release
-    needs: [version, appimage, tarball, flatpak]
+    needs: [version, appimage, tarball, gentoo, flatpak]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -86,10 +93,13 @@ jobs:
           TAG: ${{ needs.version.outputs.tag }}
         run: |
           mkdir release-files
-          cp "$(find artifacts -type f -name '*.AppImage' | head -n1)" "release-files/Quadra-$TAG-x86_64.AppImage"
-          cp "$(find artifacts -type f -name '*.flatpak' | head -n1)" "release-files/Quadra-$TAG-x86_64.flatpak"
-          cp "$(find artifacts -type f -name '*.tar.gz' | head -n1)" "release-files/Quadra-$TAG-x86_64.tar.gz"
-          (cd release-files && sha256sum Quadra-* > SHA256SUMS)
+          for arch in x86_64 aarch64; do
+            cp "$(find artifacts -type f -path "*$arch*" -name '*.AppImage' | head -n1)" "release-files/Quadra-$TAG-$arch.AppImage"
+            cp "$(find artifacts -type f -path "*$arch*" -name '*.flatpak' | head -n1)" "release-files/Quadra-$TAG-$arch.flatpak"
+            cp "$(find artifacts -type f -path "*$arch*" -name '*.tar.gz' | head -n1)" "release-files/Quadra-$TAG-$arch.tar.gz"
+          done
+          cp "$(find artifacts -type f -name '*.ebuild' | head -n1)" "release-files/quadra-${TAG#v}.ebuild"
+          (cd release-files && sha256sum Quadra-* quadra-* > SHA256SUMS)
           ls -la release-files
           cat release-files/SHA256SUMS
 

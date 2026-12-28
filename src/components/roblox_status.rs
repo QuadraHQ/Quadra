@@ -1,11 +1,10 @@
-use crate::state::{AppState, Client};
+use crate::state::{AppState, Client, Session};
 
-pub const PROPERTIES_THAT_DECIDE_STATUS: [&str; 11] = [
+pub const PROPERTIES_THAT_DECIDE_STATUS: [&str; 10] = [
     "busy",
-    "running",
-    "running-client",
+    "player-session",
+    "studio-session",
     "selected-client",
-    "roblox-graphics-started",
     "task-description",
     "task-progress",
     "roblox-installed",
@@ -17,7 +16,7 @@ pub const PROPERTIES_THAT_DECIDE_STATUS: [&str; 11] = [
 const QUADRA_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub fn status_text(state: &AppState, client: Client) -> String {
-    let is_opening = state.is_running(client) && !state.roblox_graphics_started();
+    let is_opening = state.session(client) == Session::Opening;
 
     if state.busy() {
         let desc = state.task_description();

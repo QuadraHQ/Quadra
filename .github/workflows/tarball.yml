@@ -16,11 +16,19 @@ concurrency:
 
 jobs:
   tarball:
-    name: Build tarball
+    name: Build tarball (${{ matrix.arch }})
     if: ${{ inputs.release || !startsWith(github.event.head_commit.message, 'release:') }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ${{ inputs.release && 'ubuntu-24.04' || 'kvm' }}
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
     container:
-      image: debian:trixie
+      image: debian:forky
     steps:
       - name: Install build dependencies
         run: |
@@ -35,10 +43,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Build tarball
-        run: ./tarball/build.sh
+        run: ./build/tarball/build.sh
 
       - uses: actions/upload-artifact@v7
         with:
-          name: Quadra-x86_64.tar.gz
-          path: tarball/Quadra-x86_64.tar.gz
+          name: Quadra-${{ matrix.arch }}.tar.gz
+          path: build/tarball/Quadra-${{ matrix.arch }}.tar.gz
           if-no-files-found: error

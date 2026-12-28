@@ -1,4 +1,5 @@
 use crate::backend::{self, LaunchRequest, StudioTarget};
+use crate::utils::scheme_of;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -9,9 +10,12 @@ const END_OF_OPTIONS: &str = "--";
 const STUDIO_LINK_SCHEME_PREFIX: &str = "roblox-studio";
 const HARDWARE_REPORT_OPTION: &str = "--hardware-report";
 const COLLECT_DIAGNOSTICS_OPTION: &str = "--collect-diagnostics";
+const TERMINAL_COMMAND: &str = "tui";
+const TERMINAL_OPTION: &str = "--tui";
 const USAGE: &str = "\
 Usage:
   quadra [OPTION…] [LINK|PLACE FILE]
+  quadra tui [--screen NAME] [--category NAME] [--page NAME]
 
 Options:
   -h, --help               Show this help
@@ -19,6 +23,7 @@ Options:
   --studio                 Start Roblox Studio without opening Quadra, following a link or opening a place file if given
   --hardware-report        Print the hardware and driver details useful for bug reports, then exit
   --collect-diagnostics    Save a diagnostics archive (in the given folder, or Documents), then exit
+  --tui                    Open Quadra in the terminal instead of a window (also: quadra tui)
 ";
 
 #[derive(Debug, Clone, Default)]
@@ -64,7 +69,7 @@ fn parse(arguments: &[String]) -> Result<Options, String> {
     Ok(options)
 }
 
-pub fn run_report_if_requested(invocation: &Invocation) -> Option<ExitCode> {
+pub fn run_without_window_if_requested(invocation: &Invocation) -> Option<ExitCode> {
     let arguments = &invocation.arguments;
     let is_requested = |option: &str| arguments.iter().position(|argument| argument == option);
 
@@ -74,6 +79,14 @@ pub fn run_report_if_requested(invocation: &Invocation) -> Option<ExitCode> {
     {
         print!("{USAGE}");
         return Some(ExitCode::SUCCESS);
+    }
+
+    let starts_terminal = arguments
+        .first()
+        .is_some_and(|first| first == TERMINAL_COMMAND)
+        || is_requested(TERMINAL_OPTION).is_some();
+    if starts_terminal {
+        return Some(crate::tui::run(arguments));
     }
 
     if is_requested(HARDWARE_REPORT_OPTION).is_some() {
@@ -167,15 +180,6 @@ fn percent_decoded(text: &str) -> String {
         }
     }
     String::from_utf8_lossy(&decoded).into_owned()
-}
-
-fn scheme_of(argument: &str) -> Option<String> {
-    let (scheme, _) = argument.split_once(':')?;
-    let mut characters = scheme.chars();
-    let is_scheme = characters.next()?.is_ascii_alphabetic()
-        && characters
-            .all(|character| character.is_ascii_alphanumeric() || "+-.".contains(character));
-    (is_scheme && scheme != "file").then(|| scheme.to_ascii_lowercase())
 }
 
 #[cfg(test)]

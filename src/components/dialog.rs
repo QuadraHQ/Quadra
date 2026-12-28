@@ -1,9 +1,12 @@
 use super::icon::{self, Symbol, app_icon};
 use super::logs::LiveLog;
-use super::preferences::{body, caption, push_button, symbol_button, title};
+use super::preferences::{body, caption, push_button, symbol_button, title, with_tooltip};
 use super::style::{self, DIALOG_TITLE_SIZE, Emphasis, Look};
 use super::wheel_passthrough::wheel_passthrough;
-use crate::quadra::Message;
+use crate::backend;
+use crate::quadra::{Message, act};
+use crate::state::Client;
+use crate::utils::open_with_default_app;
 use iced::widget::text::Wrapping;
 use iced::widget::{
     Column, center, column, container, mouse_area, opaque, row, scrollable, space, text_editor,
@@ -21,7 +24,7 @@ const CODE_SCROLLBAR_GAP: f32 = 4.0;
 const QUADRA_VERSION: &str = env!("CARGO_PKG_VERSION");
 const WEBSITE: &str = "https://quadrahq.org";
 const DISCORD: &str = "https://discord.gg/W8jXfngc8z";
-const LICENSE: &str = "https://www.gnu.org/licenses/gpl-3.0.html";
+const LICENSE: &str = "https://opensource.org/license/mit";
 
 #[derive(Debug, Clone)]
 pub struct Response {
@@ -94,28 +97,28 @@ impl Dialog {
 
 pub enum Dialog {
     Alert(Alert, Option<text_editor::Content>),
-    Logs,
+    Logs(Client, LiveLog),
     About,
-    ImportFlags(text_editor::Content),
-    ExportFlags(text_editor::Content),
+    ImportFlags(Client, text_editor::Content),
+    ExportFlags(Client, text_editor::Content),
 }
 
 impl Dialog {
     pub fn responses(&self) -> &[Response] {
         match self {
             Self::Alert(alert, _) => &alert.responses,
-            Self::Logs | Self::About | Self::ImportFlags(_) | Self::ExportFlags(_) => &[],
+            Self::Logs(..) | Self::About | Self::ImportFlags(..) | Self::ExportFlags(..) => &[],
         }
     }
 }
 
-pub fn view<'a>(dialog: &'a Dialog, live_log: &'a LiveLog, look: Look) -> Element<'a, Message> {
+pub fn view(dialog: &Dialog, look: Look) -> Element<'_, Message> {
     let (content, width) = match dialog {
         Dialog::Alert(alert, code) => (alert_view(alert, code.as_ref(), look), alert_width(alert)),
-        Dialog::Logs => (logs_view(live_log, look), LOGS_WIDTH),
+        Dialog::Logs(client, log) => (logs_view(*client, log, look), LOGS_WIDTH),
         Dialog::About => (about_view(look), NARROW_WIDTH),
-        Dialog::ImportFlags(content) => (import_view(content, look), WIDE_WIDTH),
-        Dialog::ExportFlags(content) => (export_view(content, look), WIDE_WIDTH),
+        Dialog::ImportFlags(_, content) => (import_view(content, look), WIDE_WIDTH),
+        Dialog::ExportFlags(_, content) => (export_view(content, look), WIDE_WIDTH),
     };
 
     let card = container(content)
@@ -185,24 +188,17 @@ fn code_block<'a>(code: &'a text_editor::Content, look: Look) -> Element<'a, Mes
     .into()
 }
 
-fn header<'a>(heading: &'a str, look: Look) -> Element<'a, Message> {
-    row![
-        title(look, heading, DIALOG_TITLE_SIZE).width(Length::Fill),
-        push_button(look, "Close", Emphasis::Flat).on_press(Message::DismissDialog)
-    ]
-    .align_y(Alignment::Center)
-    .padding([12, 16])
-    .into()
-}
-
-fn logs_view<'a>(live_log: &'a LiveLog, look: Look) -> Element<'a, Message> {
-    let content: Element<'a, Message> = if live_log.is_empty() {
+fn logs_view(client: Client, live_log: &LiveLog, look: Look) -> Element<'_, Message> {
+    let content: Element<'_, Message> = if live_log.is_empty() {
         center(
             column![
                 icon::sized(Symbol::Terminal, look.dimmed, STATUS_ICON_SIZE),
                 space().height(6),
                 title(look, "No Logs Yet", 20.0),
-                caption(look, "Roblox's output shows up here while it runs."),
+                caption(
+                    look,
+                    format!("{}'s output shows up here while it runs.", client.name())
+                ),
             ]
             .spacing(10)
             .align_x(Alignment::Center),
@@ -213,7 +209,20 @@ fn logs_view<'a>(live_log: &'a LiveLog, look: Look) -> Element<'a, Message> {
     };
 
     column![
-        header("Logs", look),
+        row![
+            title(look, format!("{} logs", client.name()), DIALOG_TITLE_SIZE).width(Length::Fill),
+            with_tooltip(
+                look,
+                push_button(look, "Open folder", Emphasis::Flat).on_press(act(|_| {
+                    open_with_default_app(backend::logs_directory());
+                })),
+                "This shows the newest lines. The folder has the full logs",
+            ),
+            push_button(look, "Close", Emphasis::Flat).on_press(Message::DismissDialog)
+        ]
+        .spacing(4)
+        .align_y(Alignment::Center)
+        .padding([12, 16]),
         container(content)
             .padding([0, 12])
             .height(Length::Fill)
@@ -244,7 +253,7 @@ fn about_view<'a>(look: Look) -> Element<'a, Message> {
         column![
             link("Website", WEBSITE),
             link("Discord", DISCORD),
-            link("License: GPL-3.0-only", LICENSE),
+            link("License: MIT", LICENSE),
         ]
         .spacing(6),
         push_button(look, "Close", Emphasis::Flat).on_press(Message::DismissDialog),

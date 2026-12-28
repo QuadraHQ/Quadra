@@ -7,7 +7,7 @@ use crate::components::icon::{self, Symbol};
 use crate::components::preferences::{body, caption};
 use crate::components::style::Look;
 use crate::quadra::Message;
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use iced::widget::column;
 use iced::{Alignment, Element, Length};
 
@@ -32,8 +32,8 @@ pub fn advanced_section<'a>(
 
     let mut sections = vec![
         warning.into(),
-        launch_wrapper_group(settings, state, look),
-        environment_variables_group(&settings.variables, look),
+        launch_wrapper_group(settings, state, Client::Player, look),
+        environment_variables_group(settings.variables.of(Client::Player), look),
     ];
     sections.extend(network_section(state, look));
     sections.extend(fast_flags_section(settings, state, look));

@@ -28,10 +28,12 @@ use crate::pages::home::home_page;
 use crate::pages::servers::{Servers, ServersMessage};
 use crate::pages::settings::{self, Settings, SettingsMessage};
 use crate::single_instance;
-use crate::state::{Animations, AppState, Client, LaunchMode, LogChange, Theme};
-use crate::utils::{BUNDLED_FONTS, PRESET_FONTS, open_with_default_app};
+use crate::state::{Animations, AppState, Client, Interface, LaunchMode, LogChange, Theme};
+use crate::utils::{BUNDLED_FONTS, PRESET_FONTS, declared_bold, open_with_default_app};
 use iced::futures::StreamExt;
-use iced::widget::{Column, column, container, image, scrollable, space, stack, text_editor};
+use iced::widget::{
+    Column, column, container, image, operation, scrollable, space, stack, text_editor,
+};
 use iced::{
     Background, Color, ContentFit, Element, Length, Size, Subscription, Task, keyboard, system,
     theme, window,
@@ -51,8 +53,12 @@ const PROPERTIES_THAT_DECIDE_STAYING_OPEN: [&str; 5] = [
     "hide-launcher-while-playing",
 ];
 const PROPERTIES_THAT_DECIDE_TRAY_ICON: [&str; 2] = ["run-in-background", "launch-mode"];
-const PROPERTIES_THAT_DECIDE_LAUNCH_FINISHED: [&str; 3] =
-    ["busy", "running", "roblox-graphics-started"];
+const PROPERTIES_THAT_DECIDE_LAUNCH_FINISHED: [&str; 4] = [
+    "busy",
+    "player-session",
+    "studio-session",
+    "selected-client",
+];
 const LINEAR_LIGHT_GAMMA: f32 = 2.2;
 const PROPERTIES_THAT_DECIDE_LOOK: [&str; 14] = [
     "animations",
@@ -137,10 +143,10 @@ pub enum Message {
     Alert(Alert),
     Respond(usize),
     DismissDialog,
-    ShowLogs,
+    ShowLogs(Client),
     ShowAbout,
-    ShowFlagImport,
-    ShowFlagExport,
+    ShowFlagImport(Client),
+    ShowFlagExport(Client),
     ImportFlags,
     CopyExportedFlags,
     SaveExportedFlags,
@@ -155,6 +161,8 @@ pub enum Message {
     Settings(SettingsMessage),
     Servers(ServersMessage),
     QuitClosingRoblox,
+    SwitchToTerminal,
+    FocusSearch,
     Pulse,
 }
 
@@ -168,7 +176,7 @@ enum Reaction {
     FontsImported,
     TitleBarChanged,
     ButtonLayoutChanged,
-    Log(Option<String>),
+    Log(Client, Option<String>),
     Tray(TrayRequest),
 }
 
@@ -183,7 +191,6 @@ pub struct Quadra {
     servers: Servers,
     settings: Settings,
     dialogs: Vec<Dialog>,
-    live_log: LiveLog,
     look: Look,
     iced_theme: iced::Theme,
     backdrop: Backdrop,
@@ -209,11 +216,12 @@ pub fn run(invocation: Invocation) -> iced::Result {
     .theme(Quadra::theme)
     .style(Quadra::style)
     .subscription(Quadra::subscription);
-    for font in BUNDLED_FONTS {
+    let presets = PRESET_FONTS.iter().map(|preset| preset.bytes);
+    for font in BUNDLED_FONTS.into_iter().chain(presets) {
         daemon = daemon.font(font);
-    }
-    for preset in &PRESET_FONTS {
-        daemon = daemon.font(preset.bytes);
+        if let Some(bold) = declared_bold(font) {
+            daemon = daemon.font(bold);
+        }
     }
     daemon.run()
 }
@@ -225,8 +233,6 @@ impl Quadra {
         backend::initialize(&state);
         backend::load_window_button_layout(&state);
         backend::load_motion_preference(&state);
-        backend::load_themes(&state);
-        backend::load_fonts(&state);
         settings::keep_choices_valid(&state);
         react_to_state(&state, &reactions);
 
@@ -242,7 +248,6 @@ impl Quadra {
             launch_window: None,
             page: Page::Home,
             dialogs: Vec::new(),
-            live_log: LiveLog::default(),
             iced_theme: look.iced_theme(),
             look,
             backdrop,
@@ -283,7 +288,10 @@ impl Quadra {
     }
 
     fn launch_directly(&mut self, request: LaunchRequest) -> Task<Message> {
-        if self.state.running() || self.state.busy() {
+        if backend::finish_sign_in(&self.state, &request) {
+            return Task::none();
+        }
+        if self.state.is_running(request.client()) || self.state.busy() {
             return self.show(Page::Home);
         }
 
@@ -374,60 +382,66 @@ impl Quadra {
                 self.dialogs.pop();
                 Task::none()
             }
-            Message::ShowLogs => {
-                self.dialogs.push(Dialog::Logs);
-                self.live_log.opened()
+            Message::ShowLogs(client) => {
+                let log = LiveLog::showing(&self.state.log(client));
+                self.dialogs.push(Dialog::Logs(client, log));
+                LiveLog::scroll_to_end()
             }
             Message::ShowAbout => {
                 self.dialogs.push(Dialog::About);
                 Task::none()
             }
-            Message::ShowFlagImport => {
+            Message::ShowFlagImport(client) => {
                 self.dialogs
-                    .push(Dialog::ImportFlags(text_editor::Content::new()));
+                    .push(Dialog::ImportFlags(client, text_editor::Content::new()));
                 Task::none()
             }
-            Message::ShowFlagExport => {
-                self.dialogs
-                    .push(Dialog::ExportFlags(settings::export_dialog(&self.state)));
+            Message::ShowFlagExport(client) => {
+                self.dialogs.push(Dialog::ExportFlags(
+                    client,
+                    settings::export_dialog(&self.state, client),
+                ));
                 Task::none()
             }
             Message::ImportFlags => {
-                if let Some(Dialog::ImportFlags(content)) = self.dialogs.last()
-                    && settings::import_flags(&self.state, &content.text())
+                if let Some(&Dialog::ImportFlags(client, ref content)) = self.dialogs.last()
+                    && settings::import_flags(&self.state, client, &content.text())
                 {
                     self.dialogs.pop();
-                    self.settings.reload_custom_flags(&self.state);
+                    self.settings.reload_custom_flags(&self.state, client);
                 }
                 Task::none()
             }
-            Message::CopyExportedFlags => {
-                let json = self.state.fast_flags().as_json();
-                iced::clipboard::write(json)
-            }
+            Message::CopyExportedFlags => match self.exported_flags() {
+                Some(json) => iced::clipboard::write(json),
+                None => Task::none(),
+            },
             Message::SaveExportedFlags => {
                 file_dialog::save_file("Save FastFlags", settings::EXPORT_FILE_NAME)
                     .map(Message::ExportPathChosen)
             }
             Message::ExportPathChosen(chosen) => {
-                if let Some(path) = chosen {
-                    let json = self.state.fast_flags().as_json();
+                if let (Some(path), Some(json)) = (chosen, self.exported_flags()) {
                     settings::save_exported(&self.state, &path, &json);
                 }
                 Task::none()
             }
             Message::LogScrolled(viewport) => {
-                self.live_log.scrolled(viewport);
+                if let Some(Dialog::Logs(_, log)) = self.dialogs.last_mut() {
+                    log.scrolled(viewport);
+                }
                 Task::none()
             }
             Message::LogAction(action) => {
-                self.live_log.perform(action);
+                if let Some(Dialog::Logs(_, log)) = self.dialogs.last_mut() {
+                    log.perform(action);
+                }
                 Task::none()
             }
             Message::DialogEditor(action, editable) => {
                 if let Some(
-                    Dialog::ImportFlags(content)
-                    | Dialog::ExportFlags(content)
+                    Dialog::ImportFlags(_, content)
+                    | Dialog::ExportFlags(_, content)
                     | Dialog::Alert(_, Some(content)),
                 ) = self.dialogs.last_mut()
                     && (editable || !action.is_edit())
@@ -460,11 +474,21 @@ impl Quadra {
                 Task::none()
             }
             Message::QuitClosingRoblox => self.quit(),
+            Message::SwitchToTerminal => self.switch_to_terminal(),
+            Message::FocusSearch if self.page == Page::Settings && self.dialogs.is_empty() => {
+                operation::focus(settings::SEARCH_FIELD)
+            }
+            Message::FocusSearch => Task::none(),
             Message::Pulse => {
                 self.pulse.advance();
                 Task::none()
             }
         };
+        backend::set_log_watched(
+            self.dialogs
+                .iter()
+                .any(|dialog| matches!(dialog, Dialog::Logs(..))),
+        );
         Task::batch([task, self.react()])
     }
 
@@ -503,14 +527,51 @@ impl Quadra {
                     self.button_layout = ButtonLayout::parse(&self.state.window_button_layout());
                     Task::none()
                 }
-                Reaction::Log(appended) => match &appended {
-                    Some(text) => self.live_log.follow(LogChange::Appended(text)),
-                    None => self.live_log.follow(LogChange::Cleared),
-                },
+                Reaction::Log(client, appended) => self.follow_log(
+                    client,
+                    appended
+                        .as_deref()
+                        .map_or(LogChange::Cleared, LogChange::Appended),
+                ),
                 Reaction::Tray(request) => self.handle_tray(request),
             });
         }
         Task::batch(tasks)
+    }
+
+    fn follow_log(&mut self, client: Client, change: LogChange<'_>) -> Task<Message> {
+        self.dialogs
+            .iter_mut()
+            .find_map(|dialog| match dialog {
+                Dialog::Logs(shown, log) if *shown == client => Some(log.follow(change)),
+                _ => None,
+            })
+            .unwrap_or_else(Task::none)
+    }
+
+    fn exported_flags(&self) -> Option<String> {
+        self.dialogs.iter().rev().find_map(|dialog| match dialog {
+            Dialog::ExportFlags(client, _) => Some(self.state.fast_flags_of(*client).as_json()),
+            _ => None,
+        })
+    }
+
+    fn switch_to_terminal(&mut self) -> Task<Message> {
+        backend::set_interface(&self.state, Interface::Terminal);
+        if self.state.interface() != Interface::Terminal {
+            return Task::none();
+        }
+        if let Err(error) = backend::open_quadra_shortcut(&self.state) {
+            self.state
+                .report_error(&format!("Couldn't open the terminal interface: {error:#}"));
+            return Task::none();
+        }
+        let roblox_would_close_too = self.state.running();
+        if roblox_would_close_too {
+            Task::none()
+        } else {
+            self.exit()
+        }
     }
 
     fn load_imported_fonts(&mut self) -> Task<Message> {
@@ -519,7 +580,9 @@ impl Quadra {
             .0
             .iter()
             .filter(|font| self.loaded_fonts.insert(font.family.clone()))
-            .map(|font| iced::font::load(font.bytes.to_vec()).map(|_| Message::Ignored))
+            .flat_map(|font| [Some(font.bytes.to_vec()), declared_bold(&font.bytes)])
+            .flatten()
+            .map(|bytes| iced::font::load(bytes).map(|_| Message::Ignored))
             .collect();
         Task::batch(loads)
     }
@@ -597,8 +660,10 @@ impl Quadra {
     fn show(&mut self, page: Page) -> Task<Message> {
         self.launched_directly = false;
         self.page = page;
-        if page == Page::Servers {
-            self.servers.shown(&self.state);
+        match page {
+            Page::Home => {}
+            Page::Servers => self.servers.shown(&self.state),
+            Page::Settings => self.settings.shown(&self.state),
         }
         self.present_main_window()
     }
@@ -668,7 +733,9 @@ impl Quadra {
         }
         self.quits_once_roblox_exits = true;
         let hidden = self.hide_main_window();
-        backend::stop(&self.state);
+        for client in Client::ALL {
+            backend::stop(&self.state, client);
+        }
         hidden
     }
 
@@ -784,7 +851,7 @@ impl Quadra {
                 .push(page_content)
         ];
         if let Some(dialog) = self.dialogs.last() {
-            below_title = below_title.push(dialog::view(dialog, &self.live_log, look));
+            below_title = below_title.push(dialog::view(dialog, look));
         }
 
         let Some(window) = self.main_window.filter(|_| self.uses_own_title_bar()) else {
@@ -918,6 +985,17 @@ impl Quadra {
             subscriptions.push(title_bar::size_jumps().map(Message::WindowSizeJumped));
         }
 
+        if self.page == Page::Settings && self.main_window.is_some() {
+            subscriptions.push(keyboard::listen().filter_map(|event| match event {
+                keyboard::Event::KeyPressed {
+                    key: keyboard::Key::Character(key),
+                    modifiers,
+                    ..
+                } if modifiers.command() && key.as_str() == "f" => Some(Message::FocusSearch),
+                _ => None,
+            }));
+        }
+
         if !self.dialogs.is_empty() {
             subscriptions.push(keyboard::listen().filter_map(|event| match event {
                 keyboard::Event::KeyPressed {
@@ -979,12 +1057,14 @@ fn react_to_state(state: &AppState, reactions: &Reactions) {
     );
 
     let reactions = reactions.clone();
-    state.connect_log_changed(move |_, change| {
+    state.connect_log_changed(move |_, client, change| {
         let appended = match change {
             LogChange::Appended(text) => Some(text.to_owned()),
             LogChange::Cleared => None,
         };
-        reactions.borrow_mut().push_back(Reaction::Log(appended));
+        reactions
+            .borrow_mut()
+            .push_back(Reaction::Log(client, appended));
     });
 }
 

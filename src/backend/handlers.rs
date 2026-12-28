@@ -48,6 +48,7 @@ impl Handler {
                 opens: Opens::Link,
                 mime_types: &["x-scheme-handler/roblox", "x-scheme-handler/roblox-player"],
                 shown_in_app_menu: false,
+                terminal: false,
             },
             Self::StudioLinks => DesktopEntry {
                 file_name: "org.quadrahq.Quadra.StudioLinks.desktop",
@@ -60,6 +61,7 @@ impl Handler {
                     "x-scheme-handler/roblox-studio-auth",
                 ],
                 shown_in_app_menu: false,
+                terminal: false,
             },
             Self::StudioPlaces => DesktopEntry {
                 file_name: "org.quadrahq.Quadra.StudioPlaces.desktop",
@@ -69,6 +71,7 @@ impl Handler {
                 opens: Opens::File,
                 mime_types: &["application/x-roblox-rbxl", "application/x-roblox-rbxlx"],
                 shown_in_app_menu: false,
+                terminal: false,
             },
         }
     }

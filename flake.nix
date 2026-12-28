@@ -12,23 +12,21 @@
       nixpkgs,
       flake-utils,
     }:
-    flake-utils.lib.eachDefaultSystem (
+    flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
       system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
         cargoToml = fromTOML (builtins.readFile ./Cargo.toml);
-      in
-      {
-        packages.quadra = pkgs.rustPlatform.buildRustPackage {
+
+        quadra = pkgs.rustPlatform.buildRustPackage {
           pname = "quadra";
           version = cargoToml.package.version;
-          src = ./.;
+          src = self;
           cargoLock.lockFile = ./Cargo.lock;
 
           nativeBuildInputs = with pkgs; [
             lld
             clang
-            makeWrapper
           ];
 
           postFixup = ''
@@ -40,14 +38,13 @@
                   libxkbcommon
                   vulkan-loader
                   wayland
-                  xorg.libX11
-                  xorg.libXcursor
-                  xorg.libXi
-                  xorg.libXrandr
+                  libx11
+                  libxcursor
+                  libxi
+                  libxrandr
                 ]
               )
             } "$out/bin/quadra"
-            wrapProgram "$out/bin/quadra" --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.xdg-utils ]}
           '';
 
           postInstall = ''
@@ -58,7 +55,55 @@
             mkdir -p "$out/share/icons"
             cp -r data/icons/hicolor "$out/share/icons/"
           '';
+
+          meta.mainProgram = "quadra";
         };
+      in
+      {
+        packages.quadra = pkgs.lib.makeOverridable (
+          { quadra }:
+          pkgs.buildFHSEnv {
+            pname = "quadra";
+            inherit (quadra) version;
+            targetPkgs =
+              pkgs: with pkgs; [
+                alsa-lib
+                curl
+                dbus
+                glib
+                glib-networking
+                libdecor
+                libdrm
+                libgbm
+                libGL
+                libpulseaudio
+                libx11
+                libxcursor
+                libxext
+                libxfixes
+                libxi
+                libxkbcommon
+                libxrandr
+                libxscrnsaver
+                libxtst
+                pipewire
+                udev
+                vulkan-loader
+                wayland
+                webkitgtk_6_0
+                xdg-utils
+                zlib
+              ];
+            extraPreBwrapCmds = ''
+              export QUADRA_FHS_LAUNCHER="$(${pkgs.coreutils}/bin/realpath --no-symlinks "$0")"
+            '';
+            runScript = "${quadra}/bin/quadra";
+            extraInstallCommands = ''
+              ln -s ${quadra}/share "$out/share"
+            '';
+          }
+        ) { inherit quadra; };
+        packages.quadra-unwrapped = quadra;
         packages.default = self.packages.${system}.quadra;
       }
     );

@@ -1,6 +1,7 @@
 pub mod built_in_themes;
 pub mod close_roblox_dialog;
 pub mod command_dialog;
+pub mod confirm_dialog;
 pub mod cursor_effect;
 pub mod dialog;
 pub mod error_dialog;

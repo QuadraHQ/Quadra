@@ -3,7 +3,7 @@ use super::download::{
     download_file, remove_directory_if_present, replace_directory, stop_others_from_writing,
 };
 use super::req_agent::api_agent;
-use super::{fast_flags, paths};
+use super::{fast_flags, native_arm64, paths};
 use crate::state::Client;
 use anyhow::{Context, ensure};
 use serde::{Deserialize, Serialize};
@@ -19,6 +19,38 @@ const INSTALLED_RELEASE_FILE: &str = "release.toml";
 pub struct RobloxRelease {
     pub version: String,
     pub client_version_upload: String,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Build {
+    #[default]
+    Intel,
+    Arm64,
+}
+
+impl Build {
+    pub fn for_this_computer() -> Self {
+        match std::env::consts::ARCH {
+            "aarch64" if native_arm64::roblox_arm64_runs_natively() => Build::Arm64,
+            _ => Build::Intel,
+        }
+    }
+
+    fn download_url(self, archive_name: &str) -> String {
+        match self {
+            Build::Intel => format!("{DOWNLOAD_BASE_URL}/{archive_name}"),
+            Build::Arm64 => format!("{DOWNLOAD_BASE_URL}/arm64/{archive_name}"),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct InstalledRelease {
+    #[serde(flatten)]
+    release: RobloxRelease,
+    #[serde(default)]
+    build: Build,
 }
 
 struct ClientFiles {
@@ -59,7 +91,8 @@ pub fn installed_release(client: Client) -> Option<RobloxRelease> {
         return None;
     }
     let release = fs::read_to_string(files.directory.join(INSTALLED_RELEASE_FILE)).ok()?;
-    toml::from_str(&release).ok()
+    let installed: InstalledRelease = toml::from_str(&release).ok()?;
+    (installed.build == Build::for_this_computer()).then_some(installed.release)
 }
 
 pub fn latest_release(client: Client) -> anyhow::Result<RobloxRelease> {
@@ -79,13 +112,14 @@ pub fn install(client: Client, release: &RobloxRelease, progress: &Progress) -> 
     let name = client.name();
     let archive_name = format!("{}-{}", release.client_version_upload, files.archive_suffix);
     let archive = paths::downloads_directory().join(&archive_name);
+    let build = Build::for_this_computer();
     let is_update = installed_release(client).is_some();
     if is_update {
         progress.step(format!("Downloading the {name} {} update", release.version));
     } else {
         progress.step(format!("Downloading {name} {}", release.version));
     }
-    download_file(&download_url(&archive_name), &archive, progress)?;
+    download_file(&build.download_url(&archive_name), &archive, progress)?;
 
     if is_update {
         progress.step(format!("Updating {name} to {}", release.version));
@@ -112,7 +146,10 @@ pub fn install(client: Client, release: &RobloxRelease, progress: &Progress) -> 
     }
     fs::write(
         files.directory.join(INSTALLED_RELEASE_FILE),
-        toml::to_string(release)?,
+        toml::to_string(&InstalledRelease {
+            release: release.clone(),
+            build,
+        })?,
     )?;
     let _ = fs::remove_file(&archive);
 
@@ -139,9 +176,42 @@ pub fn install_or_update(
     }
 }
 
-fn download_url(archive_name: &str) -> String {
-    match std::env::consts::ARCH {
-        "aarch64" => format!("{DOWNLOAD_BASE_URL}/arm64/{archive_name}"),
-        _ => format!("{DOWNLOAD_BASE_URL}/{archive_name}"),
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn installs_from_before_builds_were_recorded_are_intel() {
+        let installed: InstalledRelease =
+            toml::from_str("version = \"0.700.0\"\nclientVersionUpload = \"version-abc\"\n")
+                .unwrap();
+        assert_eq!(installed.build, Build::Intel);
+        assert_eq!(installed.release.client_version_upload, "version-abc");
+    }
+
+    #[test]
+    fn the_build_is_recorded_beside_the_release() {
+        let written = toml::to_string(&InstalledRelease {
+            release: RobloxRelease {
+                version: "0.700.0".to_owned(),
+                client_version_upload: "version-abc".to_owned(),
+            },
+            build: Build::Arm64,
+        })
+        .unwrap();
+        let read: InstalledRelease = toml::from_str(&written).unwrap();
+        assert_eq!(read.build, Build::Arm64);
+    }
+
+    #[test]
+    fn each_build_downloads_from_its_own_folder() {
+        assert_eq!(
+            Build::Intel.download_url("version-abc-RobloxPlayer.zip"),
+            "https://setup.rbxcdn.com/mac/version-abc-RobloxPlayer.zip"
+        );
+        assert_eq!(
+            Build::Arm64.download_url("version-abc-RobloxPlayer.zip"),
+            "https://setup.rbxcdn.com/mac/arm64/version-abc-RobloxPlayer.zip"
+        );
     }
 }

@@ -17,7 +17,7 @@ thread_local! {
 pub fn initialize(state: &AppState) {
     state.set_server_history(read());
 
-    state.connect_log_appended(|state, output| {
+    state.connect_log_appended(|state, _, output| {
         for event in game_activity::events_in(output) {
             if let GameEvent::Joining {
                 place_id,

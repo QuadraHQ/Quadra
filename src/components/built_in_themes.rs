@@ -2,7 +2,7 @@ use super::imported_theme::{ImportedTheme, parse_theme};
 use crate::state::{Choice, Theme};
 use std::sync::LazyLock;
 
-const FILES: [(Theme, &str); 8] = [
+const FILES: [(Theme, &str); 14] = [
     (
         Theme::GridLight,
         include_str!("../../data/themes/grid-light.css"),
@@ -16,13 +16,25 @@ const FILES: [(Theme, &str); 8] = [
         include_str!("../../data/themes/monochrome.css"),
     ),
     (Theme::Aurora, include_str!("../../data/themes/aurora.css")),
+    (Theme::Wave, include_str!("../../data/themes/wave.css")),
     (Theme::Ember, include_str!("../../data/themes/ember.css")),
+    (Theme::Forest, include_str!("../../data/themes/forest.css")),
+    (
+        Theme::Midnight,
+        include_str!("../../data/themes/midnight.css"),
+    ),
     (Theme::Paper, include_str!("../../data/themes/paper.css")),
+    (Theme::Sakura, include_str!("../../data/themes/sakura.css")),
     (
         Theme::Phosphor,
         include_str!("../../data/themes/phosphor.css"),
     ),
     (Theme::Prism, include_str!("../../data/themes/prism.css")),
+    (
+        Theme::HighContrast,
+        include_str!("../../data/themes/high-contrast.css"),
+    ),
+    (Theme::Niko, include_str!("../../data/themes/niko.css")),
 ];
 
 static THEMES: LazyLock<Vec<(Theme, ImportedTheme)>> = LazyLock::new(|| {

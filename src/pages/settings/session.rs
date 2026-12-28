@@ -1,9 +1,12 @@
-use super::bound_rows::{SpinRange, spin_row, switch_row};
+use super::bound_rows::{SpinRange, spin_row, switch_row, typed_spin_row};
 use crate::components::preferences::preference_group;
 use crate::components::style::Look;
 use crate::quadra::Message;
 use crate::state::AppState;
 use iced::Element;
+
+const MAX_VIDEO_MEMORY_MB: u32 = 65536;
+const VIDEO_MEMORY_STEP_MB: u32 = 256;
 
 pub fn session_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
     let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u32);
@@ -39,17 +42,8 @@ pub fn session_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
                 |state, on| state.set_notify_server_location(on),
             )
             .subtitle(
-                "Looks up where your server is through RoValra and shows a notification. \
-                 Only the server's address is sent",
-            ),
-        )
-        .push(
-            switch_row(look, "Force RakNet", state.force_raknet(), |state, on| {
-                state.set_force_raknet(on)
-            })
-            .subtitle(
-                "Experimental. Patches Roblox to connect to servers over RakNet instead of RbxTransport. \
-                 Only works on Roblox versions Quadra knows. Applies the next time Roblox starts",
+                "Looks up where your server is through ipinfo.io and shows a notification. \
+                 ipinfo.io is sent the server's address and sees your own",
             ),
         )
         .push(
@@ -65,6 +59,21 @@ pub fn session_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
                 true,
             )
             .subtitle("Experimental. 0 lets Roblox use every core"),
+        )
+        .push(
+            typed_spin_row(
+                look,
+                "Video memory (MB)",
+                state.video_memory_mb(),
+                MAX_VIDEO_MEMORY_MB,
+                VIDEO_MEMORY_STEP_MB,
+                |state, megabytes| state.set_video_memory_mb(megabytes),
+                true,
+            )
+            .subtitle(
+                "Tells Roblox how much video memory you have. 0 detects it. \
+                 Raise it if textures look blurry on an integrated GPU",
+            ),
         )
         .into()
 }

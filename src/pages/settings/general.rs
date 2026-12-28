@@ -1,8 +1,8 @@
 use super::account::account_group;
 use super::appearance::appearance_group;
 use super::bound_rows::{choice_row, switch, switch_row};
-use super::privacy::privacy_group;
-use super::runtime::runtime_section;
+use super::interface::interface_row;
+use super::rosemary_options::{graphics_group, input_group};
 use super::session::session_group;
 use super::support::support_group;
 use super::updates::launcher_version_row;
@@ -30,6 +30,7 @@ pub fn general_section<'a>(
             )
             .subtitle("Settings stay available from the system tray"),
         )
+        .push(interface_row(state, look))
         .push(
             switch_row(
                 look,
@@ -67,17 +68,14 @@ pub fn general_section<'a>(
             })),
     );
 
-    let mut sections = vec![
+    vec![
         appearance_group(state, look),
         quadra_group.into(),
         discord_group.into(),
-    ];
-    sections.extend(runtime_section(settings, state, look));
-    sections.extend([
+        graphics_group(settings, state, look),
+        input_group(settings, state, look),
         session_group(state, look),
-        privacy_group(state, look),
         account_group(state, look),
         support_group(settings, state, look),
-    ]);
-    sections
+    ]
 }
