@@ -1,9 +1,9 @@
 // Quadra adds this to the top of every animation. Your shader only needs
 //   void mainImage(out vec4 fragColor, in vec2 fragCoord, in vec2 resolution, in vec2 uv)
-// and must write a PREMULTIPLIED colour (use shade() below).
+// and must write a PREMULTIPLIED color (use shade() below).
 uniform float u_time;   // seconds, wraps every hour
-uniform vec4 u_color0;  // the theme's animation colours (--animation-colors,
-uniform vec4 u_color1;  // or its accent and text colours); always all three
+uniform vec4 u_color0;  // the theme's animation colors (--animation-colors,
+uniform vec4 u_color1;  // or its accent and text colors); always all three
 uniform vec4 u_color2;
 
 float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -14,7 +14,7 @@ vec2 topdown(vec2 uv) { return vec2(uv.x, 1.0 - uv.y); }
 // `top` laid over `under`, both premultiplied.
 vec4 over(vec4 top, vec4 under) { return top + under * (1.0 - top.a); }
 
-// A colour at the given strength, premultiplied.
+// A color at the given strength, premultiplied.
 vec4 shade(vec4 color, float amount) {
   float a = color.a * amount;
   return vec4(color.rgb * a, a);

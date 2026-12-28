@@ -36,7 +36,7 @@ impl FlagsFor {
     fn description(self) -> &'static str {
         match self {
             Self::Player => {
-                "Any other FastFlag, written as NAME=value. Roblox only honours allowlisted flags."
+                "Any other FastFlag, written as NAME=value. Roblox only honors allowlisted flags."
             }
             Self::Studio => "FastFlags for Roblox Studio, written as NAME=value.",
         }

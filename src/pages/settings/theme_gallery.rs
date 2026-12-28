@@ -197,12 +197,12 @@ fn card_widget(card: &Card) -> gtk::Box {
     container
 }
 
-fn colour(cr: &gtk::cairo::Context, colour: &gdk::RGBA) {
+fn color(cr: &gtk::cairo::Context, color: &gdk::RGBA) {
     cr.set_source_rgba(
-        f64::from(colour.red()),
-        f64::from(colour.green()),
-        f64::from(colour.blue()),
-        f64::from(colour.alpha()),
+        f64::from(color.red()),
+        f64::from(color.green()),
+        f64::from(color.blue()),
+        f64::from(color.alpha()),
     );
 }
 
@@ -223,19 +223,19 @@ fn rounded(cr: &gtk::cairo::Context, x: f64, y: f64, width: f64, height: f64, ra
 }
 
 fn draw_preview(cr: &gtk::cairo::Context, width: f64, height: f64, swatch: &Swatch) {
-    colour(cr, &swatch.window);
+    color(cr, &swatch.window);
     rounded(cr, 0.0, 0.0, width, height, 8.0);
     let _ = cr.fill();
 
     let margin = 10.0;
     let card_height = height * 0.5;
-    colour(cr, &swatch.card);
+    color(cr, &swatch.card);
     rounded(cr, margin, margin, width - 2.0 * margin, card_height, 6.0);
     let _ = cr.fill();
 
     let mut text = swatch.text;
     text.set_alpha(0.85);
-    colour(cr, &text);
+    color(cr, &text);
     rounded(
         cr,
         margin + 8.0,
@@ -246,7 +246,7 @@ fn draw_preview(cr: &gtk::cairo::Context, width: f64, height: f64, swatch: &Swat
     );
     let _ = cr.fill();
     text.set_alpha(0.45);
-    colour(cr, &text);
+    color(cr, &text);
     rounded(
         cr,
         margin + 8.0,
@@ -257,7 +257,7 @@ fn draw_preview(cr: &gtk::cairo::Context, width: f64, height: f64, swatch: &Swat
     );
     let _ = cr.fill();
 
-    colour(cr, &swatch.accent);
+    color(cr, &swatch.accent);
     rounded(
         cr,
         margin,

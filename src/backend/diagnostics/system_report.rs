@@ -162,7 +162,7 @@ mod tests {
     use super::is_card;
 
     #[test]
-    fn recognises_only_gpu_card_entries() {
+    fn recognizes_only_gpu_card_entries() {
         assert!(is_card("card0"));
         assert!(!is_card("card0-HDMI-A-1"));
         assert!(!is_card("renderD128"));

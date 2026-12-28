@@ -17,8 +17,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord, in vec2 resolution, in vec
     float bx = hash(f + 15.0) + sin(u_time * 0.6 + f) * 10.0 / resolution.y;
     float size = (5.0 + 12.0 * hash(f + 16.0)) / resolution.y;
     float fade = min(rise * (1.0 - rise) * 4.0, 1.0);
-    vec2 centre = vec2(bx * resolution.x / resolution.y, 1.0 - rise);
-    result = over(shade(u_color0, 0.22 * fade * smoothstep(size, 0.0, distance(p, centre))), result);
+    vec2 center = vec2(bx * resolution.x / resolution.y, 1.0 - rise);
+    result = over(shade(u_color0, 0.22 * fade * smoothstep(size, 0.0, distance(p, center))), result);
   }
   fragColor = result;
 }

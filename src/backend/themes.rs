@@ -2,7 +2,7 @@
 //!
 //! A theme is a CSS file that declares custom properties such as `--window`
 //! and `--accent` in a `:root` block. This is the same format the iced build
-//! of Quadra reads, so one file works in both. Only the colour and shape
+//! of Quadra reads, so one file works in both. Only the color and shape
 //! properties are used here; properties this build doesn't draw (animations
 //! and patterns) are accepted and ignored.
 
@@ -21,7 +21,7 @@ const LARGEST_RADIUS: f32 = 48.0;
 const UNUSED_PROPERTIES: [&str; 3] = ["pattern", "pattern-color", "mono-font"];
 const MOST_PALETTE_COLORS: usize = 3;
 
-/// The colours a theme's gallery preview is drawn with.
+/// The colors a theme's gallery preview is drawn with.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Swatch {
     pub window: gdk::RGBA,
@@ -38,7 +38,7 @@ pub struct ImportedTheme {
     pub swatch: Swatch,
     /// The background animation the theme asks for, if any.
     pub scene: Option<String>,
-    /// Colours for that animation: `--animation-colors`, else accent and text.
+    /// Colors for that animation: `--animation-colors`, else accent and text.
     pub palette: Vec<gdk::RGBA>,
     pub problems: Vec<String>,
 }
@@ -243,7 +243,7 @@ fn color(value: &str) -> Option<gdk::RGBA> {
     gdk::RGBA::parse(value.trim()).ok()
 }
 
-/// The CSS text for a colour, safe to place in a stylesheet.
+/// The CSS text for a color, safe to place in a stylesheet.
 fn css_color(color: &gdk::RGBA) -> String {
     format!(
         "rgba({}, {}, {}, {:.3})",
@@ -327,7 +327,7 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
                     background = Some(value.trim().to_owned());
                     understood += 1;
                 } else {
-                    problems.push(problem("needs a colour or a gradient"));
+                    problems.push(problem("needs a color or a gradient"));
                 }
             }
             "animation" => {
@@ -351,7 +351,7 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
                     colors.push((other.to_owned(), parsed));
                     understood += 1;
                 }
-                None => problems.push(problem("isn't a colour Quadra understands")),
+                None => problems.push(problem("isn't a color Quadra understands")),
             },
             _ => {}
         }
@@ -427,7 +427,7 @@ fn luminance(color: &gdk::RGBA) -> f32 {
     0.2126 * color.red() + 0.7152 * color.green() + 0.0722 * color.blue()
 }
 
-/// Translates a theme into libadwaita's named colours plus a few rules.
+/// Translates a theme into libadwaita's named colors plus a few rules.
 fn stylesheet(
     get: &impl Fn(&str) -> Option<gdk::RGBA>,
     radius: Option<f32>,
@@ -560,7 +560,7 @@ mod tests {
     }
 
     #[test]
-    fn translates_a_theme_into_named_colours() {
+    fn translates_a_theme_into_named_colors() {
         let theme = parsed(AURORA).unwrap();
         assert_eq!(theme.name, "Aurora");
         assert!(theme.dark);
@@ -590,7 +590,7 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_animation_and_its_colours() {
+    fn reads_the_animation_and_its_colors() {
         let theme = parsed(
             ":root { --window: #000; --animation: Embers; --animation-colors: #ff0000, rgba(0, 255, 0, 0.5), blue; }",
         )
