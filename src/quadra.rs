@@ -1,42 +1,58 @@
 use crate::backend::{self, LaunchRequest};
 use crate::command_line::{self, Invocation};
+use crate::components::boxes::page_padding;
 use crate::components::close_roblox_dialog::confirm_closing_roblox;
+use crate::components::color_choice::use_theme_of_the_hour;
+use crate::components::color_shift::ColorShift;
 use crate::components::cursor_effect::{Pointer, cursor_effect};
+use crate::components::dialog::Response;
 use crate::components::dialog::{self, Alert, Dialog};
 use crate::components::error_dialog::error_dialog;
 use crate::components::file_dialog;
 use crate::components::file_row::{ChosenPath, Pick};
+use crate::components::finder::{self, Entry, Finder, FinderMessage, search_button};
+use crate::components::finder_entries;
 use crate::components::flat_stack::flat_stack;
+use crate::components::focus::{self, inert_when};
 use crate::components::gpu_or::gpu_or;
 use crate::components::gradient_backdrop::gradient_backdrop;
 use crate::components::grid_backdrop::GridBackdrop;
 use crate::components::grid_bulge::grid_bulge;
-use crate::components::header::bar;
 use crate::components::icon::app_icon_rgba;
 use crate::components::launch_window::{self, Pulse};
 use crate::components::line_field_backdrop::line_field_backdrop;
 use crate::components::logs::LiveLog;
+use crate::components::motion::{self, Kind, arrives, key_of};
+use crate::components::picker::opener_id;
+use crate::components::place_bar;
 use crate::components::play_action::PlayAction;
+use crate::components::preferences::page_title;
 use crate::components::scanline_backdrop::ScanlineBackdrop;
+use crate::components::software_probe::software_probe;
 use crate::components::style::Look;
 use crate::components::theme_backdrop::{Backdrop, PatternColors, Still, chosen_backdrop};
 use crate::components::title_bar::{self, ButtonLayout, TitleBar};
 use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
 use crate::main_loop;
-use crate::pages::home::home_page;
-use crate::pages::servers::{Servers, ServersMessage};
+use crate::pages::games::can_join;
+use crate::pages::games::{Games, GamesMessage};
+use crate::pages::play::{PageParts, covers_the_background, play_page, shows_game_art};
+use crate::pages::settings::TYPED_NUMBER;
 use crate::pages::settings::{self, Settings, SettingsMessage};
 use crate::single_instance;
-use crate::state::{Animations, AppState, Client, Interface, LaunchMode, LogChange, Theme};
+use crate::state::EditedNumber;
+use crate::state::NextGame;
+use crate::state::{Animations, AppState, Client, Interface, LaunchMode, LogChange, Picker};
 use crate::utils::{BUNDLED_FONTS, PRESET_FONTS, declared_bold, open_with_default_app};
 use iced::futures::StreamExt;
 use iced::widget::{
-    Column, column, container, image, operation, scrollable, space, stack, text_editor,
+    Column, column, container, image, operation, responsive, row, scrollable, space, stack,
+    text_editor,
 };
 use iced::{
-    Background, Color, ContentFit, Element, Length, Size, Subscription, Task, keyboard, system,
-    theme, window,
+    Alignment, Background, Color, ContentFit, Element, Length, Size, Subscription, Task, keyboard,
+    system, theme, window,
 };
 use std::cell::RefCell;
 use std::collections::{HashSet, VecDeque};
@@ -44,6 +60,7 @@ use std::fmt;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 const PROPERTIES_THAT_DECIDE_STAYING_OPEN: [&str; 5] = [
     "busy",
@@ -59,8 +76,10 @@ const PROPERTIES_THAT_DECIDE_LAUNCH_FINISHED: [&str; 4] = [
     "studio-session",
     "selected-client",
 ];
+const PAGE_RISES: f32 = 6.0;
+const SEARCH_LABEL_FITS_FROM: f32 = 620.0;
 const LINEAR_LIGHT_GAMMA: f32 = 2.2;
-const PROPERTIES_THAT_DECIDE_LOOK: [&str; 14] = [
+const PROPERTIES_THAT_DECIDE_LOOK: [&str; 26] = [
     "animations",
     "system-reduces-motion",
     "cursor-effect",
@@ -68,7 +87,19 @@ const PROPERTIES_THAT_DECIDE_LOOK: [&str; 14] = [
     "grid-bulge",
     "ui-font",
     "text-size",
+    "background-color",
+    "panel-color",
     "accent-color",
+    "adaptive",
+    "selected-client",
+    "previewed-colors",
+    "game-art",
+    "server-history",
+    "shown-place-id",
+    "corners",
+    "spacing",
+    "depth",
+    "draws-in-software",
     "theme",
     "system-prefers-dark",
     "imported-theme",
@@ -78,7 +109,7 @@ const PROPERTIES_THAT_DECIDE_LOOK: [&str; 14] = [
 ];
 const MAIN_WINDOW_SIZE: Size = Size::new(800.0, 600.0);
 const MAIN_WINDOW_MINIMUM_SIZE: Size = Size::new(360.0, 420.0);
-const PULSE_EVERY: std::time::Duration = std::time::Duration::from_millis(50);
+const PULSE_EVERY: Duration = Duration::from_millis(50);
 
 #[derive(Clone)]
 pub struct Act(Arc<dyn Fn(&AppState) + Send + Sync>);
@@ -105,24 +136,32 @@ pub enum WindowAction {
     Close,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Page {
-    Home,
-    Servers,
+    Play,
+    Games,
+    Tune,
+    Theme,
     Settings,
 }
 
 impl Page {
+    pub const ALL: [Self; 5] = [
+        Self::Play,
+        Self::Games,
+        Self::Tune,
+        Self::Theme,
+        Self::Settings,
+    ];
+
     pub fn title(self) -> &'static str {
         match self {
-            Self::Home => "Home",
-            Self::Servers => "Servers",
+            Self::Play => "Play",
+            Self::Games => "Games",
+            Self::Tune => "Tune",
+            Self::Theme => "Theme",
             Self::Settings => "Settings",
         }
-    }
-
-    fn is_shown(self, state: &AppState) -> bool {
-        self != Self::Servers || state.selected_client() == Client::Player
     }
 }
 
@@ -140,6 +179,8 @@ pub enum Message {
     WindowMaximized(window::Id, bool),
     MonitorMeasured(window::Id, Option<Size>),
     ShowPage(Page),
+    ShowFoundSetting(Page),
+    StayInGame,
     Alert(Alert),
     Respond(usize),
     DismissDialog,
@@ -159,15 +200,23 @@ pub enum Message {
     PickPath(ChosenPath, Pick),
     PathPicked(ChosenPath, Option<PathBuf>),
     Settings(SettingsMessage),
-    Servers(ServersMessage),
+    Games(GamesMessage),
     QuitClosingRoblox,
     SwitchToTerminal,
-    FocusSearch,
+    Finder(FinderMessage),
+    PlayGame(NextGame),
+    LeaveAndPlay(NextGame),
+    TypeNumber(&'static str, u32),
+    MoveFocus(bool),
+    RevealFocus,
+    ColorsFlow,
     Pulse,
 }
 
 enum Reaction {
     ErrorReported,
+    StartProblemReported,
+    LeavingAsked,
     RunningChanged,
     StayingOpenMayHaveChanged,
     TrayIconMayBeWanted,
@@ -182,16 +231,24 @@ enum Reaction {
 
 type Reactions = Rc<RefCell<VecDeque<Reaction>>>;
 
+struct ColorFlow {
+    shift: ColorShift,
+    started: Instant,
+    time: Duration,
+}
+
 pub struct Quadra {
     state: AppState,
     reactions: Reactions,
     main_window: Option<window::Id>,
     launch_window: Option<window::Id>,
     page: Page,
-    servers: Servers,
+    games: Games,
     settings: Settings,
     dialogs: Vec<Dialog>,
+    finder: Option<Finder>,
     look: Look,
+    color_flow: Option<ColorFlow>,
     iced_theme: iced::Theme,
     backdrop: Backdrop,
     grid_backdrop: GridBackdrop,
@@ -240,16 +297,18 @@ impl Quadra {
         let backdrop = chosen_backdrop(&state, &look);
         let patterns = pattern_colors(&backdrop);
         let mut quadra = Self {
-            servers: Servers::default(),
+            games: Games::default(),
             settings: Settings::new(&state),
             state,
             reactions,
             main_window: None,
             launch_window: None,
-            page: Page::Home,
+            page: Page::Play,
             dialogs: Vec::new(),
+            finder: None,
             iced_theme: look.iced_theme(),
             look,
+            color_flow: None,
             backdrop,
             grid_backdrop: GridBackdrop::new(patterns),
             scanline_backdrop: ScanlineBackdrop::new(patterns),
@@ -283,7 +342,7 @@ impl Quadra {
         if self.state.launch_mode() == LaunchMode::LaunchRoblox {
             self.launch_directly(LaunchRequest::Roblox { link: None })
         } else {
-            self.show(Page::Home)
+            self.show(Page::Play)
         }
     }
 
@@ -292,7 +351,7 @@ impl Quadra {
             return Task::none();
         }
         if self.state.is_running(request.client()) || self.state.busy() {
-            return self.show(Page::Home);
+            return self.show(Page::Play);
         }
 
         self.launched_directly = true;
@@ -313,8 +372,14 @@ impl Quadra {
             }
             Message::Ignored => Task::none(),
             Message::Act(Act(change)) => {
+                let picker = self.state.open_picker();
                 change(&self.state);
-                Task::none()
+                let has_closed = picker != Picker::None && self.state.open_picker() == Picker::None;
+                if has_closed && motion::is_after_a_key() {
+                    operation::focus(opener_id(picker))
+                } else {
+                    Task::none()
+                }
             }
             Message::Invoked(invocation) => self.handle(invocation),
             Message::SystemTheme(mode) => {
@@ -322,13 +387,7 @@ impl Quadra {
                 if self.state.system_prefers_dark() != prefers_dark {
                     self.state.set_system_prefers_dark(prefers_dark);
                 }
-                if self.state.theme_follows_system() {
-                    self.state.set_theme(if prefers_dark {
-                        Theme::GridDark
-                    } else {
-                        Theme::GridLight
-                    });
-                }
+                use_theme_of_the_hour(&self.state);
                 Task::none()
             }
             Message::CloseRequested(id) if Some(id) == self.main_window => self.close_main_window(),
@@ -362,7 +421,16 @@ impl Quadra {
                 }
                 Task::none()
             }
-            Message::ShowPage(page) => self.show(page),
+            Message::ShowPage(page) => {
+                self.state.set_previewed_colors(None);
+                self.settings.show_whole_tab();
+                self.show(page)
+            }
+            Message::ShowFoundSetting(page) => self.show(page),
+            Message::StayInGame => {
+                backend::playing::stay(&self.state);
+                Task::none()
+            }
             Message::Alert(alert) => {
                 self.dialogs.push(Dialog::alert(alert));
                 Task::none()
@@ -469,16 +537,36 @@ impl Quadra {
                 Task::none()
             }
             Message::Settings(message) => self.settings.update(&self.state, message),
-            Message::Servers(message) => {
-                self.servers.update(&self.state, message);
-                Task::none()
-            }
+            Message::Games(message) => self.games.update(&self.state, message),
             Message::QuitClosingRoblox => self.quit(),
             Message::SwitchToTerminal => self.switch_to_terminal(),
-            Message::FocusSearch if self.page == Page::Settings && self.dialogs.is_empty() => {
-                operation::focus(settings::SEARCH_FIELD)
+            Message::Finder(message) => self.update_finder(message),
+            Message::TypeNumber(title, number) => {
+                let typed = EditedNumber::Typed(title.to_owned(), number.to_string());
+                self.state.set_edited_number(typed);
+                operation::focus(TYPED_NUMBER).chain(operation::select_all(TYPED_NUMBER))
             }
-            Message::FocusSearch => Task::none(),
+            Message::MoveFocus(_) if self.finder.is_some() && self.dialogs.is_empty() => {
+                Finder::focus()
+            }
+            Message::MoveFocus(backwards) => focus::move_focus(backwards),
+            Message::RevealFocus => focus::reveal_focus(),
+            Message::ColorsFlow => {
+                self.flow_colors();
+                Task::none()
+            }
+            Message::PlayGame(game) => {
+                self.state.set_selected_client(Client::Player);
+                self.state.set_shown_place_id(game.place_id);
+                if can_join(&self.state) {
+                    backend::play_game(&self.state, game);
+                }
+                self.show(Page::Play)
+            }
+            Message::LeaveAndPlay(game) => {
+                backend::playing::leave_for(&self.state, game);
+                Task::none()
+            }
             Message::Pulse => {
                 self.pulse.advance();
                 Task::none()
@@ -490,6 +578,104 @@ impl Quadra {
                 .any(|dialog| matches!(dialog, Dialog::Logs(..))),
         );
         Task::batch([task, self.react()])
+    }
+
+    fn play_shows(&self, place_id: Option<u64>) -> bool {
+        self.main_window.is_some()
+            && self.page == Page::Play
+            && place_id.is_some_and(|place_id| backend::playing::is_shown(&self.state, place_id))
+    }
+
+    fn tell_start_problem(&mut self) -> Task<Message> {
+        let Some(problem) = self.state.start_problem() else {
+            return Task::none();
+        };
+        if self.play_shows(problem.place_id) {
+            return Task::none();
+        }
+        self.state.set_start_problem(None);
+        let explanation = problem.failure.explanation();
+        self.dialogs.push(Dialog::alert(error_dialog(&explanation)));
+        self.present_main_window()
+    }
+
+    fn ask_about_an_unknown_game(&mut self) -> Task<Message> {
+        let Some(question) = self.state.leaving_question() else {
+            return Task::none();
+        };
+        if self.play_shows(Some(question.next.place_id)) {
+            return Task::none();
+        }
+        self.state.set_leaving_question(None);
+        self.dialogs.push(Dialog::alert(
+            Alert::new(
+                "Leave the game you're in?",
+                "Roblox closes and starts again with the other game.",
+            )
+            .with_response(Response::close("Stay"))
+            .with_response(Response::suggested(
+                "Leave and play",
+                Message::LeaveAndPlay(question.next),
+            )),
+        ));
+        self.present_main_window()
+    }
+
+    fn update_finder(&mut self, message: FinderMessage) -> Task<Message> {
+        if matches!(message, FinderMessage::Open) {
+            if self.main_window.is_none() || !self.dialogs.is_empty() {
+                return Task::none();
+            }
+            if self.finder.is_none() {
+                self.state.set_previewed_colors(None);
+                self.finder = Some(Finder::new(self.finder_entries()));
+            }
+            return Finder::focus();
+        }
+        let Some(finder) = &mut self.finder else {
+            return Task::none();
+        };
+        let chosen = match message {
+            FinderMessage::Open => None,
+            FinderMessage::Close => {
+                self.finder = None;
+                None
+            }
+            FinderMessage::Typed(query) => {
+                finder.typed(query);
+                None
+            }
+            FinderMessage::Up => {
+                finder.select_previous();
+                return Task::batch([Finder::focus(), finder.show_selected()]);
+            }
+            FinderMessage::Down => {
+                finder.select_next();
+                return Task::batch([Finder::focus(), finder.show_selected()]);
+            }
+            FinderMessage::Choose(position) => {
+                motion::follows_a_key(false);
+                finder.chosen(position)
+            }
+            FinderMessage::ChooseSelected => {
+                motion::follows_a_key(true);
+                finder.selected()
+            }
+        };
+        match chosen {
+            Some(message) => {
+                self.finder = None;
+                Task::done(message)
+            }
+            None => Task::none(),
+        }
+    }
+
+    fn finder_entries(&self) -> Vec<Entry> {
+        let mut entries = finder_entries::entries(&self.state, self.page);
+        entries.extend(self.settings.finder_entries(&self.state, self.look));
+        entries.sort_by_key(Entry::group);
+        entries
     }
 
     fn react(&mut self) -> Task<Message> {
@@ -504,6 +690,8 @@ impl Quadra {
                     self.dialogs.push(Dialog::alert(error_dialog(&message)));
                     self.present_main_window()
                 }
+                Reaction::StartProblemReported => self.tell_start_problem(),
+                Reaction::LeavingAsked => self.ask_about_an_unknown_game(),
                 Reaction::RunningChanged => self.adjust_window_to_running_roblox(),
                 Reaction::StayingOpenMayHaveChanged => self.quit_if_nothing_keeps_it_open(),
                 Reaction::TrayIconMayBeWanted => {
@@ -628,11 +816,43 @@ impl Quadra {
         !self.state.system_title_bar()
     }
 
+    fn flow_colors(&mut self) {
+        let Some(flow) = &self.color_flow else {
+            return;
+        };
+        let progress = flow.started.elapsed().as_secs_f32() / flow.time.as_secs_f32();
+        self.look = flow.shift.at(progress);
+        if progress >= 1.0 {
+            self.color_flow = None;
+        }
+        self.iced_theme = self.look.iced_theme();
+    }
+
     fn restyle(&mut self) {
+        motion::allow(if self.state.draws_in_software() {
+            Animations::Off
+        } else {
+            self.state.motion()
+        });
         let look = Look::of(&self.state);
-        if look != self.look {
-            self.look = look;
-            self.iced_theme = look.iced_theme();
+        let target = self
+            .color_flow
+            .as_ref()
+            .map_or(self.look, |flow| flow.shift.target());
+        if look != target {
+            let is_dragging_a_color = self.state.previewed_colors().is_some();
+            let time = motion::allowed_time(Kind::FadeAfterKeysToo, motion::SHIFT)
+                .filter(|_| !is_dragging_a_color && self.main_window.is_some());
+            self.color_flow = time.map(|time| ColorFlow {
+                shift: ColorShift::between(self.look, look),
+                started: Instant::now(),
+                time,
+            });
+            if self.color_flow.is_none() {
+                self.look = look;
+            }
+            self.flow_colors();
+            self.iced_theme = self.look.iced_theme();
         }
         self.backdrop = chosen_backdrop(&self.state, &look);
         match &self.backdrop.still {
@@ -644,7 +864,7 @@ impl Quadra {
 
     fn handle_tray(&mut self, request: TrayRequest) -> Task<Message> {
         match request {
-            TrayRequest::OpenHome => self.show(Page::Home),
+            TrayRequest::OpenHome => self.show(Page::Play),
             TrayRequest::OpenSettings => self.show(Page::Settings),
             TrayRequest::PerformPlayAction => {
                 let action = PlayAction::for_client(&self.state, self.state.current_client());
@@ -661,9 +881,9 @@ impl Quadra {
         self.launched_directly = false;
         self.page = page;
         match page {
-            Page::Home => {}
-            Page::Servers => self.servers.shown(&self.state),
-            Page::Settings => self.settings.shown(&self.state),
+            Page::Play => {}
+            Page::Games => self.games.shown(&self.state),
+            Page::Tune | Page::Theme | Page::Settings => self.settings.shown(&self.state, page),
         }
         self.present_main_window()
     }
@@ -684,6 +904,7 @@ impl Quadra {
     }
 
     fn hide_main_window(&mut self) -> Task<Message> {
+        self.finder = None;
         let closed = match self.main_window.take() {
             Some(id) => window::close(id),
             None => Task::none(),
@@ -732,6 +953,7 @@ impl Quadra {
             return self.exit();
         }
         self.quits_once_roblox_exits = true;
+        self.state.set_next_game(None);
         let hidden = self.hide_main_window();
         for client in Client::ALL {
             backend::stop(&self.state, client);
@@ -752,7 +974,7 @@ impl Quadra {
         if self.state.running() && self.state.hide_launcher_while_playing() {
             self.hide_main_window()
         } else if !self.state.running() && self.state.open_after_exit() {
-            self.show(Page::Home)
+            self.show(Page::Play)
         } else {
             Task::none()
         }
@@ -775,6 +997,7 @@ impl Quadra {
             || is_launching_right_away
             || is_hidden_while_playing
             || self.quits_once_roblox_exits
+            || self.state.next_game().is_some()
     }
 
     fn quit_if_nothing_keeps_it_open(&mut self) -> Task<Message> {
@@ -829,51 +1052,28 @@ impl Quadra {
 
     fn main_view(&self) -> Element<'_, Message> {
         let look = self.look;
-        let state = &self.state;
-        let pages: Vec<Page> = [Page::Home, Page::Servers, Page::Settings]
-            .into_iter()
-            .filter(|page| page.is_shown(state))
-            .collect();
-        let page = if self.page.is_shown(state) {
-            self.page
-        } else {
-            Page::Home
-        };
-
-        let page_content = match page {
-            Page::Home => home_page(state, look),
-            Page::Servers => self.servers.view(state, look),
-            Page::Settings => self.settings.view(state, look),
-        };
-        let mut below_title = stack![
-            Column::new()
-                .push(update_banner(state, look))
-                .push(page_content)
-        ];
-        if let Some(dialog) = self.dialogs.last() {
-            below_title = below_title.push(dialog::view(dialog, look));
-        }
-
-        let Some(window) = self.main_window.filter(|_| self.uses_own_title_bar()) else {
-            return stack![]
-                .push(self.background())
-                .push(column![bar(look, page, &pages), below_title])
-                .into();
-        };
-
-        let title_bar = TitleBar {
-            window,
-            look,
-            shown: page,
-            pages,
-            layout: &self.button_layout,
-            is_maximized: self.main_window_is_maximized,
-            is_grabbed: self.grabbed_window == Some(window),
-        };
+        let window = self.main_window.filter(|_| self.uses_own_title_bar());
         let mut layers = stack![]
-            .push(self.background())
-            .push(column![title_bar.view(), below_title]);
-        if !self.main_window_is_maximized {
+            .push(self.background().unwrap_or_else(nothing))
+            .push(inert_when(
+                self.finder.is_some() || !self.dialogs.is_empty(),
+                responsive(move |size| self.places(size, window)),
+            ))
+            .push(software_probe(self.state.draws_in_software()));
+        if let Some(finder) = &self.finder {
+            layers = layers.push(inert_when(!self.dialogs.is_empty(), finder.view(look)));
+        }
+        if let Some(dialog) = self.dialogs.last() {
+            layers = layers.push(dialog::view(dialog, look));
+            if let Some(window) = window {
+                layers = layers.push(responsive(move |size| {
+                    self.title_bar(window, self.page_width(size)).view(None)
+                }));
+            }
+        }
+        if let Some(window) = window
+            && !self.main_window_is_maximized
+        {
             layers = layers
                 .push(title_bar::outline(look))
                 .push(title_bar::resize_edges(window));
@@ -881,7 +1081,115 @@ impl Quadra {
         layers.into()
     }
 
+    fn page_width(&self, window: Size) -> f32 {
+        if place_bar::is_at_bottom(window.width, self.state.bar_place()) {
+            window.width
+        } else {
+            window.width - place_bar::WIDTH
+        }
+    }
+
+    fn title_bar(&self, window: window::Id, width: f32) -> TitleBar<'_> {
+        TitleBar {
+            window,
+            look: self.look,
+            layout: &self.button_layout,
+            is_maximized: self.main_window_is_maximized,
+            is_grabbed: self.grabbed_window == Some(window),
+            edge: page_padding(width),
+            is_over_art: self.page == Page::Play && shows_game_art(&self.state),
+            ink: if self.page == Page::Play {
+                self.look.text
+            } else {
+                self.look.dimmed
+            },
+        }
+    }
+
+    fn places(&self, size: Size, window: Option<window::Id>) -> Element<'_, Message> {
+        let look = self.look;
+        let state = &self.state;
+        let has_bottom_bar = place_bar::is_at_bottom(size.width, state.bar_place());
+        let width = self.page_width(size);
+        let page_size = Size::new(
+            width,
+            if has_bottom_bar {
+                size.height - place_bar::BOTTOM_HEIGHT
+            } else {
+                size.height
+            },
+        );
+        let PageParts {
+            header,
+            content,
+            backdrop,
+        } = match self.page {
+            Page::Play => play_page(state, look, size, page_size),
+            Page::Games => PageParts {
+                header: page_title(look, Page::Games),
+                content: self.games.view(state, look, width),
+                backdrop: None,
+            },
+            page @ (Page::Tune | Page::Theme | Page::Settings) => {
+                let (header, content) = self.settings.view(state, look, page, width);
+                PageParts {
+                    header,
+                    content,
+                    backdrop: None,
+                }
+            }
+        };
+        let shown_key = match self.page {
+            Page::Play | Page::Games => key_of(self.page),
+            page @ (Page::Tune | Page::Theme | Page::Settings) => {
+                key_of((page, self.settings.shown_key(state, page)))
+            }
+        };
+        let header = row![
+            container(header).width(Length::Fill),
+            search_button(look, look.fits(width, SEARCH_LABEL_FITS_FROM)),
+        ]
+        .spacing(if look.fits(width, SEARCH_LABEL_FITS_FROM) {
+            16
+        } else {
+            6
+        })
+        .align_y(Alignment::Center);
+        let header = match window {
+            Some(window) => self.title_bar(window, width).view(Some(header.into())),
+            None => container(header)
+                .padding([0.0, page_padding(width)])
+                .center_y(title_bar::HEIGHT)
+                .into(),
+        };
+        let page = Column::new()
+            .push(header)
+            .push(update_banner(state, look).unwrap_or_else(|| space().into()))
+            .push(container(arrives(content, shown_key, PAGE_RISES)).height(Length::Fill))
+            .width(Length::Fill);
+        let page = stack![]
+            .push(backdrop.unwrap_or_else(nothing))
+            .push(page)
+            .width(Length::Fill);
+        if has_bottom_bar {
+            stack![
+                column![page, place_bar::bottom_bar(look, self.page)],
+                place_bar::bottom_bar_shadow(look)
+            ]
+            .into()
+        } else {
+            stack![
+                row![place_bar::side_bar(look, self.page), page],
+                place_bar::side_bar_shadow(look)
+            ]
+            .into()
+        }
+    }
+
     fn background(&self) -> Option<Element<'_, Message>> {
+        if self.page == Page::Play && covers_the_background(&self.state) {
+            return None;
+        }
         let layers: Vec<Element<'_, Message>> = [self.backdrop(), self.cursor_effect()]
             .into_iter()
             .flatten()
@@ -985,15 +1293,12 @@ impl Quadra {
             subscriptions.push(title_bar::size_jumps().map(Message::WindowSizeJumped));
         }
 
-        if self.page == Page::Settings && self.main_window.is_some() {
-            subscriptions.push(keyboard::listen().filter_map(|event| match event {
-                keyboard::Event::KeyPressed {
-                    key: keyboard::Key::Character(key),
-                    modifiers,
-                    ..
-                } if modifiers.command() && key.as_str() == "f" => Some(Message::FocusSearch),
-                _ => None,
-            }));
+        if self.main_window.is_some() {
+            subscriptions.push(iced::event::listen_with(finder::opening_keys));
+            subscriptions.push(iced::event::listen_with(focus::moving_keys));
+        }
+        if self.finder.is_some() && self.dialogs.is_empty() {
+            subscriptions.push(iced::event::listen_with(finder::moving_keys));
         }
 
         if !self.dialogs.is_empty() {
@@ -1006,6 +1311,26 @@ impl Quadra {
             }));
         }
 
+        let is_asked_on_the_page = self.dialogs.is_empty()
+            && self.finder.is_none()
+            && self.state.leaving_question().is_some();
+        if is_asked_on_the_page {
+            subscriptions.push(keyboard::listen().filter_map(|event| match event {
+                keyboard::Event::KeyPressed {
+                    key: keyboard::Key::Named(keyboard::key::Named::Escape),
+                    ..
+                } => Some(Message::StayInGame),
+                _ => None,
+            }));
+        }
+
+        if self.color_flow.is_some() {
+            subscriptions.push(
+                Subscription::run_with(motion::FRAME, main_loop::ticks)
+                    .map(|()| Message::ColorsFlow),
+            );
+        }
+
         let is_pulsing =
             self.launch_window.is_some() && !launch_window::has_measurable_progress(&self.state);
         if is_pulsing {
@@ -1016,6 +1341,10 @@ impl Quadra {
 
         Subscription::batch(subscriptions)
     }
+}
+
+fn nothing<'a>() -> Element<'a, Message> {
+    space().width(Length::Fill).height(Length::Fill).into()
 }
 
 fn pattern_colors(backdrop: &Backdrop) -> PatternColors {
@@ -1035,6 +1364,8 @@ fn react_to_state(state: &AppState, reactions: &Reactions) {
     };
 
     state.connect_property_notify("error-message", push(|| Reaction::ErrorReported));
+    state.connect_property_notify("start-problem", push(|| Reaction::StartProblemReported));
+    state.connect_property_notify("leaving-question", push(|| Reaction::LeavingAsked));
     state.connect_property_notify("running", push(|| Reaction::RunningChanged));
     state.connect_properties_notify(
         &PROPERTIES_THAT_DECIDE_STAYING_OPEN,

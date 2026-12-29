@@ -1,18 +1,20 @@
 use super::{Editing, RobloxMessage, message};
 use crate::backend;
-use crate::components::icon::Symbol;
-use crate::components::preferences::{PreferenceRow, icon_button, preference_row, with_tooltip};
+use crate::components::fields::{field, list};
+use crate::components::focus::chooser;
+use crate::components::preferences::{PreferenceRow, preference_row, with_tooltip};
+use crate::components::sizes::{BODY, FIELD_WIDTH};
 use crate::components::style::{self, Look};
 use crate::pages::settings::bound_rows::switch;
 use crate::quadra::{Message, act};
 use crate::state::{AppState, RobloxSetting, RobloxSettings, SettingValue};
-use iced::widget::{pick_list, row, text, text_input};
-use iced::{Alignment, Element};
+use iced::Element;
+use iced::widget::text;
 use std::borrow::Cow;
 use std::fmt;
+use std::rc::Rc;
 
 const PERCENT: f64 = 100.0;
-const NUMBER_WIDTH: f32 = 76.0;
 
 pub type Choices = &'static [(i64, &'static str)];
 
@@ -20,7 +22,6 @@ pub type Choices = &'static [(i64, &'static str)];
 pub struct NumberRange {
     pub lowest: f64,
     pub highest: f64,
-    pub step: f64,
     pub digits: u32,
     pub shown_as: ShownAs,
 }
@@ -54,11 +55,6 @@ impl NumberRange {
             ShownAs::Decimal => SettingValue::Decimal(shown),
             ShownAs::Percentage => SettingValue::Decimal(shown / PERCENT),
         }
-    }
-
-    fn stepped(self, shown: f64, direction: f64) -> f64 {
-        self.rounded(shown + direction * self.step)
-            .clamp(self.lowest, self.highest)
     }
 
     pub fn typed(self, text: &str) -> Option<SettingValue> {
@@ -106,14 +102,6 @@ impl Rows<'_> {
         let shown = saved.map_or_else(String::new, |number| {
             format!("{number:.*}", range.digits as usize)
         });
-        let step = |direction: f64| {
-            saved.filter(|_| enabled).and_then(|saved| {
-                let target = range.stepped(saved, direction);
-                (target != saved)
-                    .then(|| act(move |state| change(state, setting, range.stored(target))))
-            })
-        };
-
         let input = number_input(
             look,
             self.editing.text_for(setting).unwrap_or(&shown),
@@ -126,15 +114,9 @@ impl Rows<'_> {
         } else {
             "Press Enter to apply"
         };
-        let spinner = row![
-            icon_button(look, Symbol::Remove, "Decrease", step(-1.0)),
-            with_tooltip(look, input, explanation),
-            icon_button(look, Symbol::Add, "Increase", step(1.0)),
-        ]
-        .spacing(2)
-        .align_y(Alignment::Center);
-
-        preference_row(look, title).suffix(spinner).enabled(enabled)
+        preference_row(look, title)
+            .suffix(with_tooltip(look, input, explanation))
+            .enabled(enabled)
     }
 
     pub fn choice<'e>(
@@ -171,13 +153,7 @@ pub fn number_input<'e>(
     shown: &str,
     is_valid: bool,
 ) -> iced::widget::TextInput<'e, Message> {
-    text_input("", shown)
-        .font(look.mono)
-        .size(look.sized(13.0))
-        .width(NUMBER_WIDTH)
-        .align_x(Alignment::Center)
-        .padding([6, 8])
-        .style(style::input(look, is_valid))
+    field(look, "", shown, is_valid).width(look.sized(FIELD_WIDTH))
 }
 
 pub fn picker<'e>(
@@ -186,16 +162,23 @@ pub fn picker<'e>(
     selected: Option<ValueChoice>,
     on_select: impl Fn(ValueChoice) -> Message + 'e,
 ) -> Element<'e, Message> {
-    pick_list(offered, selected, on_select)
-        .font(look.font)
-        .text_size(look.sized(14.0))
-        .style(style::choice(look))
-        .menu_style(style::menu(look))
-        .into()
+    let on_select = Rc::new(on_select);
+    let select = on_select.clone();
+    let list = list(
+        look,
+        offered.clone(),
+        selected.clone(),
+        look.sized(FIELD_WIDTH),
+        move |choice| select(choice),
+    );
+    chooser(list, &offered, selected.as_ref(), |choice| {
+        on_select(choice.clone())
+    })
 }
 
 pub fn disabled_choice<'e>(look: Look, selected: Option<ValueChoice>) -> Element<'e, Message> {
     text(selected.map(|choice| choice.label).unwrap_or_default())
+        .size(look.sized(BODY))
         .font(look.font)
         .style(style::dimmed(look))
         .into()
@@ -250,14 +233,12 @@ mod tests {
     const VOLUME: NumberRange = NumberRange {
         lowest: 0.0,
         highest: 100.0,
-        step: 10.0,
         digits: 0,
         shown_as: ShownAs::Percentage,
     };
     const SENSITIVITY: NumberRange = NumberRange {
         lowest: 0.01,
         highest: 4.0,
-        step: 0.05,
         digits: 2,
         shown_as: ShownAs::Decimal,
     };
@@ -283,12 +264,5 @@ mod tests {
             assert_eq!(VOLUME.typed(text), None, "{text}");
         }
         assert_eq!(SENSITIVITY.typed("0"), None);
-    }
-
-    #[test]
-    fn stepping_stays_inside_the_range_without_drifting() {
-        assert_eq!(SENSITIVITY.stepped(0.2, 1.0), 0.25);
-        assert_eq!(SENSITIVITY.stepped(0.01, -1.0), 0.01);
-        assert_eq!(VOLUME.stepped(95.0, 1.0), 100.0);
     }
 }

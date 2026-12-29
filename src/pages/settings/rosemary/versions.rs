@@ -3,24 +3,33 @@ use crate::backend;
 use crate::components::confirm_dialog::confirm_destruction;
 use crate::components::icon::Symbol;
 use crate::components::preferences::{
-    PreferenceRow, icon_button, preference_group, preference_row, push_button,
+    PreferenceRow, icon_button, preference_group, preference_row, push_button, quiet_button,
 };
 use crate::components::style::{Emphasis, Look};
+use crate::pages::settings::SettingsMessage;
 use crate::pages::settings::bound_rows::choice_row;
 use crate::quadra::{Message, act};
 use crate::state::{AppState, RosemaryVersion};
 use iced::Element;
 
-pub fn versions_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
+const NEWEST: usize = 3;
+
+pub fn versions_group<'a>(state: &AppState, look: Look, shows_older: bool) -> Element<'a, Message> {
     let package = state.rosemary_package();
     let versions = state.rosemary_versions().0;
+    let shown: Vec<&RosemaryVersion> = versions
+        .iter()
+        .enumerate()
+        .filter(|(position, version)| {
+            shows_older || *position < NEWEST || version.installed.is_some()
+        })
+        .map(|(_, version)| version)
+        .collect();
+    let hidden = versions.len() - shown.len();
 
     preference_group(look)
         .title("Versions")
-        .description(
-            "Releases of Quadra's Rosemary. The Quadra runner uses the newest one installed \
-             and updates itself. Use a version to stay on it.",
-        )
+        .description("The newest one is used and updates itself. Use one to stay on it.")
         .push(
             choice_row(look, "Package", package, |state, package| {
                 state.set_rosemary_package(package)
@@ -28,10 +37,14 @@ pub fn versions_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> 
             .subtitle(package.description()),
         )
         .extend(
-            versions
-                .iter()
+            shown
+                .into_iter()
                 .map(|version| version_row(state, version, look)),
         )
+        .push_maybe((!shows_older && hidden > 0).then(|| {
+            quiet_button(look, None, format!("Show {hidden} older versions"))
+                .on_press(Message::Settings(SettingsMessage::ShowOlderVersions))
+        }))
         .into()
 }
 

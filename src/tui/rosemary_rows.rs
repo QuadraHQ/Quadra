@@ -1,12 +1,13 @@
 use super::rows::{self, Count, Row};
 use crate::backend;
+use crate::backend::loadouts;
 use crate::backend::rosemary_tuning as tuning;
 use crate::pages::settings::rosemary::version_status::{
     appimage_status, install_label, version_status,
 };
 use crate::state::{
-    AppState, LATE_WARP_AHEADS, MOUSE_SMOOTHINGS, MainThreadCore, PreferredPackage, QUADRA_RUNNER,
-    RENDER_SCALES, Reflex, RosemaryVersion, Upscaler,
+    AppState, EFFECT_STRENGTHS, GameLoadouts, LATE_WARP_AHEADS, MOUSE_SMOOTHINGS, MainThreadCore,
+    PreferredPackage, QUADRA_RUNNER, RENDER_SCALES, Reflex, RosemaryVersion, Upscaler,
 };
 use std::path::Path;
 
@@ -50,6 +51,7 @@ pub fn rows(state: &AppState) -> Vec<Row> {
         .hint("picks any rosemary build or appimage on disk as the runner"),
     );
 
+    rows.extend(loadout_rows(state));
     rows.extend(tuning_rows(state));
 
     rows.push(Row::header("versions"));
@@ -87,6 +89,70 @@ pub fn rows(state: &AppState) -> Vec<Row> {
     rows
 }
 
+fn loadout_rows(state: &AppState) -> Vec<Row> {
+    let current = loadouts::current(state);
+    let shown = current.as_ref().map_or_else(
+        || "none".to_owned(),
+        |current| {
+            let changed = if current.is_changed { ", changed" } else { "" };
+            format!("{}{changed}", current.name).to_lowercase()
+        },
+    );
+    let blocking = current.as_ref().map_or_else(Vec::new, |current| {
+        loadouts::variables_that_block(state, &current.name)
+    });
+    let hint = if blocking.is_empty() {
+        let games = state.game_loadouts();
+        if games == GameLoadouts::default() {
+            "graphics and speed settings together, starts with your next game".to_owned()
+        } else {
+            "graphics and speed settings together, some games use their own".to_owned()
+        }
+    } else {
+        format!(
+            "environment variables override part of it: {}",
+            blocking.join(", ").to_lowercase()
+        )
+    };
+    let names: Vec<String> = loadouts::all(state)
+        .into_iter()
+        .map(|loadout| loadout.name)
+        .collect();
+    let position = current
+        .as_ref()
+        .and_then(|current| names.iter().position(|name| *name == current.name));
+
+    let mut rows = vec![
+        Row::header("loadouts"),
+        Row::adjustable("loadout", shown, move |state, direction| {
+            let next = rows::cycled_index(names.len(), position, direction);
+            loadouts::apply(state, &names[next]);
+        })
+        .hint(hint),
+        Row::editable(
+            "save as a loadout",
+            "",
+            "a name for your present graphics and speed settings",
+            "",
+            |state, _, text| {
+                loadouts::save_as_new(state, text).map_err(|problem| problem.to_lowercase())
+            },
+        ),
+    ];
+    if let Some(own) = current
+        .map(|current| current.name)
+        .filter(|name| !loadouts::is_built_in(name))
+    {
+        rows.push(Row::action(
+            "remove this loadout",
+            own.to_lowercase(),
+            Some("remove this loadout? your present settings stay as they are."),
+            move |state, _| loadouts::remove(state, &own),
+        ));
+    }
+    rows
+}
+
 fn tuning_rows(state: &AppState) -> Vec<Row> {
     let variables = state.environment_variables();
     let unless_overridden =
@@ -107,6 +173,10 @@ fn tuning_rows(state: &AppState) -> Vec<Row> {
             suffix,
         };
         unless_overridden(variable, rows::number(state, label, property, count))
+    };
+
+    let strength = |label, property, variable| {
+        number(label, property, variable, EFFECT_STRENGTHS, 10, "off", "%")
     };
 
     let mut rows = vec![Row::header("late warp and latency")];
@@ -165,6 +235,11 @@ fn tuning_rows(state: &AppState) -> Vec<Row> {
             "tick-on-input",
             tuning::TICK_ON_INPUT,
         ),
+        toggle(
+            "time frames to the server",
+            "tick-on-server",
+            tuning::TICK_ON_SERVER,
+        ),
         unless_overridden(
             tuning::DLSS,
             rows::path(state, "dlss folder", "dlss-directory"),
@@ -174,6 +249,13 @@ fn tuning_rows(state: &AppState) -> Vec<Row> {
             "smooth-motion",
             tuning::SMOOTH_MOTION,
         ),
+        Row::header("graphics extras"),
+        strength("smooth edges", "smooth-edges", tuning::SMOOTH_EDGES),
+        strength("corner shadows", "corner-shadows", tuning::CORNER_SHADOWS),
+        strength("lamp shadows", "lamp-shadows", tuning::LAMP_SHADOWS),
+        strength("sun shadows", "sun-shadows", tuning::SUN_SHADOWS),
+        strength("shine", "shine", tuning::SHINE),
+        strength("lamp glow", "lamp-glow", tuning::LAMP_GLOW),
         Row::header("rosemary performance"),
         number(
             "render scale",
@@ -214,24 +296,65 @@ fn tuning_rows(state: &AppState) -> Vec<Row> {
         toggle("huge pages", "huge-pages", tuning::HUGE_PAGES),
         toggle("skip unused cpu flags", "dead-flags", tuning::DEAD_FLAGS),
         toggle(
+            "keep roblox on performance cores",
+            "pin-performance-cores",
+            tuning::PIN_PERFORMANCE_CORES,
+        ),
+        toggle("memory scout", "memory-scout", tuning::MEMORY_SCOUT),
+        Row::header("input, sound and log"),
+        toggle(
             "keep the pointer in the window",
             "confine-pointer",
             tuning::CONFINE_POINTER,
         ),
+        unless_overridden(tuning::KEY_MAP, key_map(state)),
+        unless_overridden(tuning::AUDIO_INPUT, microphone(state)),
+        toggle("health log", "health-log", tuning::HEALTH_LOG),
     ]);
     rows
 }
 
+fn or_none(text: &str) -> String {
+    if text.is_empty() { "none" } else { text }.to_owned()
+}
+
+fn key_map(state: &AppState) -> Row {
+    let current = state.key_map();
+    Row::editable(
+        "key map",
+        or_none(&current),
+        "inputs that act as others by sdl number, like 8:9,mouse4:44",
+        current,
+        |state, _, text| {
+            let text = text.trim();
+            if !text.is_empty() && !tuning::is_key_map(text) {
+                return Err("write pairs like 8:9,mouse4:44".to_owned());
+            }
+            state.set_key_map(text);
+            Ok(())
+        },
+    )
+}
+
+fn microphone(state: &AppState) -> Row {
+    let current = state.audio_input();
+    Row::editable(
+        "microphone",
+        or_none(&current),
+        "part of its name, empty for your system's default",
+        current,
+        |state, _, text| {
+            state.set_audio_input(text.trim());
+            Ok(())
+        },
+    )
+}
+
 fn spare_cpus(state: &AppState) -> Row {
     let current = state.spare_cpus();
-    let value = if current.is_empty() {
-        "none".to_owned()
-    } else {
-        current.clone()
-    };
     Row::editable(
         "spare cpus",
-        value,
+        or_none(&current),
         "cpus for background threads, like 8-15,24-31",
         current,
         |state, _, text| {

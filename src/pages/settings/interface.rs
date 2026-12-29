@@ -11,7 +11,7 @@ const FLATPAK_EXPLANATION: &str =
 pub fn interface_row<'a>(state: &AppState, look: Look) -> PreferenceRow<'a> {
     let (title, subtitle, label, on_press) = match state.interface() {
         Interface::Graphical => (
-            "Use TUI launcher",
+            "Use Quadra in a terminal",
             "Your Quadra shortcut opens the terminal interface instead of this window",
             "Switch",
             Message::Alert(confirm_terminal_interface()),

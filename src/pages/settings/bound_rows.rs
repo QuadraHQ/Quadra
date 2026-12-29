@@ -1,17 +1,25 @@
-use crate::components::icon::Symbol;
-use crate::components::preferences::{PreferenceRow, icon_button, preference_row};
+use crate::components::choices::{Arrows, Item, choices};
+use crate::components::fields::{field, list};
+use crate::components::focus::{self, chooser};
+use crate::components::motion::SHORT;
+use crate::components::preferences::{PreferenceRow, in_segments, preference_row, segment};
+use crate::components::sizes::{BODY, CONTROL, FIELD_WIDTH, LONG_FIELD_WIDTH};
+use crate::components::slider::{SliderActions, slider};
 use crate::components::style::{self, Look};
 use crate::components::switch::switch as animated_switch;
 use crate::quadra::{Message, act};
-use crate::state::{AppState, Choice};
-use iced::widget::{pick_list, row, text, text_input};
+use crate::state::{AppState, Choice, EditedNumber};
+use iced::widget::{row, text};
 use iced::{Alignment, Element, Length};
 use std::fmt;
 use std::ops::RangeInclusive;
+use std::rc::Rc;
 
-const TYPED_NUMBER_WIDTH: f32 = 76.0;
+const SLIDER_NUMBER_WIDTH: f32 = 42.0;
+const SLIDER_NUMBER_SIDE: f32 = 6.0;
+pub const TYPED_NUMBER: &str = "typed-number";
 const LONGEST_FITTING_NAME: usize = 32;
-const LONG_NAMES_WIDTH: f32 = 280.0;
+const SHORTEST_NAME_WIDER_THAN_A_FIELD: usize = 12;
 const NOTHING_CHOSEN_LABEL: &str = "None";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,6 +67,20 @@ pub fn switch_row_when<'a>(
         .enabled(enabled)
 }
 
+fn width_of_choice<'a>(look: Look, labels: impl Iterator<Item = &'a str>) -> Length {
+    let longest = labels
+        .map(|label| label.chars().count())
+        .max()
+        .unwrap_or_default();
+    if longest > LONGEST_FITTING_NAME {
+        Length::Fixed(look.sized(LONG_FIELD_WIDTH))
+    } else if longest < SHORTEST_NAME_WIDER_THAN_A_FIELD {
+        Length::Fixed(look.sized(FIELD_WIDTH))
+    } else {
+        Length::Shrink
+    }
+}
+
 pub fn choice<'a, T>(
     look: Look,
     value: T,
@@ -69,17 +91,23 @@ where
     T: Choice + fmt::Debug + Send + Sync,
 {
     let options: Vec<Labeled<T>> = T::ALL.iter().copied().map(Labeled).collect();
-    let picker = pick_list(options, Some(Labeled(value)), move |Labeled(choice)| {
-        on_select(choice)
-    })
-    .font(look.font)
-    .text_size(look.sized(14.0))
-    .style(style::choice(look))
-    .menu_style(style::menu(look));
+    let on_select = Rc::new(on_select);
+    let select = on_select.clone();
+    let list = list(
+        look,
+        options.clone(),
+        Some(Labeled(value)),
+        width_of_choice(look, T::ALL.iter().map(|choice| choice.label())),
+        move |Labeled(choice)| select(choice),
+    );
+    let picker = chooser(list, &options, Some(&Labeled(value)), |Labeled(choice)| {
+        on_select(*choice)
+    });
     if enabled {
-        picker.into()
+        picker
     } else {
         text(value.label())
+            .size(look.sized(BODY))
             .font(look.font)
             .style(style::dimmed(look))
             .into()
@@ -118,57 +146,154 @@ where
 pub struct SpinRange {
     pub values: RangeInclusive<u32>,
     pub step: u32,
+    pub unit: &'static str,
 }
 
-pub fn spin_row<'a>(
+pub fn slider_row<'a>(
+    state: &AppState,
     look: Look,
-    title: &'a str,
+    title: &'static str,
     value: u32,
     range: SpinRange,
     set: fn(&AppState, u32),
     enabled: bool,
 ) -> PreferenceRow<'a> {
-    let (lowest, highest) = (*range.values.start(), *range.values.end());
-    let lower = value.saturating_sub(range.step).max(lowest);
-    let higher = value.saturating_add(range.step).min(highest);
-    let change_to = move |target: u32| {
-        (enabled && target != value).then(|| act(move |state| set(state, target)))
+    let values = range.values;
+    let in_range = {
+        let values = values.clone();
+        move |typed: &str| {
+            let number = typed.trim().parse().ok();
+            number.filter(|number| values.contains(number))
+        }
     };
-
-    let spinner = row![
-        icon_button(look, Symbol::Remove, "Decrease", change_to(lower)),
-        text(value.to_string())
-            .font(look.mono)
-            .size(look.sized(13.0))
-            .width(44)
-            .center(),
-        icon_button(look, Symbol::Add, "Increase", change_to(higher)),
-    ]
-    .spacing(2)
-    .align_y(Alignment::Center);
-
-    preference_row(look, title).suffix(spinner).enabled(enabled)
+    let edited = state.edited_number();
+    let (shown, typed) = match &edited {
+        EditedNumber::Dragged(edited, dragged) if edited == title => (*dragged, None),
+        EditedNumber::Typed(edited, typed)
+            if enabled
+                && edited == title
+                && in_range(typed).is_none_or(|number| number == value) =>
+        {
+            (value, Some(typed.as_str()))
+        }
+        _ => (value, None),
+    };
+    let actions = enabled.then(|| SliderActions {
+        on_drag: Box::new(move |value| {
+            act(move |state| {
+                state.set_edited_number(EditedNumber::Dragged(title.to_owned(), value));
+            })
+        }),
+        on_release: Box::new(move |value| {
+            act(move |state| {
+                state.set_edited_number(EditedNumber::None);
+                set(state, value);
+            })
+        }),
+    });
+    let width = look.sized(SLIDER_NUMBER_WIDTH);
+    let number: Element<'a, Message> = match typed {
+        Some(typed) => {
+            let is_valid = in_range(typed).is_some();
+            field(look, "", typed, is_valid)
+                .id(TYPED_NUMBER)
+                .width(width)
+                .align_x(Alignment::End)
+                .padding(look.inside(CONTROL, SLIDER_NUMBER_SIDE))
+                .on_input(move |typed| {
+                    let number = in_range(&typed);
+                    act(move |state| {
+                        let typed = typed.clone();
+                        state.set_edited_number(EditedNumber::Typed(title.to_owned(), typed));
+                        if let Some(number) = number {
+                            set(state, number);
+                        }
+                    })
+                })
+                .on_submit(act(|state| state.set_edited_number(EditedNumber::None)))
+                .into()
+        }
+        None => focus::button(
+            text(shown_number(shown, range.unit))
+                .font(look.font)
+                .size(look.sized(BODY))
+                .line_height(look.line())
+                .wrapping(text::Wrapping::None)
+                .width(Length::Fill)
+                .align_x(Alignment::End),
+        )
+        .padding(look.inside(CONTROL, 0.0))
+        .width(width)
+        .style(style::quiet(look))
+        .on_press_maybe(enabled.then(|| Message::TypeNumber(title, value)))
+        .into(),
+    };
+    preference_row(look, title)
+        .suffix(slider(look, shown, values, range.step, actions))
+        .suffix(number)
+        .controls_below(look.is_narrow)
+        .enabled(enabled)
 }
 
-pub fn typed_spin_row<'a>(
+fn shown_number(number: u32, unit: &str) -> String {
+    match number {
+        0 => "Off".to_owned(),
+        number => format!("{number}{unit}"),
+    }
+}
+
+pub fn segments<'a, T>(
+    look: Look,
+    value: T,
+    enabled: bool,
+    set: fn(&AppState, T),
+) -> Element<'a, Message>
+where
+    T: Choice + Send + Sync,
+{
+    let press = |choice| act(move |state| set(state, choice));
+    let items = T::ALL.iter().enumerate().map(|(position, &choice)| Item {
+        path: vec![position],
+        press: enabled.then(|| press(choice)),
+    });
+    let chosen = T::ALL.iter().position(|&choice| choice == value);
+    let segments = row(T::ALL.iter().map(|&choice| {
+        segment(look, choice.label(), choice == value)
+            .on_press_maybe(enabled.then(|| press(choice)))
+            .into()
+    }));
+    let segments = choices(
+        look.inner(),
+        segments,
+        items.collect(),
+        chosen,
+        Arrows::Choose,
+    )
+    .highlight_slides(SHORT);
+    in_segments(look, segments)
+}
+
+pub fn segments_row<'a, T>(
     look: Look,
     title: &'a str,
+    value: T,
+    set: fn(&AppState, T),
+) -> PreferenceRow<'a>
+where
+    T: Choice + Send + Sync,
+{
+    preference_row(look, title).suffix(segments(look, value, true, set))
+}
+
+pub fn number_field<'a>(
+    look: Look,
     value: u32,
     maximum: u32,
-    step: u32,
     set: fn(&AppState, u32),
     enabled: bool,
-) -> PreferenceRow<'a> {
-    let change_to = move |target: u32| {
-        (enabled && target != value).then(|| act(move |state| set(state, target)))
-    };
-    let input = text_input("0", &value.to_string())
-        .font(look.mono)
-        .size(look.sized(13.0))
-        .width(TYPED_NUMBER_WIDTH)
-        .align_x(Alignment::Center)
-        .padding([6, 8])
-        .style(style::input(look, true))
+) -> Element<'a, Message> {
+    let number = field(look, "0", &value.to_string(), true)
+        .width(look.sized(FIELD_WIDTH))
         .on_input_maybe(enabled.then_some(move |typed: String| {
             let typed = typed.trim();
             let number = if typed.is_empty() {
@@ -176,27 +301,25 @@ pub fn typed_spin_row<'a>(
             } else {
                 typed.parse().ok().filter(|number| *number <= maximum)
             };
-            number.and_then(change_to).unwrap_or(Message::Ignored)
+            match number {
+                Some(number) => act(move |state| set(state, number)),
+                None => Message::Ignored,
+            }
         }));
-    let spinner = row![
-        icon_button(
-            look,
-            Symbol::Remove,
-            "Decrease",
-            change_to(value.saturating_sub(step))
-        ),
-        input,
-        icon_button(
-            look,
-            Symbol::Add,
-            "Increase",
-            change_to(value.saturating_add(step).min(maximum))
-        ),
-    ]
-    .spacing(2)
-    .align_y(Alignment::Center);
+    focus::inert_when(!enabled, number)
+}
 
-    preference_row(look, title).suffix(spinner).enabled(enabled)
+pub fn number_row<'a>(
+    look: Look,
+    title: &'a str,
+    value: u32,
+    maximum: u32,
+    set: fn(&AppState, u32),
+    enabled: bool,
+) -> PreferenceRow<'a> {
+    preference_row(look, title)
+        .suffix(number_field(look, value, maximum, set, enabled))
+        .enabled(enabled)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -231,7 +354,10 @@ pub fn named_choice_row<'a>(
     enabled: bool,
 ) -> PreferenceRow<'a> {
     if !enabled {
-        let shown = text(chosen).font(look.font).style(style::dimmed(look));
+        let shown = text(chosen)
+            .size(look.sized(BODY))
+            .font(look.font)
+            .style(style::dimmed(look));
         return preference_row(look, title).suffix(shown).enabled(false);
     }
 
@@ -245,9 +371,8 @@ pub fn named_choice_row<'a>(
         action.message
     });
 
-    let has_long_entry = entries
-        .iter()
-        .any(|entry| entry.to_string().chars().count() > LONGEST_FITTING_NAME);
+    let labels: Vec<String> = entries.iter().map(NamedEntry::to_string).collect();
+    let width = width_of_choice(look, labels.iter().map(String::as_str));
     let selected = entries
         .iter()
         .find(|entry| matches!(entry, NamedEntry::Name(name) if *name == chosen))
@@ -258,20 +383,27 @@ pub fn named_choice_row<'a>(
         })
         .cloned();
 
-    let picker = pick_list(entries, selected, move |entry| match entry {
-        NamedEntry::Name(name) => act(move |state| set(state, name.clone())),
+    let choose = move |entry: &NamedEntry| match entry {
+        NamedEntry::Name(name) => {
+            let name = name.clone();
+            act(move |state| set(state, name.clone()))
+        }
         NamedEntry::Action(_) => action_message.clone().unwrap_or(Message::Ignored),
         NamedEntry::NothingChosen => Message::Ignored,
-    })
-    .width(if has_long_entry {
-        Length::Fixed(LONG_NAMES_WIDTH)
-    } else {
-        Length::Shrink
-    })
-    .font(look.font)
-    .text_size(look.sized(14.0))
-    .style(style::choice(look))
-    .menu_style(style::menu(look));
+    };
+    let select = choose.clone();
+    let list = list(
+        look,
+        entries.clone(),
+        selected.clone(),
+        width,
+        move |entry| select(&entry),
+    );
+    let names: Vec<NamedEntry> = entries
+        .into_iter()
+        .filter(|entry| matches!(entry, NamedEntry::Name(_)))
+        .collect();
+    let picker = chooser(list, &names, selected.as_ref(), choose);
 
     preference_row(look, title).suffix(picker)
 }
@@ -291,4 +423,16 @@ pub fn keep_named_choice_valid(
             set(state, first_name.clone());
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_say_their_unit_and_nothing_is_off() {
+        assert_eq!(shown_number(60, "%"), "60%");
+        assert_eq!(shown_number(3, " ms"), "3 ms");
+        assert_eq!(shown_number(0, "%"), "Off");
+    }
 }

@@ -1,29 +1,42 @@
 use super::built_in_themes::built_in;
-use super::imported_theme::{brightness, parse_color};
-use crate::state::{AppState, Theme};
-use iced::font::Weight;
-use iced::widget::{
-    button, container, pick_list, progress_bar, rule, scrollable, text, text_editor, text_input,
-    toggler,
+use super::imported_theme::parse_color;
+use super::palette::{
+    ThreeColors, mix, pole_of, readable_on, replaces_theme_surfaces, temporary_colors,
+    uses_high_contrast, visible_edge, worked_out,
 };
-use iced::{Background, Border, Color, Font, Shadow, Vector, color, overlay, theme};
+use crate::state::{AppState, Corners, Depth, Spacing, Theme};
+use iced::font::Weight;
+use iced::gradient::Linear;
+use iced::widget::{
+    button, container, pick_list, progress_bar, scrollable, text, text_editor, text_input,
+};
+use iced::{Background, Border, Color, Degrees, Font, Shadow, Vector, color, overlay, theme};
 
 pub const ARCHIVO: Font = Font::with_name("Archivo");
 pub const JETBRAINS_MONO: Font = Font::with_name("JetBrains Mono");
 
-pub const BODY_SIZE: f32 = 14.0;
-pub const CAPTION_SIZE: f32 = 12.0;
-pub const HEADING_SIZE: f32 = 12.0;
-pub const TITLE_SIZE: f32 = 26.0;
-pub const DIALOG_TITLE_SIZE: f32 = 17.0;
-const READABLE_CONTRAST: f32 = 4.5;
-const ON_ACCENT_TURNS_DARK: f32 = 0.6;
+const BAR_SHADOW: [(f32, f32); 6] = [
+    (0.0, 0.63),
+    (0.2, 0.45),
+    (0.4, 0.27),
+    (0.6, 0.14),
+    (0.8, 0.05),
+    (1.0, 0.0),
+];
+const OVER_ART: f32 = 0.82;
+const UNDER_PROBLEM: f32 = 0.88;
+const RAISED_ON_LIGHT: f32 = 0.12;
+const SOFT_RADIUS: f32 = 12.0;
+const ROUND_RADIUS: f32 = 20.0;
+const ROOMY_ROW_PADDING: f32 = 10.0;
+const COMPACT_ROW_PADDING: f32 = 5.0;
+const OUTLINED_BOX_OPACITY: f32 = 0.82;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Look {
     pub dark: bool,
     pub window: Color,
-    pub card: Color,
+    pub surface: Color,
     pub border: Color,
     pub strong_border: Color,
     pub text: Color,
@@ -37,22 +50,49 @@ pub struct Look {
     pub field: Color,
     pub dialog: Color,
     pub shade: Color,
-    pub bar: Color,
     pub destructive: Color,
     pub success: Color,
     pub warning: Color,
+    pub edge: Color,
     pub radius: f32,
+    pub is_soft: bool,
+    pub row_padding: f32,
+    pub is_narrow: bool,
     pub font: Font,
     pub mono: Font,
     pub text_scale: f32,
-    pub animates: bool,
 }
 
 impl Look {
     pub fn of(state: &AppState) -> Self {
+        let mut look = Self::colored(state);
+        look.edge = visible_edge(&look);
+        let on_panels = |color: Color| mix(look.surface, Color { a: 1.0, ..color }, color.a);
+        let (raised, hovered, pressed) = (look.raised, look.hovered, look.pressed);
+        let [raised, hovered, pressed] = [raised, hovered, pressed].map(on_panels);
+        (look.raised, look.hovered, look.pressed) = (raised, hovered, pressed);
+        if !look.dark {
+            look.raised = mix(look.surface, Color::BLACK, RAISED_ON_LIGHT);
+        }
+        look.radius = match state.corners() {
+            Corners::Theme => look.radius,
+            Corners::Square => 0.0,
+            Corners::Soft => SOFT_RADIUS,
+            Corners::Round => ROUND_RADIUS,
+        };
+        look.row_padding = match state.spacing() {
+            Spacing::Roomy => ROOMY_ROW_PADDING,
+            Spacing::Compact => COMPACT_ROW_PADDING,
+        };
+        look.is_soft = state.depth() == Depth::Soft
+            && !state.draws_in_software()
+            && !uses_high_contrast(state);
+        look
+    }
+
+    fn colored(state: &AppState) -> Self {
         let mut look = Self::of_theme(state);
         look.text_scale = state.text_size() as f32 / 100.0;
-        look.animates = state.motion() != crate::state::Animations::Off;
         let family = state.ui_font();
         if !family.is_empty() {
             let imported = state.imported_fonts();
@@ -66,20 +106,22 @@ impl Look {
                 ..Font::with_name(crate::utils::lasting_name(&family))
             };
         }
+        if let Some(colors) = temporary_colors(state, look.dark) {
+            return worked_out(colors, look);
+        }
+        if replaces_theme_surfaces(state) {
+            return worked_out(ThreeColors::chosen(state), look);
+        }
         if let Some(accent) = parse_color(&state.accent_color()) {
             look.accent = accent;
-            look.accent_text = accent;
-            look.on_accent = if brightness(accent) > ON_ACCENT_TURNS_DARK {
-                Color::BLACK
-            } else {
-                Color::WHITE
-            };
+            look.on_accent = pole_of(accent);
+            look.accent_text = readable_on(accent, look.window);
         }
         look
     }
 
     pub fn sized(&self, size: f32) -> f32 {
-        (size * self.text_scale).round()
+        (size * self.text_scale * 2.0).round() / 2.0
     }
 
     pub fn of_theme(state: &AppState) -> Self {
@@ -109,12 +151,37 @@ impl Look {
             theme::Palette {
                 background: self.window,
                 text: self.text,
-                primary: self.accent,
+                primary: self.accent_text,
                 success: self.success,
                 warning: self.warning,
                 danger: self.destructive,
             },
         )
+    }
+
+    pub fn with_colors(&self, color: impl Fn(fn(&Self) -> Color) -> Color) -> Self {
+        Self {
+            window: color(|look| look.window),
+            surface: color(|look| look.surface),
+            border: color(|look| look.border),
+            strong_border: color(|look| look.strong_border),
+            text: color(|look| look.text),
+            dimmed: color(|look| look.dimmed),
+            accent: color(|look| look.accent),
+            on_accent: color(|look| look.on_accent),
+            accent_text: color(|look| look.accent_text),
+            raised: color(|look| look.raised),
+            hovered: color(|look| look.hovered),
+            pressed: color(|look| look.pressed),
+            field: color(|look| look.field),
+            dialog: color(|look| look.dialog),
+            shade: color(|look| look.shade),
+            destructive: color(|look| look.destructive),
+            success: color(|look| look.success),
+            warning: color(|look| look.warning),
+            edge: color(|look| look.edge),
+            ..*self
+        }
     }
 
     pub fn app_style(&self) -> theme::Style {
@@ -124,12 +191,75 @@ impl Look {
         }
     }
 
-    pub fn selected_text(&self) -> Color {
-        let fill = luminance_over(self.pressed, self.window);
-        if contrast(luminance(self.accent_text), fill) >= READABLE_CONTRAST {
-            self.accent_text
+    pub fn inner(&self) -> Self {
+        Self {
+            radius: self.radius * 0.75,
+            ..*self
+        }
+    }
+
+    fn raised_fill(&self, color: Color) -> (Background, Shadow) {
+        let (light, shadow) = if self.dark { (0.07, 0.36) } else { (0.2, 0.1) };
+        self.lifted(
+            color,
+            tint(Color::WHITE, light),
+            0.6,
+            tint(Color::BLACK, shadow),
+            2.0,
+            5.0,
+        )
+    }
+
+    fn raised_main(&self, color: Color) -> (Background, Shadow) {
+        let light = if self.on_accent == Color::WHITE {
+            tint(Color::BLACK, 0.2)
         } else {
-            self.text
+            tint(Color::WHITE, 0.2)
+        };
+        let shadow = tint(Color::BLACK, if self.dark { 0.36 } else { 0.1 });
+        self.lifted(color, light, 0.7, shadow, 3.0, 10.0)
+    }
+
+    fn lifted(
+        &self,
+        color: Color,
+        top: Color,
+        clear_at: f32,
+        shadow: Color,
+        offset: f32,
+        blur_radius: f32,
+    ) -> (Background, Shadow) {
+        if !self.is_soft {
+            return (Background::Color(color), Shadow::default());
+        }
+        (
+            shaded(color, top, clear_at),
+            Shadow {
+                color: shadow,
+                offset: Vector::new(0.0, offset),
+                blur_radius,
+            },
+        )
+    }
+
+    pub fn sunk(&self, color: Color) -> Background {
+        if self.is_soft {
+            let shade = if self.dark { 0.34 } else { 0.09 };
+            shaded(color, tint(Color::BLACK, shade), 0.7)
+        } else {
+            Background::Color(color)
+        }
+    }
+
+    fn box_shadow(&self) -> Shadow {
+        if self.is_soft {
+            Shadow {
+                color: tint(Color::BLACK, if self.dark { 0.3 } else { 0.08 }),
+                offset: Vector::new(0.0, 4.0),
+                blur_radius: 14.0,
+            }
+        } else {
+            Shadow::default()
         }
     }
 
@@ -145,7 +275,7 @@ impl Look {
 const FALLBACK_LIGHT: Look = Look {
     dark: false,
     window: color!(0xfafafb),
-    card: color!(0xffffff),
+    surface: color!(0xebebed),
     border: Color::from_rgba(0.0, 0.0, 0.024, 0.09),
     strong_border: Color::from_rgba(0.0, 0.0, 0.024, 0.18),
     text: color!(0x323233),
@@ -159,21 +289,23 @@ const FALLBACK_LIGHT: Look = Look {
     field: Color::from_rgba(0.0, 0.0, 0.024, 0.06),
     dialog: color!(0xffffff),
     shade: Color::from_rgba(0.0, 0.0, 0.0, 0.3),
-    bar: color!(0xebebed),
     destructive: color!(0xe01b24),
     success: color!(0x2ec27e),
     warning: color!(0xe5a50a),
+    edge: color!(0x8a8a8d),
     radius: 8.0,
+    is_soft: false,
+    row_padding: ROOMY_ROW_PADDING,
+    is_narrow: false,
     font: Font::DEFAULT,
     mono: Font::MONOSPACE,
     text_scale: 1.0,
-    animates: true,
 };
 
 const FALLBACK_DARK: Look = Look {
     dark: true,
     window: color!(0x222226),
-    card: Color::from_rgba(1.0, 1.0, 1.0, 0.08),
+    surface: color!(0x2e2e32),
     border: Color::from_rgba(0.0, 0.0, 0.024, 0.36),
     strong_border: Color::from_rgba(1.0, 1.0, 1.0, 0.15),
     text: Color::WHITE,
@@ -187,22 +319,54 @@ const FALLBACK_DARK: Look = Look {
     field: Color::from_rgba(1.0, 1.0, 1.0, 0.08),
     dialog: color!(0x36363a),
     shade: Color::from_rgba(0.0, 0.0, 0.0, 0.5),
-    bar: color!(0x2e2e32),
     destructive: color!(0xc01c28),
     success: color!(0x26a269),
     warning: color!(0xcd9309),
+    edge: color!(0x8a8a8d),
     radius: 8.0,
+    is_soft: false,
+    row_padding: ROOMY_ROW_PADDING,
+    is_narrow: false,
     font: Font::DEFAULT,
     mono: Font::MONOSPACE,
     text_scale: 1.0,
-    animates: true,
 };
+
+fn tint(color: Color, opacity: f32) -> Color {
+    Color {
+        a: opacity,
+        ..color
+    }
+}
+
+fn laid_over(bottom: Color, top: Color) -> Color {
+    let opacity = top.a + bottom.a * (1.0 - top.a);
+    let channel = |bottom_channel: f32, top_channel: f32| {
+        (top_channel * top.a + bottom_channel * bottom.a * (1.0 - top.a))
+            / opacity.max(f32::EPSILON)
+    };
+    Color::from_rgba(
+        channel(bottom.r, top.r),
+        channel(bottom.g, top.g),
+        channel(bottom.b, top.b),
+        opacity,
+    )
+}
+
+fn shaded(color: Color, top: Color, clear_at: f32) -> Background {
+    iced::gradient::Linear::new(Degrees(180.0))
+        .add_stop(0.0, laid_over(color, top))
+        .add_stop(clear_at, color)
+        .into()
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Emphasis {
     Normal,
     Suggested,
     Destructive,
+    Outlined,
+    Waiting,
     Flat,
 }
 
@@ -224,6 +388,9 @@ pub fn emphasized(
                 look.destructive,
                 look.border(Color::TRANSPARENT),
             ),
+            Emphasis::Outlined | Emphasis::Waiting => {
+                (look.raised, look.text, look.border(look.edge))
+            }
             Emphasis::Flat => (
                 Color::TRANSPARENT,
                 look.text,
@@ -237,19 +404,26 @@ pub fn emphasized(
             (button::Status::Pressed, _) => look.pressed,
             _ => background,
         };
-        let is_disabled = status == button::Status::Disabled;
+        let is_disabled = status == button::Status::Disabled && emphasis != Emphasis::Waiting;
         let fade = |color: Color| if is_disabled { faded(color) } else { color };
+        let is_raised =
+            emphasis != Emphasis::Flat && !is_disabled && status != button::Status::Pressed;
+        let (background, shadow) = match (is_raised, emphasis) {
+            (false, _) => (Background::Color(fade(background)), Shadow::default()),
+            (true, Emphasis::Suggested) => look.raised_main(background),
+            (true, _) => look.raised_fill(background),
+        };
         button::Style {
-            background: Some(Background::Color(fade(background))),
+            background: Some(background),
             text_color: fade(text_color),
             border,
-            shadow: Shadow::default(),
+            shadow,
             snap: true,
         }
     }
 }
 
-pub fn tab(look: Look, selected: bool) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
+fn tab(look: Look, selected: bool) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
     move |_, status| {
         let background = match (selected, status) {
             (true, _) => look.pressed,
@@ -259,10 +433,10 @@ pub fn tab(look: Look, selected: bool) -> impl Fn(&iced::Theme, button::Status) 
         };
         button::Style {
             background: Some(Background::Color(background)),
-            text_color: if selected {
-                look.selected_text()
-            } else {
+            text_color: if selected || status == button::Status::Hovered {
                 look.text
+            } else {
+                look.dimmed
             },
             border: look.border(Color::TRANSPARENT),
             shadow: Shadow::default(),
@@ -271,23 +445,152 @@ pub fn tab(look: Look, selected: bool) -> impl Fn(&iced::Theme, button::Status) 
     }
 }
 
-pub fn window_button(look: Look) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
-    move |_, status| {
-        let background = match status {
-            button::Status::Hovered => look.hovered,
-            button::Status::Pressed => look.pressed,
-            _ => look.raised,
-        };
+pub fn quiet(look: Look) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
+    move |_, status| button::Style {
+        background: None,
+        text_color: if status == button::Status::Hovered {
+            look.text
+        } else {
+            look.dimmed
+        },
+        ..button::Style::default()
+    }
+}
+
+pub fn tab_in_group(
+    look: Look,
+    selected: bool,
+) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
+    move |theme, status| {
+        let style = tab(look, selected)(theme, status);
         button::Style {
-            background: Some(Background::Color(background)),
-            text_color: look.text,
-            border: Border {
-                radius: if look.radius > 0.0 { 100.0 } else { 0.0 }.into(),
-                ..Border::default()
-            },
-            shadow: Shadow::default(),
-            snap: true,
+            background: style.background.filter(|_| !selected),
+            ..style
         }
+    }
+}
+
+pub fn cover(look: Look) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
+    move |_, status| button::Style {
+        background: Some(Background::Color(match status {
+            button::Status::Hovered | button::Status::Pressed => {
+                laid_over(look.surface, look.hovered)
+            }
+            button::Status::Active | button::Status::Disabled => look.surface,
+        })),
+        text_color: look.text,
+        border: look.border(Color::TRANSPARENT),
+        shadow: look.box_shadow(),
+        snap: true,
+    }
+}
+
+pub fn theme_card(look: Look) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
+    move |_, status| button::Style {
+        background: (status == button::Status::Hovered).then_some(Background::Color(look.hovered)),
+        text_color: look.text,
+        border: look.border(Color::TRANSPARENT),
+        ..button::Style::default()
+    }
+}
+
+pub fn letter_tile(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
+    move |_| container::Style {
+        background: Some(Background::Color(laid_over(look.surface, look.raised))),
+        border: Border {
+            radius: iced::border::top(look.radius),
+            ..Border::default()
+        },
+        ..container::Style::default()
+    }
+}
+
+pub fn window_button(look: Look) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
+    move |_, status| button::Style {
+        background: match status {
+            button::Status::Hovered => Some(Background::Color(look.hovered)),
+            button::Status::Pressed => Some(Background::Color(look.pressed)),
+            button::Status::Active | button::Status::Disabled => None,
+        },
+        text_color: look.text,
+        border: Border {
+            radius: (look.radius * 0.5).into(),
+            ..Border::default()
+        },
+        shadow: Shadow::default(),
+        snap: true,
+    }
+}
+
+pub fn search(look: Look) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
+    move |_, status| button::Style {
+        background: Some(Background::Color(match status {
+            button::Status::Hovered | button::Status::Pressed => {
+                laid_over(look.surface, look.hovered)
+            }
+            button::Status::Active | button::Status::Disabled => look.surface,
+        })),
+        text_color: look.dimmed,
+        border: look.border(Color::TRANSPARENT),
+        shadow: Shadow::default(),
+        snap: true,
+    }
+}
+
+pub fn opener(look: Look) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
+    move |_, status| button::Style {
+        background: Some(match status {
+            button::Status::Hovered | button::Status::Pressed => Background::Color(look.hovered),
+            button::Status::Active | button::Status::Disabled => look.sunk(look.window),
+        }),
+        text_color: look.text,
+        border: look.border(look.edge),
+        shadow: Shadow::default(),
+        snap: true,
+    }
+}
+
+pub fn finder_panel(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
+    move |_| container::Style {
+        background: Some(Background::Color(look.surface)),
+        border: Border {
+            color: look.strong_border,
+            width: 1.0,
+            radius: (look.radius * 1.2).into(),
+        },
+        text_color: Some(look.text),
+        ..container::Style::default()
+    }
+}
+
+pub fn finder_shade(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
+    move |_| container::background(tint(look.window, 0.7))
+}
+
+pub fn finder_field(look: Look) -> impl Fn(&iced::Theme, text_input::Status) -> text_input::Style {
+    move |theme, status| text_input::Style {
+        background: Background::Color(Color::TRANSPARENT),
+        border: Border::default(),
+        ..input(look, true)(theme, status)
+    }
+}
+
+pub fn finder_result(
+    look: Look,
+    is_selected: bool,
+) -> impl Fn(&iced::Theme, button::Status) -> button::Style {
+    move |_, status| button::Style {
+        background: (is_selected || status == button::Status::Hovered)
+            .then_some(Background::Color(look.pressed)),
+        text_color: look.text,
+        ..button::Style::default()
+    }
+}
+
+pub fn outlined_strip(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
+    move |_| container::Style {
+        border: look.border(look.strong_border),
+        ..container::Style::default()
     }
 }
 
@@ -298,26 +601,29 @@ pub fn outline(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
     }
 }
 
-pub fn card(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
+pub fn settings_box(look: Look, is_filled: bool) -> impl Fn(&iced::Theme) -> container::Style {
     move |_| container::Style {
-        background: Some(Background::Color(look.card)),
+        background: Some(Background::Color(if is_filled {
+            look.surface
+        } else {
+            Color {
+                a: OUTLINED_BOX_OPACITY,
+                ..look.window
+            }
+        })),
         border: Border {
-            color: if look.dark {
-                look.border
-            } else {
+            color: if is_filled {
                 Color::TRANSPARENT
+            } else {
+                look.border
             },
             width: 1.0,
-            radius: (look.radius + 4.0 * f32::from(look.radius > 0.0)).into(),
+            radius: (look.radius * 1.15).into(),
         },
-        shadow: if look.dark {
-            Shadow::default()
+        shadow: if is_filled {
+            look.box_shadow()
         } else {
-            Shadow {
-                color: Color::from_rgba(0.0, 0.0, 0.024, 0.08),
-                offset: Vector::new(0.0, 1.0),
-                blur_radius: 3.0,
-            }
+            Shadow::default()
         },
         ..container::Style::default()
     }
@@ -329,12 +635,16 @@ pub fn dialog(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
         border: Border {
             color: look.strong_border,
             width: f32::from(look.dark),
-            radius: (look.radius * 1.5).into(),
+            radius: (look.radius * 1.2).into(),
         },
-        shadow: Shadow {
-            color: Color::from_rgba(0.0, 0.0, 0.0, 0.4),
-            offset: Vector::new(0.0, 8.0),
-            blur_radius: 32.0,
+        shadow: if look.is_soft {
+            Shadow {
+                color: Color::from_rgba(0.0, 0.0, 0.0, 0.4),
+                offset: Vector::new(0.0, 8.0),
+                blur_radius: 32.0,
+            }
+        } else {
+            Shadow::default()
         },
         text_color: Some(look.text),
         ..container::Style::default()
@@ -350,7 +660,24 @@ pub fn shade(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
 
 pub fn bar(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
     move |_| container::Style {
-        background: Some(Background::Color(look.bar)),
+        background: Some(Background::Color(look.surface)),
+        ..container::Style::default()
+    }
+}
+
+pub fn bar_shadow(look: Look, away: Degrees) -> impl Fn(&iced::Theme) -> container::Style {
+    let strength = match (look.is_soft, look.dark) {
+        (false, _) => 0.0,
+        (true, true) => 0.36,
+        (true, false) => 0.1,
+    };
+    let shadow = BAR_SHADOW
+        .into_iter()
+        .fold(Linear::new(away), |shadow, (at, share)| {
+            shadow.add_stop(at, tint(Color::BLACK, strength * share))
+        });
+    move |_| container::Style {
+        background: Some(Background::Gradient(shadow.into())),
         ..container::Style::default()
     }
 }
@@ -372,15 +699,6 @@ pub fn tooltip(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
     }
 }
 
-pub fn separator(look: Look) -> impl Fn(&iced::Theme) -> rule::Style {
-    move |_| rule::Style {
-        color: look.border,
-        radius: 0.0.into(),
-        fill_mode: rule::FillMode::Full,
-        snap: true,
-    }
-}
-
 pub fn dimmed(look: Look) -> impl Fn(&iced::Theme) -> text::Style {
     move |_| text::Style {
         color: Some(look.dimmed),
@@ -399,15 +717,14 @@ pub fn input(
         let border_color = match status {
             _ if !is_valid => look.destructive,
             text_input::Status::Focused { .. } => look.accent,
-            text_input::Status::Hovered => look.strong_border,
-            _ => look.border,
+            text_input::Status::Hovered => look.dimmed,
+            _ => look.edge,
         };
         text_input::Style {
-            background: Background::Color(look.field),
+            background: look.sunk(look.window),
             border: Border {
-                color: border_color,
                 width: 1.0 + f32::from(!is_valid),
-                radius: (look.radius * 0.75).into(),
+                ..look.border(border_color)
             },
             icon: look.dimmed,
             placeholder: look.dimmed,
@@ -462,53 +779,47 @@ pub fn log(look: Look) -> impl Fn(&iced::Theme, text_editor::Status) -> text_edi
     }
 }
 
-pub fn switch(look: Look) -> impl Fn(&iced::Theme, toggler::Status) -> toggler::Style {
-    move |_, status| {
-        let (is_toggled, is_disabled, is_hovered) = match status {
-            toggler::Status::Active { is_toggled } => (is_toggled, false, false),
-            toggler::Status::Hovered { is_toggled } => (is_toggled, false, true),
-            toggler::Status::Disabled { is_toggled } => (is_toggled, true, false),
-        };
-        let background = if is_toggled {
-            look.accent
-        } else {
-            look.pressed
-        };
-        let background = if is_hovered {
-            lighten(background, 0.05)
-        } else {
-            background
-        };
-        let foreground = match (is_toggled, look.radius > 0.0) {
-            (_, true) => Color::WHITE,
-            (true, false) => look.on_accent,
-            (false, false) => look.dimmed,
-        };
-        let fade = |color: Color| if is_disabled { faded(color) } else { color };
-        toggler::Style {
-            background: Background::Color(fade(background)),
-            background_border_width: 0.0,
-            background_border_color: Color::TRANSPARENT,
-            foreground: Background::Color(fade(foreground)),
-            foreground_border_width: 0.0,
-            foreground_border_color: Color::TRANSPARENT,
-            text_color: Some(look.text),
-            border_radius: Some(if look.radius > 0.0 { 100.0 } else { 0.0 }.into()),
-            padding_ratio: 0.12,
-        }
+pub fn over_art(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
+    ground(look, OVER_ART)
+}
+
+pub fn problem_over_art(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
+    ground(look, UNDER_PROBLEM)
+}
+
+fn ground(look: Look, opacity: f32) -> impl Fn(&iced::Theme) -> container::Style {
+    move |_| container::Style {
+        background: Some(Background::Color(look.surface.scale_alpha(opacity))),
+        border: Border {
+            radius: look.radius.into(),
+            ..Border::default()
+        },
+        ..container::Style::default()
     }
 }
 
-pub fn choice(look: Look) -> impl Fn(&iced::Theme, pick_list::Status) -> pick_list::Style {
+pub fn segments(look: Look) -> impl Fn(&iced::Theme) -> container::Style {
+    move |_| container::Style {
+        background: Some(look.sunk(look.window)),
+        border: look.border(look.border),
+        ..container::Style::default()
+    }
+}
+
+pub fn choice_behind_label(
+    look: Look,
+) -> impl Fn(&iced::Theme, pick_list::Status) -> pick_list::Style {
     move |_, status| pick_list::Style {
-        text_color: look.text,
-        placeholder_color: look.dimmed,
+        text_color: Color::TRANSPARENT,
+        placeholder_color: Color::TRANSPARENT,
         handle_color: look.dimmed,
-        background: Background::Color(match status {
-            pick_list::Status::Hovered | pick_list::Status::Opened { .. } => look.hovered,
-            pick_list::Status::Active => look.raised,
-        }),
-        border: look.border(Color::TRANSPARENT),
+        background: match status {
+            pick_list::Status::Hovered | pick_list::Status::Opened { .. } => {
+                Background::Color(look.hovered)
+            }
+            pick_list::Status::Active => look.sunk(look.window),
+        },
+        border: look.border(look.edge),
     }
 }
 
@@ -517,8 +828,8 @@ pub fn menu(look: Look) -> impl Fn(&iced::Theme) -> overlay::menu::Style {
         background: Background::Color(look.dialog),
         border: look.border(look.strong_border),
         text_color: look.text,
-        selected_text_color: look.on_accent,
-        selected_background: Background::Color(look.accent),
+        selected_text_color: look.text,
+        selected_background: Background::Color(look.pressed),
         shadow: Shadow {
             color: Color::from_rgba(0.0, 0.0, 0.0, 0.3),
             offset: Vector::new(0.0, 4.0),
@@ -535,6 +846,14 @@ pub fn progress(look: Look) -> impl Fn(&iced::Theme) -> progress_bar::Style {
             radius: (look.radius * 0.5).into(),
             ..Border::default()
         },
+    }
+}
+
+pub fn download(look: Look) -> impl Fn(&iced::Theme) -> progress_bar::Style {
+    move |_| progress_bar::Style {
+        background: Background::Color(look.surface),
+        bar: Background::Color(look.pressed),
+        border: look.border(look.edge),
     }
 }
 
@@ -608,11 +927,12 @@ pub fn luminance(color: Color) -> f32 {
     0.2126 * red + 0.7152 * green + 0.0722 * blue
 }
 
+#[cfg(test)]
 fn luminance_over(top: Color, bottom: Color) -> f32 {
     luminance(top) * top.a + luminance(bottom) * (1.0 - top.a)
 }
 
-fn contrast(first: f32, second: f32) -> f32 {
+pub fn contrast(first: f32, second: f32) -> f32 {
     (first.max(second) + 0.05) / (first.min(second) + 0.05)
 }
 
@@ -622,23 +942,16 @@ mod tests {
     use crate::state::Choice;
 
     #[test]
-    fn selected_tabs_stay_readable_in_every_theme() {
+    fn chosen_and_other_tabs_stay_readable_in_every_theme() {
         let looks = Theme::ALL
             .iter()
             .map(|&theme| Look::for_theme(theme))
             .chain([FALLBACK_LIGHT, FALLBACK_DARK]);
         for look in looks {
-            let fill = luminance_over(look.pressed, look.window);
-            let shown = luminance(look.selected_text());
-            assert!(contrast(shown, fill) >= READABLE_CONTRAST, "{look:?}");
+            let chosen = luminance_over(look.pressed, look.window);
+            assert!(contrast(luminance(look.text), chosen) >= 4.5, "{look:?}");
+            let window = luminance(look.window);
+            assert!(contrast(luminance(look.dimmed), window) >= 4.5, "{look:?}");
         }
-    }
-
-    #[test]
-    fn selected_tabs_keep_the_accent_where_it_reads() {
-        let ember = Look::for_theme(Theme::Ember);
-        let aurora = Look::for_theme(Theme::Aurora);
-        assert_eq!(ember.selected_text(), ember.accent_text);
-        assert_eq!(aurora.selected_text(), aurora.text);
     }
 }

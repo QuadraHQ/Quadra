@@ -121,6 +121,10 @@ pub fn regions_cache_file() -> PathBuf {
         .join("rovalra-regions.json")
 }
 
+pub fn game_art_directory() -> PathBuf {
+    cache_directory().join("quadra").join("game-art")
+}
+
 pub fn mods_directory() -> PathBuf {
     quadra_data_directory().join("modifications")
 }

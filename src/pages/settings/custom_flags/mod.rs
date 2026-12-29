@@ -1,14 +1,16 @@
 mod transfer;
 
+use crate::components::fields::field;
 use crate::components::icon::Symbol;
 use crate::components::ignored_flag_icon::ignored_flag_icon;
 use crate::components::preferences::{icon_button, preference_group, push_button};
-use crate::components::style::{self, Emphasis, Look};
+use crate::components::sizes::{CONTROL_GAP, SMALL};
+use crate::components::style::{Emphasis, Look};
 use crate::pages::settings::SettingsMessage;
 use crate::pages::settings::fast_flag_allowlist::is_listed;
 use crate::quadra::Message;
 use crate::state::{AppState, Client, FastFlagValue, FastFlags};
-use iced::widget::{Id, operation, row, text_input};
+use iced::widget::{Id, operation, row};
 use iced::{Alignment, Element, Task};
 use std::collections::BTreeMap;
 
@@ -37,9 +39,7 @@ fn is_shown_elsewhere(client: Client, name: &str) -> bool {
 
 fn description(client: Client) -> &'static str {
     match client {
-        Client::Player => {
-            "Any other FastFlag, written as NAME=value. Roblox only honours allowlisted flags."
-        }
+        Client::Player => "Any other flag, written as NAME=value.",
         Client::Studio => "FastFlags for Roblox Studio, written as NAME=value.",
     }
 }
@@ -120,10 +120,10 @@ pub fn custom_flags_group<'a>(flags: &'a CustomFlags, look: Look) -> Element<'a,
             "Add a flag",
             Some(message(client, CustomFlagMessage::Add))
         ),
-        push_button(look, "Import", Emphasis::Flat).on_press(Message::ShowFlagImport(client)),
-        push_button(look, "Export", Emphasis::Flat).on_press(Message::ShowFlagExport(client)),
+        push_button(look, "Import", Emphasis::Normal).on_press(Message::ShowFlagImport(client)),
+        push_button(look, "Export", Emphasis::Normal).on_press(Message::ShowFlagExport(client)),
     ]
-    .spacing(6)
+    .spacing(CONTROL_GAP)
     .align_y(Alignment::Center);
 
     let rows = flags.rows.iter().enumerate().map(|(position, flag)| {
@@ -132,12 +132,10 @@ pub fn custom_flags_group<'a>(flags: &'a CustomFlags, look: Look) -> Element<'a,
                 (client == Client::Player).then(|| ignored_flag_icon(flag_of(&flag.text).0, look)),
             )
             .push(
-                text_input("NAME=value", &flag.text)
-                    .id(flag.id.clone())
+                field(look, "NAME=value", &flag.text, true)
                     .font(look.mono)
-                    .size(look.sized(13.0))
-                    .padding([7, 10])
-                    .style(style::input(look, true))
+                    .size(look.sized(SMALL))
+                    .id(flag.id.clone())
                     .on_input(move |text| {
                         message(client, CustomFlagMessage::Changed(position, text))
                     }),
@@ -148,8 +146,7 @@ pub fn custom_flags_group<'a>(flags: &'a CustomFlags, look: Look) -> Element<'a,
                 "Remove this flag",
                 Some(message(client, CustomFlagMessage::Remove(position))),
             ))
-            .spacing(8)
-            .padding([6, 12])
+            .spacing(CONTROL_GAP)
             .align_y(Alignment::Center)
     });
 

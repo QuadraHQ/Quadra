@@ -1,13 +1,13 @@
 use super::{Settings, SettingsMessage};
 use crate::backend;
-use crate::components::preferences::{preference_group, preference_row, push_button};
+use crate::components::preferences::{preference_group, preference_row, push_button, quiet_button};
 use crate::components::style::{Emphasis, Look};
 use crate::quadra::{Message, act};
 use crate::state::AppState;
-use iced::{Element, Length};
+use iced::Element;
 
 const BYTES_PER_MEGABYTE: u64 = 1_000_000;
-const CACHE_SUBTITLE: &str = "Deletes the downloaded interface updates and assets. Your sign-in is kept, and the next launch downloads them again";
+const CACHE_SUBTITLE: &str = "Helps when Roblox looks broken. You stay signed in";
 
 pub fn support_group<'a>(
     settings: &'a Settings,
@@ -23,8 +23,17 @@ pub fn support_group<'a>(
     preference_group(look)
         .title("Support")
         .push(
+            preference_row(look, "Roblox log")
+                .subtitle("See what went wrong")
+                .suffix(
+                    push_button(look, "Show", Emphasis::Normal)
+                        .on_press(Message::ShowLogs(state.selected_client())),
+                ),
+        )
+        .push(
             preference_row(look, "Diagnostics")
-                .subtitle("Save your settings, hardware details and recent Roblox log for a bug report. Cookies and join tickets are removed")
+                .subtitle("Everything needed for a bug report, without passwords")
+            .details("Save your settings, hardware details and recent Roblox log for a bug report. Cookies and join tickets are removed")
                 .suffix(
                     push_button(look, "Collect", Emphasis::Normal)
                         .on_press_maybe(is_idle.then(|| act(backend::collect_diagnostics_in_background))),
@@ -39,9 +48,7 @@ pub fn support_group<'a>(
                 ),
         )
         .push(
-            push_button(look, "About Quadra", Emphasis::Flat)
-                .on_press(Message::ShowAbout)
-                .width(Length::Fill),
+            quiet_button(look, None, "About Quadra").on_press(Message::ShowAbout),
         )
         .into()
 }

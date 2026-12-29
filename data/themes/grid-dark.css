@@ -1,6 +1,7 @@
 :root {
   --name: "Grid Dark";
   --window: #10141b;
+  --surface: #1a212c;
   --title-bar: rgba(16, 20, 27, 0.86);
   --card: rgba(30, 30, 30, 0.4);
   --dialog: #18212c;

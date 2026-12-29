@@ -28,7 +28,7 @@ pub fn studio_section<'a>(
     vec![
         preference_group(look)
             .title("Roblox Studio")
-            .description("These settings apply to Roblox Studio only. Everything else is shared.")
+            .description("Only for Studio. Everything else is shared.")
             .push(runner_row)
             .into(),
         launch_wrapper_group(settings, state, Client::Studio, look),

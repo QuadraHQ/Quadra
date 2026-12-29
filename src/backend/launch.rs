@@ -2,7 +2,7 @@ use super::launch_request::StudioTarget;
 use super::runners::Runner;
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    cpu_limit, fast_flags, gpus, live_log, mods, paths, prefix, release_channel, roblox,
+    cpu_limit, fast_flags, gpus, live_log, loadouts, mods, paths, prefix, release_channel, roblox,
     rosemary_tuning, telemetry,
 };
 use crate::main_loop::{spawn_local, timeout_once};
@@ -46,6 +46,7 @@ pub fn start_roblox(
     state: &AppState,
     runner: &Runner,
     launch_uri: Option<&str>,
+    universe_id: Option<u64>,
 ) -> anyhow::Result<()> {
     fast_flags::write_client_settings(&state.fast_flags())?;
     if let Some(prefix_directory) = prefix::directory_for(&state.prefix()) {
@@ -57,7 +58,14 @@ pub fn start_roblox(
     if let Some(launch_uri) = launch_uri {
         command.args([PROTOCOL_STRING_ARGUMENT, launch_uri]);
     }
-    command.envs(rosemary_environment(state, Client::Player));
+    let settings = loadouts::settings_for_start(state, universe_id);
+    for name in rosemary_tuning::GRAPHICS_VARIABLES
+        .into_iter()
+        .chain(rosemary_tuning::SPEED_VARIABLES)
+    {
+        command.env_remove(name);
+    }
+    command.envs(rosemary_environment(&settings, Client::Player));
     let web_window = state
         .web_window()
         .then(|| WebWindow::for_prefix(prefix::directory_for(&state.prefix()).as_deref()))
@@ -137,6 +145,9 @@ fn run(
         let crashed = !exited_cleanly && state.session(client) != Session::Stopping;
         if client == Client::Player {
             state.set_playtime_seconds(state.playtime_seconds() + started_at.elapsed().as_secs());
+            if crashed {
+                super::playing::crashed(&state);
+            }
             report_mods_set_aside(&state, crashed);
         }
         state.set_session(client, Session::Closed);

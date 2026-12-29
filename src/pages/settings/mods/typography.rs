@@ -1,11 +1,12 @@
 use crate::components::file_row::{ChosenPath, Pick, file_row};
+use crate::components::one_line::one_line;
 use crate::components::picker::{Card, Opener, choosing, picker_card, picker_grid, picker_row};
 use crate::components::preferences::{preference_group, searchable};
+use crate::components::sizes::BODY;
 use crate::components::style::Look;
 use crate::pages::settings::appearance::font_sample;
 use crate::quadra::Message;
 use crate::state::{AppState, Choice, FontStyle, Picker};
-use iced::widget::text;
 use iced::{Background, Element, Font};
 
 const FONT_FILES: &[Pick] = &[Pick::File(&["ttf", "otf"])];
@@ -26,10 +27,14 @@ pub fn typography_group<'a>(state: &AppState, look: Look) -> Element<'a, Message
                 picker: Picker::GameFont,
                 title: "Font",
                 subtitle: "Replaces the text font inside the game",
-                shown: text(style.label())
-                    .font(font_of(style, look))
-                    .size(look.sized(14.0))
-                    .into(),
+                shown: one_line(
+                    style.label(),
+                    font_of(style, look),
+                    look.sized(BODY),
+                    look.line(),
+                )
+                .fills()
+                .into(),
             },
         ))
         .push_maybe(
@@ -58,7 +63,6 @@ fn game_font_picker<'a>(chosen: FontStyle, look: Look) -> Element<'a, Message> {
                     label: style.label().to_owned(),
                     is_chosen: style == chosen,
                     on_press: choosing(move |state| state.set_font_style(style)),
-                    trailing: None,
                 },
             )
         }),

@@ -1,5 +1,5 @@
 use crate::backend::StudioTarget;
-use crate::pages::servers::place_link::place_id_in;
+use crate::pages::games::place_link::place_id_in;
 use crate::state::{AppState, Client};
 use crate::utils::{home_directory, scheme_of};
 use std::path::PathBuf;
@@ -25,7 +25,7 @@ pub fn roblox_link(text: &str) -> Result<String, String> {
 }
 
 pub fn place_id(text: &str) -> Result<u64, String> {
-    place_id_in(text).ok_or_else(|| "enter a place id or a roblox.com game link".to_owned())
+    place_id_in(text).map_err(str::to_lowercase)
 }
 
 fn expand_home(text: &str) -> PathBuf {

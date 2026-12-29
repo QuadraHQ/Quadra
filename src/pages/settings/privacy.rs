@@ -12,9 +12,8 @@ pub fn privacy_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
             switch_row(look, "Block Roblox telemetry", state.block_telemetry(), |state, on| {
                 state.set_block_telemetry(on)
             })
-            .subtitle(
-                "Makes Roblox's telemetry and crash-upload hosts unreachable. Applies the next time Roblox starts",
-            ),
+            .subtitle("Roblox can't send usage and crash reports")
+            .details("Makes Roblox's telemetry and crash-upload hosts unreachable. Applies the next time Roblox starts"),
         )
         .into()
 }

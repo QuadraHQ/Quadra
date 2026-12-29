@@ -23,7 +23,7 @@ pub fn appimages_group<'a>(state: &AppState, look: Look) -> Option<Element<'a, M
     Some(
         preference_group(look)
             .title("AppImages")
-            .description("Rosemary AppImages you added. Quadra runs its own unpacked copy of each.")
+            .description("Rosemary builds you added yourself.")
             .extend(rows)
             .into(),
     )

@@ -1,10 +1,9 @@
 use super::icon::Symbol;
-use super::preferences::{icon_button, preference_row};
-use super::style::Look;
+use super::preferences::{PreferenceRow, icon_button, preference_row, push_button};
+use super::style::{Emphasis, Look};
 use crate::quadra::{Message, act};
 use crate::state::AppState;
 use crate::utils::path_for_display;
-use iced::Element;
 use std::path::Path;
 
 const NOTHING_CHOSEN: &str = "Nothing chosen";
@@ -52,7 +51,7 @@ pub fn file_row<'a>(
     chosen_path: ChosenPath,
     title: &'a str,
     picks: &'static [Pick],
-) -> Element<'a, Message> {
+) -> PreferenceRow<'a> {
     let path = chosen_path.get(state);
     let mut row = preference_row(look, title).subtitle(shown(&path));
 
@@ -65,19 +64,17 @@ pub fn file_row<'a>(
         ));
     }
     for &pick in picks {
-        let (symbol, explanation) = match pick {
-            Pick::File(_) => (Symbol::File, "Choose a file"),
-            Pick::Folder => (Symbol::Folder, "Choose a folder"),
+        let label = match pick {
+            Pick::Folder if picks.len() > 1 => "Choose a folder…",
+            Pick::File(_) | Pick::Folder => "Choose…",
         };
-        row = row.suffix(icon_button(
-            look,
-            symbol,
-            explanation,
-            Some(Message::PickPath(chosen_path, pick)),
-        ));
+        row = row.suffix(
+            push_button(look, label, Emphasis::Normal)
+                .on_press(Message::PickPath(chosen_path, pick)),
+        );
     }
 
-    row.into()
+    row
 }
 
 fn shown(path: &str) -> String {

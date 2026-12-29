@@ -10,6 +10,7 @@ use super::targets::{self, launch_problem};
 use super::ui::{InputView, ListView, Look, RowKind, RowView, Screen, Task, View};
 use crate::backend::{self, LaunchRequest};
 use crate::components::play_action::PlayAction;
+use crate::state::NextGame;
 use crate::state::{
     AppState, Client, LogChange, Session, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
 };
@@ -290,7 +291,11 @@ impl App {
     }
 
     fn notice(&self) -> Option<String> {
-        let error = self.state.error_message();
+        let problem = self.state.start_problem();
+        let error = match problem {
+            Some(problem) => problem.failure.explanation(),
+            None => self.state.error_message(),
+        };
         let current = self.notices.current();
         let text = if error.is_empty() { &current } else { &error };
         (!text.is_empty()).then(|| text.to_lowercase())
@@ -499,6 +504,7 @@ impl App {
         if self.notice().is_some() {
             if matches!(key.code, KeyCode::Esc | KeyCode::Enter) {
                 self.state.set_error_message("");
+                self.state.set_start_problem(None);
                 self.notices.clear();
             }
             return;
@@ -658,7 +664,7 @@ impl App {
                 Client::Player,
                 "place id or roblox.com link of the game",
                 Rc::new(|state, _, text| {
-                    backend::join_game(state, targets::place_id(text)?);
+                    backend::play_game(state, NextGame::any_server(targets::place_id(text)?));
                     Ok(())
                 }),
             ),

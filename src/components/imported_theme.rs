@@ -1,4 +1,5 @@
 use super::gradient_backdrop::Glow;
+use super::palette::{mix, pole_of};
 use super::style::Look;
 use crate::state::BackgroundAnimation;
 use iced::{Color, Degrees, Font};
@@ -16,6 +17,7 @@ pub struct ImportedTheme {
     pub pattern_color: Color,
     pub animation: BackgroundAnimation,
     pub animation_colors: Vec<Color>,
+    pub scenery: Vec<(String, String)>,
     pub problems: Vec<String>,
 }
 
@@ -40,8 +42,9 @@ struct Declared {
     animation_colors: Vec<Color>,
 }
 
-const COLOR_PROPERTIES: [&str; 19] = [
+const COLOR_PROPERTIES: [&str; 20] = [
     "window",
+    "surface",
     "card",
     "border",
     "strong-border",
@@ -60,6 +63,16 @@ const COLOR_PROPERTIES: [&str; 19] = [
     "destructive",
     "success",
     "warning",
+];
+
+pub const SCENERY_PROPERTIES: [&str; 7] = [
+    "font",
+    "mono-font",
+    "background",
+    "pattern",
+    "pattern-color",
+    "animation",
+    "animation-colors",
 ];
 
 pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> {
@@ -84,6 +97,10 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
         });
     }
 
+    let scenery = declarations(css)
+        .into_iter()
+        .filter(|(property, _)| SCENERY_PROPERTIES.contains(&property.as_str()))
+        .collect();
     let look = look_from(&declared);
     Ok(ImportedTheme {
         name: declared
@@ -99,6 +116,7 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
         }),
         animation: declared.animation.unwrap_or(BackgroundAnimation::None),
         animation_colors: declared.animation_colors.clone(),
+        scenery,
         problems,
     })
 }
@@ -171,6 +189,8 @@ fn declare(declared: &mut Declared, property: &str, value: &str) -> Result<(), S
     Ok(())
 }
 
+const CARD_OF_OTHER_THEMES: [Color; 2] = [Color::WHITE, Color::from_rgba(1.0, 1.0, 1.0, 0.08)];
+
 fn look_from(declared: &Declared) -> Look {
     let declared_color = |name: &str| {
         declared
@@ -181,27 +201,30 @@ fn look_from(declared: &Declared) -> Look {
             .map(|&(_, color)| color)
     };
     let window = declared_color("window");
-    let dark = window.is_none_or(|window| brightness(window) < 0.5);
+    let dark = window.is_none_or(|window| pole_of(window) == Color::WHITE);
     let base = Look::fallback(dark);
     let window = window.unwrap_or(base.window);
     let text = declared_color("text").unwrap_or(base.text);
     let accent = declared_color("accent").unwrap_or(base.accent);
     let toward_text = |amount| mix(window, text, amount);
+    let card = declared_color("card").unwrap_or(CARD_OF_OTHER_THEMES[usize::from(dark)]);
+    let bar = declared_color("title-bar").unwrap_or_else(|| toward_text(0.04));
+    let surface = declared_color("surface").unwrap_or(if bar.a == 1.0 {
+        bar
+    } else {
+        mix(window, Color { a: 1.0, ..card }, card.a)
+    });
 
     Look {
         dark,
         window,
-        card: declared_color("card").unwrap_or(base.card),
+        surface: Color { a: 1.0, ..surface },
         border: declared_color("border").unwrap_or(base.border),
         strong_border: declared_color("strong-border").unwrap_or(base.strong_border),
         text,
         dimmed: declared_color("dimmed").unwrap_or_else(|| toward_text(0.6)),
         accent,
-        on_accent: declared_color("on-accent").unwrap_or(if brightness(accent) > 0.6 {
-            Color::BLACK
-        } else {
-            Color::WHITE
-        }),
+        on_accent: declared_color("on-accent").unwrap_or_else(|| pole_of(accent)),
         accent_text: declared_color("accent-text").unwrap_or(accent),
         raised: declared_color("raised").unwrap_or(base.raised),
         hovered: declared_color("hovered").unwrap_or(base.hovered),
@@ -209,15 +232,17 @@ fn look_from(declared: &Declared) -> Look {
         field: declared_color("field").unwrap_or(base.field),
         dialog: declared_color("dialog").unwrap_or_else(|| toward_text(0.07)),
         shade: declared_color("shade").unwrap_or(base.shade),
-        bar: declared_color("title-bar").unwrap_or_else(|| toward_text(0.04)),
         destructive: declared_color("destructive").unwrap_or(base.destructive),
         success: declared_color("success").unwrap_or(base.success),
         warning: declared_color("warning").unwrap_or(base.warning),
+        edge: base.edge,
+        is_soft: base.is_soft,
+        row_padding: base.row_padding,
+        is_narrow: base.is_narrow,
         radius: declared.radius.unwrap_or(base.radius),
         font: declared.font.as_deref().map_or(base.font, font_named),
         mono: declared.mono_font.as_deref().map_or(base.mono, font_named),
         text_scale: base.text_scale,
-        animates: base.animates,
     }
 }
 
@@ -227,15 +252,6 @@ fn font_named(family: &str) -> Font {
 
 pub fn brightness(color: Color) -> f32 {
     0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b
-}
-
-fn mix(from: Color, to: Color, amount: f32) -> Color {
-    Color::from_rgba(
-        from.r + (to.r - from.r) * amount,
-        from.g + (to.g - from.g) * amount,
-        from.b + (to.b - from.b) * amount,
-        from.a + (to.a - from.a) * amount,
-    )
 }
 
 fn unquoted(value: &str) -> &str {
@@ -436,6 +452,15 @@ mod tests {
     "#;
 
     #[test]
+    fn text_on_an_imported_accent_has_contrast() {
+        let css = ":root { --window: #101010; --accent: #ff8000; }";
+        assert_eq!(
+            parse_theme("file", css).unwrap().look.on_accent,
+            Color::BLACK
+        );
+    }
+
+    #[test]
     fn reads_a_whole_theme() {
         let theme = parse_theme("midnight", MIDNIGHT).unwrap();
         assert_eq!(theme.name, "Midnight");
@@ -455,6 +480,17 @@ mod tests {
         assert!(!theme.look.dark);
         assert_eq!(theme.name, "sand");
         assert_eq!(theme.animation, BackgroundAnimation::None);
+    }
+
+    #[test]
+    fn themes_without_a_surface_get_one_from_their_bar_or_cards() {
+        let surface = |css: &str| hex(parse_theme("some", css).unwrap().look.surface);
+        assert_eq!(surface("--window: #000; --surface: #123456;"), "#123456");
+        assert_eq!(surface("--window: #000; --title-bar: #222222;"), "#222222");
+        assert_eq!(
+            surface("--window: #000; --title-bar: rgba(0,0,0,.5); --card: rgba(255,255,255,.2);"),
+            "#333333"
+        );
     }
 
     #[test]

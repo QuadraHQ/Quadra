@@ -18,14 +18,12 @@ use rows::{NumberRange, Rows, ShownAs, change};
 const ENGINE_QUALITY: NumberRange = NumberRange {
     lowest: 0.0,
     highest: 21.0,
-    step: 1.0,
     digits: 0,
     shown_as: ShownAs::Integer,
 };
 const FRACTION_VOLUME: NumberRange = NumberRange {
     lowest: 0.0,
     highest: 100.0,
-    step: 10.0,
     digits: 0,
     shown_as: ShownAs::Percentage,
 };
@@ -36,7 +34,6 @@ const VOICE_CHAT_VOLUME: NumberRange = NumberRange {
 const MOUSE_SENSITIVITY: NumberRange = NumberRange {
     lowest: 0.01,
     highest: 4.0,
-    step: 0.05,
     digits: 2,
     shown_as: ShownAs::Decimal,
 };
@@ -191,9 +188,9 @@ fn status_description(saved: &RobloxSettings, is_running: bool) -> String {
             "Close Roblox to change these. It overwrites its settings file while it runs."
                 .to_owned()
         }
-        RobloxSettings::Found(_) => "The settings Roblox keeps in its GlobalBasicSettings file. \
-             Change them while Roblox is closed. Some may have no effect."
-            .to_owned(),
+        RobloxSettings::Found(_) => {
+            "Roblox's own settings. Change them while Roblox is closed.".to_owned()
+        }
     }
 }
 

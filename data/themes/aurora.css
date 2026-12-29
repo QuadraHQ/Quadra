@@ -1,6 +1,7 @@
 :root {
   --name: "Aurora";
   --window: #140d24;
+  --surface: #231738;
   --title-bar: rgba(20, 13, 36, 0.55);
   --card: rgba(255, 255, 255, 0.06);
   --dialog: #1e1535;

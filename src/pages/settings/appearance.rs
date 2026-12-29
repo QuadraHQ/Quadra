@@ -1,16 +1,27 @@
 use super::SettingsMessage;
-use super::bound_rows::{SpinRange, choice_row, spin_row, switch_row};
+use super::bound_rows::{SpinRange, choice_row, segments_row, slider_row, switch_row};
+use super::colors::color_input;
+use crate::components::boxes::content_width;
+use crate::components::choices::{Arrows, Item, choices};
+use crate::components::color_choice;
+use crate::components::confirm_dialog::confirm_destruction;
 use crate::components::file_row::{ChosenPath, Pick, file_row};
 use crate::components::gpu_or::gpu_or;
 use crate::components::gradient_backdrop::gradient_backdrop;
-use crate::components::icon::{self, Symbol};
-use crate::components::imported_theme::{hex, parse_color};
+use crate::components::icon::Symbol;
+use crate::components::one_line::one_line;
+use crate::components::outlined::{framed, outlined};
 use crate::components::picker::{
-    Card, Opener, adding_card, card_button, choosing, picker_card, picker_grid, picker_row,
+    Card, Opener, adding_card, choosing, picker_card, picker_grid, picker_row,
 };
-use crate::components::preferences::{icon_button, preference_group, preference_row, searchable};
+use crate::components::preferences::{
+    PreferenceRow, icon_button, preference_group, preference_row, push_button, searchable,
+};
 use crate::components::scene_backdrop::Scene;
-use crate::components::style::{self, ARCHIVO, JETBRAINS_MONO, Look};
+use crate::components::sizes::{BODY, SMALL};
+use crate::components::style::{
+    self, ARCHIVO, Emphasis, JETBRAINS_MONO, Look, theme_card as theme_card_style,
+};
 use crate::components::theme_backdrop::{
     Still, ThemeChoice, backdrop_for_theme, chosen_scene, picked_colors, theme_colors_for,
     theme_has_grid,
@@ -22,16 +33,16 @@ use crate::state::{
     TEXT_SIZES, Theme,
 };
 use crate::utils::{PRESET_FONTS, lasting_name};
-use iced::font::Weight;
-use iced::widget::{button, column, container, row, space, stack, text, text_input};
-use iced::{Alignment, Background, Border, Color, Element, Font, Length};
+use iced::widget::{Column, button, column, container, row, space, text};
+use iced::{Background, Color, Element, Font, Length, border};
 
-const COLOR_INPUT_WIDTH: f32 = 96.0;
-const SWATCH_SIZE: f32 = 18.0;
-const CARDS_PER_ROW: usize = 3;
-const CARD_SPACING: f32 = 10.0;
-const PREVIEW_HEIGHT: f32 = 74.0;
-const LABEL_HEIGHT: f32 = 30.0;
+const CARDS_PER_ROW: usize = 2;
+const NARROWEST_THEME_CARD: f32 = 118.0;
+const CARD_GAP: f32 = 10.0;
+const BOX_SIDES: f32 = 40.0;
+const PREVIEW_HEIGHT: f32 = 54.0;
+const ACCENT_MARK: f32 = 10.0;
+const GAMES_IN_PREVIEW: usize = 4;
 const ANIMATIONS_PER_ROW: usize = 4;
 const ANIMATION_PREVIEW_HEIGHT: f32 = 58.0;
 const FONT_PREVIEW_HEIGHT: f32 = 62.0;
@@ -40,6 +51,7 @@ const PICTURE_FILES: &[Pick] = &[Pick::File(&["png", "jpg", "jpeg", "webp"])];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum ThemeOption {
+    Adaptive,
     BuiltIn(Theme),
     Imported(String),
 }
@@ -47,13 +59,15 @@ enum ThemeOption {
 impl ThemeOption {
     fn name(&self) -> &str {
         match self {
+            Self::Adaptive => "Adaptive",
             Self::BuiltIn(theme) => theme.label(),
             Self::Imported(name) => name,
         }
     }
 
-    fn choice(&self) -> ThemeChoice<'_> {
+    fn choice<'a>(&'a self, state: &AppState) -> ThemeChoice<'a> {
         match self {
+            Self::Adaptive => ThemeChoice::BuiltIn(state.theme()),
             Self::BuiltIn(theme) => ThemeChoice::BuiltIn(*theme),
             Self::Imported(name) => ThemeChoice::Imported(name),
         }
@@ -61,6 +75,7 @@ impl ThemeOption {
 
     fn look(&self, state: &AppState) -> Look {
         match self {
+            Self::Adaptive => Look::of_theme(state),
             Self::BuiltIn(theme) => Look::for_theme(*theme),
             Self::Imported(name) => state
                 .imported_themes()
@@ -72,23 +87,153 @@ impl ThemeOption {
     fn apply(&self) -> Message {
         let option = self.clone();
         act(move |state| match &option {
-            ThemeOption::BuiltIn(theme) => {
-                state.set_imported_theme("");
-                state.set_theme_follows_system(false);
-                state.set_theme(*theme);
-            }
-            ThemeOption::Imported(name) => state.set_imported_theme(name.as_str()),
+            ThemeOption::Adaptive => color_choice::choose_adaptive(state),
+            ThemeOption::BuiltIn(theme) => color_choice::choose_theme(state, *theme),
+            ThemeOption::Imported(name) => color_choice::choose_imported_theme(state, name),
         })
     }
 }
 
-pub fn appearance_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
-    let mut group = preference_group(look)
-        .title("Appearance")
+pub fn themes_group<'a>(state: &AppState, look: Look, width: f32) -> Element<'a, Message> {
+    preference_group(look)
+        .title("Themes")
+        .description(
+            "Adaptive takes its colours from the game you pick. Every other theme always stays the same.",
+        )
+        .header_suffix(
+            push_button(look, "Import CSS theme", Emphasis::Normal)
+                .on_press(Message::Settings(SettingsMessage::ImportTheme)),
+        )
         .push(searchable(
-            gallery(state, look),
+            gallery(state, look, width),
             "App theme gallery import css",
         ))
+        .push_maybe(own_theme_row(state, look))
+        .into()
+}
+
+pub fn shape_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
+    preference_group(look)
+        .filled()
+        .title("Shape")
+        .push(segments_row(
+            look,
+            "Corners",
+            state.corners(),
+            |state, corners| state.set_corners(corners),
+        ))
+        .push(segments_row(
+            look,
+            "Spacing",
+            state.spacing(),
+            |state, spacing| state.set_spacing(spacing),
+        ))
+        .push(
+            segments_row(look, "Depth", state.depth(), |state, depth| {
+                state.set_depth(depth)
+            })
+            .subtitle("Soft raises buttons and sinks fields a little"),
+        )
+        .push(picker_row(
+            state,
+            look,
+            Opener {
+                picker: Picker::AppFont,
+                title: "Font",
+                subtitle: "The font Quadra's own text uses",
+                shown: one_line(
+                    app_font_label(state),
+                    look.font,
+                    look.sized(BODY),
+                    look.line(),
+                )
+                .fills()
+                .into(),
+            },
+        ))
+        .push_maybe(
+            (state.open_picker() == Picker::AppFont)
+                .then(|| searchable(app_font_picker(state, look), "Font typeface import font")),
+        )
+        .push(
+            slider_row(
+                state,
+                look,
+                "Text size",
+                state.text_size(),
+                SpinRange {
+                    values: TEXT_SIZES,
+                    step: TEXT_SIZE_STEP,
+                    unit: "%",
+                },
+                |state, size| state.set_text_size(size),
+                true,
+            )
+            .subtitle("Makes Quadra's text larger or smaller"),
+        )
+        .push_maybe(own_font_row(state, look))
+        .into()
+}
+
+pub fn play_page_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
+    preference_group(look)
+        .title("Play page")
+        .description("What greets you.")
+        .push(segments_row(
+            look,
+            "Backdrop",
+            state.play_backdrop(),
+            |state, backdrop| state.set_play_backdrop(backdrop),
+        ))
+        .push(switch_row(
+            look,
+            "Recent games",
+            state.show_recent_games(),
+            |state, on| state.set_show_recent_games(on),
+        ))
+        .push(switch_row(
+            look,
+            "Loadouts",
+            state.show_loadouts(),
+            |state, on| state.set_show_loadouts(on),
+        ))
+        .push(
+            switch_row(
+                look,
+                "Get game art from Roblox",
+                state.get_game_art(),
+                |state, on| state.set_get_game_art(on),
+            )
+            .subtitle("Only for games you've played, without signing in"),
+        )
+        .into()
+}
+
+pub fn window_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
+    preference_group(look)
+        .title("Window")
+        .push(
+            segments_row(look, "Places", state.bar_place(), |state, place| {
+                state.set_bar_place(place)
+            })
+            .subtitle("Narrow windows always have it at the bottom"),
+        )
+        .push(
+            switch_row(
+                look,
+                "Use the system title bar",
+                state.system_title_bar(),
+                |state, on| state.set_system_title_bar(on),
+            )
+            .subtitle("Let your desktop draw the window's title bar and borders"),
+        )
+        .into()
+}
+
+pub fn animation_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
+    preference_group(look)
+        .filled()
+        .title("Background")
         .push(picker_row(
             state,
             look,
@@ -100,10 +245,14 @@ pub fn appearance_group<'a>(state: &AppState, look: Look) -> Element<'a, Message
                 } else {
                     "Pick any animation for any theme. Hover one to play it"
                 },
-                shown: text(state.background_animation().label())
-                    .font(look.font)
-                    .size(look.sized(14.0))
-                    .into(),
+                shown: one_line(
+                    state.background_animation().label(),
+                    look.font,
+                    look.sized(BODY),
+                    look.line(),
+                )
+                .fills()
+                .into(),
             },
         ))
         .push_maybe((state.open_picker() == Picker::Animation).then(|| {
@@ -112,59 +261,7 @@ pub fn appearance_group<'a>(state: &AppState, look: Look) -> Element<'a, Message
                 "Background animation picker preview",
             )
         }))
-        .push(picker_row(
-            state,
-            look,
-            Opener {
-                picker: Picker::AppFont,
-                title: "Font",
-                subtitle: "The font Quadra's own text uses",
-                shown: text(app_font_label(state))
-                    .font(look.font)
-                    .size(look.sized(14.0))
-                    .into(),
-            },
-        ))
-        .push_maybe(
-            (state.open_picker() == Picker::AppFont)
-                .then(|| searchable(app_font_picker(state, look), "Font typeface import font")),
-        )
-        .push(
-            spin_row(
-                look,
-                "Text size (%)",
-                state.text_size(),
-                SpinRange {
-                    values: TEXT_SIZES,
-                    step: TEXT_SIZE_STEP,
-                },
-                |state, size| state.set_text_size(size),
-                true,
-            )
-            .subtitle("Makes Quadra's text larger or smaller"),
-        )
-        .push(accent_row(state, look))
-        .push(file_row(
-            state,
-            look,
-            ChosenPath::BackgroundPicture,
-            "Background picture",
-            PICTURE_FILES,
-        ))
-        .push_maybe(has_picture(state).then(|| {
-            spin_row(
-                look,
-                "Picture dimming (%)",
-                state.background_dimming(),
-                SpinRange {
-                    values: BACKGROUND_DIMMINGS,
-                    step: BACKGROUND_DIMMING_STEP,
-                },
-                |state, dimming| state.set_background_dimming(dimming),
-                true,
-            )
-            .subtitle("Shades the picture in your theme's window colour so text stays readable")
-        }))
+        .extend(color_rows(state, look))
         .push(
             choice_row(
                 look,
@@ -175,9 +272,45 @@ pub fn appearance_group<'a>(state: &AppState, look: Look) -> Element<'a, Message
             .subtitle(if state.system_reduces_motion() {
                 "Your desktop asks for less motion, so Full plays as Reduced"
             } else {
-                "Reduced plays slowly and settles sooner, Off keeps backgrounds still"
+                "Off keeps everything still"
             }),
         )
+        .into()
+}
+
+pub fn picture_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
+    preference_group(look)
+        .title("Picture")
+        .push(file_row(
+            state,
+            look,
+            ChosenPath::BackgroundPicture,
+            "Background picture",
+            PICTURE_FILES,
+        ))
+        .push_maybe(has_picture(state).then(|| {
+            slider_row(
+                state,
+                look,
+                "Picture dimming",
+                state.background_dimming(),
+                SpinRange {
+                    values: BACKGROUND_DIMMINGS,
+                    step: BACKGROUND_DIMMING_STEP,
+                    unit: "%",
+                },
+                |state, dimming| state.set_background_dimming(dimming),
+                true,
+            )
+            .subtitle("Shades the picture so text stays readable")
+            .details("Shades the picture in your theme's window colour so text stays readable")
+        }))
+        .into()
+}
+
+pub fn cursor_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
+    preference_group(look)
+        .title("Pointer")
         .push(
             choice_row(
                 look,
@@ -188,32 +321,32 @@ pub fn appearance_group<'a>(state: &AppState, look: Look) -> Element<'a, Message
             .subtitle(cursor_effect_description(state.cursor_effect())),
         )
         .push(
-            spin_row(
+            slider_row(
+                state,
                 look,
-                "Cursor effect size (%)",
+                "Cursor effect size",
                 state.cursor_effect_size(),
                 SpinRange {
                     values: CURSOR_EFFECT_SIZES,
                     step: CURSOR_EFFECT_SIZE_STEP,
+                    unit: "%",
                 },
                 |state, size| state.set_cursor_effect_size(size),
                 state.cursor_effect() != CursorEffect::None,
             )
             .subtitle("How far the effect reaches around the pointer"),
         )
-        .push_maybe(uses_grid(state).then(|| {
+        .push_maybe(theme_has_grid(state).then(|| {
             switch_row(
                 look,
                 "Grid bulges around the pointer",
                 state.grid_bulge(),
                 |state, on| state.set_grid_bulge(on),
             )
-            .subtitle("The grid swells under the pointer, unless animations are reduced")
-        }));
-    for row in color_rows(state, look) {
-        group = group.push(row);
-    }
-    group.into()
+            .subtitle("The grid swells under the pointer")
+            .details("The grid swells under the pointer, unless animations are reduced")
+        }))
+        .into()
 }
 
 fn has_picture(state: &AppState) -> bool {
@@ -233,7 +366,6 @@ fn animation_picker<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
                     label: animation.label().to_owned(),
                     is_chosen: animation == chosen,
                     on_press: choosing(move |state| state.set_background_animation(animation)),
-                    trailing: None,
                 },
             )
         }),
@@ -252,19 +384,17 @@ fn app_font_picker<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
     let chosen = state.ui_font();
     let theme_font = Look::of_theme(state).font;
     let imported = state.imported_fonts();
-    let built_in = std::iter::once((String::new(), theme_font, false))
+    let built_in = std::iter::once((String::new(), theme_font))
         .chain(
             [("Archivo", ARCHIVO), ("JetBrains Mono", JETBRAINS_MONO)]
                 .into_iter()
-                .map(|(family, font)| (family.to_owned(), font, false)),
+                .map(|(family, font)| (family.to_owned(), font)),
         )
-        .chain(PRESET_FONTS.iter().map(|preset| {
-            (
-                preset.family.to_owned(),
-                Font::with_name(preset.family),
-                false,
-            )
-        }))
+        .chain(
+            PRESET_FONTS
+                .iter()
+                .map(|preset| (preset.family.to_owned(), Font::with_name(preset.family))),
+        )
         .chain(imported.0.iter().map(|font| {
             (
                 font.family.clone(),
@@ -272,26 +402,15 @@ fn app_font_picker<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
                     weight: style::weight_of(font.weight),
                     ..Font::with_name(lasting_name(&font.family))
                 },
-                true,
             )
         }));
     let mut cards: Vec<Element<'a, Message>> = built_in
-        .map(|(family, font, is_imported)| {
+        .map(|(family, font)| {
             let label = if family.is_empty() {
                 THEMES_OWN_FONT.to_owned()
             } else {
                 family.clone()
             };
-            let trailing = is_imported.then(|| {
-                icon_button(
-                    look,
-                    Symbol::Trash,
-                    "Remove this imported font",
-                    Some(Message::Settings(SettingsMessage::RemoveFont(
-                        family.clone(),
-                    ))),
-                )
-            });
             let is_chosen = family == chosen;
             picker_card(
                 look,
@@ -302,7 +421,6 @@ fn app_font_picker<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
                     label,
                     is_chosen,
                     on_press: choosing(move |state| state.set_ui_font(family.as_str())),
-                    trailing,
                 },
             )
         })
@@ -325,7 +443,7 @@ pub fn font_sample<'a>(font: Font, look: Look) -> Element<'a, Message> {
                 .color(look.text),
             text("Quick brown fox")
                 .font(font)
-                .size(look.sized(13.0))
+                .size(look.sized(SMALL))
                 .color(look.dimmed)
                 .wrapping(text::Wrapping::None),
         ]
@@ -335,49 +453,12 @@ pub fn font_sample<'a>(font: Font, look: Look) -> Element<'a, Message> {
     .into()
 }
 
-fn accent_row<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
-    let typed = state.accent_color();
-    let parsed = parse_color(&typed);
-    let theme_accent = Look::of_theme(state).accent;
-    let shown = parsed.unwrap_or(theme_accent);
-    let input = text_input(&hex(theme_accent), &typed)
-        .font(look.mono)
-        .size(look.sized(13.0))
-        .width(COLOR_INPUT_WIDTH)
-        .padding([6, 10])
-        .style(style::input(look, typed.is_empty() || parsed.is_some()))
-        .on_input(|text| Message::Settings(SettingsMessage::AccentEdited(text)));
-    let swatch = container(space().width(SWATCH_SIZE).height(SWATCH_SIZE)).style(move |_| {
-        container::Style {
-            background: Some(Background::Color(shown)),
-            border: Border {
-                color: look.strong_border,
-                width: 1.0,
-                radius: (SWATCH_SIZE / 2.0).into(),
-            },
-            ..container::Style::default()
-        }
-    });
-    let mut accent_row = preference_row(look, "Accent colour")
-        .subtitle("Leave empty for the theme's accent. Use #rrggbb or rgb(…)")
-        .suffix(row![swatch, input].spacing(8).align_y(Alignment::Center));
-    if !typed.is_empty() {
-        accent_row = accent_row.suffix(icon_button(
-            look,
-            Symbol::Clear,
-            "Use the theme's accent",
-            Some(act(|state| state.set_accent_color(""))),
-        ));
-    }
-    accent_row.into()
-}
-
 fn animation_scenery<'a>(
     state: &AppState,
     look: Look,
     animation: BackgroundAnimation,
 ) -> Element<'a, Message> {
-    let own = backdrop_for_theme(state, chosen_option(state).choice(), &look);
+    let own = backdrop_for_theme(state, theme_beneath(state).choice(state), &look);
     let still: Element<'a, Message> = match &own.still {
         Still::Gradient(glow) => gradient_backdrop(glow),
         Still::Nothing | Still::Grid(_) | Still::LineField | Still::Scanlines(_) => {
@@ -411,10 +492,6 @@ fn animation_scenery<'a>(
     }
 }
 
-fn uses_grid(state: &AppState) -> bool {
-    theme_has_grid(state)
-}
-
 fn cursor_effect_description(effect: CursorEffect) -> &'static str {
     match effect {
         CursorEffect::None => "Nothing follows the pointer",
@@ -429,6 +506,14 @@ fn cursor_effect_description(effect: CursorEffect) -> &'static str {
 }
 
 fn chosen_option(state: &AppState) -> ThemeOption {
+    if state.adaptive() {
+        ThemeOption::Adaptive
+    } else {
+        theme_beneath(state)
+    }
+}
+
+fn theme_beneath(state: &AppState) -> ThemeOption {
     let imported = state.imported_themes();
     match imported.named(&state.imported_theme()) {
         Some(theme) => ThemeOption::Imported(theme.name.clone()),
@@ -436,127 +521,150 @@ fn chosen_option(state: &AppState) -> ThemeOption {
     }
 }
 
-fn gallery<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
+fn gallery<'a>(state: &AppState, look: Look, width: f32) -> Element<'a, Message> {
     let chosen = chosen_option(state);
     let imported = state.imported_themes();
-    let mut cards: Vec<Element<'a, Message>> = Theme::ALL
-        .iter()
-        .copied()
-        .map(ThemeOption::BuiltIn)
+    let options: Vec<ThemeOption> = std::iter::once(ThemeOption::Adaptive)
+        .chain(Theme::ALL.iter().copied().map(ThemeOption::BuiltIn))
         .chain(
             imported
                 .0
                 .iter()
                 .map(|theme| ThemeOption::Imported(theme.name.clone())),
         )
-        .map(|option| {
-            let is_chosen = option == chosen;
-            theme_card(state, option, is_chosen, look)
+        .collect();
+    let inside = content_width(look, width) - BOX_SIDES;
+    let across = ((inside + CARD_GAP) / (NARROWEST_THEME_CARD + CARD_GAP)).max(1.0) as usize;
+    let at = options.iter().position(|option| *option == chosen);
+    let items = options
+        .iter()
+        .enumerate()
+        .map(|(position, option)| Item {
+            path: vec![position / across, position % across],
+            press: Some(option.apply()),
         })
         .collect();
-    cards.push(adding_card(
-        look,
-        "Import CSS theme",
-        PREVIEW_HEIGHT,
-        Message::Settings(SettingsMessage::ImportTheme),
-    ));
+    let rows = options.chunks(across).map(|options| {
+        let cards = (0..across).map(|position| match options.get(position) {
+            Some(option) => theme_card(state, option, *option == chosen, look),
+            None => space().width(Length::Fill).into(),
+        });
+        row(cards).spacing(CARD_GAP).into()
+    });
+    let rows = Column::with_children(rows).spacing(CARD_GAP);
+    choices(look, rows, items, at, Arrows::Move)
+        .across(across)
+        .into()
+}
 
-    let mut rows = column![].spacing(CARD_SPACING);
-    let mut cards = cards.into_iter().peekable();
-    while cards.peek().is_some() {
-        let mut gallery_row = row![].spacing(CARD_SPACING);
-        for _ in 0..CARDS_PER_ROW {
-            gallery_row = gallery_row.push(match cards.next() {
-                Some(card) => card,
-                None => space().width(Length::Fill).into(),
-            });
-        }
-        rows = rows.push(gallery_row);
+fn own_theme_row<'a>(state: &AppState, look: Look) -> Option<PreferenceRow<'a>> {
+    let ThemeOption::Imported(name) = chosen_option(state) else {
+        return None;
+    };
+    let remove = Message::Alert(confirm_destruction(
+        format!("Remove the theme {name}?"),
+        "Its file is deleted from Quadra's themes folder.",
+        "Remove",
+        Message::Settings(SettingsMessage::RemoveTheme(name.clone())),
+    ));
+    Some(
+        preference_row(look, name)
+            .subtitle("Your own theme")
+            .suffix(push_button(look, "Remove", Emphasis::Normal).on_press(remove))
+            .not_a_setting(),
+    )
+}
+
+fn own_font_row<'a>(state: &AppState, look: Look) -> Option<PreferenceRow<'a>> {
+    let family = state.ui_font();
+    let is_imported = state
+        .imported_fonts()
+        .0
+        .iter()
+        .any(|font| font.family == family);
+    is_imported.then(|| {
+        preference_row(look, family.clone())
+            .subtitle("Your own font")
+            .suffix(
+                push_button(look, "Remove", Emphasis::Normal)
+                    .on_press(Message::Settings(SettingsMessage::RemoveFont(family))),
+            )
+            .not_a_setting()
+    })
+}
+
+fn colored_part<'a>(color: Color, corners: border::Radius) -> container::Container<'a, Message> {
+    container(space())
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .style(move |_| container::background(color).border(border::rounded(corners)))
+}
+
+fn games_preview<'a>(state: &AppState, radius: f32) -> Element<'a, Message> {
+    let art = state.game_art();
+    let games = state.server_history().games();
+    let mut accents: Vec<Color> = games
+        .iter()
+        .filter_map(|game| art.of(game.universe_id?).map(|art| art.dark_colors.accent))
+        .take(GAMES_IN_PREVIEW)
+        .collect();
+    if accents.is_empty() {
+        accents = [Theme::Midnight, Theme::Ember, Theme::Forest, Theme::Sakura]
+            .map(|theme| Look::for_theme(theme).accent)
+            .to_vec();
     }
-    container(rows).padding(12).width(Length::Fill).into()
+    let last = accents.len() - 1;
+    let stripes = accents.into_iter().enumerate().map(|(position, accent)| {
+        let corners = border::Radius::default()
+            .top_left(if position == 0 { radius } else { 0.0 })
+            .top_right(if position == last { radius } else { 0.0 });
+        colored_part(accent, corners).into()
+    });
+    row(stripes).into()
 }
 
 fn theme_card<'a>(
     state: &AppState,
-    option: ThemeOption,
+    option: &ThemeOption,
     is_chosen: bool,
     look: Look,
 ) -> Element<'a, Message> {
-    let card_look = option.look(state);
-    let backdrop = backdrop_for_theme(state, option.choice(), &card_look);
-    let still: Element<'a, Message> = match &backdrop.still {
-        Still::Gradient(glow) => gradient_backdrop(glow),
-        Still::Nothing | Still::Grid(_) | Still::LineField | Still::Scanlines(_) => {
-            space().width(Length::Fill).height(Length::Fill).into()
-        }
+    let shown = option.look(state);
+    let preview: Element<'a, Message> = if *option == ThemeOption::Adaptive {
+        games_preview(state, look.radius)
+    } else {
+        let corner = border::Radius::default().top_left(look.radius);
+        let panel = colored_part(shown.surface, corner);
+        let accent = container(
+            container(space().width(ACCENT_MARK).height(ACCENT_MARK)).style(move |_| {
+                container::background(shown.accent).border(border::rounded(ACCENT_MARK / 2.0))
+            }),
+        )
+        .align_right(Length::FillPortion(4))
+        .align_bottom(Length::Fill)
+        .padding(iced::padding::right(8).bottom(7));
+        row![panel, accent].into()
     };
-    let scenery: Element<'a, Message> = match backdrop.scene {
-        Some((scene, palette)) => gpu_or(scene.preview(palette, backdrop.motion), still),
-        None => still,
-    };
-    let sample = row![
-        text("Aa")
-            .font(Font {
-                weight: Weight::Bold,
-                ..card_look.font
-            })
-            .size(look.sized(18.0))
-            .color(card_look.text),
-        container(space().width(26).height(10)).style(move |_| container::Style {
-            background: Some(Background::Color(card_look.accent)),
-            border: Border {
-                radius: 5.0.into(),
-                ..Border::default()
-            },
-            ..container::Style::default()
-        }),
-    ]
-    .spacing(8)
-    .align_y(Alignment::Center);
-    let preview = container(stack![scenery, container(sample).padding([8, 10])])
+    let preview = container(preview)
         .height(PREVIEW_HEIGHT)
         .width(Length::Fill)
         .clip(true)
-        .style(move |_| container::Style {
-            background: Some(Background::Color(card_look.window)),
-            border: Border {
-                radius: (look.radius - 2.0).max(0.0).into(),
-                ..Border::default()
-            },
-            ..container::Style::default()
+        .style(move |_| {
+            container::background(shown.window).border(border::rounded(border::top(look.radius)))
         });
-
-    let mut label = row![
-        text(option.name().to_owned())
-            .font(look.font)
-            .size(look.sized(13.0))
-            .width(Length::Fill)
-            .wrapping(text::Wrapping::None)
-    ]
-    .align_y(Alignment::Center)
-    .height(LABEL_HEIGHT);
-    if let ThemeOption::Imported(name) = &option {
-        label = label.push(icon_button(
-            look,
-            Symbol::Trash,
-            "Remove this imported theme",
-            Some(Message::Settings(SettingsMessage::RemoveTheme(
-                name.clone(),
-            ))),
-        ));
-    } else if is_chosen {
-        label = label.push(icon::tinted(Symbol::Check, look.accent_text));
-    }
-
-    button(column![preview, container(label).padding([2, 6])])
-        .padding(4)
+    let name = one_line(option.name(), look.font, look.sized(SMALL), look.line())
+        .color(look.text)
+        .fills();
+    let card = button(column![preview, container(name).padding([5, 9])])
+        .padding(0)
         .width(Length::Fill)
+        .clip(true)
         .on_press(option.apply())
-        .style(card_button(look, is_chosen))
-        .into()
+        .style(theme_card_style(look));
+    outlined(look, framed(look, card), is_chosen)
 }
 
-fn color_rows<'a>(state: &AppState, look: Look) -> Vec<Element<'a, Message>> {
+fn color_rows<'a>(state: &AppState, look: Look) -> Vec<PreferenceRow<'a>> {
     let Some(scene) = chosen_scene(state) else {
         return Vec::new();
     };
@@ -570,31 +678,11 @@ fn color_rows<'a>(state: &AppState, look: Look) -> Vec<Element<'a, Message>> {
         .enumerate()
         .map(|(index, &name)| {
             let text = typed.get(index).cloned().unwrap_or_default();
-            let parsed = parse_color(&text);
-            let shown = parsed.unwrap_or(defaults[index]);
-            let input = text_input(&hex(defaults[index]), &text)
-                .font(look.mono)
-                .size(look.sized(13.0))
-                .width(COLOR_INPUT_WIDTH)
-                .padding([6, 10])
-                .style(style::input(look, text.is_empty() || parsed.is_some()))
-                .on_input(move |text| {
-                    Message::Settings(SettingsMessage::AnimationColorEdited(index, text))
-                });
-            let swatch =
-                container(space().width(SWATCH_SIZE).height(SWATCH_SIZE)).style(move |_| {
-                    container::Style {
-                        background: Some(Background::Color(shown)),
-                        border: Border {
-                            color: look.strong_border,
-                            width: 1.0,
-                            radius: (SWATCH_SIZE / 2.0).into(),
-                        },
-                        ..container::Style::default()
-                    }
-                });
-            let mut color_row = preference_row(look, format!("Animation colour: {name}"))
-                .suffix(row![swatch, input].spacing(8).align_y(Alignment::Center));
+            let input = color_input(look, &text, defaults[index], move |text| {
+                Message::Settings(SettingsMessage::AnimationColorEdited(index, text))
+            });
+            let mut color_row =
+                preference_row(look, format!("Animation colour: {name}")).suffix(input);
             if index == 0 {
                 color_row =
                     color_row.subtitle("Leave empty for the theme's colour. Use #rrggbb or rgb(…)");
@@ -607,7 +695,7 @@ fn color_rows<'a>(state: &AppState, look: Look) -> Vec<Element<'a, Message>> {
                     ));
                 }
             }
-            color_row.into()
+            color_row
         })
         .collect()
 }

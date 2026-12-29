@@ -1,11 +1,13 @@
 use super::SettingsMessage;
 use super::bound_rows::switch;
+use crate::components::fields::field;
 use crate::components::icon::Symbol;
 use crate::components::preferences::{icon_button, preference_group, with_tooltip};
-use crate::components::style::{self, Look};
+use crate::components::sizes::{CONTROL_GAP, SMALL};
+use crate::components::style::Look;
 use crate::quadra::Message;
 use crate::state::{AppState, Client, EnvironmentVariable, EnvironmentVariables};
-use iced::widget::{Id, operation, row, text_input};
+use iced::widget::{Id, operation, row};
 use iced::{Alignment, Element, Task};
 
 struct VariableRow {
@@ -97,12 +99,10 @@ pub fn environment_variables_group<'a>(
     let client = rows.client;
     let variable_rows = rows.rows.iter().enumerate().map(|(position, variable)| {
         row![
-            text_input("NAME=value", &variable.text)
-                .id(variable.id.clone())
+            field(look, "NAME=value", &variable.text, true)
                 .font(look.mono)
-                .size(look.sized(13.0))
-                .padding([7, 10])
-                .style(style::input(look, true))
+                .size(look.sized(SMALL))
+                .id(variable.id.clone())
                 .on_input(move |text| message(client, VariableMessage::Changed(position, text))),
             with_tooltip(
                 look,
@@ -118,16 +118,13 @@ pub fn environment_variables_group<'a>(
                 Some(message(client, VariableMessage::Remove(position))),
             ),
         ]
-        .spacing(8)
-        .padding([6, 12])
+        .spacing(CONTROL_GAP)
         .align_y(Alignment::Center)
     });
 
     preference_group(look)
         .title("Environment variables")
-        .description(
-            "Extra variables passed to Rosemary when Roblox starts, written as NAME=value.",
-        )
+        .description("For Rosemary when Roblox starts, like NAME=value.")
         .header_suffix(icon_button(
             look,
             Symbol::Add,

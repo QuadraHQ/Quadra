@@ -1,10 +1,14 @@
 mod choice;
 mod client;
+mod color_history;
 mod environment_variables;
 mod fast_flags;
+mod game_art;
 mod interface;
 mod launch_mode;
+mod loadouts;
 mod mods;
+mod playing;
 mod regions;
 mod roblox_settings;
 mod rosemary_options;
@@ -13,26 +17,32 @@ mod rosemary_tuning;
 mod rosemary_versions;
 mod server_history;
 mod session;
+mod shape;
 mod tui;
 
 pub use choice::Choice;
 pub use client::{Client, PerClient};
+pub use color_history::{ColorChoice, ColorHistory};
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
+pub use game_art::{Art, GameArt, ShownArt};
 pub use interface::Interface;
 pub use launch_mode::LaunchMode;
+pub use loadouts::{GameLoadouts, Loadout, Loadouts};
 pub use mods::{CursorStyle, DeathSound, FontStyle};
+pub use playing::{LeavingQuestion, NextGame, StartFailure, StartProblem};
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
 pub use rosemary_packages::{PreferredPackage, RosemaryPackage};
 pub use rosemary_tuning::{
-    DEFAULT_LOCK_SPINS, DEFAULT_MOUSE_SMOOTHING, FULL_RENDER_SCALE, LATE_WARP_AHEADS,
-    MOUSE_SMOOTHINGS, MainThreadCore, RENDER_SCALES, Reflex, Upscaler,
+    DEFAULT_LOCK_SPINS, DEFAULT_MOUSE_SMOOTHING, EFFECT_STRENGTHS, FULL_RENDER_SCALE,
+    LATE_WARP_AHEADS, MOUSE_SMOOTHINGS, MainThreadCore, RENDER_SCALES, Reflex, Upscaler,
 };
 pub use rosemary_versions::{RosemaryVersion, RosemaryVersions};
-pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
+pub use server_history::{Game, JoinedServer, ServerHistory};
 pub use session::Session;
+pub use shape::{BarPlace, Corners, Depth, EditedNumber, PlayBackdrop, Spacing};
 pub use tui::{
     DEFAULT_TUI_ANIMATION_SPEED, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
 };
@@ -48,7 +58,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use crate::components::color_choice::Slot;
 use crate::components::imported_theme::ImportedTheme;
+use crate::components::palette::ThreeColors;
 use crate::main_loop::{self, Source};
 use crate::utils::config_directory;
 use serde::{Deserialize, Serialize};
@@ -244,6 +256,7 @@ pub enum Picker {
     AppFont,
     GameFont,
     Cursor,
+    Color(Slot),
 }
 
 #[derive(Debug, Clone)]
@@ -354,6 +367,29 @@ macro_rules! app_state_properties {
         }
 
         impl AppState {
+            pub fn saved_value(&self, name: &str) -> Option<toml::Value> {
+                match name {
+                    $(stringify!($saved) => toml::Value::try_from(self.$saved()).ok(),)*
+                    _ => None,
+                }
+            }
+
+            pub fn set_saved_value(&self, name: &str, value: toml::Value) -> bool {
+                match name {
+                    $(stringify!($saved) => value
+                        .try_into::<$saved_value>()
+                        .map(|value| self.$set_saved(value))
+                        .is_ok(),)*
+                    _ => false,
+                }
+            }
+
+            pub fn detached_copy(&self) -> Self {
+                let copy = Self::default();
+                $(copy.0.properties.$saved.replace(self.$saved());)*
+                copy
+            }
+
             app_state_accessors! {
                 $($saved $set_saved: $saved_value,)*
                 $($unsaved $set_unsaved: $unsaved_value,)*
@@ -475,6 +511,13 @@ app_state_properties! {
         tick_fps set_tick_fps: u32,
         mouse_smooth set_mouse_smooth: u32 = DEFAULT_MOUSE_SMOOTHING,
         tick_on_input set_tick_on_input: bool = true,
+        tick_on_server set_tick_on_server: bool = true,
+        smooth_edges set_smooth_edges: u32,
+        corner_shadows set_corner_shadows: u32,
+        lamp_shadows set_lamp_shadows: u32,
+        sun_shadows set_sun_shadows: u32,
+        shine set_shine: u32,
+        lamp_glow set_lamp_glow: u32,
         #[serde(skip_serializing_if = "String::is_empty")]
         dlss_directory set_dlss_directory: String,
         smooth_motion set_smooth_motion: bool,
@@ -488,10 +531,26 @@ app_state_properties! {
         huge_pages set_huge_pages: bool,
         dead_flags set_dead_flags: bool,
         confine_pointer set_confine_pointer: bool,
+        pin_performance_cores set_pin_performance_cores: bool,
+        memory_scout set_memory_scout: bool,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        audio_input set_audio_input: String,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        key_map set_key_map: String,
+        health_log set_health_log: bool,
         advanced_settings_visible set_advanced_settings_visible: bool,
         system_title_bar set_system_title_bar: bool,
         theme set_theme: Theme,
+        corners set_corners: Corners,
+        spacing set_spacing: Spacing,
+        depth set_depth: Depth,
+        bar_place set_bar_place: BarPlace,
+        play_backdrop set_play_backdrop: PlayBackdrop,
+        show_recent_games set_show_recent_games: bool = true,
+        show_loadouts set_show_loadouts: bool = true,
         theme_follows_system set_theme_follows_system: bool = true,
+        day_theme set_day_theme: Theme = Theme::GridLight,
+        night_theme set_night_theme: Theme = Theme::GridDark,
         #[serde(skip_serializing_if = "String::is_empty")]
         imported_theme set_imported_theme: String,
         background_animation set_background_animation: BackgroundAnimation,
@@ -507,6 +566,12 @@ app_state_properties! {
         #[serde(skip_serializing_if = "String::is_empty")]
         ui_font set_ui_font: String,
         text_size set_text_size: u32 = DEFAULT_TEXT_SIZE,
+        adaptive set_adaptive: bool = true,
+        get_game_art set_get_game_art: bool = true,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        background_color set_background_color: String,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        panel_color set_panel_color: String,
         #[serde(skip_serializing_if = "String::is_empty")]
         accent_color set_accent_color: String,
         tui_transparent set_tui_transparent: bool,
@@ -515,7 +580,10 @@ app_state_properties! {
         tui_compact set_tui_compact: bool,
         tui_show_logo set_tui_show_logo: bool = true,
         tui_rounded_borders set_tui_rounded_borders: bool = true,
+        loadout set_loadout: String,
         environment_variables set_environment_variables: EnvironmentVariables,
+        game_loadouts set_game_loadouts: GameLoadouts,
+        loadouts set_loadouts: Loadouts,
         fast_flags set_fast_flags: FastFlags,
         studio_environment_variables set_studio_environment_variables: EnvironmentVariables,
         studio_fast_flags set_studio_fast_flags: FastFlags,
@@ -535,6 +603,17 @@ app_state_properties! {
         regions set_regions: Regions,
         roblox_settings set_roblox_settings: RobloxSettings,
         server_history set_server_history: ServerHistory,
+        game_art set_game_art: GameArt,
+        shown_place_id set_shown_place_id: u64,
+        shown_art set_shown_art: ShownArt,
+        starting_player set_starting_player: bool,
+        running_place set_running_place: Option<u64>,
+        has_joined set_has_joined: bool,
+        minutes_played set_minutes_played: u32,
+        next_game set_next_game: Option<NextGame>,
+        can_cancel_start set_can_cancel_start: bool,
+        start_problem set_start_problem: Option<StartProblem>,
+        leaving_question set_leaving_question: Option<LeavingQuestion>,
         signed_in set_signed_in: bool,
         available_update set_available_update: String,
         update_status set_update_status: String,
@@ -555,6 +634,10 @@ app_state_properties! {
         can_play set_can_play: bool,
         can_open_studio set_can_open_studio: bool,
         open_picker set_open_picker: Picker,
+        edited_number set_edited_number: EditedNumber,
+        color_history set_color_history: ColorHistory,
+        previewed_colors set_previewed_colors: Option<ThreeColors>,
+        draws_in_software set_draws_in_software: bool,
         system_reduces_motion set_system_reduces_motion: bool,
         system_prefers_dark set_system_prefers_dark: bool,
         window_button_layout set_window_button_layout: String,
@@ -611,6 +694,17 @@ fn clamped(value: u32, range: &RangeInclusive<u32>) -> u32 {
 }
 
 impl AppState {
+    pub fn put_back(&self, properties: &[&str]) {
+        self.set_edited_number(EditedNumber::None);
+        let usual = Self::default();
+        SavedSettings::default().apply_to(&usual);
+        for property in properties {
+            if let Some(value) = usual.saved_value(property) {
+                self.set_saved_value(property, value);
+            }
+        }
+    }
+
     pub fn motion(&self) -> Animations {
         match self.animations() {
             Animations::Full if self.system_reduces_motion() => Animations::Reduced,
@@ -624,6 +718,7 @@ impl AppState {
             file_existed,
             problem,
             save_repaired_settings,
+            in_file,
         } = read_saved_settings();
         if settings.font_style == FontStyle::Stock && !settings.custom_font.is_empty() {
             settings.font_style = FontStyle::Custom;
@@ -633,6 +728,16 @@ impl AppState {
         settings.late_warp_ahead = clamped(settings.late_warp_ahead, &LATE_WARP_AHEADS);
         settings.mouse_smooth = clamped(settings.mouse_smooth, &MOUSE_SMOOTHINGS);
         settings.render_scale = clamped(settings.render_scale, &RENDER_SCALES);
+        for strength in [
+            &mut settings.smooth_edges,
+            &mut settings.corner_shadows,
+            &mut settings.lamp_shadows,
+            &mut settings.sun_shadows,
+            &mut settings.shine,
+            &mut settings.lamp_glow,
+        ] {
+            *strength = clamped(*strength, &EFFECT_STRENGTHS);
+        }
         settings.background_dimming = clamped(settings.background_dimming, &BACKGROUND_DIMMINGS);
         settings.tui_animation_speed = clamped(settings.tui_animation_speed, &TUI_ANIMATION_SPEEDS);
 
@@ -660,6 +765,7 @@ impl AppState {
             main_loop::idle_once(move || state.report_error(&problem));
         }
 
+        KNOWN_SETTINGS.set(in_file);
         state
     }
 
@@ -779,6 +885,16 @@ impl AppState {
             Client::Player => self.roblox_installed(),
             Client::Studio => self.studio_installed(),
         }
+    }
+
+    pub fn shown_game(&self) -> Option<Game> {
+        let mut games = self.server_history().games();
+        let shown = self.shown_place_id();
+        let position = games
+            .iter()
+            .position(|game| game.places.contains(&shown))
+            .unwrap_or_default();
+        (position < games.len()).then(|| games.swap_remove(position))
     }
 
     pub fn version_of(&self, client: Client) -> String {
@@ -918,6 +1034,19 @@ impl AppState {
     }
 }
 
+#[cfg(test)]
+impl AppState {
+    pub fn settings_file(&self) -> String {
+        toml::to_string_pretty(&SavedSettings::of(self)).unwrap()
+    }
+
+    pub fn from_settings_file(contents: &str) -> Self {
+        let state = Self::default();
+        parse_settings(contents).0.apply_to(&state);
+        state
+    }
+}
+
 fn gpus_until_listed(saved_gpu: &str) -> Vec<String> {
     let mut gpus = vec![AUTOMATIC_GPU.to_owned()];
     if saved_gpu != AUTOMATIC_GPU {
@@ -944,6 +1073,7 @@ fn parse_settings(contents: &str) -> (SavedSettings, Option<SettingsProblem>) {
     let table = studio_copies_players_launch_options(table);
     let table = cursor_glow_as_cursor_effect(table);
     let table = theme_from_other_versions(table);
+    let table = colors_stay_as_chosen(table);
     if let Ok(settings) = table.clone().try_into::<SavedSettings>() {
         return (settings, None);
     }
@@ -957,6 +1087,11 @@ fn parse_settings(contents: &str) -> (SavedSettings, Option<SettingsProblem>) {
     let settings = readable.try_into().unwrap_or_default();
     let names = unreadable.keys().cloned().collect();
     (settings, Some(SettingsProblem::InvalidValues(names)))
+}
+
+fn colors_stay_as_chosen(mut table: toml::Table) -> toml::Table {
+    table.entry("adaptive").or_insert(false.into());
+    table
 }
 
 fn hidden_title_bar_as_hidden_menu_bar(mut table: toml::Table) -> toml::Table {
@@ -1052,6 +1187,7 @@ struct LoadedSettings {
     file_existed: bool,
     problem: Option<String>,
     save_repaired_settings: bool,
+    in_file: Option<toml::Table>,
 }
 
 impl SettingsProblem {
@@ -1101,6 +1237,7 @@ fn read_saved_settings() -> LoadedSettings {
                 file_existed: false,
                 problem: None,
                 save_repaired_settings: false,
+                in_file: None,
             };
         }
         Err(error) => {
@@ -1112,6 +1249,7 @@ fn read_saved_settings() -> LoadedSettings {
                     path.display()
                 )),
                 save_repaired_settings: false,
+                in_file: None,
             };
         }
     };
@@ -1126,20 +1264,53 @@ fn read_saved_settings() -> LoadedSettings {
         file_existed: true,
         problem,
         save_repaired_settings: kept_copy.is_some(),
+        in_file: contents.parse().ok(),
     }
 }
 
 fn write_saved_settings(settings: &SavedSettings) -> Result<(), Box<dyn Error>> {
     let path = settings_path();
     let unfinished_path = path.with_extension("toml.partial");
+    let settings = toml::Table::try_from(settings)?;
 
     if let Some(directory) = path.parent() {
         fs::create_dir_all(directory)?;
     }
-    fs::write(&unfinished_path, toml::to_string_pretty(settings)?)?;
+    let on_disk = fs::read_to_string(&path)
+        .ok()
+        .and_then(|contents| contents.parse::<toml::Table>().ok());
+    let known = KNOWN_SETTINGS.with_borrow(Clone::clone);
+    let written = match (on_disk, known) {
+        (Some(on_disk), Some(known)) => with_changes(on_disk, &known, &settings),
+        _ => settings.clone(),
+    };
+    fs::write(&unfinished_path, toml::to_string_pretty(&written)?)?;
     fs::rename(&unfinished_path, &path)?;
+    KNOWN_SETTINGS.set(Some(settings));
 
     Ok(())
+}
+
+fn with_changes(
+    mut on_disk: toml::Table,
+    known: &toml::Table,
+    settings: &toml::Table,
+) -> toml::Table {
+    for (name, value) in settings {
+        if known.get(name) != Some(value) || !on_disk.contains_key(name) {
+            on_disk.insert(name.clone(), value.clone());
+        }
+    }
+    for name in SavedSettings::FIELDS {
+        if known.contains_key(*name) && !settings.contains_key(*name) {
+            on_disk.remove(*name);
+        }
+    }
+    on_disk
+}
+
+thread_local! {
+    static KNOWN_SETTINGS: RefCell<Option<toml::Table>> = const { RefCell::new(None) };
 }
 
 #[cfg(test)]
@@ -1207,6 +1378,13 @@ mod tests {
         }
         let saved = toml::to_string_pretty(&SavedSettings::default()).unwrap();
         assert_eq!(chosen_theme(&saved), (None, String::new()));
+    }
+
+    #[test]
+    fn only_new_settings_take_colors_from_games() {
+        assert!(SavedSettings::default().adaptive);
+        assert!(!parse_settings("theme = \"niko\"").0.adaptive);
+        assert!(parse_settings("adaptive = true").0.adaptive);
     }
 
     #[test]
@@ -1439,5 +1617,52 @@ mod tests {
             parse_settings("mangohud = true\nsetting_from_a_newer_quadra = 1\n");
         assert!(problem.is_none());
         assert!(settings.mangohud);
+    }
+
+    #[test]
+    fn saving_keeps_what_another_quadra_changed() {
+        let table = |text: &str| text.parse::<toml::Table>().unwrap();
+        let known = table("shine = 0\nloadouts = []\ntheme = \"niko\"");
+        let on_disk = table("shine = 0\nloadouts = [\"Evening\"]\ntheme = \"niko\"");
+        let mine = table("shine = 60\nloadouts = []\ntheme = \"niko\"");
+        assert_eq!(
+            with_changes(on_disk, &known, &mine),
+            table("shine = 60\nloadouts = [\"Evening\"]\ntheme = \"niko\"")
+        );
+    }
+
+    fn saved_after_loading(contents: &str, change: impl Fn(&mut SavedSettings)) -> String {
+        let in_file: toml::Table = contents.parse().unwrap();
+        let (mut settings, _) = parse_settings(contents);
+        change(&mut settings);
+        let settings = toml::Table::try_from(&settings).unwrap();
+        with_changes(in_file.clone(), &in_file, &settings).to_string()
+    }
+
+    #[test]
+    fn cleared_settings_stay_cleared() {
+        let contents = "imported_theme = \"Sunset\"\ntheme = \"paper\"\ntheme_follows_system = false\nlaunch_wrapper = \"broken\"\nfrom_a_newer_quadra = 1";
+        let saved = saved_after_loading(contents, |settings| {
+            settings.imported_theme.clear();
+            settings.launch_wrapper.clear();
+        });
+        let (settings, _) = parse_settings(&saved);
+        assert_eq!(settings.imported_theme, "");
+        assert_eq!(settings.launch_wrapper, "");
+        assert!(saved.contains("from_a_newer_quadra"));
+    }
+
+    #[test]
+    fn repaired_settings_are_repaired_in_the_file_too() {
+        for old in [
+            "renderer = \"vulkan\"",
+            "theme = \"adwaita\"",
+            "title_bar = \"hidden\"",
+        ] {
+            let saved = saved_after_loading(old, |settings| settings.show_menu_bar = true);
+            let (settings, problem) = parse_settings(&saved);
+            assert!(problem.is_none(), "{old}");
+            assert!(settings.show_menu_bar, "{old}");
+        }
     }
 }

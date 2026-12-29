@@ -4,14 +4,13 @@ use super::bound_rows::{
 use super::controller_access::controller_access_row;
 use super::mangohud::mangohud_row;
 use super::{Settings, SettingsMessage};
+use crate::components::fields::field;
 use crate::components::preferences::{preference_group, preference_row};
-use crate::components::style::{self, Look};
+use crate::components::sizes::FIELD_WIDTH;
+use crate::components::style::Look;
 use crate::quadra::Message;
 use crate::state::{AppState, CommandKey, Renderer, USE_MONITOR_REFRESH_RATE};
 use iced::Element;
-use iced::widget::text_input;
-
-const REFRESH_RATE_INPUT_WIDTH: f32 = 140.0;
 
 pub fn graphics_group<'a>(
     settings: &'a Settings,
@@ -27,7 +26,8 @@ pub fn graphics_group<'a>(
             choice_row(look, "Renderer", renderer, |state, renderer| {
                 state.set_renderer(renderer)
             })
-            .subtitle("The graphics API used for Rosemary. Use OpenGL if you have older hardware."),
+            .subtitle("OpenGL is for older graphics cards")
+            .details("The graphics API used for Rosemary. Use OpenGL if you have older hardware."),
         )
         .push(
             named_choice_row(
@@ -39,7 +39,8 @@ pub fn graphics_group<'a>(
                 None,
                 renderer == Renderer::Metal,
             )
-            .subtitle("The graphics card Metal runs on through Vulkan."),
+            .subtitle("Which graphics card draws the game")
+            .details("The graphics card Metal runs on through Vulkan."),
         )
         .push(
             choice_row_when(
@@ -49,7 +50,8 @@ pub fn graphics_group<'a>(
                 |state, mode| state.set_presentation_mode(mode),
                 renderer == Renderer::Metal,
             )
-            .subtitle("How frames are shown on screen. Immediate turns V-Sync off."),
+            .subtitle("Immediate turns V-Sync off")
+            .details("How frames are shown on screen. Immediate turns V-Sync off."),
         )
         .push(
             switch_row_when(
@@ -59,10 +61,8 @@ pub fn graphics_group<'a>(
                 |state, on| state.set_display_sync(on),
                 renderer == Renderer::Metal,
             )
-            .subtitle(
-                "Roblox draws one frame per refresh, as on a Mac: the Refresh rate below if set, \
-                 else the monitor's. Less GPU load and power.",
-            ),
+            .subtitle("One frame per refresh. Less heat and power")
+            .details("Roblox draws one frame per refresh, as on a Mac: the Refresh rate below if set, else the monitor's. Less GPU load and power."),
         )
         .push(
             switch_row_when(
@@ -72,7 +72,8 @@ pub fn graphics_group<'a>(
                 |state, on| state.set_fast_color_blending(on),
                 renderer == Renderer::Metal,
             )
-            .subtitle("Faster shaders, but fog and colors can look slightly different."),
+            .subtitle("Faster, but fog and colours can look a little different")
+            .details("Faster shaders, but fog and colors can look slightly different."),
         )
         .push(
             choice_row_when(
@@ -82,7 +83,8 @@ pub fn graphics_group<'a>(
                 |state, interval| state.set_opengl_swap_interval(interval),
                 renderer == Renderer::OpenGl,
             )
-            .subtitle("Used instead of the presentation mode with the OpenGL renderer."),
+            .subtitle("Only with the OpenGL renderer")
+            .details("Used instead of the presentation mode with the OpenGL renderer."),
         )
         .push(refresh_rate_row(settings, state, look))
         .push(mangohud_row(state, look))
@@ -97,7 +99,8 @@ pub fn input_group<'a>(settings: &Settings, state: &AppState, look: Look) -> Ele
             choice_row(look, "Title bar", state.title_bar(), |state, title_bar| {
                 state.set_title_bar(title_bar)
             })
-            .subtitle("Mac-style shows Roblox's menus inside the title bar."),
+            .subtitle("Mac-style shows Roblox's menus in the title bar")
+            .details("Mac-style shows Roblox's menus inside the title bar."),
         )
         .push(
             switch_row(
@@ -106,7 +109,8 @@ pub fn input_group<'a>(settings: &Settings, state: &AppState, look: Look) -> Ele
                 state.show_menu_bar(),
                 |state, on| state.set_show_menu_bar(on),
             )
-            .subtitle(
+            .subtitle("Their shortcuts work when hidden, too")
+            .details(
                 "The Roblox, Edit and Window menus. Their shortcuts keep working when hidden.",
             ),
         )
@@ -114,7 +118,8 @@ pub fn input_group<'a>(settings: &Settings, state: &AppState, look: Look) -> Ele
             choice_row(look, "Command key", state.command_key(), |state, key| {
                 state.set_command_key(key)
             })
-            .subtitle("The key Roblox sees as ⌘ Command."),
+            .subtitle("The key Roblox sees as Command")
+            .details("The key Roblox sees as ⌘ Command."),
         )
         .push(
             switch_row_when(
@@ -124,7 +129,8 @@ pub fn input_group<'a>(settings: &Settings, state: &AppState, look: Look) -> Ele
                 |state, on| state.set_ctrl_for_edit_shortcuts(on),
                 state.command_key() != CommandKey::Ctrl,
             )
-            .subtitle("Ctrl+A, C, V, X, Y and Z act as their ⌘ Command versions."),
+            .subtitle("Copy, paste and undo work with Ctrl")
+            .details("Ctrl+A, C, V, X, Y and Z act as their ⌘ Command versions."),
         )
         .push(
             switch_row(
@@ -133,7 +139,8 @@ pub fn input_group<'a>(settings: &Settings, state: &AppState, look: Look) -> Ele
                 state.plain_ctrl_click(),
                 |state, on| state.set_plain_ctrl_click(on),
             )
-            .subtitle("Treat Ctrl+left click as a left click instead of a right click."),
+            .subtitle("Ctrl and a click stays a normal click")
+            .details("Treat Ctrl+left click as a left click instead of a right click."),
         )
         .push(
             switch_row_when(
@@ -156,7 +163,8 @@ pub fn input_group<'a>(settings: &Settings, state: &AppState, look: Look) -> Ele
                 state.web_compositing(),
                 |state, on| state.set_web_compositing(on),
             )
-            .subtitle("Try this if Roblox's web pages are blank or flicker."),
+            .subtitle("Try this if web pages in Roblox flicker")
+            .details("Try this if Roblox's web pages are blank or flicker."),
         )
         .push_maybe(controller_access_row(settings.allows_controllers, look))
         .into()
@@ -172,16 +180,18 @@ fn refresh_rate_row<'a>(
         .clone()
         .unwrap_or_else(|| refresh_rate_as_text(state.refresh_rate()));
 
-    let input = text_input("The monitor's", &shown)
-        .font(look.font)
-        .size(look.sized(14.0))
-        .width(REFRESH_RATE_INPUT_WIDTH)
-        .padding([6, 10])
-        .style(style::input(look, settings.invalid_refresh_rate.is_none()))
-        .on_input(|text| Message::Settings(SettingsMessage::RefreshRateChanged(text)));
+    let input = field(
+        look,
+        "The monitor's",
+        &shown,
+        settings.invalid_refresh_rate.is_none(),
+    )
+    .width(look.sized(FIELD_WIDTH))
+    .on_input(|text| Message::Settings(SettingsMessage::RefreshRateChanged(text)));
 
     preference_row(look, "Refresh rate (Hz)")
-        .subtitle("The refresh rate Roblox is told the display has. Default's to the monitor's refresh rate.")
+        .subtitle("What Roblox is told your monitor does")
+            .details("The refresh rate Roblox is told the display has. Default's to the monitor's refresh rate.")
         .suffix(input)
         .into()
 }

@@ -1,7 +1,9 @@
 use crate::backend;
 use crate::components::file_row::{ChosenPath, Pick, file_row};
+use crate::components::one_line::one_line;
 use crate::components::picker::{Card, Opener, choosing, picker_card, picker_grid, picker_row};
 use crate::components::preferences::{preference_group, searchable};
+use crate::components::sizes::{BODY, SMALL};
 use crate::components::style::Look;
 use crate::quadra::Message;
 use crate::state::{AppState, Choice, CursorStyle, Picker};
@@ -38,9 +40,8 @@ pub fn cursors_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
                 picker: Picker::Cursor,
                 title: "Cursor style",
                 subtitle: "Replaces the mouse cursors inside the game",
-                shown: text(style.label())
-                    .font(look.font)
-                    .size(look.sized(14.0))
+                shown: one_line(style.label(), look.font, look.sized(BODY), look.line())
+                    .fills()
                     .into(),
             },
         ))
@@ -68,7 +69,6 @@ fn cursor_picker<'a>(chosen: CursorStyle, look: Look) -> Element<'a, Message> {
                     label: style.label().to_owned(),
                     is_chosen: style == chosen,
                     on_press: choosing(move |state| state.set_cursor_style(style)),
-                    trailing: None,
                 },
             )
         }),
@@ -115,7 +115,7 @@ fn cursor_preview<'a>(style: CursorStyle, look: Look) -> Element<'a, Message> {
             _ => "Roblox's own",
         })
         .font(look.font)
-        .size(look.sized(12.0))
+        .size(look.sized(SMALL))
         .color(Color::WHITE)
         .into(),
     };

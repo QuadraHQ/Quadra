@@ -10,11 +10,11 @@ A native Linux desktop app (Rust, iced 0.14 on wgpu, with a software renderer fa
 
 ## Users
 
-Linux players who want to launch and play Roblox, first. Roblox Studio developers on Linux, second. Both use the same app: a Roblox/Studio switch on the Home page picks which one Quadra launches.
+Linux players who want to launch and play Roblox, first. Roblox Studio developers on Linux, second. Both use the same app: a Roblox/Studio switch on the Play page picks which one Quadra launches.
 
 ## Product Purpose
 
-Quadra is a bootstrapper that installs, updates and runs the macOS Roblox Player and Studio clients on Linux through Rosemary, with the settings, mods and integrations around them (FastFlags, sounds, cursors, fonts, app menu entries, link handling, server joining and history).
+Quadra is a bootstrapper that installs, updates and runs the macOS Roblox Player and Studio clients on Linux through Rosemary, with the settings, mods and integrations around them (FastFlags, sounds, cursors, fonts, app menu entries, link handling, server joining and history, loadouts of graphics and speed settings).
 
 Quadra's interface is built with iced, replacing the earlier GTK4/libadwaita one. Success means a player opens Quadra, gets into Roblox quickly, and enjoys an interface that feels fast and personal without losing anything the GTK version could do.
 
@@ -41,7 +41,7 @@ Three things together, which the earlier GTK version did not offer:
 - **Themes:** custom themes are CSS files of custom properties in `~/.config/quadra/themes`; new theme properties must be documented in the README.
 - **Code conventions:** self-explanatory code with no comments; views are cheap and side-effect free (see AGENTS.md).
 - **Commits:** authored by the maintainer only, never authored or co-authored by an AI, per AI_USAGE_POLICY.md.
-- **Terminology:** "Roblox" and "Roblox Studio" for the clients; "Rosemary" for the runner; "mods" for the client modifications on the Mods tab; "FastFlags" for Roblox's flags.
+- **Terminology:** "Roblox" and "Roblox Studio" for the clients; "Rosemary" for the runner; "mods" for the client modifications in Tune › Mods; "loadout" for a named set of graphics and speed settings; "FastFlags" for Roblox's flags.
 
 ## Brand Commitments
 

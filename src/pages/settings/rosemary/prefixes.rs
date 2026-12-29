@@ -1,15 +1,17 @@
 use crate::backend;
 use crate::components::confirm_dialog::confirm_destruction;
+use crate::components::fields::field;
 use crate::components::icon::{self, Symbol};
 use crate::components::preferences::{
     PreferenceRow, icon_button, preference_group, preference_row, push_button, searchable,
 };
-use crate::components::style::{self, Emphasis, Look};
+use crate::components::sizes::CONTROL_GAP;
+use crate::components::style::{Emphasis, Look};
 use crate::pages::settings::{Settings, SettingsMessage};
 use crate::quadra::{Message, act};
 use crate::state::AppState;
 use crate::utils::path_for_display;
-use iced::widget::{container, row, text_input};
+use iced::widget::row;
 use iced::{Alignment, Element};
 
 pub fn prefix_groups<'a>(
@@ -19,10 +21,7 @@ pub fn prefix_groups<'a>(
 ) -> [Element<'a, Message>; 2] {
     let list_group = preference_group(look)
         .title("Prefixes")
-        .description(
-            "The Darwin filesystem Roblox runs in. Each one has its own Roblox sign-in, \
-             settings and files.",
-        )
+        .description("Each has its own Roblox sign-in, settings and files.")
         .extend(
             state
                 .available_prefixes()
@@ -77,11 +76,7 @@ fn confirm_removal(name: String) -> Message {
 
 fn create_prefix_row<'a>(name: &'a str, is_idle: bool, look: Look) -> Element<'a, Message> {
     let create = Message::Settings(SettingsMessage::CreatePrefix);
-    let input = text_input("Create a prefix", name)
-        .font(look.font)
-        .size(look.sized(14.0))
-        .padding([7, 10])
-        .style(style::input(look, true))
+    let input = field(look, "Create a prefix", name, true)
         .on_input_maybe(
             is_idle.then_some(|name| Message::Settings(SettingsMessage::PrefixNameChanged(name))),
         )
@@ -94,7 +89,9 @@ fn create_prefix_row<'a>(name: &'a str, is_idle: bool, look: Look) -> Element<'a
     );
 
     searchable(
-        container(row![input, apply].spacing(6).align_y(Alignment::Center)).padding([6, 12]),
+        row![input, apply]
+            .spacing(CONTROL_GAP)
+            .align_y(Alignment::Center),
         "Create a prefix",
     )
 }

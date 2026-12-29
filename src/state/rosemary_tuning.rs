@@ -4,7 +4,8 @@ use std::ops::RangeInclusive;
 
 pub const LATE_WARP_AHEADS: RangeInclusive<u32> = 0..=200;
 pub const MOUSE_SMOOTHINGS: RangeInclusive<u32> = 0..=50;
-pub const DEFAULT_MOUSE_SMOOTHING: u32 = 8;
+pub const DEFAULT_MOUSE_SMOOTHING: u32 = 3;
+pub const EFFECT_STRENGTHS: RangeInclusive<u32> = 0..=100;
 pub const RENDER_SCALES: RangeInclusive<u32> = 30..=100;
 pub const FULL_RENDER_SCALE: u32 = 100;
 pub const DEFAULT_LOCK_SPINS: u32 = 128;

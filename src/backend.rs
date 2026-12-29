@@ -20,6 +20,7 @@ mod fast_flags;
 mod flatpak_override;
 mod fonts;
 mod game_activity;
+mod game_art;
 mod game_details;
 mod gpus;
 mod handlers;
@@ -27,11 +28,13 @@ mod key_file;
 mod launch;
 mod launch_request;
 mod live_log;
+pub mod loadouts;
 mod mangohud;
 mod mime_defaults;
 mod mods;
 mod native_arm64;
 mod paths;
+pub mod playing;
 mod prefix;
 mod quadra_rosemary;
 mod regions;
@@ -78,13 +81,15 @@ pub use quadra_rosemary::{
 };
 pub use roblox_settings::{change as change_roblox_setting, refresh as reload_roblox_settings};
 pub use server_history::forget_all as forget_server_history;
+pub use themes::Importing;
 pub use updater::{can_update_itself, check as check_for_updates, install as install_update};
 pub use web_window::is_installed as web_window_is_installed;
 
 pub const ROVALRA_IS_ENABLED: bool = true;
 
+use crate::components::style::Look;
 use crate::state::{
-    AppState, Client, Interface, PreferredPackage, QUADRA_PREFIX, QUADRA_RUNNER, Regions,
+    AppState, Client, Interface, NextGame, PreferredPackage, QUADRA_PREFIX, QUADRA_RUNNER, Regions,
     SAME_RUNNER_AS_PLAYER, Session,
 };
 use crate::utils::{
@@ -103,6 +108,7 @@ pub fn initialize(state: &AppState) {
     themes::load(state);
     background_picture::initialize(state);
     start_services(state);
+    game_art::initialize(state);
 }
 
 pub fn initialize_for_terminal(state: &AppState) {
@@ -112,6 +118,12 @@ pub fn initialize_for_terminal(state: &AppState) {
 }
 
 fn start_services(state: &AppState) {
+    playing::initialize(state);
+    state.connect_property_notify("busy", |state| {
+        if !state.busy() && state.starting_player() {
+            state.set_starting_player(false);
+        }
+    });
     state.connect_properties_notify(
         &PROPERTIES_THAT_DECIDE_SELECTED_RUNNER,
         refresh_selected_runner_status,
@@ -503,7 +515,16 @@ pub fn finish_sign_in(state: &AppState, request: &LaunchRequest) -> bool {
     true
 }
 
-pub fn join_game(state: &AppState, place_id: u64) {
+pub fn play_game(state: &AppState, game: NextGame) {
+    playing::start_or_ask(state, game);
+}
+
+fn start_game(state: &AppState, game: NextGame) {
+    let NextGame { place_id, job_id } = game;
+    if let Some(job_id) = job_id {
+        start_playing(state, Destination::Server { place_id, job_id });
+        return;
+    }
     let region_key = state.preferred_region();
     let destination = if !ROVALRA_IS_ENABLED || region_key.is_empty() {
         Destination::AnyServer { place_id }
@@ -516,16 +537,6 @@ pub fn join_game(state: &AppState, place_id: u64) {
         }
     };
     start_playing(state, destination);
-}
-
-pub fn rejoin_server(state: &AppState, place_id: u64, job_id: &str) {
-    start_playing(
-        state,
-        Destination::Server {
-            place_id,
-            job_id: job_id.to_owned(),
-        },
-    );
 }
 
 pub fn load_regions(state: &AppState) {
@@ -586,23 +597,47 @@ fn start_playing(state: &AppState, destination: Destination) {
     let mod_settings = mods::ModSettings::of(state);
     let runner_upkeep = runner_upkeep(state);
     let package = state.rosemary_package();
+    let place_id = destination.place_id();
+    let unknown_game = place_id.filter(|&place_id| {
+        !state.game_loadouts().is_empty() && state.server_history().universe_of(place_id).is_none()
+    });
+    playing::start_began(state, place_id);
 
     run_task(
         state,
         move |progress| {
-            let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
-            roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
-            progress.step("Applying mods");
-            mods::prepare(&mod_settings)?;
-            Ok((destination.resolve(progress), runner))
+            let prepare = || {
+                let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
+                roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
+                progress.step("Applying mods");
+                mods::prepare(&mod_settings)?;
+                let universe_id = unknown_game.and_then(|place_id| {
+                    game_details::universe_of(place_id)
+                        .inspect_err(|error| eprintln!("Couldn't find its game: {error:#}"))
+                        .ok()
+                });
+                Ok((destination.resolve(progress), runner, universe_id))
+            };
+            Ok(prepare())
         },
-        move |state, (launch, runner)| {
+        move |state, prepared: anyhow::Result<_>| {
             refresh(state);
+            let was_cancelled = !state.starting_player();
+            let (launch, runner, found_universe) = match prepared {
+                _ if was_cancelled => return,
+                Ok(prepared) => prepared,
+                Err(error) => return playing::start_failed(state, &error),
+            };
             if let Some(picked_server) = launch.picked_server {
                 server_history::expect_join_to(picked_server);
             }
-            if let Err(error) = launch::start_roblox(state, &runner, launch.uri.as_deref()) {
-                state.report_error(&format!("{error:#}"));
+            let universe_id = found_universe.or_else(|| {
+                place_id.and_then(|place_id| state.server_history().universe_of(place_id))
+            });
+            if let Err(error) =
+                launch::start_roblox(state, &runner, launch.uri.as_deref(), universe_id)
+            {
+                playing::start_failed(state, &error);
             }
         },
     );
@@ -642,10 +677,14 @@ pub fn has_shortcut(shortcut: Shortcut) -> bool {
     shortcut.entry().exists()
 }
 
-pub fn import_theme(state: &AppState, file: &Path) {
-    if let Err(error) = themes::import(state, file) {
+pub fn import_theme(state: &AppState, file: &Path, importing: &Importing) {
+    if let Err(error) = themes::import(state, file, importing) {
         state.report_error(&format!("Couldn't import the theme: {error:#}"));
     }
+}
+
+pub fn another_theme_called_the_same(file: &Path) -> Option<String> {
+    themes::has_another_called_the_same(file)
 }
 
 pub fn import_font(state: &AppState, file: &Path) {
@@ -657,6 +696,12 @@ pub fn import_font(state: &AppState, file: &Path) {
 pub fn remove_font(state: &AppState, family: &str) {
     if let Err(error) = fonts::remove(state, family) {
         state.report_error(&format!("{error:#}"));
+    }
+}
+
+pub fn save_theme(state: &AppState, name: &str, look: &Look) {
+    if let Err(error) = themes::save(state, name, look) {
+        state.report_error(&format!("Couldn't save the theme: {error:#}"));
     }
 }
 

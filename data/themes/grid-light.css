@@ -1,6 +1,7 @@
 :root {
   --name: "Grid Light";
   --window: #f3f5f8;
+  --surface: #e4eaf2;
   --title-bar: rgba(243, 245, 248, 0.86);
   --card: rgba(255, 255, 255, 0.6);
   --dialog: #ffffff;

@@ -26,9 +26,7 @@ pub fn set_aside_group<'a>(
     Some(
         preference_group(look)
             .title("Set aside by the crash guard")
-            .description(
-                "Roblox crashed soon after these were added, so they are no longer applied.",
-            )
+            .description("Off because Roblox crashed soon after you added them.")
             .extend(rows)
             .into(),
     )

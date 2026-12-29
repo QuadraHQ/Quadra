@@ -8,20 +8,24 @@ use iced::Element;
 
 pub fn account_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
     let signed_in = state.signed_in();
-    let sign_out_button = push_button(look, "Sign out", Emphasis::Destructive)
-        .on_press_maybe((signed_in && !state.running()).then(|| Message::Alert(sign_out_dialog())));
+    let sign_out_button = signed_in.then(|| {
+        push_button(look, "Sign out", Emphasis::Destructive)
+            .on_press_maybe((!state.running()).then(|| Message::Alert(sign_out_dialog())))
+    });
 
     preference_group(look)
         .title("Account")
-        .push(
-            preference_row(look, "Roblox account")
-                .subtitle(if signed_in {
-                    "Signed in. The session is stored only on this computer"
-                } else {
-                    "Not signed in"
-                })
-                .suffix(sign_out_button),
-        )
+        .push({
+            let row = preference_row(look, "Roblox account").subtitle(if signed_in {
+                "Signed in. The session is stored only on this computer"
+            } else {
+                "Not signed in"
+            });
+            match sign_out_button {
+                Some(button) => row.suffix(button),
+                None => row,
+            }
+        })
         .into()
 }
 

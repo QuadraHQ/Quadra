@@ -1,7 +1,9 @@
-use super::icon::{self, Symbol, app_icon};
+use super::icon::{self, Symbol};
 use super::logs::LiveLog;
-use super::preferences::{body, caption, push_button, symbol_button, title, with_tooltip};
-use super::style::{self, DIALOG_TITLE_SIZE, Emphasis, Look};
+use super::motion::appears;
+use super::preferences::{body, caption, push_button, title, wide_button, with_tooltip};
+use super::sizes::{LARGE, SMALL};
+use super::style::{self, Emphasis, Look};
 use super::wheel_passthrough::wheel_passthrough;
 use crate::backend;
 use crate::quadra::{Message, act};
@@ -11,8 +13,9 @@ use iced::widget::text::Wrapping;
 use iced::widget::{
     Column, center, column, container, mouse_area, opaque, row, scrollable, space, text_editor,
 };
-use iced::{Alignment, Element, Length};
+use iced::{Alignment, Element, Length, Vector};
 
+const COMES_FROM: Vector = Vector::new(0.0, 8.0);
 const NARROW_WIDTH: f32 = 420.0;
 const WIDE_WIDTH: f32 = 600.0;
 const LOGS_WIDTH: f32 = 720.0;
@@ -124,8 +127,12 @@ pub fn view(dialog: &Dialog, look: Look) -> Element<'_, Message> {
     let card = container(content)
         .max_width(width)
         .style(style::dialog(look));
-    let backdrop = mouse_area(center(opaque(card)).padding(24).style(style::shade(look)))
-        .on_press(Message::DismissDialog);
+    let backdrop = mouse_area(
+        center(appears(opaque(card), COMES_FROM))
+            .padding(24)
+            .style(style::shade(look)),
+    )
+    .on_press(Message::DismissDialog);
     opaque(backdrop)
 }
 
@@ -146,7 +153,7 @@ fn alert_view<'a>(
         .spacing(12)
         .padding([24, 24])
         .align_x(Alignment::Center)
-        .push(title(look, &alert.heading, DIALOG_TITLE_SIZE).center())
+        .push(title(look, &alert.heading, LARGE).center())
         .push(body(look, &alert.body).center().style(style::dimmed(look)));
     if let Some(code) = code {
         content = content.push(code_block(code, look));
@@ -157,9 +164,8 @@ fn alert_view<'a>(
         .iter()
         .enumerate()
         .map(|(position, response)| {
-            push_button(look, response.label, response.emphasis)
+            wide_button(look, response.label, response.emphasis)
                 .on_press(Message::Respond(position))
-                .width(Length::Fill)
                 .into()
         });
     let responses = row(responses).spacing(8).padding([0, 24]);
@@ -171,7 +177,7 @@ fn code_block<'a>(code: &'a text_editor::Content, look: Look) -> Element<'a, Mes
     let editor = text_editor(code)
         .on_action(|action| Message::DialogEditor(action, false))
         .font(look.mono)
-        .size(look.sized(13.0))
+        .size(look.sized(SMALL))
         .height(Length::Shrink)
         .padding(12)
         .wrapping(Wrapping::Glyph)
@@ -210,7 +216,7 @@ fn logs_view(client: Client, live_log: &LiveLog, look: Look) -> Element<'_, Mess
 
     column![
         row![
-            title(look, format!("{} logs", client.name()), DIALOG_TITLE_SIZE).width(Length::Fill),
+            title(look, format!("{} logs", client.name()), LARGE).width(Length::Fill),
             with_tooltip(
                 look,
                 push_button(look, "Open folder", Emphasis::Flat).on_press(act(|_| {
@@ -234,13 +240,11 @@ fn logs_view(client: Client, live_log: &LiveLog, look: Look) -> Element<'_, Mess
 
 fn about_view<'a>(look: Look) -> Element<'a, Message> {
     let link = |label: &'static str, uri: &'static str| {
-        push_button(look, label, Emphasis::Normal)
-            .on_press(Message::Open(uri.to_owned()))
-            .width(Length::Fill)
+        wide_button(look, label, Emphasis::Normal).on_press(Message::Open(uri.to_owned()))
     };
 
     column![
-        app_icon(96.0),
+        icon::sized(Symbol::Logo, look.accent_text, 96.0),
         title(look, "Quadra", 22.0),
         caption(look, "QuadraHQ"),
         container(caption(look, QUADRA_VERSION).font(look.mono).style(style::colored(look.accent_text)))
@@ -272,7 +276,7 @@ fn flags_editor<'a>(
     text_editor(content)
         .on_action(move |action| Message::DialogEditor(action, editable))
         .font(look.mono)
-        .size(look.sized(13.0))
+        .size(look.sized(SMALL))
         .height(Length::Fixed(EDITOR_HEIGHT))
         .wrapping(Wrapping::Glyph)
         .style(style::editor(look))
@@ -281,7 +285,7 @@ fn flags_editor<'a>(
 
 fn import_view<'a>(content: &'a text_editor::Content, look: Look) -> Element<'a, Message> {
     column![
-        title(look, "Import FastFlags", DIALOG_TITLE_SIZE),
+        title(look, "Import FastFlags", LARGE),
         body(
             look,
             "Paste JSON like {\"FlagName\": value}. The flags are added to your current ones."
@@ -289,12 +293,8 @@ fn import_view<'a>(content: &'a text_editor::Content, look: Look) -> Element<'a,
         .style(style::dimmed(look)),
         flags_editor(content, look, true),
         row![
-            push_button(look, "Cancel", Emphasis::Normal)
-                .on_press(Message::DismissDialog)
-                .width(Length::Fill),
-            push_button(look, "Import", Emphasis::Suggested)
-                .on_press(Message::ImportFlags)
-                .width(Length::Fill),
+            wide_button(look, "Cancel", Emphasis::Normal).on_press(Message::DismissDialog),
+            wide_button(look, "Import", Emphasis::Suggested).on_press(Message::ImportFlags),
         ]
         .spacing(8),
     ]
@@ -305,19 +305,14 @@ fn import_view<'a>(content: &'a text_editor::Content, look: Look) -> Element<'a,
 
 fn export_view<'a>(content: &'a text_editor::Content, look: Look) -> Element<'a, Message> {
     column![
-        title(look, "Export FastFlags", DIALOG_TITLE_SIZE),
+        title(look, "Export FastFlags", LARGE),
         body(look, "Copy your flags or save them to a file.").style(style::dimmed(look)),
         flags_editor(content, look, false),
         row![
-            push_button(look, "Close", Emphasis::Normal)
-                .on_press(Message::DismissDialog)
-                .width(Length::Fill),
-            symbol_button(look, Symbol::File, "Save to file…", Emphasis::Normal)
-                .on_press(Message::SaveExportedFlags)
-                .width(Length::Fill),
-            push_button(look, "Copy", Emphasis::Suggested)
-                .on_press(Message::CopyExportedFlags)
-                .width(Length::Fill),
+            wide_button(look, "Close", Emphasis::Normal).on_press(Message::DismissDialog),
+            wide_button(look, "Save to file…", Emphasis::Normal)
+                .on_press(Message::SaveExportedFlags),
+            wide_button(look, "Copy", Emphasis::Suggested).on_press(Message::CopyExportedFlags),
         ]
         .spacing(8),
     ]

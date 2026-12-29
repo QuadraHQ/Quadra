@@ -2,6 +2,8 @@ use super::built_in_themes::built_in;
 use super::gradient_backdrop::Glow;
 use super::imported_theme::parse_color;
 use super::imported_theme::{ImportedTheme, Pattern};
+use super::palette::background_is_replaced;
+use super::palette::mix;
 use super::scene_backdrop::{Palette, Scene};
 use super::style::Look;
 use crate::state::{Animations, AppState, BackgroundAnimation, Theme};
@@ -14,6 +16,24 @@ pub enum Still {
     Grid(PatternColors),
     LineField,
     Scanlines(PatternColors),
+}
+
+impl Still {
+    fn on(self, look: &Look) -> Self {
+        let recolored = |colors: PatternColors| PatternColors {
+            background: look.window,
+            line: Color {
+                a: colors.line.a,
+                ..look.text
+            },
+        };
+        match self {
+            Self::Gradient(_) | Self::LineField => Self::Nothing,
+            Self::Grid(colors) => Self::Grid(recolored(colors)),
+            Self::Scanlines(colors) => Self::Scanlines(recolored(colors)),
+            still => still,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -92,7 +112,11 @@ pub fn chosen_scene(state: &AppState) -> Option<Scene> {
 }
 
 pub fn chosen_backdrop(state: &AppState, look: &Look) -> Backdrop {
-    backdrop_of(state, theme_own(state), look)
+    let mut own = theme_own(state);
+    if background_is_replaced(state) {
+        own.still = own.still.on(look);
+    }
+    backdrop_of(state, own, look)
 }
 
 pub fn backdrop_for_theme(state: &AppState, theme: ThemeChoice<'_>, look: &Look) -> Backdrop {
@@ -146,7 +170,11 @@ fn backdrop_of(state: &AppState, own: ThemeOwn, look: &Look) -> Backdrop {
     };
 
     let picked = picked_colors(state);
-    let fallback = theme_lights(&own, scene);
+    let fallback = if background_is_replaced(state) {
+        lights_of(look).to_vec()
+    } else {
+        theme_lights(&own, scene)
+    };
     let colors: Vec<Option<Color>> = fallback
         .iter()
         .enumerate()
@@ -159,6 +187,10 @@ fn backdrop_of(state: &AppState, own: ThemeOwn, look: &Look) -> Backdrop {
         scene: Some((scene, scene.palette(look.window, &colors))),
         motion,
     }
+}
+
+pub fn lights_of(look: &Look) -> [Color; 3] {
+    [0.3, 0.55, 0.8].map(|share| mix(look.window, look.accent, share))
 }
 
 fn theme_lights(own: &ThemeOwn, scene: Scene) -> Vec<Color> {

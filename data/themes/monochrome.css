@@ -1,6 +1,7 @@
 :root {
   --name: "Monochrome";
   --window: #000000;
+  --surface: #161616;
   --title-bar: rgba(0, 0, 0, 0.86);
   --card: rgba(30, 30, 30, 0.4);
   --dialog: #121212;

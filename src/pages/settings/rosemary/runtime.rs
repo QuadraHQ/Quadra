@@ -30,6 +30,7 @@ pub fn rosemary_runtime_group<'a>(
     .subtitle(runner_description(state));
 
     preference_group(look)
+        .filled()
         .title("Rosemary")
         .description("Which Rosemary runs Roblox.")
         .push_maybe(rosemary_install_row(state, look))

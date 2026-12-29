@@ -184,6 +184,11 @@ pub fn decode_base64(text: &str) -> Option<Vec<u8>> {
     Some(decoded)
 }
 
+pub fn random_number() -> u64 {
+    use std::hash::{BuildHasher, Hasher, RandomState};
+    RandomState::new().build_hasher().finish()
+}
+
 #[cfg(test)]
 mod tests {
     use super::{BUNDLED_FONTS, PRESET_FONTS, declared_bold, decode_base64};

@@ -1,4 +1,4 @@
-use super::icon::app_icon;
+use super::icon::{self, Symbol};
 use super::preferences::{caption, title};
 use super::roblox_status::status_text;
 use super::style::{self, Look};
@@ -54,7 +54,7 @@ pub fn view<'a>(state: &AppState, pulse: Pulse) -> Element<'a, Message> {
 
     container(
         column![
-            app_icon(64.0),
+            icon::sized(Symbol::Logo, look.accent_text, 64.0),
             title(look, starting_text(state), 20.0),
             caption(look, status_text(state, state.current_client())).center(),
             progress,

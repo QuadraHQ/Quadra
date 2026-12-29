@@ -1,11 +1,18 @@
+use super::fields::CARET;
+use super::focus;
 use super::icon::{self, Symbol};
-use super::preferences::preference_row;
-use super::style::Look;
+use super::motion::{UNFOLDS_FROM, appears};
+use super::one_line::one_line;
+use super::preferences::{PreferenceRow, preference_row};
+use super::sizes::{CONTROL, ICON_GAP, LIST_LEFT, LIST_RIGHT, SMALL};
+use super::style::{self, Look};
 use crate::quadra::{Message, act};
 use crate::state::{AppState, Picker};
+use iced::advanced::widget::Id;
 use iced::widget::{button, column, container, row, space, text};
-use iced::{Alignment, Background, Border, Element, Length};
+use iced::{Alignment, Background, Border, Color, Element, Length, border};
 
+const OPENER_WIDTH: f32 = 180.0;
 const CARD_SPACING: f32 = 10.0;
 const LABEL_HEIGHT: f32 = 30.0;
 
@@ -16,44 +23,35 @@ pub struct Opener<'a> {
     pub shown: Element<'a, Message>,
 }
 
-pub fn picker_row<'a>(state: &AppState, look: Look, opener: Opener<'a>) -> Element<'a, Message> {
+pub fn opener_id(picker: Picker) -> Id {
+    Id::from(format!("opener-{picker:?}"))
+}
+
+pub fn picker_row<'a>(state: &AppState, look: Look, opener: Opener<'a>) -> PreferenceRow<'a> {
     let picker = opener.picker;
     let is_open = state.open_picker() == picker;
-    let toggle = button(
-        row![
-            opener.shown,
-            icon::tinted(
-                if is_open {
-                    Symbol::Collapse
-                } else {
-                    Symbol::Expand
-                },
-                look.dimmed,
-            ),
-        ]
-        .spacing(10)
-        .align_y(Alignment::Center),
-    )
-    .padding([5, 10])
-    .on_press(act(move |state| {
-        state.set_open_picker(if is_open { Picker::None } else { picker });
-    }))
-    .style(move |_, status| button::Style {
-        background: Some(Background::Color(match status {
-            button::Status::Hovered | button::Status::Pressed => look.hovered,
-            button::Status::Active | button::Status::Disabled => look.raised,
-        })),
-        border: Border {
-            radius: look.radius.into(),
-            ..Border::default()
-        },
-        text_color: look.text,
-        ..button::Style::default()
-    });
+    let caret = if is_open {
+        Symbol::Collapse
+    } else {
+        Symbol::Expand
+    };
+    let content = row![
+        container(opener.shown).width(Length::Fill).clip(true),
+        icon::sized(caret, look.dimmed, CARET),
+    ]
+    .spacing(LIST_RIGHT)
+    .align_y(Alignment::Center);
+    let toggle = focus::button(content)
+        .id(opener_id(picker))
+        .padding(look.inside(CONTROL, LIST_LEFT).right(LIST_RIGHT))
+        .width(look.sized(OPENER_WIDTH))
+        .on_press(act(move |state| {
+            state.set_open_picker(if is_open { Picker::None } else { picker });
+        }))
+        .style(style::opener(look));
     preference_row(look, opener.title)
         .subtitle(opener.subtitle)
         .suffix(toggle)
-        .into()
 }
 
 pub fn picker_grid<'a>(
@@ -72,7 +70,10 @@ pub fn picker_grid<'a>(
         }
         rows = rows.push(grid_row);
     }
-    container(rows).padding(12).width(Length::Fill).into()
+    let grid = container(rows)
+        .padding(iced::padding::vertical(ICON_GAP))
+        .width(Length::Fill);
+    appears(grid, UNFOLDS_FROM)
 }
 
 pub struct Card<'a> {
@@ -82,7 +83,6 @@ pub struct Card<'a> {
     pub label: String,
     pub is_chosen: bool,
     pub on_press: Message,
-    pub trailing: Option<Element<'a, Message>>,
 }
 
 pub fn picker_card<'a>(look: Look, card: Card<'a>) -> Element<'a, Message> {
@@ -94,27 +94,19 @@ pub fn picker_card<'a>(look: Look, card: Card<'a>) -> Element<'a, Message> {
         .style(move |_| container::Style {
             background: Some(preview_background),
             border: Border {
-                radius: (look.radius - 2.0).max(0.0).into(),
+                radius: border::top(look.radius),
                 ..Border::default()
             },
             ..container::Style::default()
         });
-    let mut label = row![
-        text(card.label)
-            .font(look.font)
-            .size(look.sized(13.0))
-            .width(Length::Fill)
-            .wrapping(text::Wrapping::None)
-    ]
-    .align_y(Alignment::Center)
-    .height(LABEL_HEIGHT);
-    if let Some(trailing) = card.trailing {
-        label = label.push(trailing);
-    } else if card.is_chosen {
-        label = label.push(icon::tinted(Symbol::Check, look.accent_text));
-    }
-    button(column![preview, container(label).padding([2, 6])])
-        .padding(4)
+    let label = container(
+        one_line(card.label, look.font, look.sized(SMALL), look.line())
+            .color(look.text)
+            .fills(),
+    )
+    .padding([5, 9]);
+    focus::button(column![preview, label])
+        .padding(0)
         .width(Length::Fill)
         .on_press(card.on_press)
         .style(card_button(look, card.is_chosen))
@@ -131,17 +123,17 @@ pub fn adding_card<'a>(
         icon::tinted(Symbol::Add, look.dimmed),
         text(caption)
             .font(look.font)
-            .size(look.sized(13.0))
+            .size(look.sized(SMALL))
             .color(look.dimmed),
     ]
     .spacing(6)
     .align_x(Alignment::Center);
-    button(
+    focus::button(
         container(content)
             .center_x(Length::Fill)
-            .center_y(height + LABEL_HEIGHT + 4.0),
+            .center_y(height + LABEL_HEIGHT),
     )
-    .padding(4)
+    .padding(0)
     .width(Length::Fill)
     .on_press(on_press)
     .style(card_button(look, false))
@@ -155,10 +147,14 @@ pub fn card_button(
     move |_, status| button::Style {
         background: Some(Background::Color(match status {
             button::Status::Hovered | button::Status::Pressed => look.hovered,
-            button::Status::Active | button::Status::Disabled => look.raised,
+            button::Status::Active | button::Status::Disabled => Color::TRANSPARENT,
         })),
         border: Border {
-            color: if is_chosen { look.accent } else { look.border },
+            color: if is_chosen {
+                look.accent
+            } else {
+                look.strong_border
+            },
             width: if is_chosen { 2.0 } else { 1.0 },
             radius: look.radius.into(),
         },

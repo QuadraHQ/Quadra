@@ -13,7 +13,8 @@ const FLATPAK_INSTALL_COMMAND: &str =
 
 pub fn mangohud_row<'a>(state: &AppState, look: Look) -> PreferenceRow<'a> {
     preference_row(look, "MangoHud")
-        .subtitle("Show an overlay with the frame rate, frame times and GPU usage")
+        .subtitle("Shows the frame rate and GPU use over the game")
+        .details("Show an overlay with the frame rate, frame times and GPU usage")
         .suffix(switch(look, state.mangohud(), true, |on| {
             Message::Settings(SettingsMessage::MangoHudToggled(on))
         }))

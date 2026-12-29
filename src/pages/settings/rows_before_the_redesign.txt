@@ -1,0 +1,102 @@
+Launcher version
+When Quadra starts
+Use TUI launcher
+Run in the background
+Use the system title bar
+Advanced settings
+Show what you're playing
+App theme gallery import css
+Background animation
+Font
+Text size (%)
+Background picture
+Animations
+Cursor effect
+Cursor effect size (%)
+Grid bulges around the pointer
+Accent colour
+Renderer
+GPU
+Vulkan presentation mode
+Limit FPS to the refresh rate
+Fast color blending
+OpenGL swap interval
+Refresh rate (Hz)
+MangoHud
+Title bar
+Show Roblox's menus
+Command key
+Ctrl for editing shortcuts
+Plain Ctrl+click
+Hide Quadra while playing
+Open Quadra after Roblox exits
+Show playtime
+Notify of server location
+Limit CPU cores
+Video memory (MB)
+Roblox account
+Diagnostics
+Roblox cache
+Runner
+DLSS antialiasing (libnvidia-ngx-dlss folder)
+Late warp
+Late warp prediction (%)
+NVIDIA Reflex
+Reflex frame rate cap
+Game frame rate
+Mouse smoothing (ms)
+Start a frame early on input
+Time frames to the server
+NVIDIA Smooth Motion
+Smooth edges (%)
+Corner shadows (%)
+Lamp shadows (%)
+Sun shadows (%)
+Shine (%)
+Lamp glow (%)
+Render scale (%)
+Upscaler
+Background frame rate
+Core for the main thread
+Spare CPUs
+Lock spins
+Huge pages
+Skip unused CPU flags
+Keep Roblox on performance cores
+Memory scout
+Keep the pointer in the window
+Key map
+Microphone
+Health log
+Package
+Prefix status
+Create a prefix
+Death sound
+Classic movement sounds
+Cursor style
+Font
+Use the modifications folder
+Modifications folder
+Runner
+Quadra
+Roblox
+Roblox Studio
+Open Roblox links with Quadra
+Open Roblox Studio links with Quadra
+Open place files with Quadra
+Block Roblox telemetry
+Level of detail switching distance
+Level 1 to 2 switching distance
+Level 2 to 3 switching distance
+Level 3 to 4 switching distance
+Handle Alt+Enter fullscreen manually
+Override texture quality
+Texture quality
+Antialiasing samples
+Disable DPI scaling
+Gray sky
+Pause the voxelizer
+Graphics quality level
+Maximum grass distance
+Minimum grass distance
+Grass movement with reduced motion

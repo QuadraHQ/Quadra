@@ -4,17 +4,16 @@ use super::fast_flag_allowlist::{
     ALLOWLIST, ALLOWLIST_SOURCE, AllowlistedFlag, FlagCategory, FlagKind,
 };
 use super::{Settings, SettingsMessage};
+use crate::components::fields::field;
 use crate::components::preferences::{
     PreferenceRow, preference_group, preference_row, push_button, with_tooltip,
 };
-use crate::components::style::{self, Emphasis, Look};
+use crate::components::sizes::FIELD_WIDTH;
+use crate::components::style::{Emphasis, Look};
 use crate::quadra::{Message, act};
 use crate::state::{AppState, Choice, Client, FastFlagValue, FastFlags};
 use iced::Element;
-use iced::widget::text_input;
 use std::collections::HashMap;
-
-const NUMBER_INPUT_WIDTH: f32 = 110.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ToggleSetting {
@@ -60,11 +59,9 @@ pub fn fast_flags_section<'a>(
 ) -> Vec<Element<'a, Message>> {
     let about_group = preference_group(look)
         .title("FastFlags")
-        .description(
-            "Roblox only applies flags on its allowlist. Quadra writes the flags you set to ClientAppSettings.json each time Roblox starts.",
-        )
+        .description("Hidden switches of Roblox. It only follows the ones it allows.")
         .header_suffix(
-            push_button(look, "View the allowlist", Emphasis::Flat)
+            push_button(look, "View the allowlist", Emphasis::Normal)
                 .on_press(Message::Open(ALLOWLIST_SOURCE.to_owned())),
         );
 
@@ -126,13 +123,8 @@ fn number_row<'a>(
         (None, _) => String::new(),
     };
 
-    let input = text_input("Default", &shown)
-        .font(look.mono)
-        .size(look.sized(13.0))
-        .width(NUMBER_INPUT_WIDTH)
-        .align_x(iced::Alignment::End)
-        .padding([6, 10])
-        .style(style::input(look, invalid.is_none()))
+    let input = field(look, "Default", &shown, invalid.is_none())
+        .width(look.sized(FIELD_WIDTH))
         .on_input(move |text| {
             Message::Settings(SettingsMessage::NumberFlagChanged(flag.name, text))
         });

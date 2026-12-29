@@ -1,8 +1,9 @@
 use super::rows::{Notices, Row};
 use super::targets::launch_problem;
 use crate::backend;
-use crate::pages::servers::time_since::time_since;
-use crate::state::{AppState, Client, JoinedServer, PlayedGame};
+use crate::pages::games::time_since::time_since;
+use crate::state::NextGame;
+use crate::state::{AppState, Client, Game, JoinedServer};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -13,23 +14,23 @@ const SERVER_INDENT: &str = "    ";
 pub struct ExpandedGames(Rc<RefCell<HashSet<u64>>>);
 
 impl ExpandedGames {
-    fn contains(&self, place_id: u64) -> bool {
-        self.0.borrow().contains(&place_id)
+    fn contains(&self, game_id: u64) -> bool {
+        self.0.borrow().contains(&game_id)
     }
 
-    fn set(&self, place_id: u64, expanded: bool) {
-        let mut places = self.0.borrow_mut();
+    fn set(&self, game_id: u64, expanded: bool) {
+        let mut games = self.0.borrow_mut();
         if expanded {
-            places.insert(place_id);
+            games.insert(game_id);
         } else {
-            places.remove(&place_id);
+            games.remove(&game_id);
         }
     }
 }
 
 pub fn rows(state: &AppState, expanded: &ExpandedGames) -> Vec<Row> {
-    let history = state.server_history();
-    if history.0.is_empty() {
+    let history = state.server_history().games();
+    if history.is_empty() {
         return vec![Row::info(
             "no servers yet",
             "games you join will show up here",
@@ -37,13 +38,13 @@ pub fn rows(state: &AppState, expanded: &ExpandedGames) -> Vec<Row> {
     }
 
     let mut rows = vec![Row::header("server history")];
-    for game in &history.0 {
+    for game in &history {
         rows.push(game_row(game, expanded));
-        if expanded.contains(game.place_id) {
+        if expanded.contains(game.id()) {
             rows.extend(
                 game.servers
                     .iter()
-                    .map(|server| server_row(game.place_id, server)),
+                    .map(|(place_id, server)| server_row(*place_id, server)),
             );
         }
     }
@@ -56,8 +57,9 @@ pub fn rows(state: &AppState, expanded: &ExpandedGames) -> Vec<Row> {
     rows
 }
 
-fn game_row(game: &PlayedGame, expanded: &ExpandedGames) -> Row {
-    let place_id = game.place_id;
+fn game_row(game: &Game, expanded: &ExpandedGames) -> Row {
+    let place_id = game.latest_place();
+    let game_id = game.id();
     let label = if game.name.is_empty() {
         format!("place {place_id}")
     } else {
@@ -66,9 +68,11 @@ fn game_row(game: &PlayedGame, expanded: &ExpandedGames) -> Row {
     let last_played = game.last_played_at().map(time_since).unwrap_or_default();
     let expanded = expanded.clone();
     Row::action(&label, last_played, None, move |state, notices| {
-        join(state, notices, |state| backend::join_game(state, place_id));
+        join(state, notices, |state| {
+            backend::play_game(state, NextGame::any_server(place_id))
+        });
     })
-    .with_adjust(move |_, direction| expanded.set(place_id, direction > 0))
+    .with_adjust(move |_, direction| expanded.set(game_id, direction > 0))
     .hint("enter joins any server, right shows the servers you joined, left hides them")
 }
 
@@ -86,7 +90,7 @@ fn server_row(place_id: u64, server: &JoinedServer) -> Row {
         None,
         move |state, notices| {
             join(state, notices, |state| {
-                backend::rejoin_server(state, place_id, &job_id);
+                backend::play_game(state, NextGame::server(place_id, job_id.clone()));
             });
         },
     )

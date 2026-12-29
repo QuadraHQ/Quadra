@@ -10,15 +10,11 @@ pub fn integration_section<'a>(settings: &'a Settings, look: Look) -> Vec<Elemen
     let shortcuts = Shortcut::ALL.map(|shortcut| {
         let entry = shortcut.entry();
         let is_added = settings.added_shortcuts.contains(&shortcut);
-        let (label, emphasis) = if is_added {
-            ("Remove", Emphasis::Normal)
-        } else {
-            ("Add", Emphasis::Suggested)
-        };
+        let label = if is_added { "Remove" } else { "Add" };
         preference_row(look, entry.name)
             .subtitle(entry.description)
             .suffix(
-                push_button(look, label, emphasis)
+                push_button(look, label, Emphasis::Normal)
                     .on_press(Message::Settings(SettingsMessage::ToggleShortcut(shortcut))),
             )
     });
@@ -35,10 +31,7 @@ pub fn integration_section<'a>(settings: &'a Settings, look: Look) -> Vec<Elemen
     vec![
         preference_group(look)
             .title("App menu")
-            .description(
-                "Adds entries to your app menu. The Roblox and Roblox Studio entries start them \
-                 straight away, showing only their progress while they open.",
-            )
+            .description("Start Roblox or Studio straight from your app menu.")
             .extend(shortcuts)
             .into(),
         preference_group(look)

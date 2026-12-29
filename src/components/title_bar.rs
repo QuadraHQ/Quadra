@@ -1,20 +1,19 @@
-use super::header::tabs;
 use super::icon::{self, Symbol};
+use super::sizes::{self, CONTROL};
 use super::style::{self, Look};
-use crate::quadra::{Message, Page, WindowAction};
+use crate::quadra::{Message, WindowAction};
 use iced::mouse::Interaction;
-use iced::widget::{
-    Row, button, column, container, mouse_area, responsive, row, rule, space, stack,
-};
+use iced::widget::{Row, button, column, container, mouse_area, row, space, stack};
 use iced::window::{self, Direction};
-use iced::{Alignment, Element, Event, Length, Size, Subscription, event};
+use iced::{Alignment, Color, Element, Event, Length, Size, Subscription, event};
 use std::sync::Mutex;
 
-pub const HEIGHT: f32 = 46.0;
-const COMPACT_BELOW: f32 = 560.0;
+pub const HEIGHT: f32 = 64.0;
 const EDGE: f32 = 5.0;
 const CORNER: f32 = 12.0;
-const BUTTON_SPACING: f32 = 6.0;
+const BUTTON_SPACING: f32 = 8.0;
+const TIGHT_GAP: f32 = 6.0;
+const TITLE_GAP: f32 = 14.0;
 const DEFAULT_LAYOUT: &str = ":minimize,maximize,close";
 const SIZE_JUMP: f32 = 64.0;
 
@@ -95,35 +94,33 @@ impl ButtonLayout {
 pub struct TitleBar<'a> {
     pub window: window::Id,
     pub look: Look,
-    pub shown: Page,
-    pub pages: Vec<Page>,
     pub layout: &'a ButtonLayout,
     pub is_maximized: bool,
     pub is_grabbed: bool,
+    pub edge: f32,
+    pub ink: Color,
+    pub is_over_art: bool,
 }
 
 impl<'a> TitleBar<'a> {
-    pub fn view(self) -> Element<'a, Message> {
+    pub fn view(self, content: Option<Element<'a, Message>>) -> Element<'a, Message> {
         let Self {
             window,
             look,
-            shown,
-            pages,
             layout,
             is_maximized,
             is_grabbed,
+            edge,
+            ink,
+            is_over_art,
         } = self;
 
-        let mut grip = mouse_area(
-            container(space())
-                .width(Length::Fill)
-                .height(HEIGHT)
-                .style(style::bar(look)),
-        )
-        .on_press(Message::Window(window, WindowAction::Grab))
-        .on_release(Message::Window(window, WindowAction::Release))
-        .on_double_click(Message::Window(window, WindowAction::ToggleMaximize))
-        .on_right_press(Message::Window(window, WindowAction::ShowMenu));
+        let is_tight = edge < sizes::EDGE;
+        let mut grip = mouse_area(space().width(Length::Fill).height(HEIGHT))
+            .on_press(Message::Window(window, WindowAction::Grab))
+            .on_release(Message::Window(window, WindowAction::Release))
+            .on_double_click(Message::Window(window, WindowAction::ToggleMaximize))
+            .on_right_press(Message::Window(window, WindowAction::ShowMenu));
         if is_grabbed {
             grip = grip.on_move(move |_| Message::Window(window, WindowAction::Move));
         }
@@ -131,31 +128,29 @@ impl<'a> TitleBar<'a> {
         let side = |buttons: &[WindowButton]| -> Row<'a, Message> {
             row(buttons
                 .iter()
-                .map(|&button| window_button(window, button, is_maximized, look)))
-            .spacing(BUTTON_SPACING)
+                .map(|&button| window_button(window, button, is_maximized, look, ink)))
+            .spacing(if is_tight { 2.0 } else { BUTTON_SPACING })
             .align_y(Alignment::Center)
         };
-        let controls = row![
-            side(&layout.start),
-            space().width(Length::Fill),
-            side(&layout.end)
-        ]
-        .padding([0, 10])
-        .height(HEIGHT)
-        .align_y(Alignment::Center);
+        let start = (!layout.start.is_empty()).then(|| side(&layout.start));
+        let end = container(side(&layout.end));
+        let end = if is_over_art {
+            end.padding([0, if is_tight { 6 } else { 12 }])
+                .center_y(look.sized(CONTROL))
+                .style(style::over_art(look))
+        } else {
+            end
+        };
+        let controls = row![]
+            .push(start)
+            .push(container(content.unwrap_or_else(|| space().into())).width(Length::Fill))
+            .push(end)
+            .spacing(if is_tight { TIGHT_GAP } else { TITLE_GAP })
+            .padding([0.0, edge])
+            .height(HEIGHT)
+            .align_y(Alignment::Center);
 
-        let centered_tabs = responsive(move |size| {
-            container(tabs(look, shown, &pages, size.width < COMPACT_BELOW))
-                .center(Length::Fill)
-                .into()
-        })
-        .height(HEIGHT);
-
-        column![
-            stack![grip, controls, centered_tabs],
-            rule::horizontal(1).style(style::separator(look)),
-        ]
-        .into()
+        stack![grip, controls].into()
     }
 }
 
@@ -164,6 +159,7 @@ fn window_button<'a>(
     window_button: WindowButton,
     is_maximized: bool,
     look: Look,
+    ink: Color,
 ) -> Element<'a, Message> {
     let (symbol, action) = match window_button {
         WindowButton::Minimize => (Symbol::WindowMinimize, WindowAction::Minimize),
@@ -173,8 +169,8 @@ fn window_button<'a>(
         WindowButton::Maximize => (Symbol::WindowMaximize, WindowAction::ToggleMaximize),
         WindowButton::Close => (Symbol::WindowClose, WindowAction::Close),
     };
-    button(icon::symbol(symbol, look))
-        .padding(4)
+    button(icon::tinted(symbol, ink))
+        .padding(3)
         .style(style::window_button(look))
         .on_press(Message::Window(window, action))
         .into()
@@ -195,10 +191,16 @@ pub fn grab_area<'a>(
 }
 
 pub fn close_button<'a>(window: window::Id, look: Look) -> Element<'a, Message> {
-    container(window_button(window, WindowButton::Close, false, look))
-        .padding(10)
-        .align_right(Length::Fill)
-        .into()
+    container(window_button(
+        window,
+        WindowButton::Close,
+        false,
+        look,
+        look.dimmed,
+    ))
+    .padding(10)
+    .align_right(Length::Fill)
+    .into()
 }
 
 pub fn resize_edges<'a>(window: window::Id) -> Element<'a, Message> {

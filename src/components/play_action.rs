@@ -1,11 +1,12 @@
 use crate::backend::{self, StudioTarget};
 use crate::state::{AppState, Client, Session};
 
-pub const PROPERTIES_THAT_DECIDE_PLAY_ACTION: [&str; 9] = [
+pub const PROPERTIES_THAT_DECIDE_PLAY_ACTION: [&str; 10] = [
     "player-session",
     "studio-session",
     "selected-client",
     "busy",
+    "starting-player",
     "can-play",
     "can-open-studio",
     "roblox-installed",
@@ -28,6 +29,7 @@ impl PlayAction {
             Session::Stopping => Self::Stopping,
             Session::Opening => Self::Opening,
             Session::Open => Self::Stop(client),
+            Session::Closed if client == Client::Player && state.starting_player() => Self::Opening,
             Session::Closed if !state.is_installed(client) => Self::Install(client),
             Session::Closed => Self::Play(client),
         }

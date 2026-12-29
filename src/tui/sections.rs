@@ -2,10 +2,12 @@ use super::roblox_rows;
 use super::rosemary_rows;
 use super::rows::{self, Count, Notices, Page, Row};
 use crate::backend::{self, Handler, Shortcut};
+use crate::components::imported_theme::parse_color;
 use crate::pages::settings::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKind};
 use crate::state::{
-    AppState, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags, FontStyle, Interface,
-    LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar, USE_MONITOR_REFRESH_RATE,
+    AppState, BarPlace, CommandKey, Corners, CursorStyle, DeathSound, Depth, FastFlagValue,
+    FastFlags, FontStyle, Interface, LaunchMode, PlayBackdrop, PresentationMode, Renderer, Spacing,
+    SwapInterval, Theme, TitleBar, USE_MONITOR_REFRESH_RATE,
 };
 use crate::utils::is_running_in_flatpak;
 
@@ -80,6 +82,50 @@ pub fn rows(state: &AppState, category: Category) -> Vec<Row> {
     }
 }
 
+fn window_looks(state: &AppState) -> Vec<Row> {
+    let follows_the_desktop = state.theme_follows_system();
+    vec![
+        Row::header("window looks"),
+        rows::toggle(state, "adaptive colours", "adaptive")
+            .hint("the window takes its colours from the game's art"),
+        color(state, "background colour", "background-color"),
+        color(state, "panel colour", "panel-color"),
+        color(state, "accent colour", "accent-color"),
+        rows::toggle(state, "follow day and night", "theme-follows-system"),
+        rows::choice::<Theme>(state, "theme by day", "day-theme")
+            .disabled_when(!follows_the_desktop),
+        rows::choice::<Theme>(state, "theme by night", "night-theme")
+            .disabled_when(!follows_the_desktop),
+        rows::choice::<Corners>(state, "corners", "corners"),
+        rows::choice::<Spacing>(state, "spacing", "spacing"),
+        rows::choice::<Depth>(state, "depth", "depth"),
+        rows::choice::<BarPlace>(state, "place of the bar", "bar-place"),
+        rows::choice::<PlayBackdrop>(state, "behind the game", "play-backdrop"),
+        rows::toggle(state, "recent games on play", "show-recent-games"),
+        rows::toggle(state, "loadouts on play", "show-loadouts"),
+        rows::toggle(state, "get game art from roblox", "get-game-art"),
+    ]
+}
+
+fn color(state: &AppState, label: &str, property: &'static str) -> Row {
+    let current = state.property::<String>(property);
+    let shown = if current.is_empty() {
+        "the theme's".to_owned()
+    } else {
+        current.clone()
+    };
+    let prompt = "#rrggbb or rgb(), empty for the theme's";
+    Row::editable(label, shown, prompt, current, move |state, _, text| {
+        let text = text.trim();
+        if !text.is_empty() && parse_color(text).is_none() {
+            return Err("write a colour like #4b52d6".to_owned());
+        }
+        state.set_adaptive(false);
+        state.set_property(property, text.to_owned());
+        Ok(())
+    })
+}
+
 fn general(state: &AppState) -> Vec<Row> {
     let mut rows = vec![Row::header("quadra")];
     rows.push(Row::info("launcher version", launcher_version(state)));
@@ -119,6 +165,8 @@ fn general(state: &AppState) -> Vec<Row> {
         rows::toggle(state, "advanced settings", "advanced-settings-visible")
             .hint("shows the advanced category"),
     );
+
+    rows.extend(window_looks(state));
 
     rows.push(Row::header("discord"));
     rows.push(rows::toggle(
