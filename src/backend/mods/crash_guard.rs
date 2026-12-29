@@ -1,4 +1,5 @@
 use crate::backend::paths;
+use crate::i18n::tr;
 use crate::utils::create_parent_directory;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -80,7 +81,10 @@ pub fn enable(mods_directory: &Path, unit: &str) -> io::Result<()> {
     if enabled.exists() {
         return Err(io::Error::new(
             io::ErrorKind::AlreadyExists,
-            format!("{unit} already exists in the modifications folder."),
+            tr!(
+                "{unit} already exists in the modifications folder.",
+                unit = unit
+            ),
         ));
     }
     fs::rename(disabled, enabled)

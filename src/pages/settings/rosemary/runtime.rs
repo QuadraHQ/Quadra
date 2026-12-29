@@ -1,4 +1,5 @@
 use crate::backend;
+use crate::i18n::tr;
 use crate::pages::settings::bound_rows::{ChoiceAction, named_choice_row};
 use crate::pages::settings::butter_access::butter_access_row;
 use crate::state::{AppState, QUADRA_RUNNER};
@@ -18,7 +19,7 @@ const PROPERTIES_THAT_DECIDE_RUNNER_DESCRIPTION: [&str; 2] = ["rosemary-installe
 
 pub fn rosemary_runtime_group(state: &AppState) -> adw::PreferencesGroup {
     let choose_custom_runner = ChoiceAction {
-        label: "Choose a file or AppImage…",
+        label: tr!("Choose a file or AppImage…"),
         perform: Box::new(glib::clone!(
             #[weak]
             state,
@@ -29,7 +30,7 @@ pub fn rosemary_runtime_group(state: &AppState) -> adw::PreferencesGroup {
         state,
         "runner",
         "available-runners",
-        "Runner",
+        tr!("Runner"),
         Some(choose_custom_runner),
     );
     state.follow_properties(
@@ -42,8 +43,8 @@ pub fn rosemary_runtime_group(state: &AppState) -> adw::PreferencesGroup {
     );
 
     let group = adw::PreferencesGroup::builder()
-        .title("Rosemary")
-        .description("Which Rosemary runs Roblox.")
+        .title(tr!("Rosemary"))
+        .description(tr!("Which Rosemary runs Roblox."))
         .build();
     group.add(&rosemary_install_row(state));
     group.add(&rosemary_update_row(state));
@@ -57,7 +58,7 @@ pub fn rosemary_runtime_group(state: &AppState) -> adw::PreferencesGroup {
 
 fn rosemary_install_row(state: &AppState) -> adw::ActionRow {
     let install_button = gtk::Button::builder()
-        .label("Install")
+        .label(tr!("Install"))
         .css_classes(["suggested-action"])
         .valign(gtk::Align::Center)
         .build();
@@ -68,8 +69,8 @@ fn rosemary_install_row(state: &AppState) -> adw::ActionRow {
     ));
 
     let row = adw::ActionRow::builder()
-        .title("Rosemary isn't installed")
-        .subtitle("Install the latest Quadra's Rosemary to run Roblox.")
+        .title(tr!("Rosemary isn't installed"))
+        .subtitle(tr!("Install the latest Quadra's Rosemary to run Roblox."))
         .build();
     row.add_suffix(&install_button);
 
@@ -89,7 +90,7 @@ fn rosemary_install_row(state: &AppState) -> adw::ActionRow {
 
 fn rosemary_update_row(state: &AppState) -> adw::ActionRow {
     let update_button = gtk::Button::builder()
-        .label("Update")
+        .label(tr!("Update"))
         .css_classes(["suggested-action"])
         .valign(gtk::Align::Center)
         .build();
@@ -100,7 +101,7 @@ fn rosemary_update_row(state: &AppState) -> adw::ActionRow {
     ));
 
     let row = adw::ActionRow::builder()
-        .title("A newer Rosemary is available")
+        .title(tr!("A newer Rosemary is available"))
         .build();
     row.add_suffix(&update_button);
 
@@ -122,8 +123,9 @@ fn show_rosemary_update_row(row: &adw::ActionRow, update_button: &gtk::Button, s
     let newer_version = state.newer_quadra_rosemary();
     let quadra_rosemary_is_in_use = state.runner() == QUADRA_RUNNER && state.rosemary_installed();
     row.set_visible(quadra_rosemary_is_in_use && !newer_version.is_empty());
-    row.set_subtitle(&format!(
-        "Rosemary {newer_version} installs when you play, or update now."
+    row.set_subtitle(&tr!(
+        "Rosemary {newer_version} installs when you play, or update now.",
+        newer_version = newer_version
     ));
     update_button.set_sensitive(!state.busy() && !state.running());
 }
@@ -135,8 +137,8 @@ fn show_rosemary_install_row(row: &adw::ActionRow, install_button: &gtk::Button,
 
 fn choose_custom_runner(state: &AppState, row: &adw::ComboRow) {
     let dialog = gtk::FileDialog::builder()
-        .title("Choose a Rosemary runner")
-        .accept_label("Use as runner")
+        .title(tr!("Choose a Rosemary runner"))
+        .accept_label(tr!("Use as runner"))
         .modal(true)
         .build();
     let window = row.root().and_downcast::<gtk::Window>();
@@ -162,8 +164,8 @@ fn quadra_rosemary_is_selected_but_missing(state: &AppState) -> bool {
 
 fn runner_description(state: &AppState) -> String {
     if quadra_rosemary_is_selected_but_missing(state) {
-        "The latest Quadra's Rosemary will be installed when you play.".to_owned()
+        tr!("The latest Quadra's Rosemary will be installed when you play.").to_owned()
     } else {
-        "The Rosemary build that runs Roblox.".to_owned()
+        tr!("The Rosemary build that runs Roblox.").to_owned()
     }
 }

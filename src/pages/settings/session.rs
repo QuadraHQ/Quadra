@@ -1,4 +1,5 @@
 use super::bound_rows::{number_row, switch_row};
+use crate::i18n::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 
@@ -6,22 +7,32 @@ pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
     let hide_row = switch_row(
         state,
         "hide-launcher-while-playing",
-        "Hide Quadra while playing",
+        tr!("Hide Quadra while playing"),
     );
-    hide_row.set_subtitle("Closes the window once Roblox opens. Quadra quits with the game");
+    hide_row.set_subtitle(tr!(
+        "Closes the window once Roblox opens. Quadra quits with the game"
+    ));
 
-    let reopen_row = switch_row(state, "open-after-exit", "Open Quadra after Roblox exits");
-    let playtime_row = switch_row(state, "show-playtime", "Show playtime");
-    playtime_row.set_subtitle("Show your total Roblox playtime on the home page");
+    let reopen_row = switch_row(
+        state,
+        "open-after-exit",
+        tr!("Open Quadra after Roblox exits"),
+    );
+    let playtime_row = switch_row(state, "show-playtime", tr!("Show playtime"));
+    playtime_row.set_subtitle(tr!("Show your total Roblox playtime on the home page"));
 
-    let location_row = switch_row(state, "notify-server-location", "Notify of server location");
-    location_row.set_subtitle(
+    let location_row = switch_row(
+        state,
+        "notify-server-location",
+        tr!("Notify of server location"),
+    );
+    location_row.set_subtitle(tr!(
         "Looks up where your server is through ipinfo.io and shows a notification. \
-         ipinfo.io is sent the server's address and sees your own",
-    );
+         ipinfo.io is sent the server's address and sees your own"
+    ));
 
     let group = adw::PreferencesGroup::builder()
-        .title("While playing")
+        .title(tr!("While playing"))
         .build();
     group.add(&hide_row);
     group.add(&reopen_row);
@@ -34,8 +45,14 @@ pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
 
 fn cpu_core_limit_row(state: &AppState) -> adw::SpinRow {
     let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u32);
-    let row = number_row(state, "cpu-core-limit", "Limit CPU cores", 0..=cores, 1);
-    row.set_subtitle("Experimental. 0 lets Roblox use every core");
+    let row = number_row(
+        state,
+        "cpu-core-limit",
+        tr!("Limit CPU cores"),
+        0..=cores,
+        1,
+    );
+    row.set_subtitle(tr!("Experimental. 0 lets Roblox use every core"));
     row
 }
 
@@ -46,13 +63,13 @@ fn video_memory_row(state: &AppState) -> adw::SpinRow {
     let row = number_row(
         state,
         "video-memory-mb",
-        "Video memory (MB)",
+        tr!("Video memory (MB)"),
         0..=MAX_VIDEO_MEMORY_MB,
         VIDEO_MEMORY_STEP_MB,
     );
-    row.set_subtitle(
+    row.set_subtitle(tr!(
         "Tells Roblox how much video memory you have. 0 detects it. \
-         Raise it if textures look blurry on an integrated GPU",
-    );
+         Raise it if textures look blurry on an integrated GPU"
+    ));
     row
 }

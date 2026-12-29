@@ -1,11 +1,12 @@
 use super::{appimage_runners, paths, quadra_rosemary};
+use crate::i18n::{tr, tr_noop};
 use crate::state::QUADRA_RUNNER;
 use crate::utils::{find_in_path, path_for_display};
 use serde::Deserialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const SYSTEM_RUNNER: &str = "System";
+pub const SYSTEM_RUNNER: &str = tr_noop!("System");
 
 const BUTTER_RUNNER_MANIFEST: &str = "runner.toml";
 
@@ -89,7 +90,10 @@ pub fn find(name: &str, custom_runner_path: &str) -> Option<Runner> {
 }
 
 pub fn custom_runner_name(executable: &Path) -> String {
-    format!("Custom ({})", path_for_display(executable))
+    tr!(
+        "Custom ({path_for_display})",
+        path_for_display = path_for_display(executable)
+    )
 }
 
 fn butter_runners_in(directory: &Path) -> Vec<Runner> {

@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::state::{AppState, Client, Session};
 
 pub const PROPERTIES_THAT_DECIDE_STATUS: [&str; 10] = [
@@ -21,7 +22,7 @@ pub fn status_text(state: &AppState, client: Client) -> String {
     if state.busy() {
         let desc = state.task_description();
         let desc = if desc.is_empty() {
-            "Starting…"
+            tr!("Starting…")
         } else {
             &desc
         };
@@ -32,7 +33,7 @@ pub fn status_text(state: &AppState, client: Client) -> String {
             format!("{}…", desc)
         }
     } else if is_opening {
-        format!("Opening {}…", client.name())
+        tr!("Opening {name}…", name = client.name())
     } else if state.is_installed(client) {
         format!(
             "{} {} • Quadra {}",
@@ -41,6 +42,6 @@ pub fn status_text(state: &AppState, client: Client) -> String {
             QUADRA_VERSION
         )
     } else {
-        format!("{} isn't installed", client.name())
+        tr!("{name} isn't installed", name = client.name())
     }
 }

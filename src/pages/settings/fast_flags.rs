@@ -2,6 +2,7 @@ use super::custom_flags::{FlagsFor, custom_flags_group};
 use super::fast_flag_allowlist::{
     ALLOWLIST, ALLOWLIST_SOURCE, AllowlistedFlag, FlagCategory, FlagKind,
 };
+use crate::i18n::tr;
 use crate::state::{AppState, Choice, FastFlagValue};
 use adw::prelude::*;
 use gtk::glib;
@@ -20,9 +21,9 @@ impl Choice for ToggleSetting {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Default => "Default",
-            Self::On => "On",
-            Self::Off => "Off",
+            Self::Default => tr!("Default"),
+            Self::On => tr!("On"),
+            Self::Off => tr!("Off"),
         }
     }
 }
@@ -48,14 +49,14 @@ impl ToggleSetting {
 pub fn fast_flags_section(state: &AppState) -> gtk::Box {
     let allowlist_link = gtk::LinkButton::builder()
         .uri(ALLOWLIST_SOURCE)
-        .label("View the allowlist")
+        .label(tr!("View the allowlist"))
         .valign(gtk::Align::Center)
         .build();
 
     let about_group = adw::PreferencesGroup::builder()
         .title("FastFlags")
         .description(
-            "Roblox only applies flags on its allowlist. Quadra writes the flags you set to ClientAppSettings.json each time Roblox starts.",
+            tr!("Roblox only applies flags on its allowlist. Quadra writes the flags you set to ClientAppSettings.json each time Roblox starts."),
         )
         .header_suffix(&allowlist_link)
         .build();
@@ -72,7 +73,7 @@ pub fn fast_flags_section(state: &AppState) -> gtk::Box {
 
 fn category_group(state: &AppState, category: &FlagCategory) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
-        .title(category.title)
+        .title(crate::i18n::translate(category.title))
         .build();
 
     for flag in category.flags {
@@ -89,7 +90,7 @@ fn toggle_row(state: &AppState, flag: &'static AllowlistedFlag) -> adw::ComboRow
     let current_setting = ToggleSetting::of(state.fast_flags().get(flag.name));
 
     let row = adw::ComboRow::builder()
-        .title(flag.title)
+        .title(crate::i18n::translate(flag.title))
         .subtitle(flag.name)
         .model(&gtk::StringList::new(&ToggleSetting::labels()))
         .selected(current_setting.position())
@@ -129,7 +130,7 @@ fn number_row(state: &AppState, flag: &'static AllowlistedFlag) -> adw::ActionRo
 
     let entry = gtk::Entry::builder()
         .text(current_number)
-        .placeholder_text("Default")
+        .placeholder_text(tr!("Default"))
         .input_purpose(gtk::InputPurpose::Number)
         .width_chars(8)
         .xalign(1.0)
@@ -137,7 +138,7 @@ fn number_row(state: &AppState, flag: &'static AllowlistedFlag) -> adw::ActionRo
         .build();
 
     let row = adw::ActionRow::builder()
-        .title(flag.title)
+        .title(crate::i18n::translate(flag.title))
         .subtitle(flag.name)
         .activatable_widget(&entry)
         .build();
@@ -199,9 +200,9 @@ fn show_number_is_valid(entry: &gtk::Entry, is_valid: bool) {
         entry.set_tooltip_text(None);
     } else {
         entry.add_css_class(INVALID_NUMBER_STYLE);
-        entry.set_tooltip_text(Some(
-            "Enter a whole number, or leave it empty for the default",
-        ));
+        entry.set_tooltip_text(Some(tr!(
+            "Enter a whole number, or leave it empty for the default"
+        )));
     }
 }
 

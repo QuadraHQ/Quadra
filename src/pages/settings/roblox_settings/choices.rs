@@ -1,7 +1,8 @@
 use super::rows::Choices;
+use crate::i18n::tr_noop;
 
 pub const FRAME_RATES: Choices = &[
-    (-1, "Default"),
+    (-1, tr_noop!("Default")),
     (30, "30"),
     (60, "60"),
     (75, "75"),
@@ -14,7 +15,7 @@ pub const FRAME_RATES: Choices = &[
 ];
 
 pub const SAVED_QUALITY_LEVELS: Choices = &[
-    (0, "Automatic"),
+    (0, tr_noop!("Automatic")),
     (1, "1"),
     (2, "2"),
     (3, "3"),
@@ -27,29 +28,46 @@ pub const SAVED_QUALITY_LEVELS: Choices = &[
     (10, "10"),
 ];
 
-pub const OPTIMIZATION_MODES: Choices = &[(0, "Performance"), (1, "Balanced"), (2, "Quality")];
+pub const OPTIMIZATION_MODES: Choices = &[
+    (0, tr_noop!("Performance")),
+    (1, tr_noop!("Balanced")),
+    (2, tr_noop!("Quality")),
+];
 
 pub const CAMERA_MOVEMENT_MODES: Choices = &[
-    (0, "Default"),
-    (1, "Classic"),
-    (2, "Follow"),
-    (3, "Orbital"),
-    (4, "Camera toggle"),
+    (0, tr_noop!("Default")),
+    (1, tr_noop!("Classic")),
+    (2, tr_noop!("Follow")),
+    (3, tr_noop!("Orbital")),
+    (4, tr_noop!("Camera toggle")),
 ];
 
-pub const CUSTOM_CAMERA_MODES: Choices = &[(0, "Default"), (1, "Classic"), (2, "Follow")];
+pub const CUSTOM_CAMERA_MODES: Choices = &[
+    (0, tr_noop!("Default")),
+    (1, tr_noop!("Classic")),
+    (2, tr_noop!("Follow")),
+];
 
 pub const MOVEMENT_MODES: Choices = &[
-    (0, "Default"),
-    (1, "Keyboard and mouse"),
-    (2, "Click to move"),
+    (0, tr_noop!("Default")),
+    (1, tr_noop!("Keyboard and mouse")),
+    (2, tr_noop!("Click to move")),
 ];
 
-pub const CONTROL_MODES: Choices = &[(0, "Classic"), (1, "Mouse lock switch")];
+pub const CONTROL_MODES: Choices = &[(0, tr_noop!("Classic")), (1, tr_noop!("Mouse lock switch"))];
 
-pub const PEOPLE_PAGE_LAYOUTS: Choices = &[(0, "Card"), (1, "List")];
+pub const PEOPLE_PAGE_LAYOUTS: Choices = &[(0, tr_noop!("Card")), (1, tr_noop!("List"))];
 
-pub const TEXT_SIZES: Choices = &[(1, "Medium"), (2, "Large"), (3, "Larger"), (4, "Largest")];
+pub const TEXT_SIZES: Choices = &[
+    (1, tr_noop!("Medium")),
+    (2, tr_noop!("Large")),
+    (3, tr_noop!("Larger")),
+    (4, tr_noop!("Largest")),
+];
 
-pub const VR_COMFORT_PRESETS: Choices =
-    &[(0, "Comfort"), (1, "Normal"), (2, "Expert"), (3, "Custom")];
+pub const VR_COMFORT_PRESETS: Choices = &[
+    (0, tr_noop!("Comfort")),
+    (1, tr_noop!("Normal")),
+    (2, tr_noop!("Expert")),
+    (3, tr_noop!("Custom")),
+];

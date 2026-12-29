@@ -1,4 +1,5 @@
 use super::Choice;
+use crate::i18n::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -12,8 +13,8 @@ pub enum RosemaryPackage {
 impl RosemaryPackage {
     pub fn label(self) -> &'static str {
         match self {
-            Self::SystemLibraries => "System libraries",
-            Self::SteamTool => "Steam tool",
+            Self::SystemLibraries => tr!("System libraries"),
+            Self::SteamTool => tr!("Steam tool"),
             Self::AppImage => "AppImage",
         }
     }
@@ -44,13 +45,15 @@ impl PreferredPackage {
     pub fn description(self) -> &'static str {
         match self {
             Self::Automatic => {
-                "Uses your system's libraries when they work, or a package that bundles them."
+                tr!("Uses your system's libraries when they work, or a package that bundles them.")
             }
             Self::SystemLibraries => {
-                "The smallest. Needs WebKitGTK 6.0 and other libraries on your system."
+                tr!("The smallest. Needs WebKitGTK 6.0 and other libraries on your system.")
             }
-            Self::SteamTool => "Bundles WebKitGTK and the other libraries it needs.",
-            Self::AppImage => "Bundles the same libraries as the Steam tool. Doesn't need FUSE.",
+            Self::SteamTool => tr!("Bundles WebKitGTK and the other libraries it needs."),
+            Self::AppImage => {
+                tr!("Bundles the same libraries as the Steam tool. Doesn't need FUSE.")
+            }
         }
     }
 }
@@ -64,6 +67,7 @@ impl Choice for PreferredPackage {
     ];
 
     fn label(self) -> &'static str {
-        self.package().map_or("Automatic", RosemaryPackage::label)
+        self.package()
+            .map_or(tr!("Automatic"), RosemaryPackage::label)
     }
 }

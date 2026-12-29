@@ -1,13 +1,17 @@
 use crate::backend;
+use crate::i18n::{tr, tr_noop};
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
 
-const DESCRIPTION: &str =
-    "Programs that start Rosemary, like gamemoderun or gamescope -f --. They can be chained.";
+const DESCRIPTION: &str = tr_noop!(
+    "Programs that start Rosemary, like gamemoderun or gamescope -f --. They can be chained."
+);
 
 pub fn launch_wrapper_group(state: &AppState, property: &'static str) -> adw::PreferencesGroup {
-    let row = adw::EntryRow::builder().title("Launch wrapper").build();
+    let row = adw::EntryRow::builder()
+        .title(tr!("Launch wrapper"))
+        .build();
     state
         .bind_property(property, &row, "text")
         .bidirectional()
@@ -15,8 +19,8 @@ pub fn launch_wrapper_group(state: &AppState, property: &'static str) -> adw::Pr
         .build();
 
     let group = adw::PreferencesGroup::builder()
-        .title("Launch wrapper")
-        .description(DESCRIPTION)
+        .title(tr!("Launch wrapper"))
+        .description(crate::i18n::translate(DESCRIPTION))
         .build();
     group.add(&row);
 
@@ -46,7 +50,7 @@ fn show_launch_wrapper_problem(row: &adw::EntryRow, group: &adw::PreferencesGrou
         }
         None => {
             row.remove_css_class("error");
-            group.set_description(Some(DESCRIPTION));
+            group.set_description(Some(crate::i18n::translate(DESCRIPTION)));
         }
     }
 }

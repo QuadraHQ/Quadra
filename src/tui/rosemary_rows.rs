@@ -1,5 +1,6 @@
 use super::rows::{self, Row};
 use crate::backend;
+use crate::i18n::tr;
 use crate::pages::settings::rosemary::version_status::{
     appimage_status, install_label, version_status,
 };
@@ -7,13 +8,18 @@ use crate::state::{AppState, PreferredPackage, QUADRA_RUNNER, RosemaryVersion};
 use std::path::Path;
 
 pub fn rows(state: &AppState) -> Vec<Row> {
-    let mut rows = vec![Row::header("rosemary")];
+    let mut rows = vec![Row::header(tr!("rosemary"))];
     let quadra_runner = state.runner() == QUADRA_RUNNER;
     if quadra_runner && !state.rosemary_installed() {
         rows.push(
-            Row::action("install rosemary", "not installed", None, |state, _| {
-                backend::install_rosemary(state);
-            })
+            Row::action(
+                tr!("install rosemary"),
+                tr!("not installed"),
+                None,
+                |state, _| {
+                    backend::install_rosemary(state);
+                },
+            )
             .disabled_when(state.busy()),
         );
     }
@@ -21,8 +27,11 @@ pub fn rows(state: &AppState) -> Vec<Row> {
     if quadra_runner && state.rosemary_installed() && !newer.is_empty() {
         rows.push(
             Row::action(
-                "update rosemary",
-                format!("{} is available", newer.to_lowercase()),
+                tr!("update rosemary"),
+                tr!(
+                    "{to_lowercase} is available",
+                    to_lowercase = newer.to_lowercase()
+                ),
                 None,
                 |state, _| {
                     backend::update_quadra_rosemary(state);
@@ -31,24 +40,31 @@ pub fn rows(state: &AppState) -> Vec<Row> {
             .disabled_when(state.busy() || state.running()),
         );
     }
-    rows.push(rows::pick(state, "runner", "runner", "available-runners"));
+    rows.push(rows::pick(
+        state,
+        tr!("runner"),
+        tr!("runner"),
+        "available-runners",
+    ));
     rows.push(
         Row::editable(
-            "use a runner file",
+            tr!("use a runner file"),
             "",
-            "path to a rosemary executable or appimage",
+            tr!("path to a rosemary executable or appimage"),
             "",
             |state, _, text| {
                 backend::use_custom_runner(state, Path::new(text.trim()));
                 Ok(())
             },
         )
-        .hint("picks any rosemary build or appimage on disk as the runner"),
+        .hint(tr!(
+            "picks any rosemary build or appimage on disk as the runner"
+        )),
     );
 
-    rows.push(Row::header("versions"));
+    rows.push(Row::header(tr!("versions")));
     rows.push(
-        rows::choice::<PreferredPackage>(state, "package", "rosemary-package")
+        rows::choice::<PreferredPackage>(state, tr!("package"), "rosemary-package")
             .hint(state.rosemary_package().description().to_lowercase()),
     );
     rows.extend(
@@ -65,11 +81,11 @@ pub fn rows(state: &AppState) -> Vec<Row> {
         .filter_map(|runner| Some(appimage_row(state, runner, backend::appimage_name(runner)?)))
         .collect();
     if !appimages.is_empty() {
-        rows.push(Row::header("appimages"));
+        rows.push(Row::header(tr!("appimages")));
         rows.extend(appimages);
     }
 
-    rows.push(Row::header("prefixes"));
+    rows.push(Row::header(tr!("prefixes")));
     rows.extend(
         state
             .available_prefixes()
@@ -111,10 +127,11 @@ fn installed_version_row(state: &AppState, version: &RosemaryVersion) -> Row {
     Row::action(&label, status, None, move |state, _| {
         state.set_runner(backend::pinned_runner_name(&used_version));
     })
-    .hint("enter stays on this version, d removes it")
+    .hint(tr!("enter stays on this version, d removes it"))
     .removable(
-        format!(
-            "remove rosemary {label}? you can install it again while it's in the list of releases."
+        tr!(
+            "remove rosemary {label}? you can install it again while it's in the list of releases.",
+            label = label
         ),
         move |state, _| backend::remove_rosemary_version(state, &removed_version),
     )
@@ -131,7 +148,7 @@ fn missing_version_row(state: &AppState, version: &RosemaryVersion) -> Row {
             backend::install_rosemary_version(state, &name);
         },
     )
-    .hint("enter installs this version")
+    .hint(tr!("enter installs this version"))
 }
 
 fn switch_package_row(state: &AppState, version: &RosemaryVersion) -> Row {
@@ -140,7 +157,9 @@ fn switch_package_row(state: &AppState, version: &RosemaryVersion) -> Row {
     Row::action(&label, "", None, move |state, _| {
         backend::install_rosemary_version(state, &name);
     })
-    .hint("enter downloads this version again as the chosen package")
+    .hint(tr!(
+        "enter downloads this version again as the chosen package"
+    ))
 }
 
 fn appimage_row(state: &AppState, runner: &str, name: &str) -> Row {
@@ -151,10 +170,11 @@ fn appimage_row(state: &AppState, runner: &str, name: &str) -> Row {
     Row::action(&label, status, None, move |state, _| {
         state.set_runner(used_runner.as_str());
     })
-    .hint("enter uses this appimage, d removes it")
+    .hint(tr!("enter uses this appimage, d removes it"))
     .removable(
-        format!(
-            "remove {label}? only quadra's unpacked copy is removed, not the appimage you chose."
+        tr!(
+            "remove {label}? only quadra's unpacked copy is removed, not the appimage you chose.",
+            label = label
         ),
         move |state, _| backend::remove_appimage_runner(state, &removed_runner),
     )
@@ -162,59 +182,68 @@ fn appimage_row(state: &AppState, runner: &str, name: &str) -> Row {
 }
 
 fn prefix_row(state: &AppState, name: &str) -> Row {
-    let label = name.to_lowercase();
-    let status = if state.prefix() == name { "in use" } else { "" };
+    let label = crate::i18n::built_in(name).to_lowercase();
+    let status = if state.prefix() == name {
+        tr!("in use")
+    } else {
+        ""
+    };
     let selected_name = name.to_owned();
     let row = Row::action(&label, status, None, move |state, _| {
         state.set_prefix(selected_name.as_str());
     });
     if !backend::prefix_can_be_removed(name) {
-        return row.hint("enter uses this prefix");
+        return row.hint(tr!("enter uses this prefix"));
     }
     let removed_name = name.to_owned();
-    row.hint("enter uses this prefix, d deletes it").removable(
-        format!("delete the prefix {label}? the roblox sign-in, settings and files inside it are deleted."),
+    row.hint(tr!("enter uses this prefix, d deletes it")).removable(
+        tr!("delete the prefix {label}? the roblox sign-in, settings and files inside it are deleted.", label = label),
         move |state, _| backend::remove_prefix(state, &removed_name),
     )
 }
 
 fn create_prefix(state: &AppState) -> Row {
     Row::editable(
-        "create a prefix",
+        tr!("create a prefix"),
         "",
-        "name of the new prefix",
+        tr!("name of the new prefix"),
         "",
         |state, _, name| {
             backend::create_prefix(state, name)
                 .map_err(|problem| problem.to_string().to_lowercase())
         },
     )
-    .hint("a prefix has its own roblox sign-in, settings and files")
+    .hint(tr!(
+        "a prefix has its own roblox sign-in, settings and files"
+    ))
     .disabled_when(state.busy())
 }
 
 fn prefix_status(state: &AppState) -> Row {
     let (value, action): (String, fn(&AppState)) = if !state.darwin_base_installed() {
         (
-            "darwin base not installed, enter installs it".to_owned(),
+            tr!("darwin base not installed, enter installs it").to_owned(),
             backend::install_darwin_base,
         )
     } else if !state.newer_darwin_base().is_empty() {
         (
-            format!(
-                "darwin base {} is available, enter updates it",
-                state.newer_darwin_base().to_lowercase()
+            tr!(
+                "darwin base {to_lowercase} is available, enter updates it",
+                to_lowercase = state.newer_darwin_base().to_lowercase()
             ),
             backend::update_darwin_base,
         )
     } else {
         (
-            "darwin base installed, enter repairs it".to_owned(),
+            tr!("darwin base installed, enter repairs it").to_owned(),
             backend::repair_prefix,
         )
     };
     let usable = state.rosemary_installed() && !state.busy();
-    Row::action("prefix status", value, None, move |state, _| action(state)).disabled_when(!usable)
+    Row::action(tr!("prefix status"), value, None, move |state, _| {
+        action(state)
+    })
+    .disabled_when(!usable)
 }
 
 #[cfg(test)]

@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use adw::prelude::*;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -12,7 +13,7 @@ pub fn show_about(parent: &impl IsA<gtk::Widget>) {
         .version(VERSION)
         .website(WEBSITE)
         .license_type(gtk::License::MitX11)
-        .comments("A bootstrapper for the macOS Roblox Player and Studio, running on Linux through Rosemary.")
+        .comments(tr!("A bootstrapper for the macOS Roblox Player and Studio, running on Linux through Rosemary."))
         .build();
     dialog.add_link("Discord", DISCORD);
     dialog.present(Some(parent));

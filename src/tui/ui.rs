@@ -1,5 +1,6 @@
 use super::logo;
 use super::palette::Palette;
+use crate::i18n::{tr, tr_noop};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::{Modifier, Style};
@@ -18,7 +19,13 @@ const POPUP_WIDTH: u16 = 62;
 const POPUP_HEIGHT: u16 = 9;
 const INPUT_HEIGHT: u16 = 7;
 const SIDE_MARGIN: u16 = 2;
-pub const SCREEN_TITLES: [&str; 5] = ["home", "servers", "settings", "appearance", "log"];
+pub const SCREEN_TITLES: [&str; 5] = [
+    tr_noop!("home"),
+    tr_noop!("servers"),
+    tr_noop!("settings"),
+    tr_noop!("appearance"),
+    tr_noop!("log"),
+];
 
 #[derive(Clone, Copy)]
 pub struct Look {
@@ -152,9 +159,9 @@ pub fn draw(frame: &mut Frame, view: &View) {
         draw_popup(
             frame,
             area,
-            " notice ",
+            tr!(" notice "),
             notice,
-            "press esc to dismiss",
+            tr!("press esc to dismiss"),
             &palette,
         );
     } else if let Some(input) = &view.input {
@@ -163,9 +170,9 @@ pub fn draw(frame: &mut Frame, view: &View) {
         draw_popup(
             frame,
             area,
-            " are you sure ",
+            tr!(" are you sure "),
             message,
-            "press y to confirm, n to cancel",
+            tr!("press y to confirm, n to cancel"),
             &palette,
         );
     }
@@ -187,7 +194,10 @@ fn tab_bar<'a>(view: &View) -> Paragraph<'a> {
         } else {
             Style::new().fg(palette.dim)
         };
-        spans.push(Span::styled(format!(" {} {title} ", index + 1), style));
+        spans.push(Span::styled(
+            format!(" {} {} ", index + 1, crate::i18n::translate(title)),
+            style,
+        ));
     }
     Paragraph::new(Line::from(spans))
 }
@@ -357,7 +367,10 @@ fn draw_rows(frame: &mut Frame, area: Rect, view: &View) {
         })
         .collect();
     let list = List::new(items)
-        .block(framed(&view.look, view.screen.title()))
+        .block(framed(
+            &view.look,
+            crate::i18n::translate(view.screen.title()),
+        ))
         .highlight_symbol("> ")
         .highlight_style(Style::new().add_modifier(Modifier::BOLD | Modifier::REVERSED));
     let mut state = ListState::default().with_selected(Some(view.selected));
@@ -388,7 +401,7 @@ fn draw_list(frame: &mut Frame, area: Rect, view: &View, list: &ListView) {
     let palette = view.look.palette;
     let items: Vec<ListItem> = if list.entries.is_empty() {
         vec![ListItem::new(Line::styled(
-            "nothing here yet. press a to add one.",
+            tr!("nothing here yet. press a to add one."),
             Style::new().fg(palette.dim),
         ))]
     } else {
@@ -409,7 +422,7 @@ fn draw_list(frame: &mut Frame, area: Rect, view: &View, list: &ListView) {
 fn draw_log(frame: &mut Frame, area: Rect, view: &View) {
     let palette = view.look.palette;
     let title = if view.log_offset > 0 {
-        format!("{} (scrolled)", view.log_title)
+        tr!("{title} (scrolled)", title = view.log_title)
     } else {
         view.log_title.clone()
     };
@@ -420,7 +433,7 @@ fn draw_log(frame: &mut Frame, area: Rect, view: &View) {
     if view.log.is_empty() {
         frame.render_widget(
             Paragraph::new(Span::styled(
-                "nothing here yet. start it from the home screen.",
+                tr!("nothing here yet. start it from the home screen."),
                 Style::new().fg(palette.dim),
             )),
             inner,
@@ -506,7 +519,7 @@ fn draw_input(frame: &mut Frame, area: Rect, input: &InputView, palette: &Palett
     match &input.error {
         Some(error) => lines.push(Line::styled(error.clone(), Style::new().fg(palette.error))),
         None => lines.push(Line::styled(
-            "enter to confirm, esc to cancel",
+            tr!("enter to confirm, esc to cancel"),
             Style::new().fg(palette.dim),
         )),
     }

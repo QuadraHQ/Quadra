@@ -1,10 +1,11 @@
+use crate::i18n::{tr, tr_noop};
 use crate::state::AppState;
 use crate::utils::path_for_display;
 use adw::prelude::*;
 use gtk::{gio, glib};
 use std::path::PathBuf;
 
-const NOTHING_CHOSEN: &str = "Nothing chosen";
+const NOTHING_CHOSEN: &str = tr_noop!("Nothing chosen");
 
 #[derive(Clone, Copy)]
 pub enum Pick {
@@ -28,7 +29,7 @@ pub fn file_row(
 
     let clear_button = gtk::Button::builder()
         .icon_name("edit-clear-symbolic")
-        .tooltip_text("Clear")
+        .tooltip_text(tr!("Clear"))
         .css_classes(["flat"])
         .valign(gtk::Align::Center)
         .build();
@@ -53,8 +54,8 @@ pub fn file_row(
 
 fn pick_button(state: &AppState, property: &'static str, pick: Pick) -> gtk::Button {
     let (icon_name, tooltip) = match pick {
-        Pick::File(_) => ("document-open-symbolic", "Choose a file"),
-        Pick::Folder => ("folder-open-symbolic", "Choose a folder"),
+        Pick::File(_) => ("document-open-symbolic", tr!("Choose a file")),
+        Pick::Folder => ("folder-open-symbolic", tr!("Choose a folder")),
     };
     let button = gtk::Button::builder()
         .icon_name(icon_name)
@@ -102,7 +103,7 @@ fn dialog_for(extensions: &[&str]) -> gtk::FileDialog {
 
 fn shown(path: &str) -> String {
     if path.is_empty() {
-        NOTHING_CHOSEN.to_owned()
+        crate::i18n::translate(NOTHING_CHOSEN).to_owned()
     } else {
         path_for_display(&PathBuf::from(path))
     }

@@ -1,5 +1,6 @@
 use super::background::Progress;
 use super::req_agent::download_agent;
+use crate::i18n::tr;
 use anyhow::Context;
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
@@ -20,7 +21,7 @@ pub fn download_file(url: &str, destination: &Path, progress: &Progress) -> anyh
     let mut response = download_agent()
         .get(url)
         .call()
-        .with_context(|| format!("Couldn't download {url}"))?;
+        .with_context(|| tr!("Couldn't download {url}", url = url))?;
     let total_size = response
         .headers()
         .get("content-length")
@@ -37,7 +38,7 @@ pub fn download_file(url: &str, destination: &Path, progress: &Progress) -> anyh
     loop {
         let read_size = body
             .read(&mut chunk)
-            .with_context(|| format!("The download of {url} was interrupted"))?;
+            .with_context(|| tr!("The download of {url} was interrupted", url = url))?;
         if read_size == 0 {
             break;
         }
@@ -83,11 +84,19 @@ pub fn sha256_of_file(path: &Path) -> anyhow::Result<String> {
 
 pub fn replace_directory(new_contents: &Path, destination: &Path) -> anyhow::Result<()> {
     if destination.exists() {
-        fs::remove_dir_all(destination)
-            .with_context(|| format!("Couldn't remove {}", destination.display()))?;
+        fs::remove_dir_all(destination).with_context(|| {
+            tr!(
+                "Couldn't remove {destination}",
+                destination = destination.display()
+            )
+        })?;
     }
-    fs::rename(new_contents, destination)
-        .with_context(|| format!("Couldn't move files into {}", destination.display()))?;
+    fs::rename(new_contents, destination).with_context(|| {
+        tr!(
+            "Couldn't move files into {destination}",
+            destination = destination.display()
+        )
+    })?;
     Ok(())
 }
 
@@ -127,8 +136,12 @@ pub fn stop_others_from_writing(directory: &Path) -> anyhow::Result<()> {
 
 pub fn remove_directory_if_present(directory: &Path) -> anyhow::Result<()> {
     if directory.exists() {
-        fs::remove_dir_all(directory)
-            .with_context(|| format!("Couldn't remove {}", directory.display()))?;
+        fs::remove_dir_all(directory).with_context(|| {
+            tr!(
+                "Couldn't remove {directory}",
+                directory = directory.display()
+            )
+        })?;
     }
     Ok(())
 }

@@ -1,6 +1,7 @@
 use super::icon::app_icon_texture;
 use super::play_action::{PROPERTIES_THAT_DECIDE_PLAY_ACTION, PlayAction};
 use super::roblox_status::{PROPERTIES_THAT_DECIDE_STATUS, status_text};
+use crate::i18n::tr;
 use crate::state::AppState;
 use crate::utils::is_running_in_flatpak;
 use gtk::gdk;
@@ -94,10 +95,10 @@ impl ksni::Tray for QuadraTray {
         vec![
             play_action.into(),
             MenuItem::Separator,
-            Self::menu_item("Open Quadra", TrayRequest::OpenHome),
-            Self::menu_item("Settings", TrayRequest::OpenSettings),
+            Self::menu_item(tr!("Open Quadra"), TrayRequest::OpenHome),
+            Self::menu_item(tr!("Settings"), TrayRequest::OpenSettings),
             MenuItem::Separator,
-            Self::menu_item("Quit", TrayRequest::Quit),
+            Self::menu_item(tr!("Quit"), TrayRequest::Quit),
         ]
     }
 }

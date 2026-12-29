@@ -1,4 +1,5 @@
 use super::{paths, updater};
+use crate::i18n::tr;
 use crate::state::Interface;
 use crate::utils::{APP_ICON_PNG, is_running_in_flatpak};
 use anyhow::Context;
@@ -35,7 +36,7 @@ impl Launcher {
     fn current() -> anyhow::Result<Self> {
         if is_running_in_flatpak() {
             let app_id =
-                std::env::var("FLATPAK_ID").context("Couldn't find Quadra's Flatpak ID")?;
+                std::env::var("FLATPAK_ID").context(tr!("Couldn't find Quadra's Flatpak ID"))?;
             return Ok(Self::Flatpak { app_id });
         }
         match updater::running_appimage()
@@ -44,7 +45,7 @@ impl Launcher {
             Some(executable) => Ok(Self::Executable(executable)),
             None => std::env::current_exe()
                 .map(Self::Executable)
-                .context("Couldn't find Quadra's executable"),
+                .context(tr!("Couldn't find Quadra's executable")),
         }
     }
 }
@@ -74,10 +75,11 @@ impl DesktopEntry {
             .arg("launch")
             .arg(self.path())
             .status()
-            .context("couldn't run gio to open the shortcut")?;
+            .context(tr!("couldn't run gio to open the shortcut"))?;
         anyhow::ensure!(
             status.success(),
-            "gio couldn't open the shortcut ({status})"
+            "{}",
+            tr!("gio couldn't open the shortcut ({status})", status = status)
         );
         Ok(())
     }
@@ -101,21 +103,21 @@ impl DesktopEntry {
             fs::create_dir_all(directory)?;
         }
         fs::write(&icon, APP_ICON_PNG)
-            .with_context(|| format!("Couldn't save the icon to {}", icon.display()))?;
+            .with_context(|| tr!("Couldn't save the icon to {icon}", icon = icon.display()))?;
 
         let path = self.path();
         if let Some(directory) = path.parent() {
             fs::create_dir_all(directory)?;
         }
         fs::write(&path, self.contents(&icon, launcher))
-            .with_context(|| format!("Couldn't add {}", path.display()))
+            .with_context(|| tr!("Couldn't add {path}", path = path.display()))
     }
 
     pub fn remove(&self) -> anyhow::Result<()> {
         let path = self.path();
         match fs::remove_file(&path) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-                Err(error).with_context(|| format!("Couldn't remove {}", path.display()))
+                Err(error).with_context(|| tr!("Couldn't remove {path}", path = path.display()))
             }
             _ => Ok(()),
         }
@@ -192,25 +194,25 @@ impl Shortcut {
             Self::Quadra if in_terminal => (
                 "org.quadrahq.Quadra.desktop",
                 "Quadra",
-                "Open Quadra's TUI",
+                tr!("Open Quadra's TUI"),
                 Some(TERMINAL_COMMAND),
             ),
             Self::Quadra => (
                 "org.quadrahq.Quadra.desktop",
                 "Quadra",
-                "Opens Quadra",
+                tr!("Opens Quadra"),
                 None,
             ),
             Self::Roblox => (
                 "org.quadrahq.Quadra.Roblox.desktop",
                 "Roblox",
-                "Starts Roblox without opening Quadra",
+                tr!("Starts Roblox without opening Quadra"),
                 Some("--roblox"),
             ),
             Self::Studio => (
                 "org.quadrahq.Quadra.Studio.desktop",
-                "Roblox Studio",
-                "Starts Roblox Studio without opening Quadra",
+                tr!("Roblox Studio"),
+                tr!("Starts Roblox Studio without opening Quadra"),
                 Some("--studio"),
             ),
         };

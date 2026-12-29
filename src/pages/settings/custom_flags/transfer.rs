@@ -1,4 +1,5 @@
 use super::FlagsFor;
+use crate::i18n::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::{gio, glib};
@@ -17,12 +18,14 @@ pub fn show_import(
 ) {
     let (view, scroller) = text_box(true);
     let dialog = adw::AlertDialog::builder()
-        .heading("Import FastFlags")
-        .body("Paste JSON like {\"FlagName\": value}. The flags are added to your current ones.")
+        .heading(tr!("Import FastFlags"))
+        .body(tr!(
+            "Paste JSON like {\"FlagName\": value}. The flags are added to your current ones."
+        ))
         .extra_child(&scroller)
         .build();
-    dialog.add_response(CLOSE_RESPONSE, "Cancel");
-    dialog.add_response(IMPORT_RESPONSE, "Import");
+    dialog.add_response(CLOSE_RESPONSE, tr!("Cancel"));
+    dialog.add_response(IMPORT_RESPONSE, tr!("Import"));
     dialog.set_response_appearance(IMPORT_RESPONSE, adw::ResponseAppearance::Suggested);
     dialog.set_close_response(CLOSE_RESPONSE);
 
@@ -42,9 +45,8 @@ pub fn show_import(
                         flags_for.set_flags(&state, flags);
                         when_imported(&state);
                     }
-                    Err(error) => {
-                        state.report_error(&format!("Couldn't import the flags: {error}"))
-                    }
+                    Err(error) => state
+                        .report_error(&tr!("Couldn't import the flags: {error}", error = error)),
                 }
             }
         ),
@@ -59,13 +61,13 @@ pub fn show_export(parent: &impl IsA<gtk::Widget>, state: &AppState, flags_for: 
     view.buffer().set_text(&json);
 
     let dialog = adw::AlertDialog::builder()
-        .heading("Export FastFlags")
-        .body("Copy your flags or save them to a file.")
+        .heading(tr!("Export FastFlags"))
+        .body(tr!("Copy your flags or save them to a file."))
         .extra_child(&scroller)
         .build();
-    dialog.add_response(CLOSE_RESPONSE, "Close");
-    dialog.add_response(SAVE_RESPONSE, "Save to file…");
-    dialog.add_response(COPY_RESPONSE, "Copy");
+    dialog.add_response(CLOSE_RESPONSE, tr!("Close"));
+    dialog.add_response(SAVE_RESPONSE, tr!("Save to file…"));
+    dialog.add_response(COPY_RESPONSE, tr!("Copy"));
     dialog.set_response_appearance(COPY_RESPONSE, adw::ResponseAppearance::Suggested);
     dialog.set_close_response(CLOSE_RESPONSE);
 
@@ -92,7 +94,7 @@ pub fn show_export(parent: &impl IsA<gtk::Widget>, state: &AppState, flags_for: 
 
 fn save_to_file(state: &AppState, window: Option<&gtk::Window>, json: String) {
     let dialog = gtk::FileDialog::builder()
-        .title("Save FastFlags")
+        .title(tr!("Save FastFlags"))
         .initial_name(EXPORT_FILE_NAME)
         .modal(true)
         .build();
@@ -108,7 +110,11 @@ fn save_to_file(state: &AppState, window: Option<&gtk::Window>, json: String) {
                     return;
                 };
                 if let Err(error) = std::fs::write(&path, json) {
-                    state.report_error(&format!("Couldn't save to {}: {error}", path.display()));
+                    state.report_error(&tr!(
+                        "Couldn't save to {path}: {error}",
+                        path = path.display(),
+                        error = error
+                    ));
                 }
             }
         ),

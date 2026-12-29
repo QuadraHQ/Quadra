@@ -1,5 +1,6 @@
 use crate::backend;
 use crate::components::command_dialog::show_command_dialog;
+use crate::i18n::tr;
 use crate::utils::is_running_in_flatpak;
 
 pub fn controller_access_row() -> Option<adw::SwitchRow> {
@@ -8,8 +9,10 @@ pub fn controller_access_row() -> Option<adw::SwitchRow> {
     }
 
     let row = adw::SwitchRow::builder()
-        .title("Enable controller support")
-        .subtitle("Quadra runs as a Flatpak, so it needs your permission to see controllers.")
+        .title(tr!("Enable controller support"))
+        .subtitle(tr!(
+            "Quadra runs as a Flatpak, so it needs your permission to see controllers."
+        ))
         .active(backend::controller_access_is_granted())
         .build();
 
@@ -25,13 +28,17 @@ pub fn controller_access_row() -> Option<adw::SwitchRow> {
 fn show_controller_access_dialog(row: &adw::SwitchRow, allow_controllers: bool, command: &str) {
     let (heading, body) = if allow_controllers {
         (
-            "Let Quadra see controllers",
-            "Run this in a terminal to let Quadra and Roblox use your controllers, then restart Quadra:",
+            tr!("Let Quadra see controllers"),
+            tr!(
+                "Run this in a terminal to let Quadra and Roblox use your controllers, then restart Quadra:"
+            ),
         )
     } else {
         (
-            "Stop Quadra from seeing controllers",
-            "Run this in a terminal to take away Quadra's access to your devices, then restart Quadra:",
+            tr!("Stop Quadra from seeing controllers"),
+            tr!(
+                "Run this in a terminal to take away Quadra's access to your devices, then restart Quadra:"
+            ),
         )
     };
 

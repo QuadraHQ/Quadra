@@ -28,6 +28,7 @@ mod support;
 mod theme_gallery;
 mod updates;
 
+use crate::i18n::tr;
 use crate::state::AppState;
 use crate::utils::{is_running_in_flatpak, scrollable, unfocus_on_outside_click};
 use advanced::advanced_section;
@@ -47,7 +48,7 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     stack.add_titled_with_icon(
         &scrollable(&general_section(state)),
         Some("general"),
-        "General",
+        tr!("General"),
         "preferences-system-symbolic",
     );
     stack.add_titled_with_icon(
@@ -65,20 +66,20 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     stack.add_titled_with_icon(
         &scrollable(&mods_section(state)),
         Some("mods"),
-        "Mods",
+        tr!("Mods"),
         "application-x-addon-symbolic",
     );
     stack.add_titled_with_icon(
         &scrollable(&studio_section(state)),
         Some("studio"),
-        "Studio",
+        tr!("Studio"),
         "applications-engineering-symbolic",
     );
     if !is_running_in_flatpak() {
         stack.add_titled_with_icon(
             &scrollable(&integration_section(state)),
             Some("integration"),
-            "Integration",
+            tr!("Integration"),
             "view-app-grid-symbolic",
         );
     }
@@ -86,7 +87,7 @@ pub fn settings_page(state: &AppState) -> gtk::Widget {
     stack.add_titled_with_icon(
         &advanced_content,
         Some("advanced"),
-        "Advanced",
+        tr!("Advanced"),
         "preferences-other-symbolic",
     );
 

@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::state::AppState;
 use crate::utils::format_playtime;
 use adw::prelude::*;
@@ -23,5 +24,8 @@ pub fn playtime_label(state: &AppState) -> gtk::Label {
 fn show_playtime(label: &gtk::Label, state: &AppState) {
     let seconds = state.playtime_seconds();
     label.set_visible(state.show_playtime() && seconds > 0);
-    label.set_label(&format!("Played for {}", format_playtime(seconds)));
+    label.set_label(&tr!(
+        "Played for {format_playtime}",
+        format_playtime = format_playtime(seconds)
+    ));
 }

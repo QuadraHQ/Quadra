@@ -1,4 +1,5 @@
 use crate::backend::{self, StudioTarget};
+use crate::i18n::tr;
 use crate::state::{AppState, Client, Session};
 
 pub const PROPERTIES_THAT_DECIDE_PLAY_ACTION: [&str; 9] = [
@@ -46,21 +47,21 @@ impl PlayAction {
 
     pub fn explanation_when_unavailable(self, state: &AppState) -> Option<&'static str> {
         match self {
-            Self::Play(client) if !state.can_start(client) => {
-                Some("The selected runner isn't installed. Choose another one in Settings.")
-            }
+            Self::Play(client) if !state.can_start(client) => Some(tr!(
+                "The selected runner isn't installed. Choose another one in Settings."
+            )),
             _ => None,
         }
     }
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Install(Client::Player) => "Install Roblox",
-            Self::Install(Client::Studio) => "Install Roblox Studio",
-            Self::Play(_) => "Play",
-            Self::Opening => "Opening…",
-            Self::Stop(_) => "Stop",
-            Self::Stopping => "Stopping…",
+            Self::Install(Client::Player) => tr!("Install Roblox"),
+            Self::Install(Client::Studio) => tr!("Install Roblox Studio"),
+            Self::Play(_) => tr!("Play"),
+            Self::Opening => tr!("Opening…"),
+            Self::Stop(_) => tr!("Stop"),
+            Self::Stopping => tr!("Stopping…"),
         }
     }
 
