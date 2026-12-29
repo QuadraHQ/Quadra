@@ -603,11 +603,11 @@ msgid "needs a plain font family name"
 msgstr ""
 
 #: src/backend/themes.rs
-msgid "needs a colour or a gradient"
+msgid "needs a color or a gradient"
 msgstr ""
 
 #: src/backend/themes.rs
-msgid "isn't a colour Quadra understands"
+msgid "isn't a color Quadra understands"
 msgstr ""
 
 #: src/backend/themes.rs
@@ -1209,7 +1209,7 @@ msgid "Remove this flag"
 msgstr ""
 
 #: src/pages/settings/custom_flags/mod.rs
-msgid "Any other FastFlag, written as NAME=value. Roblox only honours allowlisted flags."
+msgid "Any other FastFlag, written as NAME=value. Roblox only honors allowlisted flags."
 msgstr ""
 
 #: src/pages/settings/custom_flags/mod.rs
