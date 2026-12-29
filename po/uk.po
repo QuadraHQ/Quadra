@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Quadra\n"
-"PO-Revision-Date: 2026-12-29 01:51+0000\n"
+"PO-Revision-Date: 2026-12-29 02:20+0000\n"
 "Last-Translator: doxy35301-pixel <261311870+doxy35301-pixel@users.noreply.github.com>\n"
 "Language-Team: Ukrainian\n"
 "Language: uk\n"
@@ -179,7 +179,7 @@ msgstr ""
 
 #: src/state.rs
 msgid "Imported theme"
-msgstr ""
+msgstr "Імпортована тема"
 
 #: src/state.rs
 msgid "Quadra couldn't read your settings file, so every setting is back to its default."
@@ -251,7 +251,7 @@ msgstr ""
 
 #: src/backend/cache.rs
 msgid "Clearing the Roblox cache"
-msgstr ""
+msgstr "Видалення кешу Roblox"
 
 #: src/backend/cache.rs
 msgid "Couldn't clear the cache:\n{value}"
@@ -292,7 +292,7 @@ msgstr ""
 
 #: src/backend/desktop_entries.rs
 msgid "Opens Quadra"
-msgstr ""
+msgstr "Відкриває Quadra"
 
 #: src/backend/desktop_entries.rs
 msgid "Starts Roblox without opening Quadra"
@@ -315,7 +315,7 @@ msgstr ""
 
 #: src/backend/discord_ipc.rs
 msgid "unknown error"
-msgstr ""
+msgstr "невідома помилка"
 
 #: src/backend/discord_ipc.rs
 msgid "Discord refused it: {message}"
@@ -331,11 +331,11 @@ msgstr ""
 
 #: src/backend/discord_presence.rs
 msgid "Playing a game"
-msgstr ""
+msgstr "Грає в гру"
 
 #: src/backend/download.rs
 msgid "Couldn't download {url}"
-msgstr ""
+msgstr "Не вдалося завантажити {url}"
 
 #: src/backend/download.rs
 msgid "The download of {url} was interrupted"
@@ -343,7 +343,7 @@ msgstr ""
 
 #: src/backend/download.rs
 msgid "Couldn't remove {destination}"
-msgstr ""
+msgstr "Не вдалося видалити {destination}"
 
 #: src/backend/download.rs
 msgid "Couldn't move files into {destination}"
@@ -351,7 +351,7 @@ msgstr ""
 
 #: src/backend/download.rs
 msgid "Couldn't remove {directory}"
-msgstr ""
+msgstr "Не вдалося видалити {directory}"
 
 #: src/backend/fast_flag_allowlist.rs
 msgid "Couldn't download Roblox's FastFlag allowlist"
@@ -383,11 +383,11 @@ msgstr ""
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't create {directory}"
-msgstr ""
+msgstr "Не вдалось створити {directory}"
 
 #: src/backend/fonts.rs
 msgid "The font file has no name"
-msgstr ""
+msgstr "Файл шрифту не має імені"
 
 #: src/backend/fonts.rs
 msgid "Couldn't make Quadra's fonts folder"
@@ -395,7 +395,7 @@ msgstr ""
 
 #: src/backend/fonts.rs
 msgid "Couldn't copy the font"
-msgstr ""
+msgstr "Не вдалося скопіювати шрифт"
 
 #: src/backend/fonts.rs
 msgid "Couldn't find the file for the font {family}"
@@ -404,7 +404,7 @@ msgstr ""
 #: src/backend/fonts.rs
 #: src/backend/themes.rs
 msgid "Couldn't remove {file}"
-msgstr ""
+msgstr "Не вдалось видалити  {file}"
 
 #: src/backend/fonts.rs
 msgid "Pango couldn't load {file}"
@@ -413,11 +413,11 @@ msgstr ""
 #: src/backend/fonts.rs
 #: src/backend/themes.rs
 msgid "Couldn't read {file}"
-msgstr ""
+msgstr "Не вдалось прочитати  {file}"
 
 #: src/backend/fonts.rs
 msgid "The font file is too big"
-msgstr ""
+msgstr "Файл шрифту завеликий "
 
 #: src/backend/fonts.rs
 msgid "It isn't a font Quadra can read"
@@ -437,15 +437,15 @@ msgstr ""
 
 #: src/backend/gpus.rs
 msgid "Vulkan isn't installed"
-msgstr ""
+msgstr "Vulkan не встановлений "
 
 #: src/backend/gpus.rs
 msgid "Unknown GPU"
-msgstr ""
+msgstr "Невідома відеокарта"
 
 #: src/backend/handlers.rs
 msgid "Open Roblox links with Quadra"
-msgstr ""
+msgstr "Відкривати посилання Roblox'a через  Quadra"
 
 #: src/backend/handlers.rs
 msgid "Open Roblox Studio links with Quadra"
@@ -538,16 +538,16 @@ msgstr ""
 #: src/backend/mods.rs
 #: src/tui/sections.rs
 msgid "death sound"
-msgstr ""
+msgstr "звук смерті"
 
 #: src/backend/mods.rs
 #: src/tui/sections.rs
 msgid "classic movement sounds"
-msgstr ""
+msgstr "класичні звуки руху"
 
 #: src/backend/mods.rs
 msgid "modifications folder"
-msgstr ""
+msgstr "папка модифікацій"
 
 #: src/backend/mods.rs
 msgid "Couldn't record the applied mods"
@@ -563,7 +563,7 @@ msgstr ""
 
 #: src/backend/prefix.rs
 msgid "A prefix needs a name."
-msgstr ""
+msgstr "Префікс потребує ім'я"
 
 #: src/backend/prefix.rs
 msgid "A prefix name can have at most {max} characters."
@@ -583,7 +583,7 @@ msgstr ""
 
 #: src/backend/prefix.rs
 msgid "Couldn't start {rosemary}"
-msgstr ""
+msgstr "Не вдалось запустити {rosemary}"
 
 #: src/backend/prefix.rs
 msgid "`rosemary prefix info` failed ({status}):\n{trim}"
