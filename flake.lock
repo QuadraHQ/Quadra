@@ -83,7 +83,25 @@
         "latest-release": "latest-release",
         "latest-release-aarch64-linux": "latest-release-aarch64-linux",
         "latest-release-x86_64-linux": "latest-release-x86_64-linux",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "rosemary-kernel-module": "rosemary-kernel-module"
+      }
+    },
+    "rosemary-kernel-module": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798445054,
+        "narHash": "sha256-zhpvrGSfIOFee7edDJhfBaDOEVwJLlCRNaKQmUyfU48=",
+        "owner": "QuadraHQ",
+        "repo": "rosemary-fork",
+        "rev": "17e9f18bb4de4b2844b252f84a5b2d4bfa3d6fdb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "QuadraHQ",
+        "ref": "v0.6.1-quadra.4",
+        "repo": "rosemary-fork",
+        "type": "github"
       }
     },
     "systems": {

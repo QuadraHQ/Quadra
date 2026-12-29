@@ -19,6 +19,7 @@ KERNEL_MODULE_SOURCE=/usr/src/rosemary-1
 KERNEL_MODULE_AUTOLOAD=/etc/modules-load.d/rosemary.conf
 KERNEL_HEADERS=${QUADRA_KERNEL_HEADERS:-/lib/modules/$(uname -r)/build}
 MELTDOWN_STATUS=${QUADRA_MELTDOWN_STATUS:-/sys/devices/system/cpu/vulnerabilities/meltdown}
+NIXOS_MARKER=${QUADRA_NIXOS_MARKER:-/etc/NIXOS}
 
 BIN_HOME=${XDG_BIN_HOME:-$HOME/.local/bin}
 DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
@@ -300,6 +301,9 @@ forget_kernel_module() {
 install_kernel_module() {
     local problems work file files=()
     prepare_for_kernel_module
+    if [ -e "$NIXOS_MARKER" ]; then
+        fail "NixOS installs kernel modules from its configuration. See https://github.com/$REPOSITORY#arm64"
+    fi
     if grep -qs PTI "$MELTDOWN_STATUS"; then
         fail "this kernel uses KPTI, so Rosemary's kernel module cannot work on it."
     fi

@@ -45,7 +45,7 @@ The installer checks every download against the release's `SHA256SUMS` before in
 Quadra runs on aarch64 Linux too. Without help, Rosemary emulates Roblox's Intel build there, which is slow.
 With Rosemary's kernel module loaded, Quadra installs Roblox's arm64 build and runs it natively instead.
 
-To install the module:
+On NixOS, follow [the NixOS steps](#nixos) instead. On other distributions:
 
 1. Install DKMS, make, a C compiler and the headers of the kernel you're running:
    - Debian and Ubuntu: `sudo apt install dkms make gcc linux-headers-$(uname -r)`
@@ -72,6 +72,23 @@ The Flatpak can't see `/dev/rosemary` until you allow it. Run this, then restart
 ```sh
 flatpak override --user --device=all org.quadrahq.Quadra
 ```
+
+#### NixOS
+
+NixOS has no DKMS package and loads kernel modules only from its own configuration. Quadra's flake has a NixOS module
+that adds this one, built for your kernel:
+
+1. Add the [flake input](#build-instructions), then import the module on your aarch64 machine:
+
+   ```Nix
+   {
+     imports = [ inputs.quadra.nixosModules.rosemary-kernel-module ];
+   }
+   ```
+
+2. Run `sudo nixos-rebuild boot`, then restart the computer. NixOS only loads new kernel modules after a restart.
+
+To remove it, delete the import and do step 2 again.
 
 ## Build instructions
 
