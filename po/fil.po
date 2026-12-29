@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Quadra\n"
-"PO-Revision-Date: 2026-12-29 04:24+0000\n"
+"PO-Revision-Date: 2026-12-29 18:53+0000\n"
 "Last-Translator: Mizikashi1 <130577595+Mizikashi1@users.noreply.github.com>\n"
 "Language-Team: Filipino\n"
 "Language: fil\n"
@@ -27,7 +27,7 @@ msgstr ""
 
 #: src/command_line.rs
 msgid "Open Quadra in the terminal instead of a window (also: quadra tui)"
-msgstr ""
+msgstr "Buksan  ang Quadra sa terminal sa halip na sa isang window (o kaya: quadra tui)"
 
 #: src/quadra.rs
 msgid "Home"
@@ -43,11 +43,11 @@ msgstr ""
 
 #: src/state/fast_flags.rs
 msgid "The text isn't a JSON object of flags."
-msgstr ""
+msgstr "Ang teksto na ito ay hindi isang JSON object ng mga flag"
 
 #: src/state/interface.rs
 msgid "Graphical"
-msgstr ""
+msgstr "Grapikal"
 
 #: src/state/interface.rs
 msgid "Terminal"
@@ -67,11 +67,11 @@ msgstr ""
 
 #: src/state/mods.rs
 msgid "Purple cross"
-msgstr ""
+msgstr "Lilang krus"
 
 #: src/state/mods.rs
 msgid "Dot"
-msgstr ""
+msgstr "Tuldok"
 
 #: src/state/mods.rs
 msgid "Modern arrow"
@@ -139,31 +139,31 @@ msgstr ""
 
 #: src/state/rosemary_packages.rs
 msgid "Uses your system's libraries when they work, or a package that bundles them."
-msgstr ""
+msgstr "Ginagamit nito ang mga library ng iyong system kapag gumagana ang mga ito, o isang pakete na nagsasama-sama sa mga ito."
 
 #: src/state/rosemary_packages.rs
 msgid "The smallest. Needs WebKitGTK 6.0 and other libraries on your system."
-msgstr ""
+msgstr "Ang pinakamaliit. Kailangan ng WebKitGTK 6.0 at iba pang libraries sa iyong system."
 
 #: src/state/rosemary_packages.rs
 msgid "Bundles WebKitGTK and the other libraries it needs."
-msgstr ""
+msgstr "Pinagsasama-sama nito ang WebKitGTK at ang iba pang mga library na kailangan nito."
 
 #: src/state/rosemary_packages.rs
 msgid "Bundles the same libraries as the Steam tool. Doesn't need FUSE."
-msgstr ""
+msgstr "Pinagsasama-sama nito ang parehong mga library tulad ng Steam tool. Hindi nito kailangan ng FUSE."
 
 #: src/state/tui.rs
 msgid "ocean"
-msgstr ""
+msgstr "karagatan"
 
 #: src/state/tui.rs
 msgid "forest"
-msgstr ""
+msgstr "kagubatan"
 
 #: src/state/tui.rs
 msgid "sunset"
-msgstr ""
+msgstr "paglubog ng araw"
 
 #: src/state/tui.rs
 msgid "mono"
@@ -175,7 +175,7 @@ msgstr ""
 
 #: src/state.rs
 msgid "Same as Player"
-msgstr ""
+msgstr "Kaparehas ng Player"
 
 #: src/state.rs
 msgid "Imported theme"
@@ -183,27 +183,27 @@ msgstr ""
 
 #: src/state.rs
 msgid "Quadra couldn't read your settings file, so every setting is back to its default."
-msgstr ""
+msgstr "Hindi mabasa ng Quadra ang iyong settings file, kaya ibinalik sa default ang lahat ng setting."
 
 #: src/state.rs
 msgid "Some of your settings had values Quadra doesn't understand, so they're back to their defaults: {value}."
-msgstr ""
+msgstr "Ang ilan sa iyong mga setting ay may mga value na hindi naiintindihan ng Quadra, kaya ibinalik ang mga ito sa default: {value}."
 
 #: src/state.rs
 msgid "{what_happened} A copy of the old file is at {copy}."
-msgstr ""
+msgstr "{what_happened} Ang kopya ng lumang file ay nasa {copy}."
 
 #: src/state.rs
 msgid "Quadra couldn't open your settings file at {path} ({error}), so it's using the default settings for now."
-msgstr ""
+msgstr "Hindi mabuksan ng Quadra ang iyong settings file sa {path} {{error}}, kaya gumagamit muna ito ng mga default na setting."
 
 #: src/backend/account.rs
 msgid "Close Roblox before signing out, or it would save the session again."
-msgstr ""
+msgstr "Isara muna ang Roblox bago mag-sign out, dahil baka i-save lang nito ulit ang session."
 
 #: src/backend/account.rs
 msgid "Quadra can only sign out of its own prefix."
-msgstr ""
+msgstr "Sa sarili nitong prefix lang puwedeng mag-sign out ang Quadra."
 
 #: src/backend/account.rs
 msgid "Couldn't sign out:\n{value}"
@@ -211,11 +211,11 @@ msgstr "Hindi maka sign out: {value}"
 
 #: src/backend/appimage_runners.rs
 msgid "Unpacking {name}"
-msgstr ""
+msgstr "Ina-unpack {name}"
 
 #: src/backend/appimage_runners.rs
 msgid "{name} isn't a Rosemary AppImage, so it can't be used as a runner."
-msgstr ""
+msgstr "Hindi isang Rosemary AppImage ang {name}, kaya hindi ito puwedeng gamitin bilang runner."
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't read {appimage}"
@@ -223,39 +223,39 @@ msgstr "Hindi mabasa ang {appimage}"
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't unpack {appimage}. Check that it was made for {arch} computers"
-msgstr ""
+msgstr "Hindi ma-unpack ang {appimage}. Tingnan kung ginawa ito para sa mga {arch} na computer"
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't unpack {appimage} ({status}):\n{output}"
-msgstr ""
+msgstr "Hindi ma-unpack ang {appimage} ({status}):{output}"
 
 #: src/backend/appimage_runners.rs
 msgid "{runner_name} isn't installed."
-msgstr "{runner_name} ay hindi naka install"
+msgstr "{runner_name} ay hindi naka install."
 
 #: src/backend/appimage_runners.rs
 msgid "The AppImage needs a file name."
-msgstr "Ang AppImage ay kailangang pangalanan"
+msgstr "Kailangan ng file name ng AppImage."
 
 #: src/backend/background.rs
 msgid "The background task stopped unexpectedly."
-msgstr ""
+msgstr "Biglang huminto ang background task."
 
 #: src/backend/cache.rs
 msgid "Close Roblox before clearing its cache."
-msgstr ""
+msgstr "Isara muna ang Roblox bago i-clear ang cache nito."
 
 #: src/backend/cache.rs
 msgid "Quadra can only clear the cache of its own prefix."
-msgstr ""
+msgstr "Ang Quadra ay puwede lang mag-clear ng cache sa sarili nitong prefix."
 
 #: src/backend/cache.rs
 msgid "Clearing the Roblox cache"
-msgstr ""
+msgstr "Cine-clear ang Roblox cache"
 
 #: src/backend/cache.rs
 msgid "Couldn't clear the cache:\n{value}"
-msgstr ""
+msgstr "Hindi ma-clear ang cache:{value}"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't find Quadra's Flatpak ID"
@@ -267,15 +267,15 @@ msgstr "Hindi mahanap ang executable ni Quadra"
 
 #: src/backend/desktop_entries.rs
 msgid "couldn't run gio to open the shortcut"
-msgstr ""
+msgstr "Hindi mapatakbo ang gio para buksan ang shortcut"
 
 #: src/backend/desktop_entries.rs
 msgid "gio couldn't open the shortcut ({status})"
-msgstr ""
+msgstr "Hindi mabuksan ng gio ang shortcut ({status})"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't save the icon to {icon}"
-msgstr ""
+msgstr "Hindi ma-save ang icon sa {icon}"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't add {path}"
@@ -296,7 +296,7 @@ msgstr "Buksan ang Quadra"
 
 #: src/backend/desktop_entries.rs
 msgid "Starts Roblox without opening Quadra"
-msgstr "Sinisimulan ang Roblox na hindi binubuksan ang Quadra"
+msgstr "Binubuksan ang Roblox nang hindi binubuksan ang Quadra"
 
 #: src/backend/desktop_entries.rs
 #: src/backend/handlers.rs
@@ -307,7 +307,7 @@ msgstr ""
 
 #: src/backend/desktop_entries.rs
 msgid "Starts Roblox Studio without opening Quadra"
-msgstr "Sinisimulan ang Roblox Studio na hindi binubuksan ang Quadra"
+msgstr "Binubuksan ang Roblox Studio nang hindi binubuksan ang Quadra"
 
 #: src/backend/destination.rs
 msgid "Looking for a server in {region_label}"
@@ -315,11 +315,11 @@ msgstr "Naghahanap ng server sa {region_label}"
 
 #: src/backend/discord_ipc.rs
 msgid "unknown error"
-msgstr ""
+msgstr "Hindi matukoy na error"
 
 #: src/backend/discord_ipc.rs
 msgid "Discord refused it: {message}"
-msgstr "Tinanggihan ng Discord ang {message}"
+msgstr "Tinanggihan ito ng Discord: {message}"
 
 #: src/backend/discord_presence.rs
 msgid "Idle"
@@ -327,7 +327,7 @@ msgstr "Walang ginagawa"
 
 #: src/backend/discord_presence.rs
 msgid "See game page"
-msgstr "Tignan ang game page"
+msgstr "Tingnan ang page ng laro"
 
 #: src/backend/discord_presence.rs
 msgid "Playing a game"
@@ -335,11 +335,11 @@ msgstr "Naglalaro"
 
 #: src/backend/download.rs
 msgid "Couldn't download {url}"
-msgstr "Hindi ma download ang {url}"
+msgstr "Hindi ma-download ang {url}"
 
 #: src/backend/download.rs
 msgid "The download of {url} was interrupted"
-msgstr "Ang Download ng {url} ay naharang"
+msgstr "Naputol ang pag-download ng {url}"
 
 #: src/backend/download.rs
 msgid "Couldn't remove {destination}"
@@ -347,7 +347,7 @@ msgstr "Hindi maalis ang {destination}"
 
 #: src/backend/download.rs
 msgid "Couldn't move files into {destination}"
-msgstr "Hindi mailipat ang files sa {destination}"
+msgstr "Hindi mailipat ang mga file sa {destination}"
 
 #: src/backend/download.rs
 msgid "Couldn't remove {directory}"
@@ -355,7 +355,7 @@ msgstr "Hindi maalis ang {directory}"
 
 #: src/backend/fast_flag_allowlist.rs
 msgid "Couldn't download Roblox's FastFlag allowlist"
-msgstr "Hindi ma download ang FastFlag allowlist ng Roblox"
+msgstr "Hindi ma-download ang FastFlag allowlist ng Roblox"
 
 #: src/backend/fast_flag_allowlist.rs
 msgid "Roblox's settings have no FastFlag allowlist"
@@ -371,40 +371,40 @@ msgstr "Walang laman ang FastFlag allowlist ng Roblox"
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't put the FastFlags back into {destination}"
-msgstr ""
+msgstr "Hindi maibalik ang mga FastFlag sa {destination}"
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't write the FastFlags to {path}"
-msgstr ""
+msgstr "Hindi maisulat ang mga FastFlag sa {path}"
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't write the FastFlags hash to {hash_path}"
-msgstr ""
+msgstr "Hindi maisulat ang FastFlags hash sa {hash_path}."
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't create {directory}"
-msgstr ""
+msgstr "Hindi magawa ang {directory}"
 
 #: src/backend/fonts.rs
 msgid "The font file has no name"
-msgstr ""
+msgstr "Ang font file ay walang pangalan"
 
 #: src/backend/fonts.rs
 msgid "Couldn't make Quadra's fonts folder"
-msgstr ""
+msgstr "Hindi magawa ang fonts folder ng Quadra"
 
 #: src/backend/fonts.rs
 msgid "Couldn't copy the font"
-msgstr ""
+msgstr "Hindi makopya ang font"
 
 #: src/backend/fonts.rs
 msgid "Couldn't find the file for the font {family}"
-msgstr ""
+msgstr "Hindi mahanap ang file para sa font na {family}."
 
 #: src/backend/fonts.rs
 #: src/backend/themes.rs
 msgid "Couldn't remove {file}"
-msgstr ""
+msgstr "Hindi maalis ang {file}"
 
 #: src/backend/fonts.rs
 msgid "Pango couldn't load {file}"
@@ -413,119 +413,119 @@ msgstr ""
 #: src/backend/fonts.rs
 #: src/backend/themes.rs
 msgid "Couldn't read {file}"
-msgstr ""
+msgstr "Hindi mabasa ang {file}"
 
 #: src/backend/fonts.rs
 msgid "The font file is too big"
-msgstr ""
+msgstr "Masyadong malaki ang font file"
 
 #: src/backend/fonts.rs
 msgid "It isn't a font Quadra can read"
-msgstr ""
+msgstr "Hindi ito font na kayang basahin ng Quadra"
 
 #: src/backend/fonts.rs
 msgid "The font has no family name"
-msgstr ""
+msgstr "Walang family name ang font"
 
 #: src/backend/game_details.rs
 msgid "Place {place_id} doesn't belong to a game"
-msgstr ""
+msgstr "Place {place_id} doesn't belong to a game"
 
 #: src/backend/game_details.rs
 msgid "Roblox has no details for game {universe_id}"
-msgstr ""
+msgstr "Walang detalye ang Roblox para sa larong {universe_id}"
 
 #: src/backend/gpus.rs
 msgid "Vulkan isn't installed"
-msgstr ""
+msgstr "Hindi naka-install ang vilkan"
 
 #: src/backend/gpus.rs
 msgid "Unknown GPU"
-msgstr ""
+msgstr "Hindi matukoy na GPU"
 
 #: src/backend/handlers.rs
 msgid "Open Roblox links with Quadra"
-msgstr ""
+msgstr "Buksan ang mga Roblox link gamit ang Quadra"
 
 #: src/backend/handlers.rs
 msgid "Open Roblox Studio links with Quadra"
-msgstr ""
+msgstr "Buksan ang mga Roblox Studio link gamit ang Quadra"
 
 #: src/backend/handlers.rs
 msgid "Open place files with Quadra"
-msgstr ""
+msgstr "Buksan ang mga place file gamit ang Quadra"
 
 #: src/backend/handlers.rs
 msgid "roblox:// and roblox-player: links, like Play buttons on the website"
-msgstr ""
+msgstr "Mga link na roblox:// at roblox-player:, tulad ng mga Play button sa website"
 
 #: src/backend/handlers.rs
 msgid "roblox-studio: and roblox-studio-auth: links, like Edit in Studio and signing in"
-msgstr ""
+msgstr "Mga link na roblox-studio: at roblox-studio-auth:, tulad ng Edit in Studio at pag-sign in"
 
 #: src/backend/handlers.rs
 msgid "Opens Roblox links with Quadra"
-msgstr ""
+msgstr "Binubuksan ang mga Roblox link gamit ang Quadra\""
 
 #: src/backend/handlers.rs
 msgid "Opens Roblox Studio links with Quadra"
-msgstr ""
+msgstr "Binubuksan ang mga Roblox Studio link gamit ang Quadra\""
 
 #: src/backend/handlers.rs
 msgid "Opens Roblox places in Roblox Studio with Quadra"
-msgstr ""
+msgstr "Binubuksan ang mga Roblox place sa Roblox Studio gamit ang Quadra"
 
 #: src/backend/handlers.rs
 msgid "Couldn't add the place file types to {path}"
-msgstr ""
+msgstr "Hindi maidagdag ang mga uri ng place file sa {path}"
 
 #: src/backend/handlers.rs
 msgid "Couldn't run update-mime-database to register place files"
-msgstr ""
+msgstr "Hindi mapatakbo ang update-mime-database para i-register ang mga place file"
 
 #: src/backend/handlers.rs
 msgid "update-mime-database couldn't register place files"
-msgstr ""
+msgstr "Hindi ma-register ng update-mime-database ang mga place file"
 
 #: src/backend/launch.rs
 msgid "Couldn't start {get_program}"
-msgstr ""
+msgstr "Hindi masimulan ang {get_program}"
 
 #: src/backend/launch.rs
 msgid "Roblox crashed soon after starting with new mods, so Quadra set them aside: {value}. You can turn them back on in Settings."
-msgstr ""
+msgstr "Nag-crash ang Roblox ilang sandali matapos magsimula gamit ang mga bagong mod, kaya itinabi muna ang mga ito ng Quadra: {value}. Puwede mo itong ibalik sa Settings."
 
 #: src/backend/launch.rs
 msgid "{name} isn't running."
-msgstr ""
+msgstr "Hindi tumatakbo ang {name}."
 
 #: src/backend/launch.rs
 msgid "Couldn't pass the sign-in to Roblox"
-msgstr ""
+msgstr "Hindi maipasa ang sign-in sa Roblox"
 
 #: src/backend/launch.rs
 msgid "{program} isn't installed, or isn't in PATH."
-msgstr ""
+msgstr "Hindi naka-install ang {program}, o wala ito sa PATH."
 
 #: src/backend/launch.rs
 msgid "The launch wrapper has a quote that's never closed."
-msgstr ""
+msgstr "May quote sa launch wrapper na hindi naisara."
 
 #: src/backend/mime_defaults.rs
 msgid "Couldn't read {path}"
-msgstr ""
+msgstr "Hindi maibasa ang {path}"
 
 #: src/backend/mime_defaults.rs
 msgid "Couldn't understand {path}"
-msgstr ""
+msgstr "Hindi maintindihan ang {path}"
 
 #: src/backend/mime_defaults.rs
 msgid "Couldn't save {path}"
-msgstr ""
+msgstr "Hindi ma-save ang {path}"
 
 #: src/backend/mods/crash_guard.rs
 msgid "{unit} already exists in the modifications folder."
-msgstr ""
+msgstr "Nasa modifications folder na ang {unit}."
 
 #: src/backend/mods/folder_overlay.rs
 msgid "Place custom files here to override Roblox content.\nFor example: textures/Cursors/KeyboardMouse/ArrowCursor.png\nor sounds/ouch.ogg\nName a file like ouch_Delete.ogg to remove the original sounds/ouch.ogg.\n"
@@ -533,12 +533,12 @@ msgstr ""
 
 #: src/backend/mods.rs
 msgid "Couldn't undo the previous mods"
-msgstr ""
+msgstr "Hindi maibalik ang mga naunang mod."
 
 #: src/backend/mods.rs
 #: src/tui/sections.rs
 msgid "death sound"
-msgstr ""
+msgstr "tunog kapag namatay"
 
 #: src/backend/mods.rs
 #: src/tui/sections.rs
@@ -555,35 +555,35 @@ msgstr ""
 
 #: src/backend/prefix.rs
 msgid "`rosemary prefix update` installs it"
-msgstr ""
+msgstr "Ini-install ito ng rosemary prefix update"
 
 #: src/backend/prefix.rs
 msgid "There's already a prefix called {taken}."
-msgstr ""
+msgstr "Mayroon nang prefix na tinatawag na {taken}."
 
 #: src/backend/prefix.rs
 msgid "A prefix needs a name."
-msgstr ""
+msgstr "Kailangan ng pangalan ng isang prefix."
 
 #: src/backend/prefix.rs
 msgid "A prefix name can have at most {max} characters."
-msgstr ""
+msgstr "Ang pangalan ng prefix ay maaaring magkaroon ng hanggang {max} na character."
 
 #: src/backend/prefix.rs
 msgid "A prefix name can't contain slashes or control characters."
-msgstr ""
+msgstr "Hindi puwedeng maglaman ng mga slash o control character ang pangalan ng prefix."
 
 #: src/backend/prefix.rs
 msgid "A prefix name can't start with a dot."
-msgstr ""
+msgstr "Hindi puwedeng magsimula sa tuldok ang pangalan ng prefix."
 
 #: src/backend/prefix.rs
 msgid "Updating the Darwin base to {newer_release}"
-msgstr ""
+msgstr "Ina-update ang Darwin base sa {newer_release}"
 
 #: src/backend/prefix.rs
 msgid "Couldn't start {rosemary}"
-msgstr ""
+msgstr "Hindi masimulan ang {rosemary}."
 
 #: src/backend/prefix.rs
 msgid "`rosemary prefix info` failed ({status}):\n{trim}"
@@ -2398,7 +2398,7 @@ msgstr "Habang naglalaro"
 
 #: src/pages/settings/session.rs
 msgid "Limit CPU cores"
-msgstr "I-limit ang  CPU cores"
+msgstr "Limitahan ang mga CPU core"
 
 #: src/pages/settings/session.rs
 msgid "Experimental. 0 lets Roblox use every core"
@@ -2516,7 +2516,7 @@ msgstr "sumali ng laro gamit ang place id o link"
 
 #: src/tui/app.rs
 msgid "open a studio link or place file"
-msgstr "bumukas ng studio link o maglagay ng file"
+msgstr "Magbukas ng studio link o place file"
 
 #: src/tui/app.rs
 msgid "running"
@@ -2524,7 +2524,7 @@ msgstr "tumatakbo"
 
 #: src/tui/app.rs
 msgid "working"
-msgstr "nagtatrabaho"
+msgstr "gumagana"
 
 #: src/tui/app.rs
 msgid "ready"
@@ -2538,7 +2538,7 @@ msgstr "hindi naka install"
 #: src/tui/app.rs
 #: src/tui/roblox_rows.rs
 msgid "status"
-msgstr "istado"
+msgstr "estado"
 
 #: src/tui/app.rs
 #: src/tui/rosemary_rows.rs
@@ -3702,7 +3702,7 @@ msgstr ""
 
 #: src/components/logs_dialog.rs
 msgid "Roblox's output shows up here while it runs."
-msgstr ""
+msgstr "Lalabas dito ang output ng Roblox habang tumatakbo ito."
 
 #: src/components/logs_dialog.rs
 msgid "Logs"
@@ -3743,15 +3743,15 @@ msgstr ""
 
 #: src/components/roblox_status.rs
 msgid "Opening {name}…"
-msgstr ""
+msgstr "Binubuksan ang {name}..."
 
 #: src/components/roblox_status.rs
 msgid "{name} isn't installed"
-msgstr ""
+msgstr "Hindi naka-install ang  {name}"
 
 #: src/components/scene_backdrop.rs
 msgid "there is no animation called \"{name}\""
-msgstr ""
+msgstr "Walang animation na tinatawag na\"{name}\""
 
 #: src/components/scene_backdrop.rs
 msgid "the {label} shader didn't compile:\n{log}"
@@ -3784,4 +3784,4 @@ msgstr ""
 
 #: src/components/update_banner.rs
 msgid "Quadra {version} is available"
-msgstr ""
+msgstr "Available na ang Quadra {version}"
