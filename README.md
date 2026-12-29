@@ -34,6 +34,7 @@ Options go after `bash -s --`, for example `curl -fsSL https://quadrahq.org/inst
 - `--flatpak`: install the Flatpak bundle instead
 - `--native`: build Quadra on this computer instead
 - `--tarball`: same as native, but with pre-compiled binaries
+- `--kernel-module`: install only Rosemary's kernel module, for [ARM64](#arm64) computers
 - `--version TAG`: install a specific release, such as `v0.50.0-alpha.3`
 - `--uninstall`: remove Quadra but keep its data and your Roblox sign-in; add `--purge` to delete those too
 
@@ -42,9 +43,28 @@ The installer checks every download against the release's `SHA256SUMS` before in
 ### ARM64
 
 Quadra runs on aarch64 Linux too. Without help, Rosemary emulates Roblox's Intel build there, which is slow.
-Loading [Rosemary's kernel module](https://github.com/QuadraHQ/rosemary-fork/blob/quadra-vr/docs/installing.md#native-arm64-on-aarch64-linux)
-lets Quadra install Roblox's arm64 build and run it natively instead; Quadra switches builds by itself once
-`/dev/rosemary` exists. Kernels that enter through an exception trampoline (KPTI, or some BHB mitigations) clear the
+With Rosemary's kernel module loaded, Quadra installs Roblox's arm64 build and runs it natively instead.
+
+To install the module:
+
+1. Install DKMS, make, a C compiler and the headers of the kernel you're running:
+   - Debian and Ubuntu: `sudo apt install dkms make gcc linux-headers-$(uname -r)`
+   - Fedora: `sudo dnf install dkms make gcc kernel-devel-$(uname -r)`
+   - Others: the headers package is usually named after your kernel package, such as `linux-aarch64-headers`
+2. Build and load it. This asks for your password:
+
+   ```sh
+   curl -fsSL https://quadrahq.org/install.sh | bash -s -- --kernel-module
+   ```
+
+3. Restart Quadra. It downloads the arm64 build the next time you install or play Roblox.
+
+The module loads at every start, and DKMS rebuilds it when your kernel updates. To remove it, run the same command with
+`--uninstall --kernel-module`. To build it by hand, follow
+[Rosemary's instructions](https://github.com/QuadraHQ/rosemary-fork/blob/quadra-vr/docs/installing.md#native-arm64-on-aarch64-linux).
+
+If Secure Boot refuses the module, enroll the key DKMS signs with, usually by running
+`sudo mokutil --import /var/lib/dkms/mok.pub`, then restart and run the command again. Kernels that enter through an exception trampoline (KPTI, or some BHB mitigations) clear the
 register the module sets, so on those Roblox stays emulated.
 
 The Flatpak can't see `/dev/rosemary` until you allow it. Run this, then restart Quadra:

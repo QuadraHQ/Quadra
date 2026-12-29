@@ -64,5 +64,23 @@ out=$(cat "$script" | run bash -s -- --help); echo "$out" | grep -q "Quadra inst
 mkdir -p "$home/.local/share/QuadraHQ/launcher"; touch "$home/.local/share/QuadraHQ/launcher/quadrahq-launcher"
 out=$(run bash "$script"); echo "$out" | grep -q "old Quadra is still installed" && check "mentions an old Quadra when one is installed" ok || check "old mention" "$out"
 
+modulebin=$(mktemp -d); calls=$modulebin/calls; mkdir -p "$srv/module" "$modulebin/headers"
+printf '#!/bin/sh\n[ "$1" = -m ] && echo "${FAKE_ARCH:-aarch64}" || echo 6.0-test\n' > "$modulebin/uname"
+printf '#!/bin/sh\necho 1000\n' > "$modulebin/id"
+printf '#!/bin/sh\nshift; echo "$*" >> "%s"; [ "$1" != tee ] || cat > /dev/null\n' "$calls" > "$modulebin/sudo"
+printf '#!/bin/sh\n[ -z "$FAKE_DKMS_STATUS" ] || echo "$FAKE_DKMS_STATUS"\n' > "$modulebin/dkms"
+for t in make cc flatpak; do printf '#!/bin/sh\nexit 0\n' > "$modulebin/$t"; done
+chmod +x "$modulebin"/*; printf 'module source' > "$srv/module/rosemary.c"; echo 'Mitigation: PTI' > "$modulebin/pti"
+module() { : > "$calls"; run env PATH="$modulebin:$PATH" QUADRA_KERNEL_MODULE_URL=http://127.0.0.1:$port/module QUADRA_KERNEL_MODULE_CHECKSUMS="$(cd "$srv/module" && sha256sum rosemary.c)" QUADRA_KERNEL_HEADERS="$modulebin/headers" QUADRA_MELTDOWN_STATUS=/dev/null "$@"; }
+
+out=$(module bash "$script" --kernel-module); [ $? -eq 0 ] && grep -q "^dkms install rosemary/1" "$calls" && grep -q "^modprobe rosemary" "$calls" && grep -q "^tee /etc/modules-load.d/rosemary.conf" "$calls" && ! grep -q "^dkms remove" "$calls" && echo "$out" | grep -q -- "--device=all" && check "--kernel-module builds, loads and autoloads the module, mentions the Flatpak" ok || check "kernel module" "$out | $(cat "$calls")"
+out=$(module env FAKE_DKMS_STATUS=rosemary/1 bash "$script" --kernel-module); grep -m1 "^dkms" "$calls" | grep -q "^dkms remove rosemary/1 --all" && grep -q "^dkms install" "$calls" && check "--kernel-module again replaces the installed module" ok || check "kernel module rerun" "$out | $(cat "$calls")"
+out=$(module env QUADRA_KERNEL_MODULE_CHECKSUMS="$(printf '%064d  rosemary.c' 0)" bash "$script" --kernel-module); [ $? -ne 0 ] && echo "$out" | grep -q "does not match its checksums" && [ ! -s "$calls" ] && check "--kernel-module with a bad checksum: does nothing as root" ok || check "kernel module checksum" "$out | $(cat "$calls")"
+out=$(module env QUADRA_MELTDOWN_STATUS="$modulebin/pti" bash "$script" --kernel-module); [ $? -ne 0 ] && echo "$out" | grep -q "uses KPTI" && [ ! -s "$calls" ] && check "--kernel-module on a KPTI kernel: refuses" ok || check "kernel module KPTI" "$out"
+out=$(module env QUADRA_KERNEL_HEADERS=/nonexistent bash "$script" --kernel-module); [ $? -ne 0 ] && echo "$out" | grep -q "headers of kernel 6.0-test" && [ ! -s "$calls" ] && check "--kernel-module without kernel headers: says so" ok || check "kernel module headers" "$out"
+out=$(module env FAKE_ARCH=x86_64 bash "$script" --kernel-module); [ $? -ne 0 ] && echo "$out" | grep -q "only for aarch64" && [ ! -s "$calls" ] && check "--kernel-module on x86_64: refuses" ok || check "kernel module arch" "$out"
+run bash "$script" >/dev/null
+out=$(module env FAKE_DKMS_STATUS=rosemary/1 bash "$script" --uninstall --kernel-module); grep -q "^dkms remove rosemary/1 --all" "$calls" && grep -q "^rm -rf -- /usr/src/rosemary-1 /etc/modules-load.d/rosemary.conf" "$calls" && [ -e "$installed" ] && check "--uninstall --kernel-module removes only the module" ok || check "kernel module uninstall" "$out | $(cat "$calls")"
+
 kill "$(cat "$srv.pid")" 2>/dev/null
 echo; echo "passed=$pass failed=$failed"
