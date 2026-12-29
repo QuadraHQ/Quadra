@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Quadra\n"
-"PO-Revision-Date: 2026-12-29 02:20+0000\n"
+"PO-Revision-Date: 2026-12-29 04:24+0000\n"
 "Last-Translator: doxy35301-pixel <261311870+doxy35301-pixel@users.noreply.github.com>\n"
 "Language-Team: Ukrainian\n"
 "Language: uk\n"
@@ -1426,7 +1426,7 @@ msgstr ""
 #: src/pages/settings/general.rs
 #: src/quadra.rs
 msgid "Quadra"
-msgstr ""
+msgstr "Quadra"
 
 #: src/pages/settings/general.rs
 msgid "When Quadra starts"
@@ -1462,7 +1462,7 @@ msgstr ""
 
 #: src/pages/settings/general.rs
 msgid "Discord"
-msgstr ""
+msgstr "Discord"
 
 #: src/pages/settings/integration.rs
 msgid "App menu"
@@ -1484,11 +1484,11 @@ msgstr ""
 #: src/pages/settings/rosemary/appimages.rs
 #: src/pages/settings/rosemary/versions.rs
 msgid "Remove"
-msgstr ""
+msgstr "Видалити"
 
 #: src/pages/settings/integration.rs
 msgid "Add"
-msgstr ""
+msgstr "Додати"
 
 #: src/pages/settings/interface.rs
 msgid "Not available in the Flatpak, which can't manage Quadra's shortcut"
@@ -1556,7 +1556,7 @@ msgstr ""
 
 #: src/pages/settings/mod.rs
 msgid "Mods"
-msgstr ""
+msgstr "Модифікації"
 
 #: src/pages/settings/mod.rs
 #: src/state/client.rs
@@ -1597,7 +1597,7 @@ msgstr ""
 
 #: src/pages/settings/mods/folder.rs
 msgid "Open"
-msgstr ""
+msgstr "Відкрити"
 
 #: src/pages/settings/mods/folder.rs
 msgid "Modifications folder"
@@ -1677,7 +1677,7 @@ msgstr ""
 
 #: src/pages/settings/privacy.rs
 msgid "Privacy"
-msgstr ""
+msgstr "Приватність"
 
 #: src/pages/settings/roblox_settings/choices.rs
 #: src/state/rosemary_packages.rs
@@ -1695,7 +1695,7 @@ msgstr ""
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Quality"
-msgstr ""
+msgstr "Якість"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Classic"
@@ -2804,7 +2804,7 @@ msgstr ""
 
 #: src/tui/roblox_rows.rs
 msgid "roblox settings"
-msgstr ""
+msgstr "налаштування roblox'у"
 
 #: src/tui/roblox_rows.rs
 msgid "graphics and display"
@@ -2832,15 +2832,15 @@ msgstr ""
 
 #: src/tui/roblox_rows.rs
 msgid "audio"
-msgstr ""
+msgstr "аудіо"
 
 #: src/tui/roblox_rows.rs
 msgid "volume (%)"
-msgstr ""
+msgstr "гучність (%)"
 
 #: src/tui/roblox_rows.rs
 msgid "voice chat volume (%)"
-msgstr ""
+msgstr "гучність голосового чату (%)"
 
 #: src/tui/roblox_rows.rs
 msgid "party voice volume (%)"
@@ -2848,11 +2848,11 @@ msgstr ""
 
 #: src/tui/roblox_rows.rs
 msgid "camera and movement"
-msgstr ""
+msgstr "камера та рух"
 
 #: src/tui/roblox_rows.rs
 msgid "camera mode"
-msgstr ""
+msgstr "режим камери"
 
 #: src/tui/roblox_rows.rs
 msgid "custom camera mode"
@@ -2860,11 +2860,11 @@ msgstr ""
 
 #: src/tui/roblox_rows.rs
 msgid "movement mode"
-msgstr ""
+msgstr "режим руху"
 
 #: src/tui/roblox_rows.rs
 msgid "control mode"
-msgstr ""
+msgstr "режим контролю"
 
 #: src/tui/roblox_rows.rs
 msgid "invert vertical camera"
@@ -2904,11 +2904,11 @@ msgstr ""
 
 #: src/tui/roblox_rows.rs
 msgid "interface and chat"
-msgstr ""
+msgstr "інтерфейс та чат"
 
 #: src/tui/roblox_rows.rs
 msgid "show chat"
-msgstr ""
+msgstr "показати чат"
 
 #: src/tui/roblox_rows.rs
 msgid "show the player list"
@@ -2928,7 +2928,7 @@ msgstr ""
 
 #: src/tui/roblox_rows.rs
 msgid "chat translation"
-msgstr ""
+msgstr "переклад чату"
 
 #: src/tui/roblox_rows.rs
 msgid "chat translation toggle"
@@ -3009,15 +3009,15 @@ msgstr ""
 #: src/tui/rosemary_rows.rs
 #: src/tui/sections.rs
 msgid "rosemary"
-msgstr ""
+msgstr "rosemary"
 
 #: src/tui/rosemary_rows.rs
 msgid "install rosemary"
-msgstr ""
+msgstr "встановити rosemary"
 
 #: src/tui/rosemary_rows.rs
 msgid "update rosemary"
-msgstr ""
+msgstr "оновити rosemary"
 
 #: src/tui/rosemary_rows.rs
 msgid "{to_lowercase} is available"
@@ -3037,11 +3037,11 @@ msgstr ""
 
 #: src/tui/rosemary_rows.rs
 msgid "versions"
-msgstr ""
+msgstr "версії"
 
 #: src/tui/rosemary_rows.rs
 msgid "package"
-msgstr ""
+msgstr "пакунок"
 
 #: src/tui/rosemary_rows.rs
 msgid "appimages"
@@ -3077,7 +3077,7 @@ msgstr ""
 
 #: src/tui/rosemary_rows.rs
 msgid "in use"
-msgstr ""
+msgstr "у використанні"
 
 #: src/tui/rosemary_rows.rs
 msgid "enter uses this prefix"
@@ -3146,11 +3146,11 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "mods"
-msgstr ""
+msgstr "модифікації"
 
 #: src/tui/sections.rs
 msgid "integration"
-msgstr ""
+msgstr "інтеграція"
 
 #: src/tui/sections.rs
 msgid "advanced"
@@ -3158,11 +3158,11 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "quadra"
-msgstr ""
+msgstr "quadra"
 
 #: src/tui/sections.rs
 msgid "launcher version"
-msgstr ""
+msgstr "версія лаунчера"
 
 #: src/tui/sections.rs
 msgid "check for updates"
@@ -3170,7 +3170,7 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "install the update"
-msgstr ""
+msgstr "встановити оновлення"
 
 #: src/tui/sections.rs
 msgid "when quadra starts"
@@ -3178,7 +3178,7 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "run in the background"
-msgstr ""
+msgstr "запустити у фоні"
 
 #: src/tui/sections.rs
 msgid "advanced settings"
@@ -3190,7 +3190,7 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "discord"
-msgstr ""
+msgstr "discord"
 
 #: src/tui/sections.rs
 msgid "show what you are playing"
@@ -3206,7 +3206,7 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "gpu"
-msgstr ""
+msgstr "відеокарта"
 
 #: src/tui/sections.rs
 msgid "vulkan presentation mode"
@@ -3302,23 +3302,23 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "privacy"
-msgstr ""
+msgstr "приватність"
 
 #: src/tui/sections.rs
 msgid "block roblox telemetry"
-msgstr ""
+msgstr "блокувати телеметрію roblox"
 
 #: src/tui/sections.rs
 msgid "account"
-msgstr ""
+msgstr "акаунт "
 
 #: src/tui/sections.rs
 msgid "support"
-msgstr ""
+msgstr "підтримка"
 
 #: src/tui/sections.rs
 msgid "collect diagnostics"
-msgstr ""
+msgstr "збирати діагностичні данні "
 
 #: src/tui/sections.rs
 msgid "saved the diagnostics to {archive}"
@@ -3402,7 +3402,7 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "sounds"
-msgstr ""
+msgstr "звуки"
 
 #: src/tui/sections.rs
 msgid "custom death sound"
@@ -3426,7 +3426,7 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "font"
-msgstr ""
+msgstr "шрифт"
 
 #: src/tui/sections.rs
 msgid "custom font"
@@ -3490,19 +3490,19 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "added"
-msgstr ""
+msgstr "додано"
 
 #: src/tui/sections.rs
 msgid "not added"
-msgstr ""
+msgstr "не додано"
 
 #: src/tui/sections.rs
 msgid "links and files"
-msgstr ""
+msgstr "посилання та файли"
 
 #: src/tui/sections.rs
 msgid "warning"
-msgstr ""
+msgstr "попередження"
 
 #: src/tui/sections.rs
 msgid "these can break quadra or roblox if misconfigured"
@@ -3530,11 +3530,11 @@ msgstr ""
 
 #: src/tui/servers.rs
 msgid "server history"
-msgstr ""
+msgstr "історія серверу"
 
 #: src/tui/servers.rs
 msgid "clear history"
-msgstr ""
+msgstr "очистити історію"
 
 #: src/tui/servers.rs
 msgid "clear the server history? this can't be undone."
@@ -3582,15 +3582,15 @@ msgstr ""
 
 #: src/tui/ui.rs
 msgid "home"
-msgstr ""
+msgstr "домівка"
 
 #: src/tui/ui.rs
 msgid "servers"
-msgstr ""
+msgstr "сервери"
 
 #: src/tui/ui.rs
 msgid "settings"
-msgstr ""
+msgstr "налаштування"
 
 #: src/tui/ui.rs
 msgid "appearance"
@@ -3610,7 +3610,7 @@ msgstr ""
 
 #: src/tui/ui.rs
 msgid " are you sure "
-msgstr ""
+msgstr "ви впевнені? "
 
 #: src/tui/ui.rs
 msgid "press y to confirm, n to cancel"
@@ -3646,26 +3646,26 @@ msgstr ""
 
 #: src/components/close_roblox_dialog.rs
 msgid "Close Roblox"
-msgstr ""
+msgstr "Закрити Roblox"
 
 #: src/components/command_dialog.rs
 #: src/components/error_dialog.rs
 #: src/pages/settings/custom_flags/transfer.rs
 #: src/pages/settings/mangohud.rs
 msgid "Close"
-msgstr ""
+msgstr "Закрити"
 
 #: src/components/command_dialog.rs
 #: src/pages/settings/mangohud.rs
 msgid "Copy command"
-msgstr ""
+msgstr "Скопіювати команду"
 
 #: src/components/confirm_dialog.rs
 #: src/pages/settings/account.rs
 #: src/pages/settings/custom_flags/transfer.rs
 #: src/pages/settings/interface.rs
 msgid "Cancel"
-msgstr ""
+msgstr "Відмінити"
 
 #: src/components/error_dialog.rs
 msgid "Something went wrong"
@@ -3678,15 +3678,15 @@ msgstr ""
 #: src/components/file_row.rs
 #: src/pages/settings/support.rs
 msgid "Clear"
-msgstr ""
+msgstr "Очистити"
 
 #: src/components/file_row.rs
 msgid "Choose a file"
-msgstr ""
+msgstr "Вибрати файл"
 
 #: src/components/file_row.rs
 msgid "Choose a folder"
-msgstr ""
+msgstr "Вибрати папку"
 
 #: src/components/ignored_flag_icon.rs
 msgid "Roblox ignores this FastFlag, so it has no effect"
@@ -3714,7 +3714,7 @@ msgstr ""
 
 #: src/components/play_action.rs
 msgid "Install Roblox"
-msgstr ""
+msgstr "Встановити Roblox"
 
 #: src/components/play_action.rs
 msgid "Install Roblox Studio"
@@ -3723,23 +3723,23 @@ msgstr ""
 #: src/components/play_action.rs
 #: src/pages/servers/history_group.rs
 msgid "Play"
-msgstr ""
+msgstr "Грати"
 
 #: src/components/play_action.rs
 msgid "Opening…"
-msgstr ""
+msgstr "Відкриття..."
 
 #: src/components/play_action.rs
 msgid "Stop"
-msgstr ""
+msgstr "Зупинити"
 
 #: src/components/play_action.rs
 msgid "Stopping…"
-msgstr ""
+msgstr "Зупинка..."
 
 #: src/components/roblox_status.rs
 msgid "Starting…"
-msgstr ""
+msgstr "Запуск..."
 
 #: src/components/roblox_status.rs
 msgid "Opening {name}…"
@@ -3764,23 +3764,23 @@ msgstr ""
 #: src/components/tray.rs
 #: src/state/launch_mode.rs
 msgid "Open Quadra"
-msgstr ""
+msgstr "Відкрити Quadra"
 
 #: src/components/tray.rs
 #: src/quadra.rs
 msgid "Settings"
-msgstr ""
+msgstr "Налаштування"
 
 #: src/components/tray.rs
 msgid "Quit"
-msgstr ""
+msgstr "Вийти"
 
 #: src/components/update_banner.rs
 #: src/pages/settings/rosemary/prefixes.rs
 #: src/pages/settings/rosemary/runtime.rs
 #: src/pages/settings/updates.rs
 msgid "Update"
-msgstr ""
+msgstr "Оновлення"
 
 #: src/components/update_banner.rs
 msgid "Quadra {version} is available"
