@@ -1,5 +1,6 @@
 use super::paths;
 use super::req_agent::{api_agent, get_json};
+use crate::i18n::tr;
 use crate::state::{Region, country_and_city_of};
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
@@ -90,7 +91,7 @@ pub fn pick_server(
     let found: ServersInRegion = request
         .call()
         .and_then(|mut response| response.body_mut().read_json())
-        .context("Couldn't ask RoValra for servers in the region")?;
+        .context(tr!("Couldn't ask RoValra for servers in the region"))?;
 
     let unvisited: Vec<&ServerInRegion> = found
         .servers

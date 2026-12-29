@@ -1,4 +1,5 @@
 use super::prefix;
+use crate::i18n::tr;
 use crate::state::AppState;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,11 +18,13 @@ pub fn refresh(state: &AppState) {
 
 pub fn sign_out(state: &AppState) {
     if state.running() {
-        state.report_error("Close Roblox before signing out, or it would save the session again.");
+        state.report_error(tr!(
+            "Close Roblox before signing out, or it would save the session again."
+        ));
         return;
     }
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
-        state.report_error("Quadra can only sign out of its own prefix.");
+        state.report_error(tr!("Quadra can only sign out of its own prefix."));
         return;
     };
 
@@ -34,7 +37,10 @@ pub fn sign_out(state: &AppState) {
         })
         .collect();
     if !failed.is_empty() {
-        state.report_error(&format!("Couldn't sign out:\n{}", failed.join("\n")));
+        state.report_error(&tr!(
+            "Couldn't sign out:\n{value}",
+            value = failed.join("\n")
+        ));
     }
     refresh(state);
 }

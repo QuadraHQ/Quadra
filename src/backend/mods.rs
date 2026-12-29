@@ -6,6 +6,7 @@ mod folder_overlay;
 mod settings;
 mod sound_presets;
 
+use crate::i18n::tr;
 pub use settings::ModSettings;
 
 use super::{paths, roblox};
@@ -29,26 +30,28 @@ pub fn prepare(settings: &ModSettings) -> anyhow::Result<()> {
 
     forget_backups_of_other_versions(&release.version)?;
     let backups = paths::mods_backup_directory().join(&release.version);
-    let mut files =
-        ContentFiles::open_clean(content, backups).context("Couldn't undo the previous mods")?;
+    let mut files = ContentFiles::open_clean(content, backups)
+        .context(tr!("Couldn't undo the previous mods"))?;
 
     report(
-        "death sound",
+        tr!("death sound"),
         sound_presets::apply_death_sound(&mut files, settings),
     );
     report(
-        "classic movement sounds",
+        tr!("classic movement sounds"),
         sound_presets::apply_old_character_sounds(&mut files, settings),
     );
     report("cursors", cursor_presets::apply(&mut files, settings));
     report("font", custom_font::apply(&mut files, settings));
     if settings.custom_mods {
         report(
-            "modifications folder",
+            tr!("modifications folder"),
             folder_overlay::apply(&mut files, &paths::mods_directory()),
         );
     }
-    files.finish().context("Couldn't record the applied mods")?;
+    files
+        .finish()
+        .context(tr!("Couldn't record the applied mods"))?;
 
     crash_guard::begin_session(&paths::mods_directory());
     Ok(())

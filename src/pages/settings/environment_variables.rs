@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::state::{AppState, EnvironmentVariable, EnvironmentVariables};
 use crate::utils::scroll_into_view_once_shown;
 use adw::prelude::*;
@@ -18,16 +19,16 @@ pub fn environment_variables_group(
 ) -> adw::PreferencesGroup {
     let add_button = gtk::Button::builder()
         .icon_name("list-add-symbolic")
-        .tooltip_text("Add a variable")
+        .tooltip_text(tr!("Add a variable"))
         .css_classes(["flat"])
         .valign(gtk::Align::Center)
         .build();
 
     let group = adw::PreferencesGroup::builder()
-        .title("Environment variables")
-        .description(
-            "Extra variables passed to Rosemary when Roblox starts, written as NAME=value.",
-        )
+        .title(tr!("Environment variables"))
+        .description(tr!(
+            "Extra variables passed to Rosemary when Roblox starts, written as NAME=value."
+        ))
         .header_suffix(&add_button)
         .build();
 
@@ -67,12 +68,12 @@ fn add_variable_row(
 ) -> adw::EntryRow {
     let enabled_switch = gtk::Switch::builder()
         .active(variable.enabled)
-        .tooltip_text("Pass this variable to Rosemary")
+        .tooltip_text(tr!("Pass this variable to Rosemary"))
         .valign(gtk::Align::Center)
         .build();
     let remove_button = gtk::Button::builder()
         .icon_name("user-trash-symbolic")
-        .tooltip_text("Remove this variable")
+        .tooltip_text(tr!("Remove this variable"))
         .css_classes(["flat"])
         .valign(gtk::Align::Center)
         .build();

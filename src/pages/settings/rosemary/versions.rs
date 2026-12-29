@@ -2,6 +2,7 @@ use super::remove_button::remove_button;
 use super::version_status::{install_label, version_status};
 use crate::backend;
 use crate::components::confirm_dialog::confirm_destruction;
+use crate::i18n::tr;
 use crate::pages::settings::bound_rows::choice_row;
 use crate::state::{AppState, PreferredPackage, RosemaryVersion};
 use adw::prelude::*;
@@ -29,11 +30,11 @@ type VersionRows = Rc<RefCell<Vec<VersionRow>>>;
 
 pub fn versions_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
-        .title("Versions")
-        .description(
+        .title(tr!("Versions"))
+        .description(tr!(
             "Releases of Quadra's Rosemary. The Quadra runner uses the newest one installed \
-             and updates itself. Use a version to stay on it.",
-        )
+             and updates itself. Use a version to stay on it."
+        ))
         .build();
     group.add(&package_row(state));
     let rows = VersionRows::default();
@@ -61,7 +62,7 @@ pub fn versions_group(state: &AppState) -> adw::PreferencesGroup {
 }
 
 fn package_row(state: &AppState) -> adw::ComboRow {
-    let row = choice_row::<PreferredPackage>(state, "rosemary-package", "Package");
+    let row = choice_row::<PreferredPackage>(state, "rosemary-package", tr!("Package"));
     state.follow_properties(
         &["rosemary-package"],
         glib::clone!(
@@ -92,7 +93,7 @@ impl VersionRow {
             .title(&name)
             .build();
 
-        let use_button = text_button("Use");
+        let use_button = text_button(tr!("Use"));
         use_button.connect_clicked(glib::clone!(
             #[weak]
             state,
@@ -100,7 +101,7 @@ impl VersionRow {
             name,
             move |_| state.set_runner(backend::pinned_runner_name(&name))
         ));
-        let install_button = text_button("Install");
+        let install_button = text_button(tr!("Install"));
         install_button.connect_clicked(glib::clone!(
             #[weak]
             state,
@@ -108,7 +109,7 @@ impl VersionRow {
             name,
             move |_| backend::install_rosemary_version(&state, &name)
         ));
-        let remove_button = remove_button(&format!("Remove Rosemary {name}"));
+        let remove_button = remove_button(&tr!("Remove Rosemary {name}", name = name));
         remove_button.connect_clicked(glib::clone!(
             #[weak]
             state,
@@ -157,9 +158,9 @@ fn confirm_removal(button: &gtk::Button, state: &AppState, version: &str) {
     let version = version.to_owned();
     confirm_destruction(
         button,
-        &format!("Remove Rosemary {version}?"),
-        "You can install it again as long as it's in the list of releases.",
-        "Remove",
+        &tr!("Remove Rosemary {version}?", version = version),
+        tr!("You can install it again as long as it's in the list of releases."),
+        tr!("Remove"),
         glib::clone!(
             #[strong]
             state,

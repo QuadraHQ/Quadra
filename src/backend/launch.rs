@@ -4,6 +4,7 @@ use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
     cpu_limit, fast_flags, gpus, live_log, mods, paths, prefix, release_channel, roblox, telemetry,
 };
+use crate::i18n::tr;
 use crate::state::{
     AppState, Client, CommandKey, PresentationMode, Renderer, Session, SwapInterval, TitleBar,
     USE_MONITOR_REFRESH_RATE,
@@ -103,9 +104,12 @@ fn run(
     end_when_quadra_ends(&mut command);
     let started_at = Instant::now();
 
-    let mut child = command
-        .spawn()
-        .with_context(|| format!("Couldn't start {}", command.get_program().display()))?;
+    let mut child = command.spawn().with_context(|| {
+        tr!(
+            "Couldn't start {get_program}",
+            get_program = command.get_program().display()
+        )
+    })?;
     RUNNING_ROBLOX.with_borrow_mut(|running_roblox| {
         running_roblox.insert(
             client,
@@ -178,11 +182,7 @@ fn start_web_window(
 fn report_mods_set_aside(state: &AppState, crashed: bool) {
     let set_aside = mods::finish_session(crashed);
     if !set_aside.is_empty() {
-        state.report_error(&format!(
-            "Roblox crashed soon after starting with new mods, so Quadra set them aside: {}. \
-             You can turn them back on in Settings.",
-            set_aside.join(", ")
-        ));
+        state.report_error(&tr!("Roblox crashed soon after starting with new mods, so Quadra set them aside: {value}. You can turn them back on in Settings.", value = set_aside.join(", ")));
     }
 }
 
@@ -190,7 +190,7 @@ pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> 
     RUNNING_ROBLOX.with_borrow(|running_roblox| {
         let running_roblox = running_roblox
             .get(&client)
-            .with_context(|| format!("{} isn't running.", client.name()))?;
+            .with_context(|| tr!("{name} isn't running.", name = client.name()))?;
         let mut handover = second_launch(
             &running_roblox.rosemary,
             &roblox::app_path(client),
@@ -199,7 +199,7 @@ pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> 
         );
         let mut handover = handover
             .spawn()
-            .context("Couldn't pass the sign-in to Roblox")?;
+            .context(tr!("Couldn't pass the sign-in to Roblox"))?;
         std::thread::spawn(move || handover.wait());
         Ok(())
     })
@@ -288,7 +288,12 @@ pub fn launch_wrapper_problem(wrapper: &str) -> Option<String> {
             } else {
                 find_in_path(program).is_some()
             };
-            (!found).then(|| format!("{program} isn't installed, or isn't in PATH."))
+            (!found).then(|| {
+                tr!(
+                    "{program} isn't installed, or isn't in PATH.",
+                    program = program
+                )
+            })
         }
     }
 }
@@ -317,7 +322,7 @@ fn wrapped_command(wrapper: &str, rosemary: &Path) -> anyhow::Result<Command> {
 }
 
 fn launch_wrapper_words(wrapper: &str) -> anyhow::Result<Vec<String>> {
-    shlex::split(wrapper).context("The launch wrapper has a quote that's never closed.")
+    shlex::split(wrapper).context(tr!("The launch wrapper has a quote that's never closed."))
 }
 
 fn end_when_quadra_ends(command: &mut Command) {

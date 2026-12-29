@@ -38,6 +38,7 @@ mod req_agent;
 mod roblox;
 mod roblox_settings;
 mod runners;
+pub use runners::SYSTEM_RUNNER;
 mod server_history;
 mod server_location;
 mod telemetry;
@@ -45,6 +46,7 @@ pub mod themes;
 mod updater;
 mod web_window;
 
+use crate::i18n::tr;
 pub use account::sign_out;
 pub use appimage_runners::appimage_name;
 pub use butter_access::missing as missing_butter_access;
@@ -241,12 +243,15 @@ pub fn install(state: &AppState, client: Client) {
 
             if let (Some(rosemary), Some(prefix_directory)) = (rosemary, prefix_without_darwin_base)
             {
-                progress.step("Setting up the prefix");
+                progress.step(tr!("Setting up the prefix"));
                 prefix::install_darwin_base(&rosemary, &prefix_directory)?;
             }
 
             if client_is_missing {
-                progress.step(format!("Finding the latest {} version", client.name()));
+                progress.step(tr!(
+                    "Finding the latest {name} version",
+                    name = client.name()
+                ));
                 let latest = roblox::latest_release(client)?;
                 roblox::install(client, &latest, progress)?;
             }
@@ -272,7 +277,7 @@ pub fn install_rosemary(state: &AppState) {
 
 pub fn install_rosemary_version(state: &AppState, version: &str) {
     if state.running() {
-        state.report_error("Close Roblox before installing a Rosemary version.");
+        state.report_error(tr!("Close Roblox before installing a Rosemary version."));
         return;
     }
     let Some(release) = quadra_rosemary::release_of(version) else {
@@ -291,7 +296,7 @@ pub fn install_rosemary_version(state: &AppState, version: &str) {
 
 pub fn remove_rosemary_version(state: &AppState, version: &str) {
     if state.running() {
-        state.report_error("Close Roblox before removing a Rosemary version.");
+        state.report_error(tr!("Close Roblox before removing a Rosemary version."));
         return;
     }
     let removed_version = version.to_owned();
@@ -299,7 +304,10 @@ pub fn remove_rosemary_version(state: &AppState, version: &str) {
     run_task(
         state,
         move |progress| {
-            progress.step(format!("Removing Rosemary {removed_version}"));
+            progress.step(tr!(
+                "Removing Rosemary {removed_version}",
+                removed_version = removed_version
+            ));
             quadra_rosemary::remove(&removed_version)
         },
         move |state, ()| {
@@ -386,13 +394,13 @@ fn update_quadra_rosemary_before_launch(
 pub fn install_darwin_base(state: &AppState) {
     run_prefix_task(
         state,
-        "Installing the Darwin base",
+        tr!("Installing the Darwin base"),
         prefix::install_darwin_base,
     );
 }
 
 pub fn repair_prefix(state: &AppState) {
-    run_prefix_task(state, "Repairing the prefix", prefix::repair);
+    run_prefix_task(state, tr!("Repairing the prefix"), prefix::repair);
 }
 
 pub fn update_quadra_rosemary(state: &AppState) {
@@ -417,7 +425,7 @@ pub fn update_quadra_rosemary(state: &AppState) {
 pub fn update_darwin_base(state: &AppState) {
     run_prefix_task(
         state,
-        "Updating the Darwin base",
+        tr!("Updating the Darwin base"),
         prefix::update_darwin_base,
     );
 }
@@ -428,14 +436,17 @@ pub fn prefix_can_be_removed(prefix_name: &str) -> bool {
 
 pub fn create_prefix(state: &AppState, typed_name: &str) -> anyhow::Result<()> {
     let name = prefix::new_name(typed_name, &state.available_prefixes())?;
-    let directory = prefix::named_directory(&name).context("That name is already taken.")?;
-    ensure!(!state.busy(), "Quadra is busy, try again when it is idle.");
+    let directory = prefix::named_directory(&name).context(tr!("That name is already taken."))?;
+    ensure!(
+        !state.busy(),
+        tr!("Quadra is busy, try again when it is idle.")
+    );
     let runner = installed_runner(state)?;
 
     run_task(
         state,
         move |progress| {
-            progress.step(format!("Creating the prefix {name}"));
+            progress.step(tr!("Creating the prefix {name}", name = name));
             prefix::install_darwin_base(&runner.executable, &directory)?;
             Ok(name)
         },
@@ -449,14 +460,14 @@ pub fn create_prefix(state: &AppState, typed_name: &str) -> anyhow::Result<()> {
 
 pub fn remove_prefix(state: &AppState, name: &str) {
     let Some(directory) = prefix::named_directory(name) else {
-        state.report_error("Only prefixes you created can be deleted.");
+        state.report_error(tr!("Only prefixes you created can be deleted."));
         return;
     };
     if state.running() {
-        state.report_error("Close Roblox before deleting a prefix.");
+        state.report_error(tr!("Close Roblox before deleting a prefix."));
         return;
     }
-    let step = format!("Deleting the prefix {name}");
+    let step = tr!("Deleting the prefix {name}", name = name);
     run_task(
         state,
         move |progress| {
@@ -554,7 +565,7 @@ pub fn collect_diagnostics_then(
     run_task(
         state,
         move |progress| {
-            progress.step("Collecting diagnostics");
+            progress.step(tr!("Collecting diagnostics"));
             diagnostics::collect(&summary, &directory)
         },
         when_finished,
@@ -571,7 +582,9 @@ fn start_playing(state: &AppState, destination: Destination) {
         return;
     }
     let Some(runner) = selected_runner(state) else {
-        state.report_error("The selected runner can't be found. Choose another one in Settings.");
+        state.report_error(tr!(
+            "The selected runner can't be found. Choose another one in Settings."
+        ));
         return;
     };
     let installed = roblox::installed_release(Client::Player);
@@ -584,7 +597,7 @@ fn start_playing(state: &AppState, destination: Destination) {
         move |progress| {
             let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
             roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
-            progress.step("Applying mods");
+            progress.step(tr!("Applying mods"));
             mods::prepare(&mod_settings)?;
             Ok((destination.resolve(progress), runner))
         },
@@ -605,9 +618,9 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         return;
     }
     let Some(runner) = studio_runner(state) else {
-        state.report_error(
-            "The runner chosen for Studio can't be found. Choose another one in Settings.",
-        );
+        state.report_error(tr!(
+            "The runner chosen for Studio can't be found. Choose another one in Settings."
+        ));
         return;
     };
     let installed = roblox::installed_release(Client::Studio);
@@ -693,9 +706,9 @@ pub fn use_custom_runner(state: &AppState, executable: &Path) {
         return;
     }
     if !is_executable_file(executable) {
-        state.report_error(&format!(
-            "{} isn't an executable file, so it can't be used as a runner.",
-            executable.display()
+        state.report_error(&tr!(
+            "{executable} isn't an executable file, so it can't be used as a runner.",
+            executable = executable.display()
         ));
         return;
     }
@@ -707,11 +720,11 @@ pub fn use_custom_runner(state: &AppState, executable: &Path) {
 
 fn use_appimage_runner(state: &AppState, appimage: &Path) {
     if state.running() {
-        state.report_error("Close Roblox before adding an AppImage.");
+        state.report_error(tr!("Close Roblox before adding an AppImage."));
         return;
     }
     if state.busy() {
-        state.report_error("Quadra is busy, try again when it is idle.");
+        state.report_error(tr!("Quadra is busy, try again when it is idle."));
         return;
     }
     let appimage = appimage.to_owned();
@@ -727,7 +740,7 @@ fn use_appimage_runner(state: &AppState, appimage: &Path) {
 
 pub fn remove_appimage_runner(state: &AppState, runner: &str) {
     if state.running() {
-        state.report_error("Close Roblox before removing an AppImage.");
+        state.report_error(tr!("Close Roblox before removing an AppImage."));
         return;
     }
     let runner = runner.to_owned();
@@ -735,7 +748,10 @@ pub fn remove_appimage_runner(state: &AppState, runner: &str) {
     run_task(
         state,
         move |progress| {
-            progress.step(format!("Removing {removed_runner}"));
+            progress.step(tr!(
+                "Removing {removed_runner}",
+                removed_runner = removed_runner
+            ));
             appimage_runners::remove(&removed_runner)
         },
         move |state, ()| {
@@ -791,7 +807,9 @@ fn studio_runner(state: &AppState) -> Option<Runner> {
 fn installed_runner(state: &AppState) -> anyhow::Result<Runner> {
     selected_runner(state)
         .filter(Runner::is_installed)
-        .context("The selected runner isn't installed. Install it first.")
+        .context(tr!(
+            "The selected runner isn't installed. Install it first."
+        ))
 }
 
 fn run_prefix_task(

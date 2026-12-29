@@ -1,4 +1,5 @@
 use crate::backend;
+use crate::i18n::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -9,7 +10,7 @@ const PROPERTIES_THAT_DECIDE_SIGN_OUT: [&str; 2] = ["signed-in", "running"];
 
 pub fn account_group(state: &AppState) -> adw::PreferencesGroup {
     let sign_out_button = gtk::Button::builder()
-        .label("Sign out")
+        .label(tr!("Sign out"))
         .css_classes(["destructive-action"])
         .valign(gtk::Align::Center)
         .build();
@@ -19,7 +20,9 @@ pub fn account_group(state: &AppState) -> adw::PreferencesGroup {
         move |button| confirm_sign_out(button, &state)
     ));
 
-    let row = adw::ActionRow::builder().title("Roblox account").build();
+    let row = adw::ActionRow::builder()
+        .title(tr!("Roblox account"))
+        .build();
     row.add_suffix(&sign_out_button);
     state.follow_properties(
         &PROPERTIES_THAT_DECIDE_SIGN_OUT,
@@ -32,27 +35,31 @@ pub fn account_group(state: &AppState) -> adw::PreferencesGroup {
         ),
     );
 
-    let group = adw::PreferencesGroup::builder().title("Account").build();
+    let group = adw::PreferencesGroup::builder()
+        .title(tr!("Account"))
+        .build();
     group.add(&row);
     group
 }
 
 fn show_account(row: &adw::ActionRow, sign_out_button: &gtk::Button, state: &AppState) {
     row.set_subtitle(if state.signed_in() {
-        "Signed in. The session is stored only on this computer"
+        tr!("Signed in. The session is stored only on this computer")
     } else {
-        "Not signed in"
+        tr!("Not signed in")
     });
     sign_out_button.set_sensitive(state.signed_in() && !state.running());
 }
 
 fn confirm_sign_out(button: &gtk::Button, state: &AppState) {
     let dialog = adw::AlertDialog::builder()
-        .heading("Sign out of Roblox?")
-        .body("Quadra deletes the saved session. You'll sign in again the next time you play.")
+        .heading(tr!("Sign out of Roblox?"))
+        .body(tr!(
+            "Quadra deletes the saved session. You'll sign in again the next time you play."
+        ))
         .build();
-    dialog.add_response(CANCEL_RESPONSE, "Cancel");
-    dialog.add_response(SIGN_OUT_RESPONSE, "Sign out");
+    dialog.add_response(CANCEL_RESPONSE, tr!("Cancel"));
+    dialog.add_response(SIGN_OUT_RESPONSE, tr!("Sign out"));
     dialog.set_response_appearance(SIGN_OUT_RESPONSE, adw::ResponseAppearance::Destructive);
     dialog.set_close_response(CANCEL_RESPONSE);
 

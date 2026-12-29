@@ -6,6 +6,7 @@
 //! properties are used here; properties this build doesn't draw (animations
 //! and patterns) are accepted and ignored.
 
+use crate::i18n::tr;
 use crate::state::AppState;
 use anyhow::{Context, anyhow};
 use gtk::gdk;
@@ -97,9 +98,11 @@ pub fn load(state: &AppState) {
 
 pub fn import(state: &AppState, file: &Path) -> anyhow::Result<()> {
     let theme = read_theme(file)?;
-    let file_name = file.file_name().context("The theme file has no name")?;
-    fs::create_dir_all(folder()).context("Couldn't make Quadra's themes folder")?;
-    fs::copy(file, folder().join(file_name)).context("Couldn't copy the theme")?;
+    let file_name = file
+        .file_name()
+        .context(tr!("The theme file has no name"))?;
+    fs::create_dir_all(folder()).context(tr!("Couldn't make Quadra's themes folder"))?;
+    fs::copy(file, folder().join(file_name)).context(tr!("Couldn't copy the theme"))?;
     load(state);
     state.set_imported_theme(theme.name);
     Ok(())
@@ -109,8 +112,8 @@ pub fn remove(state: &AppState, name: &str) -> anyhow::Result<()> {
     let file = theme_files()
         .into_iter()
         .find(|file| read_theme(file).is_ok_and(|theme| theme.name == name))
-        .with_context(|| format!("Couldn't find the file for the theme {name}"))?;
-    fs::remove_file(&file).with_context(|| format!("Couldn't remove {}", file.display()))?;
+        .with_context(|| tr!("Couldn't find the file for the theme {name}", name = name))?;
+    fs::remove_file(&file).with_context(|| tr!("Couldn't remove {file}", file = file.display()))?;
     if state.imported_theme() == name {
         state.set_imported_theme("");
     }
@@ -140,13 +143,13 @@ fn theme_files() -> Vec<PathBuf> {
 
 fn read_theme(file: &Path) -> anyhow::Result<ImportedTheme> {
     let size = fs::metadata(file)
-        .with_context(|| format!("Couldn't read {}", file.display()))?
+        .with_context(|| tr!("Couldn't read {file}", file = file.display()))?
         .len();
     if size > LARGEST_THEME_FILE {
-        return Err(anyhow!("The file is too big to be a theme"));
+        return Err(anyhow!("{}", tr!("The file is too big to be a theme")));
     }
-    let css =
-        fs::read_to_string(file).with_context(|| format!("Couldn't read {}", file.display()))?;
+    let css = fs::read_to_string(file)
+        .with_context(|| tr!("Couldn't read {file}", file = file.display()))?;
     let file_name = file
         .file_stem()
         .map(|stem| stem.to_string_lossy().into_owned())
@@ -293,7 +296,7 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
             "name" => {
                 let value = unquoted(&value);
                 if value.is_empty() || value.len() > 60 {
-                    problems.push(problem("needs a name up to 60 characters long"));
+                    problems.push(problem(tr!("needs a name up to 60 characters long")));
                 } else {
                     name = Some(value.to_owned());
                     understood += 1;
@@ -311,7 +314,7 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
                     radius = Some(parsed);
                     understood += 1;
                 }
-                None => problems.push(problem("needs a size in pixels, like 12px")),
+                None => problems.push(problem(tr!("needs a size in pixels, like 12px"))),
             },
             "font" => {
                 let value = unquoted(&value);
@@ -319,7 +322,7 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
                     font = Some(value.to_owned());
                     understood += 1;
                 } else {
-                    problems.push(problem("needs a plain font family name"));
+                    problems.push(problem(tr!("needs a plain font family name")));
                 }
             }
             "background" => {
@@ -327,7 +330,7 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
                     background = Some(value.trim().to_owned());
                     understood += 1;
                 } else {
-                    problems.push(problem("needs a colour or a gradient"));
+                    problems.push(problem(tr!("needs a colour or a gradient")));
                 }
             }
             "animation" => {
@@ -351,18 +354,18 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
                     colors.push((other.to_owned(), parsed));
                     understood += 1;
                 }
-                None => problems.push(problem("isn't a colour Quadra understands")),
+                None => problems.push(problem(tr!("isn't a colour Quadra understands"))),
             },
             _ => {}
         }
     }
     if understood == 0 {
         return Err(if problems.is_empty() {
-            "The file doesn't set any theme properties, like --window or --accent.".to_owned()
+            tr!("The file doesn't set any theme properties, like --window or --accent.").to_owned()
         } else {
-            format!(
-                "None of its properties could be used: {}",
-                problems.join("; ")
+            tr!(
+                "None of its properties could be used: {value}",
+                value = problems.join("; ")
             )
         });
     }

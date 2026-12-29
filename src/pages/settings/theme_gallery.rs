@@ -1,6 +1,7 @@
 //! A grid of theme preview cards, in place of a drop-down.
 
 use crate::backend::themes::{self, Swatch};
+use crate::i18n::tr;
 use crate::state::{AppState, Theme};
 use adw::prelude::*;
 use gtk::{gdk, glib};
@@ -39,7 +40,7 @@ fn built_in_cards() -> Vec<Card> {
         },
         Card {
             pick: Pick::Built(Theme::Grid),
-            label: "Grid".to_owned(),
+            label: tr!("Grid").to_owned(),
             swatch: Swatch {
                 window: rgba(16.0, 20.0, 27.0),
                 card: rgba(24.0, 33.0, 44.0),
@@ -49,7 +50,7 @@ fn built_in_cards() -> Vec<Card> {
         },
         Card {
             pick: Pick::Built(Theme::Monochrome),
-            label: "Monochrome".to_owned(),
+            label: tr!("Monochrome").to_owned(),
             swatch: Swatch {
                 window: rgba(0.0, 0.0, 0.0),
                 card: rgba(30.0, 30.0, 30.0),

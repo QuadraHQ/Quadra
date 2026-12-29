@@ -1,5 +1,6 @@
 use super::content_files::ContentFiles;
 use super::crash_guard;
+use crate::i18n::tr_noop;
 use crate::utils::files_under;
 use std::io;
 use std::path::Path;
@@ -7,16 +8,18 @@ use std::path::Path;
 const IGNORED_NAMES: [&str; 2] = ["README.txt", ".DS_Store"];
 const BLOCKED_EXTENSIONS: [&str; 1] = ["mesh"];
 const DELETE_MARKER: &str = "_Delete";
-const README: &str = "Place custom files here to override Roblox content.\n\
+const README: &str = tr_noop!(
+    "Place custom files here to override Roblox content.\n\
 For example: textures/Cursors/KeyboardMouse/ArrowCursor.png\n\
 or sounds/ouch.ogg\n\
-Name a file like ouch_Delete.ogg to remove the original sounds/ouch.ogg.\n";
+Name a file like ouch_Delete.ogg to remove the original sounds/ouch.ogg.\n"
+);
 
 pub fn create_folder(mods_directory: &Path) -> io::Result<()> {
     std::fs::create_dir_all(mods_directory)?;
     let readme = mods_directory.join("README.txt");
     if !readme.exists() {
-        std::fs::write(readme, README)?;
+        std::fs::write(readme, crate::i18n::translate(README))?;
     }
     Ok(())
 }

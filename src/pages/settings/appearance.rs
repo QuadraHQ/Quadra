@@ -2,22 +2,23 @@ use super::bound_rows::{number_row, switch_row};
 use super::theme_gallery::theme_gallery;
 use crate::backend::{fonts, themes};
 use crate::components::file_row::{Pick, file_row};
+use crate::i18n::{tr, tr_noop};
 use crate::state::{AppState, TEXT_SIZE_STEP, TEXT_SIZES, Theme};
 use adw::prelude::*;
 use gtk::{gio, glib};
 use std::cell::Cell;
 use std::rc::Rc;
 
-const DEFAULT_FONT_LABEL: &str = "Default";
+const DEFAULT_FONT_LABEL: &str = tr_noop!("Default");
 
 pub fn appearance_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
-        .title("Appearance")
-        .description("How Quadra itself looks")
+        .title(tr!("Appearance"))
+        .description(tr!("How Quadra itself looks"))
         .build();
 
     let gallery_row = adw::PreferencesRow::builder()
-        .title("Theme")
+        .title(tr!("Theme"))
         .activatable(false)
         .focusable(false)
         .child(&theme_gallery(state))
@@ -27,15 +28,15 @@ pub fn appearance_group(state: &AppState) -> adw::PreferencesGroup {
     let text_size = number_row(
         state,
         "text-size",
-        "Text size (%)",
+        tr!("Text size (%)"),
         TEXT_SIZES,
         TEXT_SIZE_STEP,
     );
-    text_size.set_subtitle("Scales the text in Quadra's own windows");
+    text_size.set_subtitle(tr!("Scales the text in Quadra's own windows"));
     group.add(&text_size);
 
-    let animated = switch_row(state, "animated-backgrounds", "Animated backgrounds");
-    animated.set_subtitle("Plays the theme's animation behind the window. Off saves power; restart Quadra after turning it on");
+    let animated = switch_row(state, "animated-backgrounds", tr!("Animated backgrounds"));
+    animated.set_subtitle(tr!("Plays the theme's animation behind the window. Off saves power; restart Quadra after turning it on"));
     group.add(&animated);
     group.add(&import_theme_row(state));
     group.add(&remove_theme_row(state));
@@ -44,7 +45,7 @@ pub fn appearance_group(state: &AppState) -> adw::PreferencesGroup {
     let picture = file_row(
         state,
         "background-picture",
-        "Background picture",
+        tr!("Background picture"),
         &[Pick::File(&["png", "jpg", "jpeg"])],
     );
     group.add(&picture);
@@ -53,8 +54,8 @@ pub fn appearance_group(state: &AppState) -> adw::PreferencesGroup {
 
 fn import_theme_row(state: &AppState) -> adw::ActionRow {
     let row = adw::ActionRow::builder()
-        .title("Import a theme")
-        .subtitle("A CSS file that sets --window, --accent and friends")
+        .title(tr!("Import a theme"))
+        .subtitle(tr!("A CSS file that sets --window, --accent and friends"))
         .activatable(true)
         .build();
     row.add_suffix(&gtk::Image::from_icon_name("document-open-symbolic"));
@@ -75,8 +76,8 @@ fn import_theme_row(state: &AppState) -> adw::ActionRow {
 
 fn remove_theme_row(state: &AppState) -> adw::ActionRow {
     let row = adw::ActionRow::builder()
-        .title("Remove this theme")
-        .subtitle("Deletes the imported file from Quadra's themes folder")
+        .title(tr!("Remove this theme"))
+        .subtitle(tr!("Deletes the imported file from Quadra's themes folder"))
         .activatable(true)
         .build();
     row.add_suffix(&gtk::Image::from_icon_name("user-trash-symbolic"));
@@ -89,7 +90,10 @@ fn remove_theme_row(state: &AppState) -> adw::ActionRow {
                 return;
             }
             if let Err(error) = themes::remove(&state, &name) {
-                state.report_error(&format!("Couldn't remove the theme: {error:#}"));
+                state.report_error(&tr!(
+                    "Couldn't remove the theme: {error}",
+                    error = format!("{:#}", error)
+                ));
             }
         }
     ));
@@ -111,10 +115,10 @@ fn remove_theme_row(state: &AppState) -> adw::ActionRow {
 }
 
 fn font_row(state: &AppState) -> adw::ComboRow {
-    let model = gtk::StringList::new(&[DEFAULT_FONT_LABEL]);
+    let model = gtk::StringList::new(&[crate::i18n::translate(DEFAULT_FONT_LABEL)]);
     let row = adw::ComboRow::builder()
-        .title("Interface font")
-        .subtitle("Choose an imported .ttf or .otf, or import another")
+        .title(tr!("Interface font"))
+        .subtitle(tr!("Choose an imported .ttf or .otf, or import another"))
         .model(&model)
         .build();
     let updating = Rc::new(Cell::new(false));
@@ -128,9 +132,9 @@ fn font_row(state: &AppState) -> adw::ComboRow {
         updating,
         move |state: &AppState| {
             let families = state.imported_fonts();
-            let mut labels = vec![DEFAULT_FONT_LABEL];
+            let mut labels = vec![crate::i18n::translate(DEFAULT_FONT_LABEL)];
             labels.extend(families.iter().map(String::as_str));
-            labels.push("Import a font…");
+            labels.push(tr!("Import a font…"));
             let current = state.ui_font();
             let position = families
                 .iter()
@@ -177,7 +181,7 @@ fn font_row(state: &AppState) -> adw::ComboRow {
 
     let remove = gtk::Button::builder()
         .icon_name("user-trash-symbolic")
-        .tooltip_text("Remove this font")
+        .tooltip_text(tr!("Remove this font"))
         .css_classes(["flat"])
         .valign(gtk::Align::Center)
         .build();
@@ -187,7 +191,10 @@ fn font_row(state: &AppState) -> adw::ComboRow {
         move |_| {
             let family = state.ui_font();
             if let Err(error) = fonts::remove(&state, &family) {
-                state.report_error(&format!("Couldn't remove the font: {error:#}"));
+                state.report_error(&tr!(
+                    "Couldn't remove the font: {error}",
+                    error = format!("{:#}", error)
+                ));
             }
         }
     ));
@@ -224,7 +231,11 @@ fn choose_file(
                 return;
             };
             if let Err(error) = import(&state, &path) {
-                state.report_error(&format!("Couldn't import {}: {error:#}", path.display()));
+                state.report_error(&tr!(
+                    "Couldn't import {path}: {error}",
+                    path = path.display(),
+                    error = format!("{:#}", error)
+                ));
             }
         },
     );

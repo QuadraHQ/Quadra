@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use anyhow::{Context, bail};
 use std::ops::Range;
 
@@ -46,7 +47,7 @@ pub fn settings_properties(xml: &str) -> anyhow::Result<Vec<Property<'_>>> {
         {
             let length = markup[opening.len()..]
                 .find(closing)
-                .context("The file ends in the middle of a section.")?;
+                .context(tr!("The file ends in the middle of a section."))?;
             if let Some(element) = open.last_mut() {
                 element.has_markup_inside = true;
             }
@@ -54,14 +55,14 @@ pub fn settings_properties(xml: &str) -> anyhow::Result<Vec<Property<'_>>> {
             continue;
         }
 
-        let length = tag_length(markup).context("The file ends in the middle of a tag.")?;
+        let length = tag_length(markup).context(tr!("The file ends in the middle of a tag."))?;
         position = start + length;
         let inside = &markup[1..length - 1];
 
         if let Some(tag) = inside.strip_prefix('/') {
             let element = open
                 .pop()
-                .context("A tag is closed but was never opened.")?;
+                .context(tr!("A tag is closed but was never opened."))?;
             if element.tag != tag.trim_end() {
                 bail!("<{}> is closed by </{}>.", element.tag, tag.trim_end());
             }
@@ -102,10 +103,16 @@ pub fn settings_properties(xml: &str) -> anyhow::Result<Vec<Property<'_>>> {
     }
 
     if !open.is_empty() || !closed_root {
-        bail!("The file is incomplete.");
+        bail!("{}", tr!("The file is incomplete."));
     }
     if !found_settings {
-        bail!("The file has no {SETTINGS_ITEM_CLASS}.");
+        bail!(
+            "{}",
+            tr!(
+                "The file has no {SETTINGS_ITEM_CLASS}.",
+                SETTINGS_ITEM_CLASS = SETTINGS_ITEM_CLASS
+            )
+        );
     }
     Ok(properties)
 }

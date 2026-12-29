@@ -9,6 +9,7 @@ use super::download::{
 use super::paths;
 use super::req_agent::get_text;
 use super::updater::version::Version;
+use crate::i18n::tr;
 use crate::state::{
     AppState, Choice, PreferredPackage, RosemaryPackage, RosemaryVersion, RosemaryVersions,
 };
@@ -152,13 +153,9 @@ pub fn release_of(version: &str) -> Option<RosemaryRelease> {
 }
 
 pub fn install_latest(preferred: PreferredPackage, progress: &Progress) -> anyhow::Result<()> {
-    progress.step("Finding the latest Rosemary");
+    progress.step(tr!("Finding the latest Rosemary"));
     let latest = release::newest()?.with_context(|| {
-        format!(
-            "No Quadra build of Rosemary has been released for {} computers yet. \
-             Install Rosemary yourself or with Butter instead.",
-            std::env::consts::ARCH
-        )
+        tr!("No Quadra build of Rosemary has been released for {arch} computers yet. Install Rosemary yourself or with Butter instead.", arch = std::env::consts::ARCH)
     })?;
     install(&latest, preferred, progress)
 }
@@ -237,7 +234,7 @@ fn remove_from(versions_directory: &Path, version: &str) -> anyhow::Result<()> {
     let installed_version = installed_versions_in(versions_directory)
         .into_iter()
         .find(|installed| installed == version)
-        .with_context(|| format!("Rosemary {version} isn't installed."))?;
+        .with_context(|| tr!("Rosemary {version} isn't installed.", version = version))?;
     remove_directory_if_present(&versions_directory.join(installed_version))
 }
 
@@ -247,7 +244,10 @@ pub fn install(
     progress: &Progress,
 ) -> anyhow::Result<()> {
     let version = &release.version;
-    progress.step(format!("Finding the checksum of Rosemary {version}"));
+    progress.step(tr!(
+        "Finding the checksum of Rosemary {version}",
+        version = version
+    ));
     let checksums = get_text(&release.checksums_url)?;
 
     let destination = paths::quadra_rosemary_directory(version);
@@ -280,8 +280,12 @@ fn unpack_working_build(
         .collect();
     ensure!(
         !candidates.is_empty(),
-        "Rosemary {version} has no \"{}\" package. Choose another package in Settings.",
-        preferred.label()
+        "{}",
+        tr!(
+            "Rosemary {version} has no \"{package}\" package. Choose another package in Settings.",
+            version = version,
+            package = preferred.label()
+        )
     );
 
     for (package, archive) in candidates {
@@ -297,9 +301,11 @@ fn unpack_working_build(
     }
 
     bail!(
-        "Rosemary {version} can't use this system's libraries. It needs WebKitGTK 6.0, libcurl, \
-         libxkbcommon, zlib and glibc 2.39 or newer. Install them, or choose a package that \
-         bundles its libraries."
+        "{}",
+        tr!(
+            "Rosemary {version} can't use this system's libraries. It needs WebKitGTK 6.0, libcurl, libxkbcommon, zlib and glibc 2.39 or newer. Install them, or choose a package that bundles its libraries.",
+            version = version
+        )
     )
 }
 
@@ -328,26 +334,32 @@ fn download_and_unpack(
     progress: &Progress,
 ) -> anyhow::Result<()> {
     let expected_checksum = checksum_listed_for(checksums, &archive.name).with_context(|| {
-        format!(
-            "Rosemary {version}'s checksums don't list {}, so it wasn't installed.",
-            archive.name
+        tr!(
+            "Rosemary {version}'s checksums don't list {name}, so it wasn't installed.",
+            version = version,
+            name = archive.name
         )
     })?;
 
     let downloaded = paths::downloads_directory().join(&archive.name);
-    progress.step(format!("Downloading Rosemary {version}"));
+    progress.step(tr!("Downloading Rosemary {version}", version = version));
     download_file(&archive.url, &downloaded, progress)?;
 
-    progress.step("Verifying Rosemary");
+    progress.step(tr!("Verifying Rosemary"));
     let checksum = sha256_of_file(&downloaded)?;
     if checksum != expected_checksum {
         let _ = fs::remove_file(&downloaded);
         bail!(
-            "The Rosemary download is damaged: its SHA-256 is {checksum}, but {expected_checksum} was expected."
+            "{}",
+            tr!(
+                "The Rosemary download is damaged: its SHA-256 is {checksum}, but {expected_checksum} was expected.",
+                checksum = checksum,
+                expected_checksum = expected_checksum
+            )
         );
     }
 
-    progress.step(format!("Unpacking Rosemary {version}"));
+    progress.step(tr!("Unpacking Rosemary {version}", version = version));
     remove_directory_if_present(unpacking)?;
     fs::create_dir_all(unpacking)?;
 
@@ -358,7 +370,7 @@ fn download_and_unpack(
                 unpacking.join(EXTRACTED_DIRECTORY),
                 unpacking.join(ROSEMARY_DIRECTORY),
             )
-            .context("The Rosemary AppImage is empty.")?;
+            .context(tr!("The Rosemary AppImage is empty."))?;
         }
         RosemaryPackage::SystemLibraries | RosemaryPackage::SteamTool => {
             unpack_tar(&downloaded, unpacking)?;
@@ -367,7 +379,11 @@ fn download_and_unpack(
 
     ensure!(
         unpacking.join(EXECUTABLE_INSIDE_ARCHIVE).is_file(),
-        "The Rosemary download has no {EXECUTABLE_INSIDE_ARCHIVE}."
+        "{}",
+        tr!(
+            "The Rosemary download has no {file}.",
+            file = EXECUTABLE_INSIDE_ARCHIVE
+        )
     );
     let _ = fs::remove_file(&downloaded);
 
@@ -382,11 +398,14 @@ fn unpack_tar(archive: &Path, destination: &Path) -> anyhow::Result<()> {
         let path = entry.path()?.into_owned();
         let stayed_inside = entry
             .unpack_in(destination)
-            .with_context(|| format!("Couldn't unpack {}", path.display()))?;
+            .with_context(|| tr!("Couldn't unpack {path}", path = path.display()))?;
         ensure!(
             stayed_inside,
-            "Refused to unpack {}: it points outside the archive.",
-            path.display()
+            "{}",
+            tr!(
+                "Refused to unpack {path}: it points outside the archive.",
+                path = path.display()
+            )
         );
     }
     Ok(())

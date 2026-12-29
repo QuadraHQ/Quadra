@@ -1,4 +1,5 @@
 use super::Choice;
+use crate::i18n::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -16,8 +17,8 @@ impl Choice for Interface {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Graphical => "Graphical",
-            Self::Terminal => "Terminal",
+            Self::Graphical => tr!("Graphical"),
+            Self::Terminal => tr!("Terminal"),
         }
     }
 }

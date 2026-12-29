@@ -1,4 +1,5 @@
 use crate::backend::{self, LaunchRequest, StudioTarget};
+use crate::i18n::tr;
 use adw::prelude::*;
 use gtk::{gio, glib};
 
@@ -13,27 +14,29 @@ pub fn add_options(app: &adw::Application) {
     add_flag(
         app,
         ROBLOX_OPTION,
-        "Start Roblox without opening Quadra, following a roblox:// link if given",
+        tr!("Start Roblox without opening Quadra, following a roblox:// link if given"),
     );
     add_flag(
         app,
         STUDIO_OPTION,
-        "Start Roblox Studio without opening Quadra, following a link or opening a place file if given",
+        tr!(
+            "Start Roblox Studio without opening Quadra, following a link or opening a place file if given"
+        ),
     );
     add_flag(
         app,
         HARDWARE_REPORT_OPTION,
-        "Print the hardware and driver details useful for bug reports, then exit",
+        tr!("Print the hardware and driver details useful for bug reports, then exit"),
     );
     add_flag(
         app,
         COLLECT_DIAGNOSTICS_OPTION,
-        "Save a diagnostics archive (in the given folder, or Documents), then exit",
+        tr!("Save a diagnostics archive (in the given folder, or Documents), then exit"),
     );
     add_flag(
         app,
         TERMINAL_OPTION,
-        "Open Quadra in the terminal instead of a window (also: quadra tui)",
+        tr!("Open Quadra in the terminal instead of a window (also: quadra tui)"),
     );
     app.add_main_option(
         glib::OPTION_REMAINING,

@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::state::{AppState, Client};
 use adw::prelude::*;
 use gtk::glib;
@@ -40,8 +41,8 @@ impl LiveLog {
 
         let empty_page = adw::StatusPage::builder()
             .icon_name("utilities-terminal-symbolic")
-            .title("No Logs Yet")
-            .description("Roblox's output shows up here while it runs.")
+            .title(tr!("No Logs Yet"))
+            .description(tr!("Roblox's output shows up here while it runs."))
             .build();
 
         let pages = gtk::Stack::new();
@@ -122,7 +123,7 @@ pub fn logs_dialog(state: &AppState, client: Client) -> adw::Dialog {
     toolbar_view.set_content(Some(&live_log.pages));
 
     let dialog = adw::Dialog::builder()
-        .title("Logs")
+        .title(tr!("Logs"))
         .content_width(720)
         .content_height(480)
         .child(&toolbar_view)

@@ -1,5 +1,6 @@
 use super::rows::Page;
 use crate::backend;
+use crate::i18n::tr;
 use crate::pages::settings::fast_flag_allowlist::is_listed;
 use crate::state::{AppState, EnvironmentVariable, EnvironmentVariables, FastFlagValue, FastFlags};
 use gtk::prelude::*;
@@ -27,10 +28,10 @@ impl Page {
 
     pub fn title(self) -> &'static str {
         match self {
-            Self::PlayerEnvironment => "environment variables",
-            Self::StudioEnvironment => "studio environment variables",
-            Self::PlayerFlags => "custom fastflags",
-            Self::StudioFlags => "studio custom fastflags",
+            Self::PlayerEnvironment => tr!("environment variables"),
+            Self::StudioEnvironment => tr!("studio environment variables"),
+            Self::PlayerFlags => tr!("custom fastflags"),
+            Self::StudioFlags => tr!("studio custom fastflags"),
         }
     }
 
@@ -48,7 +49,7 @@ impl Page {
     }
 
     pub fn item_prompt(self) -> &'static str {
-        "name=value"
+        tr!("name=value")
     }
 
     fn hides_allowlisted_flags(self) -> bool {
@@ -67,7 +68,7 @@ pub fn environment_with_added(
 ) -> Result<EnvironmentVariables, String> {
     let (name, value) = split_assignment(text);
     if name.is_empty() {
-        return Err("a variable needs a name".to_owned());
+        return Err(tr!("a variable needs a name").to_owned());
     }
     let mut variables = variables;
     variables.0.push(EnvironmentVariable {
@@ -85,12 +86,12 @@ pub fn environment_with_edited(
 ) -> Result<EnvironmentVariables, String> {
     let (name, value) = split_assignment(text);
     if name.is_empty() {
-        return Err("a variable needs a name".to_owned());
+        return Err(tr!("a variable needs a name").to_owned());
     }
     let variable = variables
         .0
         .get_mut(index)
-        .ok_or_else(|| "that variable is gone".to_owned())?;
+        .ok_or_else(|| tr!("that variable is gone").to_owned())?;
     variable.name = name.to_owned();
     variable.value = value.to_owned();
     Ok(variables)
@@ -123,7 +124,7 @@ pub fn flags_with(
 ) -> Result<FastFlags, String> {
     let (name, value) = split_assignment(text);
     if name.is_empty() {
-        return Err("a flag needs a name".to_owned());
+        return Err(tr!("a flag needs a name").to_owned());
     }
     let flags = match replacing {
         Some(old) if old != name => flags.with(old, None),
@@ -173,7 +174,10 @@ pub fn entries(state: &AppState, page: Page) -> Vec<Entry> {
             Entry {
                 key: name.clone(),
                 text: if ignored {
-                    format!("{assignment}   (roblox ignores this flag)")
+                    tr!(
+                        "{assignment}   (roblox ignores this flag)",
+                        assignment = assignment
+                    )
                 } else {
                     assignment.clone()
                 },
@@ -236,20 +240,26 @@ pub fn toggle(state: &AppState, page: Page, index: usize, key: &str) {
 
 pub fn import(state: &AppState, page: Page, path: &str) -> Result<String, String> {
     let json = fs::read_to_string(Path::new(path.trim()))
-        .map_err(|error| format!("couldn't read that file: {error}"))?;
+        .map_err(|error| tr!("couldn't read that file: {error}", error = error))?;
     let flags = state.property::<FastFlags>(page.property());
     let (flags, count) = flags
         .merged_with_json(&json)
-        .map_err(|error| format!("couldn't import the flags: {error}"))?;
+        .map_err(|error| tr!("couldn't import the flags: {error}", error = error))?;
     state.set_property(page.property(), flags);
-    Ok(format!("imported {count} flags"))
+    Ok(tr!("imported {count} flags", count = count))
 }
 
 pub fn export(state: &AppState, page: Page, path: &str) -> Result<String, String> {
     let json = state.property::<FastFlags>(page.property()).as_json();
     let path = path.trim();
-    fs::write(path, json).map_err(|error| format!("couldn't save to {path}: {error}"))?;
-    Ok(format!("saved the flags to {path}"))
+    fs::write(path, json).map_err(|error| {
+        tr!(
+            "couldn't save to {path}: {error}",
+            path = path,
+            error = error
+        )
+    })?;
+    Ok(tr!("saved the flags to {path}", path = path))
 }
 
 #[cfg(test)]

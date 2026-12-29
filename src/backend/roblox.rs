@@ -4,6 +4,7 @@ use super::download::{
 };
 use super::req_agent::api_agent;
 use super::{fast_flags, native_arm64, paths};
+use crate::i18n::tr;
 use crate::state::Client;
 use anyhow::{Context, ensure};
 use serde::{Deserialize, Serialize};
@@ -104,7 +105,12 @@ pub fn latest_release(client: Client) -> anyhow::Result<RobloxRelease> {
         .get(&url)
         .call()
         .and_then(|mut response| response.body_mut().read_json())
-        .with_context(|| format!("Couldn't check for the latest {} version", client.name()))
+        .with_context(|| {
+            tr!(
+                "Couldn't check for the latest {name} version",
+                name = client.name()
+            )
+        })
 }
 
 pub fn install(client: Client, release: &RobloxRelease, progress: &Progress) -> anyhow::Result<()> {
@@ -115,29 +121,49 @@ pub fn install(client: Client, release: &RobloxRelease, progress: &Progress) -> 
     let build = Build::for_this_computer();
     let is_update = installed_release(client).is_some();
     if is_update {
-        progress.step(format!("Downloading the {name} {} update", release.version));
+        progress.step(tr!(
+            "Downloading the {name} {version} update",
+            name = name,
+            version = release.version
+        ));
     } else {
-        progress.step(format!("Downloading {name} {}", release.version));
+        progress.step(tr!(
+            "Downloading {name} {version}",
+            name = name,
+            version = release.version
+        ));
     }
     download_file(&build.download_url(&archive_name), &archive, progress)?;
 
     if is_update {
-        progress.step(format!("Updating {name} to {}", release.version));
+        progress.step(tr!(
+            "Updating {name} to {version}",
+            name = name,
+            version = release.version
+        ));
     } else {
-        progress.step(format!("Installing {name} {}", release.version));
+        progress.step(tr!(
+            "Installing {name} {version}",
+            name = name,
+            version = release.version
+        ));
     }
     let unpacking = files.directory.join(".unpacking");
     remove_directory_if_present(&unpacking)?;
     zip::ZipArchive::new(File::open(&archive)?)
         .and_then(|mut zip| zip.extract(&unpacking))
-        .with_context(|| format!("Couldn't unpack the {name} download"))?;
+        .with_context(|| tr!("Couldn't unpack the {name} download", name = name))?;
     stop_others_from_writing(&unpacking)?;
 
     let unpacked_app = unpacking.join(files.app_name);
     ensure!(
         unpacked_app.join(files.executable_inside_app).is_file(),
-        "The {name} download has no {}.",
-        files.app_name
+        "{}",
+        tr!(
+            "The {name} download has no {file}.",
+            name = name,
+            file = files.app_name
+        )
     );
     replace_directory(&unpacked_app, &app_path(client))?;
     remove_directory_if_present(&unpacking)?;
@@ -161,7 +187,7 @@ pub fn install_or_update(
     installed: Option<&RobloxRelease>,
     progress: &Progress,
 ) -> anyhow::Result<()> {
-    progress.step(format!("Checking for {} updates", client.name()));
+    progress.step(tr!("Checking for {name} updates", name = client.name()));
     match latest_release(client) {
         Ok(latest) if Some(&latest) != installed => install(client, &latest, progress),
         Ok(_) => Ok(()),

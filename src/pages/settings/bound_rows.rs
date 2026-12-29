@@ -1,3 +1,4 @@
+use crate::i18n::tr_noop;
 use crate::state::{AppState, Choice};
 use adw::prelude::*;
 use gtk::glib;
@@ -75,7 +76,7 @@ pub fn show_when<T: glib::value::ValueType>(
         .build();
 }
 
-const NOTHING_CHOSEN_LABEL: &str = "None";
+const NOTHING_CHOSEN_LABEL: &str = tr_noop!("None");
 
 pub struct ChoiceAction {
     pub label: &'static str,
@@ -207,8 +208,8 @@ fn show_choices(
     let labels: Vec<&str> = entries
         .iter()
         .map(|entry| match entry {
-            ChoiceEntry::Name(name) => name,
-            ChoiceEntry::NothingChosen => NOTHING_CHOSEN_LABEL,
+            ChoiceEntry::Name(name) => crate::i18n::built_in(name),
+            ChoiceEntry::NothingChosen => crate::i18n::translate(NOTHING_CHOSEN_LABEL),
             ChoiceEntry::Action => action_label.unwrap_or_default(),
         })
         .collect();

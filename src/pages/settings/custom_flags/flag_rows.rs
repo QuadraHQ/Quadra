@@ -1,5 +1,6 @@
 use super::FlagsFor;
 use crate::components::ignored_flag_icon::{ignored_flag_icon, show_if_ignored};
+use crate::i18n::tr;
 use crate::pages::settings::fast_flag_allowlist::is_listed;
 use crate::state::{AppState, FastFlagValue, FastFlags};
 use crate::utils::scroll_into_view_once_shown;
@@ -48,7 +49,7 @@ fn add_row(
     let ignored_icon = ignored_flag_icon();
     let remove_button = gtk::Button::builder()
         .icon_name("user-trash-symbolic")
-        .tooltip_text("Remove this flag")
+        .tooltip_text(tr!("Remove this flag"))
         .css_classes(["flat"])
         .valign(gtk::Align::Center)
         .build();

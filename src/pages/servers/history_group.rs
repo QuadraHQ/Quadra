@@ -1,13 +1,14 @@
 use super::join_availability::JoinAvailability;
 use super::time_since::time_since;
 use crate::backend;
+use crate::i18n::{tr, tr_noop};
 use crate::state::{AppState, JoinedServer, PlayedGame};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-const UNKNOWN_LOCATION: &str = "Unknown location";
+const UNKNOWN_LOCATION: &str = tr_noop!("Unknown location");
 
 type ShownRows = Rc<RefCell<Vec<gtk::Widget>>>;
 
@@ -16,15 +17,15 @@ pub fn history_groups(
     join_availability: &JoinAvailability,
 ) -> [adw::PreferencesGroup; 2] {
     let history_group = adw::PreferencesGroup::builder()
-        .title("Server history")
-        .description(
+        .title(tr!("Server history"))
+        .description(tr!(
             "Servers you joined with Quadra. Rejoining asks Roblox for the same server, \
-             and Roblox picks a new one if it has closed.",
-        )
+             and Roblox picks a new one if it has closed."
+        ))
         .build();
 
     let forget_row = adw::ButtonRow::builder()
-        .title("Clear history")
+        .title(tr!("Clear history"))
         .css_classes(["destructive-action"])
         .build();
     forget_row.connect_activated(glib::clone!(
@@ -96,8 +97,8 @@ fn show_history(
 
 fn nothing_played_row() -> adw::ActionRow {
     adw::ActionRow::builder()
-        .title("No servers yet")
-        .subtitle("Games you join will show up here.")
+        .title(tr!("No servers yet"))
+        .subtitle(tr!("Games you join will show up here."))
         .build()
 }
 
@@ -107,7 +108,7 @@ fn game_row(
     join_availability: &JoinAvailability,
 ) -> adw::ExpanderRow {
     let title = if game.name.is_empty() {
-        format!("Place {}", game.place_id)
+        tr!("Place {id}", id = game.place_id)
     } else {
         game.name.clone()
     };
@@ -118,7 +119,7 @@ fn game_row(
         .build();
 
     let place_id = game.place_id;
-    let play_button = suffix_button("Play");
+    let play_button = suffix_button(tr!("Play"));
     play_button.add_css_class("suggested-action");
     play_button.connect_clicked(glib::clone!(
         #[weak]
@@ -145,7 +146,7 @@ fn server_row(
         .location
         .as_deref()
         .or(server.address.as_deref())
-        .unwrap_or(UNKNOWN_LOCATION);
+        .unwrap_or(crate::i18n::translate(UNKNOWN_LOCATION));
     let row = adw::ActionRow::builder()
         .title(title)
         .subtitle(time_since(server.joined_at))
@@ -153,7 +154,7 @@ fn server_row(
         .build();
 
     let job_id = server.job_id.clone();
-    let rejoin_button = suffix_button("Rejoin");
+    let rejoin_button = suffix_button(tr!("Rejoin"));
     rejoin_button.connect_clicked(glib::clone!(
         #[weak]
         state,

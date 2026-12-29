@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use discord_rich_presence::activity::{Activity, Assets, Button, Timestamps};
 use discord_rich_presence::{DiscordIpc, DiscordIpcClient};
 use std::error::Error;
@@ -116,8 +117,10 @@ fn set_presence(
 
     let (_, reply) = client.recv()?;
     if reply["evt"] == "ERROR" {
-        let message = reply["data"]["message"].as_str().unwrap_or("unknown error");
-        return Err(format!("Discord refused it: {message}").into());
+        let message = reply["data"]["message"]
+            .as_str()
+            .unwrap_or(tr!("unknown error"));
+        return Err(tr!("Discord refused it: {message}", message = message).into());
     }
     Ok(())
 }

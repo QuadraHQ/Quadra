@@ -1,3 +1,4 @@
+use crate::i18n::tr_noop;
 #[derive(Clone, Copy)]
 pub enum FlagKind {
     Toggle,
@@ -36,55 +37,64 @@ pub const ALLOWLIST_SOURCE: &str =
 
 pub const ALLOWLIST: &[FlagCategory] = &[
     FlagCategory {
-        title: "Geometry",
+        title: tr_noop!("Geometry"),
         flags: &[
             number(
                 "DFIntCSGLevelOfDetailSwitchingDistance",
-                "Level of detail switching distance",
+                tr_noop!("Level of detail switching distance"),
             ),
             number(
                 "DFIntCSGLevelOfDetailSwitchingDistanceL12",
-                "Level 1 to 2 switching distance",
+                tr_noop!("Level 1 to 2 switching distance"),
             ),
             number(
                 "DFIntCSGLevelOfDetailSwitchingDistanceL23",
-                "Level 2 to 3 switching distance",
+                tr_noop!("Level 2 to 3 switching distance"),
             ),
             number(
                 "DFIntCSGLevelOfDetailSwitchingDistanceL34",
-                "Level 3 to 4 switching distance",
+                tr_noop!("Level 3 to 4 switching distance"),
             ),
         ],
     },
     FlagCategory {
-        title: "Rendering",
+        title: tr_noop!("Rendering"),
         flags: &[
             toggle(
                 "FFlagHandleAltEnterFullscreenManually",
-                "Handle Alt+Enter fullscreen manually",
+                tr_noop!("Handle Alt+Enter fullscreen manually"),
             ),
             toggle(
                 "DFFlagTextureQualityOverrideEnabled",
-                "Override texture quality",
+                tr_noop!("Override texture quality"),
             ),
-            number("DFIntTextureQualityOverride", "Texture quality"),
-            number("FIntDebugForceMSAASamples", "Antialiasing samples"),
-            toggle("DFFlagDisableDPIScale", "Disable DPI scaling"),
-            toggle("FFlagDebugSkyGray", "Gray sky"),
-            toggle("DFFlagDebugPauseVoxelizer", "Pause the voxelizer"),
+            number("DFIntTextureQualityOverride", tr_noop!("Texture quality")),
+            number(
+                "FIntDebugForceMSAASamples",
+                tr_noop!("Antialiasing samples"),
+            ),
+            toggle("DFFlagDisableDPIScale", tr_noop!("Disable DPI scaling")),
+            toggle("FFlagDebugSkyGray", tr_noop!("Gray sky")),
+            toggle("DFFlagDebugPauseVoxelizer", tr_noop!("Pause the voxelizer")),
             number(
                 "DFIntDebugFRMQualityLevelOverride",
-                "Graphics quality level",
+                tr_noop!("Graphics quality level"),
             ),
-            number("FIntFRMMaxGrassDistance", "Maximum grass distance"),
-            number("FIntFRMMinGrassDistance", "Minimum grass distance"),
+            number(
+                "FIntFRMMaxGrassDistance",
+                tr_noop!("Maximum grass distance"),
+            ),
+            number(
+                "FIntFRMMinGrassDistance",
+                tr_noop!("Minimum grass distance"),
+            ),
         ],
     },
     FlagCategory {
-        title: "User interface",
+        title: tr_noop!("User interface"),
         flags: &[number(
             "FIntGrassMovementReducedMotionFactor",
-            "Grass movement with reduced motion",
+            tr_noop!("Grass movement with reduced motion"),
         )],
     },
 ];

@@ -1,4 +1,5 @@
 use super::req_agent::get_json;
+use crate::i18n::tr;
 use anyhow::Context;
 use serde::Deserialize;
 
@@ -48,9 +49,12 @@ pub fn fetch(place_id: u64) -> anyhow::Result<GameDetails> {
     let universe: Universe = get_json(&format!(
         "https://apis.roblox.com/universes/v1/places/{place_id}/universe"
     ))?;
-    let universe_id = universe
-        .universe_id
-        .with_context(|| format!("Place {place_id} doesn't belong to a game"))?;
+    let universe_id = universe.universe_id.with_context(|| {
+        tr!(
+            "Place {place_id} doesn't belong to a game",
+            place_id = place_id
+        )
+    })?;
     fetch_universe(universe_id)
 }
 
@@ -58,11 +62,12 @@ pub fn fetch_universe(universe_id: u64) -> anyhow::Result<GameDetails> {
     let games: Listing<Game> = get_json(&format!(
         "https://games.roblox.com/v1/games?universeIds={universe_id}"
     ))?;
-    let game = games
-        .data
-        .into_iter()
-        .next()
-        .with_context(|| format!("Roblox has no details for game {universe_id}"))?;
+    let game = games.data.into_iter().next().with_context(|| {
+        tr!(
+            "Roblox has no details for game {universe_id}",
+            universe_id = universe_id
+        )
+    })?;
 
     Ok(GameDetails {
         name: game.name,

@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use adw::prelude::*;
 
 const CANCEL_RESPONSE: &str = "cancel";
@@ -14,7 +15,7 @@ pub fn confirm_destruction(
         .heading(heading)
         .body(body)
         .build();
-    dialog.add_response(CANCEL_RESPONSE, "Cancel");
+    dialog.add_response(CANCEL_RESPONSE, tr!("Cancel"));
     dialog.add_response(CONFIRM_RESPONSE, confirm_label);
     dialog.set_response_appearance(CONFIRM_RESPONSE, adw::ResponseAppearance::Destructive);
     dialog.set_close_response(CANCEL_RESPONSE);

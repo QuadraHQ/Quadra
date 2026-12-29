@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use gtk::glib;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, glib::Enum)]
@@ -14,14 +15,14 @@ impl Client {
     pub fn name(self) -> &'static str {
         match self {
             Self::Player => "Roblox",
-            Self::Studio => "Roblox Studio",
+            Self::Studio => tr!("Roblox Studio"),
         }
     }
 
     pub fn short_name(self) -> &'static str {
         match self {
             Self::Player => "Roblox",
-            Self::Studio => "Studio",
+            Self::Studio => tr!("Studio"),
         }
     }
 
@@ -41,7 +42,7 @@ impl Client {
     pub fn home_title(self) -> &'static str {
         match self {
             Self::Player => "Quadra",
-            Self::Studio => "Quadra Studio",
+            Self::Studio => tr!("Quadra Studio"),
         }
     }
 }

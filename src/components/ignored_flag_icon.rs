@@ -1,10 +1,11 @@
 use crate::backend;
+use crate::i18n::tr;
 use gtk::prelude::*;
 
 pub fn ignored_flag_icon() -> gtk::Image {
     gtk::Image::builder()
         .icon_name("dialog-warning-symbolic")
-        .tooltip_text("Roblox ignores this FastFlag, so it has no effect")
+        .tooltip_text(tr!("Roblox ignores this FastFlag, so it has no effect"))
         .valign(gtk::Align::Center)
         .visible(false)
         .build()
