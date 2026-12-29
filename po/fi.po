@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Quadra\n"
-"PO-Revision-Date: 2026-12-29 04:24+0000\n"
+"PO-Revision-Date: 2026-12-29 18:52+0000\n"
 "Last-Translator: banaani7009 <133872558+banaani7009@users.noreply.github.com>\n"
 "Language-Team: Finnish\n"
 "Language: fi\n"
@@ -23,91 +23,91 @@ msgstr "Tulosta Laitteen Ja Ajurien Tiedot Jotka Ovat Käytännöllisiä Virhe R
 
 #: src/command_line.rs
 msgid "Save a diagnostics archive (in the given folder, or Documents), then exit"
-msgstr ""
+msgstr "Tallenna Diagnostiikka-Arkisto (Annetussa Kansiossa Tai Dokumenteissä), Sen Jälkeen Sulkeudu"
 
 #: src/command_line.rs
 msgid "Open Quadra in the terminal instead of a window (also: quadra tui)"
-msgstr ""
+msgstr "Avaa Quadra Terminaalissa Ikkunan Sijasta (myös: quadra tui)"
 
 #: src/quadra.rs
 msgid "Home"
-msgstr ""
+msgstr "Koti"
 
 #: src/quadra.rs
 msgid "Servers"
-msgstr ""
+msgstr "Palvelimet"
 
 #: src/state/client.rs
 msgid "Quadra Studio"
-msgstr ""
+msgstr "Quadra Studio"
 
 #: src/state/fast_flags.rs
 msgid "The text isn't a JSON object of flags."
-msgstr ""
+msgstr "Teksti ei ole flagien JSON-objekti."
 
 #: src/state/interface.rs
 msgid "Graphical"
-msgstr ""
+msgstr "Graafinen"
 
 #: src/state/interface.rs
 msgid "Terminal"
-msgstr ""
+msgstr "Terminaali"
 
 #: src/state/launch_mode.rs
 msgid "Launch Roblox"
-msgstr ""
+msgstr "Käynnistä Roblox"
 
 #: src/state/mods.rs
 msgid "Classic OOF"
-msgstr ""
+msgstr "Klassinen OOF"
 
 #: src/state/mods.rs
 msgid "Custom file"
-msgstr ""
+msgstr "Mukautettu tiedosto"
 
 #: src/state/mods.rs
 msgid "Purple cross"
-msgstr ""
+msgstr "Liila risti"
 
 #: src/state/mods.rs
 msgid "Dot"
-msgstr ""
+msgstr "Piste"
 
 #: src/state/mods.rs
 msgid "Modern arrow"
-msgstr ""
+msgstr "Moderni nuoli"
 
 #: src/state/mods.rs
 msgid "Dark arrow"
-msgstr ""
+msgstr "Tumma nuoli"
 
 #: src/state/mods.rs
 msgid "Neon arrow"
-msgstr ""
+msgstr "Neon nuoli"
 
 #: src/state/mods.rs
 msgid "Crosshair"
-msgstr ""
+msgstr "Tähtäin"
 
 #: src/state/mods.rs
 msgid "Ring"
-msgstr ""
+msgstr "Rinki"
 
 #: src/state/mods.rs
 msgid "Custom file or folder"
-msgstr ""
+msgstr "Mukautettu tiedosto tai kansio"
 
 #: src/state/rosemary_options.rs
 msgid "Metal (via Vulkan)"
-msgstr ""
+msgstr "Metal (Vulkanin kautta)"
 
 #: src/state/rosemary_options.rs
 msgid "Immediate (no V-Sync)"
-msgstr ""
+msgstr "Välitön (ei V-Synciä)"
 
 #: src/state/rosemary_options.rs
 msgid "FIFO (V-Sync)"
-msgstr ""
+msgstr "FIFO (V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "FIFO relaxed (adaptive V-Sync)"
@@ -115,19 +115,19 @@ msgstr ""
 
 #: src/state/rosemary_options.rs
 msgid "Mailbox"
-msgstr ""
+msgstr "Postilaatikko"
 
 #: src/state/rosemary_options.rs
 msgid "Adaptive V-Sync"
-msgstr ""
+msgstr "Adaptiivinen V-Sync"
 
 #: src/state/rosemary_options.rs
 msgid "Mac-style"
-msgstr ""
+msgstr "Mac-tyyli"
 
 #: src/state/rosemary_options.rs
 msgid "Super"
-msgstr ""
+msgstr "Super"
 
 #: src/state/rosemary_packages.rs
 msgid "System libraries"
@@ -135,15 +135,15 @@ msgstr ""
 
 #: src/state/rosemary_packages.rs
 msgid "Steam tool"
-msgstr ""
+msgstr "Steam työkalu"
 
 #: src/state/rosemary_packages.rs
 msgid "Uses your system's libraries when they work, or a package that bundles them."
-msgstr ""
+msgstr "Käyttää järjestelmäsi kirjastoja, jos ne toimivat, tai muussa tapauksessa pakettia, jossa ne tulevat mukana."
 
 #: src/state/rosemary_packages.rs
 msgid "The smallest. Needs WebKitGTK 6.0 and other libraries on your system."
-msgstr ""
+msgstr "Pienin. Tarvitsee WebKitGTK 6.0 Ja muita kirjastoja järjestelmälläsi"
 
 #: src/state/rosemary_packages.rs
 msgid "Bundles WebKitGTK and the other libraries it needs."
@@ -155,35 +155,35 @@ msgstr ""
 
 #: src/state/tui.rs
 msgid "ocean"
-msgstr ""
+msgstr "meri"
 
 #: src/state/tui.rs
 msgid "forest"
-msgstr ""
+msgstr "metsä"
 
 #: src/state/tui.rs
 msgid "sunset"
-msgstr ""
+msgstr "auringonlasku"
 
 #: src/state/tui.rs
 msgid "mono"
-msgstr ""
+msgstr "mono"
 
 #: src/state.rs
 msgid "Rosemary default"
-msgstr ""
+msgstr "Rosemary oletus"
 
 #: src/state.rs
 msgid "Same as Player"
-msgstr ""
+msgstr "Sama kuin Pelaaja "
 
 #: src/state.rs
 msgid "Imported theme"
-msgstr ""
+msgstr "tuotu teema"
 
 #: src/state.rs
 msgid "Quadra couldn't read your settings file, so every setting is back to its default."
-msgstr ""
+msgstr "Quadra ei voinut lukea asetustiedostoa, joten jokainen asetus on takaisin oletusarvossa"
 
 #: src/state.rs
 msgid "Some of your settings had values Quadra doesn't understand, so they're back to their defaults: {value}."
