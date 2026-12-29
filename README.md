@@ -44,7 +44,14 @@ The installer checks every download against the release's `SHA256SUMS` before in
 Quadra runs on aarch64 Linux too. Without help, Rosemary emulates Roblox's Intel build there, which is slow.
 Loading [Rosemary's kernel module](https://github.com/QuadraHQ/rosemary-fork/blob/quadra-vr/docs/installing.md#native-arm64-on-aarch64-linux)
 lets Quadra install Roblox's arm64 build and run it natively instead; Quadra switches builds by itself once
-`/dev/rosemary` exists. Kernels that use KPTI clear the register the module sets, so on those Roblox stays emulated.
+`/dev/rosemary` exists. Kernels that enter through an exception trampoline (KPTI, or some BHB mitigations) clear the
+register the module sets, so on those Roblox stays emulated.
+
+The Flatpak can't see `/dev/rosemary` until you allow it. Run this, then restart Quadra:
+
+```sh
+flatpak override --user --device=all org.quadrahq.Quadra
+```
 
 ## Build instructions
 
