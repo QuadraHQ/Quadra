@@ -1,0 +1,3787 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Quadra\n"
+"PO-Revision-Date: 2026-12-29 04:24+0000\n"
+"Last-Translator: nunreasonable <225434874+nunreasonable@users.noreply.github.com>\n"
+"Language-Team: nyan >w<\n"
+"Language: nyan\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/command_line.rs
+msgid "Start Roblox without opening Quadra, following a roblox:// link if given"
+msgstr "Mewmiu Roblox nyumrah nyanyaa Quadra, nyoonyu nyu roblox:// nyanyo nyunya nyannyo"
+
+#: src/command_line.rs
+msgid "Start Roblox Studio without opening Quadra, following a link or opening a place file if given"
+msgstr "Mewmiu Roblox Studio nyumrah nyanyaa Quadra, nyoonyu nyu nyanyo miu nyanyaa nyu nyonya mrr nyunya nyannyo"
+
+#: src/command_line.rs
+msgid "Print the hardware and driver details useful for bug reports, then exit"
+msgstr "Myaanyaa nya nyammrr myu mrrpmrah nyamrrp myaomlem nyaa myanprr nyaanyan, miunyu rawrprr"
+
+#: src/command_line.rs
+msgid "Save a diagnostics archive (in the given folder, or Documents), then exit"
+msgstr "Mrrprr nyu mrrnyam nyaamyu (mew nya nyannyo prrmya, miu Myaanyun), miunyu rawrprr"
+
+#: src/command_line.rs
+msgid "Open Quadra in the terminal instead of a window (also: quadra tui)"
+msgstr "Nyun Quadra mew nya myamrr nyamnya nyaw nyu mrrnya (nyuumew: quadra tui)"
+
+#: src/quadra.rs
+msgid "Home"
+msgstr "Purrnya"
+
+#: src/quadra.rs
+msgid "Servers"
+msgstr "Prrnyaa"
+
+#: src/state/client.rs
+msgid "Quadra Studio"
+msgstr "Quadra Studio"
+
+#: src/state/fast_flags.rs
+msgid "The text isn't a JSON object of flags."
+msgstr "Nya purrmya niau nyu JSON nyonnyam nyaw myanya. >w<"
+
+#: src/state/interface.rs
+msgid "Graphical"
+msgstr "Myamyao"
+
+#: src/state/interface.rs
+msgid "Terminal"
+msgstr "Myamrr"
+
+#: src/state/launch_mode.rs
+msgid "Launch Roblox"
+msgstr "Nyammya Roblox"
+
+#: src/state/mods.rs
+msgid "Classic OOF"
+msgstr "Mrrnyon OOF"
+
+#: src/state/mods.rs
+msgid "Custom file"
+msgstr "Miau mrr"
+
+#: src/state/mods.rs
+msgid "Purple cross"
+msgstr "Miaunyam myaomyaa"
+
+#: src/state/mods.rs
+msgid "Dot"
+msgstr "Nyanprr"
+
+#: src/state/mods.rs
+msgid "Modern arrow"
+msgstr "Mlemnyam myaanyo"
+
+#: src/state/mods.rs
+msgid "Dark arrow"
+msgstr "Myamaow myaanyo"
+
+#: src/state/mods.rs
+msgid "Neon arrow"
+msgstr "Mewmeow myaanyo"
+
+#: src/state/mods.rs
+msgid "Crosshair"
+msgstr "Meownyon"
+
+#: src/state/mods.rs
+msgid "Ring"
+msgstr "Mrrmrow"
+
+#: src/state/mods.rs
+msgid "Custom file or folder"
+msgstr "Miau mrr miu prrmya"
+
+#: src/state/rosemary_options.rs
+msgid "Metal (via Vulkan)"
+msgstr "Metal (miaumew Vulkan)"
+
+#: src/state/rosemary_options.rs
+msgid "Immediate (no V-Sync)"
+msgstr "Brrpnyu (myan V-Sync)"
+
+#: src/state/rosemary_options.rs
+msgid "FIFO (V-Sync)"
+msgstr "FIFO (V-Sync)"
+
+#: src/state/rosemary_options.rs
+msgid "FIFO relaxed (adaptive V-Sync)"
+msgstr "FIFO maowmyan (niaumyu V-Sync)"
+
+#: src/state/rosemary_options.rs
+msgid "Mailbox"
+msgstr "Mailbox"
+
+#: src/state/rosemary_options.rs
+msgid "Adaptive V-Sync"
+msgstr "Niaumyu V-Sync"
+
+#: src/state/rosemary_options.rs
+msgid "Mac-style"
+msgstr "Mac-style"
+
+#: src/state/rosemary_options.rs
+msgid "Super"
+msgstr "Nyoonyaa"
+
+#: src/state/rosemary_packages.rs
+msgid "System libraries"
+msgstr "Mlemmya nyunmya"
+
+#: src/state/rosemary_packages.rs
+msgid "Steam tool"
+msgstr "Steam nyupurr"
+
+#: src/state/rosemary_packages.rs
+msgid "Uses your system's libraries when they work, or a package that bundles them."
+msgstr "Mrrmyaa meow myannyu nyunmya miunyo rawrnya nyonmyaa, miu nyu nyonyaa prrnyo nyonyon miuprr. >w<"
+
+#: src/state/rosemary_packages.rs
+msgid "The smallest. Needs WebKitGTK 6.0 and other libraries on your system."
+msgstr "Nya rawrnyon. Mewnyo WebKitGTK 6.0 myu prrmyan nyunmya nyoo meow mlemmya. >w<"
+
+#: src/state/rosemary_packages.rs
+msgid "Bundles WebKitGTK and the other libraries it needs."
+msgstr "Nyonyon WebKitGTK myu nya prrmyan nyunmya nyan mewnyo. >w<"
+
+#: src/state/rosemary_packages.rs
+msgid "Bundles the same libraries as the Steam tool. Doesn't need FUSE."
+msgstr "Nyonyon nya prrnyoo nyunmya nyuu nya Steam nyupurr. Mrrmew nyumeow FUSE. >w<"
+
+#: src/state/tui.rs
+msgid "ocean"
+msgstr "nyuumyaa"
+
+#: src/state/tui.rs
+msgid "forest"
+msgstr "miaumrah"
+
+#: src/state/tui.rs
+msgid "sunset"
+msgstr "nyonmlem"
+
+#: src/state/tui.rs
+msgid "mono"
+msgstr "prrmeow"
+
+#: src/state.rs
+msgid "Rosemary default"
+msgstr "Rosemary nyomew"
+
+#: src/state.rs
+msgid "Same as Player"
+msgstr "Prrnyoo nyuu Player"
+
+#: src/state.rs
+msgid "Imported theme"
+msgstr "Nyonyun myamyu"
+
+#: src/state.rs
+msgid "Quadra couldn't read your settings file, so every setting is back to its default."
+msgstr "Quadra mya nyoprr meow settings mrr, mrah nyamnyo prrmrrp prr mewnya nyo brrp nyomew. >w<"
+
+#: src/state.rs
+msgid "Some of your settings had values Quadra doesn't understand, so they're back to their defaults: {value}."
+msgstr "Nyopurr nyaw meow settings nyaomew nyaomlem Quadra mrrmew nyanyaw, mrah mrrpnyan mewnya nyo nyumyan nyaanyon: {value}. >w<"
+
+#: src/state.rs
+msgid "{what_happened} A copy of the old file is at {copy}."
+msgstr "{what_happened} Nyu nyanyu nyaw nya brrpmew mrr prr prrnyam {copy}. >w<"
+
+#: src/state.rs
+msgid "Quadra couldn't open your settings file at {path} ({error}), so it's using the default settings for now."
+msgstr "Quadra mya nyun meow settings mrr prrnyam {path} ({error}), mrah prrnyao nyawnyaa nya nyomew settings nyaa mewmyao. >w<"
+
+#: src/backend/account.rs
+msgid "Close Roblox before signing out, or it would save the session again."
+msgstr "Close Roblox myunyu signing out, miu nyan nyoomiu mrrprr nya myanyun myunyo. >w<"
+
+#: src/backend/account.rs
+msgid "Quadra can only sign out of its own prefix."
+msgstr "Quadra rawr miunya sign out nyaw brrp nyaprr purr. >w<"
+
+#: src/backend/account.rs
+msgid "Couldn't sign out:\n{value}"
+msgstr "Mya sign out:\n{value} ;w;"
+
+#: src/backend/appimage_runners.rs
+msgid "Unpacking {name}"
+msgstr "Miaunyu {name}"
+
+#: src/backend/appimage_runners.rs
+msgid "{name} isn't a Rosemary AppImage, so it can't be used as a runner."
+msgstr "{name} niau nyu Rosemary AppImage, mrah nyan myuprr mewmrr miaunya nyuu nyu myunya. >w<"
+
+#: src/backend/appimage_runners.rs
+msgid "Couldn't read {appimage}"
+msgstr "Mya nyoprr {appimage} ;w;"
+
+#: src/backend/appimage_runners.rs
+msgid "Couldn't unpack {appimage}. Check that it was made for {arch} computers"
+msgstr "Mya myamrah {appimage}. Nyuumya prrnyo nyan nyomlem mrrmeow nyaa {arch} myaonyu ;w;"
+
+#: src/backend/appimage_runners.rs
+msgid "Couldn't unpack {appimage} ({status}):\n{output}"
+msgstr "Mya myamrah {appimage} ({status}):\n{output} ;w;"
+
+#: src/backend/appimage_runners.rs
+msgid "{runner_name} isn't installed."
+msgstr "{runner_name} niau maow. >w<"
+
+#: src/backend/appimage_runners.rs
+msgid "The AppImage needs a file name."
+msgstr "Nya AppImage mewnyo nyu mrr mewmya. >w<"
+
+#: src/backend/background.rs
+msgid "The background task stopped unexpectedly."
+msgstr "Nya miunyaa mewmrow nyaonyan nyanmyao. >w<"
+
+#: src/backend/cache.rs
+msgid "Close Roblox before clearing its cache."
+msgstr "Close Roblox myunyu clearing brrp niaumya. >w<"
+
+#: src/backend/cache.rs
+msgid "Quadra can only clear the cache of its own prefix."
+msgstr "Quadra rawr miunya clear nya niaumya nyaw brrp nyaprr purr. >w<"
+
+#: src/backend/cache.rs
+msgid "Clearing the Roblox cache"
+msgstr "Clearing nya Roblox niaumya"
+
+#: src/backend/cache.rs
+msgid "Couldn't clear the cache:\n{value}"
+msgstr "Mya clear nya niaumya:\n{value} ;w;"
+
+#: src/backend/desktop_entries.rs
+msgid "Couldn't find Quadra's Flatpak ID"
+msgstr "Mya brrpnya Quadra's Flatpak ID ;w;"
+
+#: src/backend/desktop_entries.rs
+msgid "Couldn't find Quadra's executable"
+msgstr "Mya brrpnya Quadra's miaumrr ;w;"
+
+#: src/backend/desktop_entries.rs
+msgid "couldn't run gio to open the shortcut"
+msgstr "mya mewmyu gio nyo nyun nya miumyu ;w;"
+
+#: src/backend/desktop_entries.rs
+msgid "gio couldn't open the shortcut ({status})"
+msgstr "gio mya nyun nya miumyu ({status})"
+
+#: src/backend/desktop_entries.rs
+msgid "Couldn't save the icon to {icon}"
+msgstr "Mya mrrprr nya nyameow nyo {icon} ;w;"
+
+#: src/backend/desktop_entries.rs
+msgid "Couldn't add {path}"
+msgstr "Mya miumew {path} ;w;"
+
+#: src/backend/desktop_entries.rs
+#: src/backend/handlers.rs
+msgid "Couldn't remove {path}"
+msgstr "Mya remove {path} ;w;"
+
+#: src/backend/desktop_entries.rs
+msgid "Open Quadra's TUI"
+msgstr "Nyun Quadra's TUI"
+
+#: src/backend/desktop_entries.rs
+msgid "Opens Quadra"
+msgstr "Nyumiu Quadra"
+
+#: src/backend/desktop_entries.rs
+msgid "Starts Roblox without opening Quadra"
+msgstr "Nyamew Roblox nyumrah nyanyaa Quadra"
+
+#: src/backend/desktop_entries.rs
+#: src/backend/handlers.rs
+#: src/pages/settings/studio.rs
+#: src/state/client.rs
+msgid "Roblox Studio"
+msgstr "Roblox Studio"
+
+#: src/backend/desktop_entries.rs
+msgid "Starts Roblox Studio without opening Quadra"
+msgstr "Nyamew Roblox Studio nyumrah nyanyaa Quadra"
+
+#: src/backend/destination.rs
+msgid "Looking for a server in {region_label}"
+msgstr "Nyoomyu nyaa nyu miumya mew {region_label}"
+
+#: src/backend/discord_ipc.rs
+msgid "unknown error"
+msgstr "myumrah nyoomyaa"
+
+#: src/backend/discord_ipc.rs
+msgid "Discord refused it: {message}"
+msgstr "Discord purrmyu nyan: {message}"
+
+#: src/backend/discord_presence.rs
+msgid "Idle"
+msgstr "Mrrnyao"
+
+#: src/backend/discord_presence.rs
+msgid "See game page"
+msgstr "Myamlem myanyo myumiu"
+
+#: src/backend/discord_presence.rs
+msgid "Playing a game"
+msgstr "Mrrnyaa nyu myanyo"
+
+#: src/backend/download.rs
+msgid "Couldn't download {url}"
+msgstr "Mya prrmyu {url} ;w;"
+
+#: src/backend/download.rs
+msgid "The download of {url} was interrupted"
+msgstr "Nya prrmyu nyaw {url} nyomlem mrownyun"
+
+#: src/backend/download.rs
+msgid "Couldn't remove {destination}"
+msgstr "Mya remove {destination} ;w;"
+
+#: src/backend/download.rs
+msgid "Couldn't move files into {destination}"
+msgstr "Mya myumlem nyunyo niauprr {destination} ;w;"
+
+#: src/backend/download.rs
+msgid "Couldn't remove {directory}"
+msgstr "Mya remove {directory} ;w;"
+
+#: src/backend/fast_flag_allowlist.rs
+msgid "Couldn't download Roblox's FastFlag allowlist"
+msgstr "Mya prrmyu Roblox's FastFlag nyannya ;w;"
+
+#: src/backend/fast_flag_allowlist.rs
+msgid "Roblox's settings have no FastFlag allowlist"
+msgstr "Roblox's settings mrrpnya myan FastFlag nyannya"
+
+#: src/backend/fast_flag_allowlist.rs
+msgid "The FastFlag allowlist isn't base64"
+msgstr "Nya FastFlag nyannya niau mrrmiu64"
+
+#: src/backend/fast_flag_allowlist.rs
+msgid "Roblox's FastFlag allowlist is empty"
+msgstr "Roblox's FastFlag nyannya prr myaamya"
+
+#: src/backend/fast_flags.rs
+msgid "Couldn't put the FastFlags back into {destination}"
+msgstr "Mya mrrpmew nya FastFlags mewnya niauprr {destination} ;w;"
+
+#: src/backend/fast_flags.rs
+msgid "Couldn't write the FastFlags to {path}"
+msgstr "Mya rawrnyo nya FastFlags nyo {path} ;w;"
+
+#: src/backend/fast_flags.rs
+msgid "Couldn't write the FastFlags hash to {hash_path}"
+msgstr "Mya rawrnyo nya FastFlags myameow nyo {hash_path} ;w;"
+
+#: src/backend/fast_flags.rs
+msgid "Couldn't create {directory}"
+msgstr "Mya nyuunyo {directory} ;w;"
+
+#: src/backend/fonts.rs
+msgid "The font file has no name"
+msgstr "Nya nyamya mrr myaa myan mewmya"
+
+#: src/backend/fonts.rs
+msgid "Couldn't make Quadra's fonts folder"
+msgstr "Mya myapurr Quadra's mrrpmyaa prrmya ;w;"
+
+#: src/backend/fonts.rs
+msgid "Couldn't copy the font"
+msgstr "Mya nyanyu nya nyamya ;w;"
+
+#: src/backend/fonts.rs
+msgid "Couldn't find the file for the font {family}"
+msgstr "Mya brrpnya nya mrr nyaa nya nyamya {family} ;w;"
+
+#: src/backend/fonts.rs
+#: src/backend/themes.rs
+msgid "Couldn't remove {file}"
+msgstr "Mya remove {file} ;w;"
+
+#: src/backend/fonts.rs
+msgid "Pango couldn't load {file}"
+msgstr "Pango mya mewnyao {file}"
+
+#: src/backend/fonts.rs
+#: src/backend/themes.rs
+msgid "Couldn't read {file}"
+msgstr "Mya nyoprr {file} ;w;"
+
+#: src/backend/fonts.rs
+msgid "The font file is too big"
+msgstr "Nya nyamya mrr prr myanyao mlemprr"
+
+#: src/backend/fonts.rs
+msgid "It isn't a font Quadra can read"
+msgstr "Nyan niau nyu nyamya Quadra rawr nyoprr"
+
+#: src/backend/fonts.rs
+msgid "The font has no family name"
+msgstr "Nya nyamya myaa myan niaumiu mewmya"
+
+#: src/backend/game_details.rs
+msgid "Place {place_id} doesn't belong to a game"
+msgstr "Nyonya {place_id} mrrmew nyunmrah nyo nyu myanyo"
+
+#: src/backend/game_details.rs
+msgid "Roblox has no details for game {universe_id}"
+msgstr "Roblox myaa myan nyamrrp nyaa myanyo {universe_id}"
+
+#: src/backend/gpus.rs
+msgid "Vulkan isn't installed"
+msgstr "Vulkan niau maow"
+
+#: src/backend/gpus.rs
+msgid "Unknown GPU"
+msgstr "Myumrah GPU"
+
+#: src/backend/handlers.rs
+msgid "Open Roblox links with Quadra"
+msgstr "Nyun Roblox nyumyaa myao Quadra"
+
+#: src/backend/handlers.rs
+msgid "Open Roblox Studio links with Quadra"
+msgstr "Nyun Roblox Studio nyumyaa myao Quadra"
+
+#: src/backend/handlers.rs
+msgid "Open place files with Quadra"
+msgstr "Nyun nyonya nyunyo myao Quadra"
+
+#: src/backend/handlers.rs
+msgid "roblox:// and roblox-player: links, like Play buttons on the website"
+msgstr "roblox:// myu roblox-player: nyumyaa, nyonyu Prrnyu miaumlem nyoo nya niaunyan"
+
+#: src/backend/handlers.rs
+msgid "roblox-studio: and roblox-studio-auth: links, like Edit in Studio and signing in"
+msgstr "roblox-studio: myu roblox-studio-auth: nyumyaa, nyonyu Myamyaa mew Studio myu signing mew"
+
+#: src/backend/handlers.rs
+msgid "Opens Roblox links with Quadra"
+msgstr "Nyumiu Roblox nyumyaa myao Quadra"
+
+#: src/backend/handlers.rs
+msgid "Opens Roblox Studio links with Quadra"
+msgstr "Nyumiu Roblox Studio nyumyaa myao Quadra"
+
+#: src/backend/handlers.rs
+msgid "Opens Roblox places in Roblox Studio with Quadra"
+msgstr "Nyumiu Roblox purrnyam mew Roblox Studio myao Quadra"
+
+#: src/backend/handlers.rs
+msgid "Couldn't add the place file types to {path}"
+msgstr "Mya miumew nya nyonya mrr nyunmiu nyo {path} ;w;"
+
+#: src/backend/handlers.rs
+msgid "Couldn't run update-mime-database to register place files"
+msgstr "Mya mewmyu update-mime-database nyo nyaanyu nyonya nyunyo ;w;"
+
+#: src/backend/handlers.rs
+msgid "update-mime-database couldn't register place files"
+msgstr "update-mime-database mya nyaanyu nyonya nyunyo"
+
+#: src/backend/launch.rs
+msgid "Couldn't start {get_program}"
+msgstr "Mya mewmiu {get_program} ;w;"
+
+#: src/backend/launch.rs
+msgid "Roblox crashed soon after starting with new mods, so Quadra set them aside: {value}. You can turn them back on in Settings."
+msgstr "Roblox mlemmyu mrrpurr miaumya myaomrr myao myumew brrpmya, mrah Quadra nyumew miuprr nyaanyo: {value}. Mrow rawr myarawr miuprr mewnya nyoo mew Settings. ;w;"
+
+#: src/backend/launch.rs
+msgid "{name} isn't running."
+msgstr "{name} niau nyomyu. >w<"
+
+#: src/backend/launch.rs
+msgid "Couldn't pass the sign-in to Roblox"
+msgstr "Mya nyapurr nya sign-in nyo Roblox ;w;"
+
+#: src/backend/launch.rs
+msgid "{program} isn't installed, or isn't in PATH."
+msgstr "{program} niau maow, miu niau mew PATH. >w<"
+
+#: src/backend/launch.rs
+msgid "The launch wrapper has a quote that's never closed."
+msgstr "Nya nyammya nyanyun myaa nyu mrahnyaa nyunmlem mewniau closed. >w<"
+
+#: src/backend/mime_defaults.rs
+msgid "Couldn't read {path}"
+msgstr "Mya nyoprr {path} ;w;"
+
+#: src/backend/mime_defaults.rs
+msgid "Couldn't understand {path}"
+msgstr "Mya nyanyaw {path} ;w;"
+
+#: src/backend/mime_defaults.rs
+msgid "Couldn't save {path}"
+msgstr "Mya mrrprr {path} ;w;"
+
+#: src/backend/mods/crash_guard.rs
+msgid "{unit} already exists in the modifications folder."
+msgstr "{unit} nyanyon purrmrah mew nya nyumyu prrmya. >w<"
+
+#: src/backend/mods/folder_overlay.rs
+msgid "Place custom files here to override Roblox content.\nFor example: textures/Cursors/KeyboardMouse/ArrowCursor.png\nor sounds/ouch.ogg\nName a file like ouch_Delete.ogg to remove the original sounds/ouch.ogg.\n"
+msgstr "Nyonya miau nyunyo nyamyaa nyo mrowmyu Roblox maowmlem.\nNyaa mrahmyan: textures/Cursors/KeyboardMouse/ArrowCursor.png\nmiu sounds/ouch.ogg\nMewmya nyu mrr nyonyu ouch_Delete.ogg nyo remove nya nyannyon sounds/ouch.ogg.\n"
+
+#: src/backend/mods.rs
+msgid "Couldn't undo the previous mods"
+msgstr "Mya mrahmyaa nya myaonyon brrpmya ;w;"
+
+#: src/backend/mods.rs
+#: src/tui/sections.rs
+msgid "death sound"
+msgstr "nyomyan nyawnya"
+
+#: src/backend/mods.rs
+#: src/tui/sections.rs
+msgid "classic movement sounds"
+msgstr "mrrnyon nyonmya mrownya"
+
+#: src/backend/mods.rs
+msgid "modifications folder"
+msgstr "nyumyu prrmya"
+
+#: src/backend/mods.rs
+msgid "Couldn't record the applied mods"
+msgstr "Mya nyuunyam nya myaamyu brrpmya ;w;"
+
+#: src/backend/prefix.rs
+msgid "`rosemary prefix update` installs it"
+msgstr "`rosemary prefix update` mewmrah nyan"
+
+#: src/backend/prefix.rs
+msgid "There's already a prefix called {taken}."
+msgstr "Brrpnyan nyanyon nyu purr miaunyo {taken}. >w<"
+
+#: src/backend/prefix.rs
+msgid "A prefix needs a name."
+msgstr "Nyu purr mewnyo nyu mewmya. >w<"
+
+#: src/backend/prefix.rs
+msgid "A prefix name can have at most {max} characters."
+msgstr "Nyu purr mewmya rawr mrrpnya prrnyam miumeow {max} rawrmrr. >w<"
+
+#: src/backend/prefix.rs
+msgid "A prefix name can't contain slashes or control characters."
+msgstr "Nyu purr mewmya myuprr nyawmlem nyunnyan miu nyubrrp rawrmrr. >w<"
+
+#: src/backend/prefix.rs
+msgid "A prefix name can't start with a dot."
+msgstr "Nyu purr mewmya myuprr mewmiu myao nyu nyanprr. >w<"
+
+#: src/backend/prefix.rs
+msgid "Updating the Darwin base to {newer_release}"
+msgstr "Miunyun nya Darwin mrrmiu nyo {newer_release}"
+
+#: src/backend/prefix.rs
+msgid "Couldn't start {rosemary}"
+msgstr "Mya mewmiu {rosemary} ;w;"
+
+#: src/backend/prefix.rs
+msgid "`rosemary prefix info` failed ({status}):\n{trim}"
+msgstr "`rosemary prefix info` meownyo ({status}):\n{trim}"
+
+#: src/backend/prefix.rs
+msgid "`rosemary prefix {action}` failed ({status}):\n{value}"
+msgstr "`rosemary prefix {action}` meownyo ({status}):\n{value}"
+
+#: src/backend/quadra_rosemary.rs
+msgid "Finding the latest Rosemary"
+msgstr "Nyomrrp nya nyaanya Rosemary"
+
+#: src/backend/quadra_rosemary.rs
+msgid "No Quadra build of Rosemary has been released for {arch} computers yet. Install Rosemary yourself or with Butter instead."
+msgstr "Myan Quadra nyamyan nyaw Rosemary myaa maowmew brrpnyon nyaa {arch} myaonyu nyomiu. Myumya Rosemary nyawnyon miu myao Butter nyamnya. >w<"
+
+#: src/backend/quadra_rosemary.rs
+msgid "Rosemary {version} isn't installed."
+msgstr "Rosemary {version} niau maow. >w<"
+
+#: src/backend/quadra_rosemary.rs
+msgid "Finding the checksum of Rosemary {version}"
+msgstr "Nyomrrp nya nyawmyu nyaw Rosemary {version}"
+
+#: src/backend/quadra_rosemary.rs
+msgid "Rosemary {version} has no \"{package}\" package. Choose another package in Settings."
+msgstr "Rosemary {version} myaa myan \"{package}\" nyonyaa. Mrrmya nyomrah nyonyaa mew Settings. >w<"
+
+#: src/backend/quadra_rosemary.rs
+msgid "Rosemary {version} can't use this system's libraries. It needs WebKitGTK 6.0, libcurl, libxkbcommon, zlib and glibc 2.39 or newer. Install them, or choose a package that bundles its libraries."
+msgstr "Rosemary {version} myuprr mrrp nyao myannyu nyunmya. Nyan mewnyo WebKitGTK 6.0, libcurl, libxkbcommon, zlib myu glibc 2.39 miu myaamiu. Myumya miuprr, miu mrrmya nyu nyonyaa prrnyo nyonyon brrp nyunmya. >w<"
+
+#: src/backend/quadra_rosemary.rs
+msgid "Rosemary {version}'s checksums don't list {name}, so it wasn't installed."
+msgstr "Rosemary {version}'mrahprr mewnyun miumiau mrrnyu {name}, mrah nyan mewnyuu maow. >w<"
+
+#: src/backend/quadra_rosemary.rs
+msgid "Downloading Rosemary {version}"
+msgstr "Prrmyao Rosemary {version}"
+
+#: src/backend/quadra_rosemary.rs
+msgid "Verifying Rosemary"
+msgstr "Nyonnyun Rosemary"
+
+#: src/backend/quadra_rosemary.rs
+msgid "The Rosemary download is damaged: its SHA-256 is {checksum}, but {expected_checksum} was expected."
+msgstr "Nya Rosemary prrmyu prr mrowmlem: brrp SHA-256 prr {checksum}, nyoomya {expected_checksum} nyomlem mrahnyon. >w<"
+
+#: src/backend/quadra_rosemary.rs
+msgid "Unpacking Rosemary {version}"
+msgstr "Miaunyu Rosemary {version}"
+
+#: src/backend/quadra_rosemary.rs
+msgid "The Rosemary AppImage is empty."
+msgstr "Nya Rosemary AppImage prr myaamya. >w<"
+
+#: src/backend/quadra_rosemary.rs
+msgid "The Rosemary download has no {file}."
+msgstr "Nya Rosemary prrmyu myaa myan {file}. >w<"
+
+#: src/backend/quadra_rosemary.rs
+msgid "Couldn't unpack {path}"
+msgstr "Mya myamrah {path} ;w;"
+
+#: src/backend/quadra_rosemary.rs
+msgid "Refused to unpack {path}: it points outside the archive."
+msgstr "Purrmyu nyo myamrah {path}: nyan rawrnyam rawrmyan nya nyaamyu. >w<"
+
+#: src/backend/regions.rs
+msgid "Couldn't ask RoValra for servers in the region"
+msgstr "Mya nyanmew RoValra nyaa prrnyaa mew nya mrrnyan ;w;"
+
+#: src/backend/req_agent.rs
+msgid "Couldn't get {url}"
+msgstr "Mya myaomew {url} ;w;"
+
+#: src/backend/roblox.rs
+msgid "Couldn't check for the latest {name} version"
+msgstr "Mya nyuumya nyaa nya nyaanya {name} myumrr ;w;"
+
+#: src/backend/roblox.rs
+msgid "Downloading the {name} {version} update"
+msgstr "Prrmyao nya {name} {version} nyamrah"
+
+#: src/backend/roblox.rs
+msgid "Downloading {name} {version}"
+msgstr "Prrmyao {name} {version}"
+
+#: src/backend/roblox.rs
+msgid "Updating {name} to {version}"
+msgstr "Miunyun {name} nyo {version}"
+
+#: src/backend/roblox.rs
+msgid "Installing {name} {version}"
+msgstr "Nyuumrr {name} {version}"
+
+#: src/backend/roblox.rs
+msgid "Couldn't unpack the {name} download"
+msgstr "Mya myamrah nya {name} prrmyu ;w;"
+
+#: src/backend/roblox.rs
+msgid "The {name} download has no {file}."
+msgstr "Nya {name} prrmyu myaa myan {file}. >w<"
+
+#: src/backend/roblox.rs
+msgid "Checking for {name} updates"
+msgstr "Mrahmrr nyaa {name} mrrmyu"
+
+#: src/backend/roblox_settings/document.rs
+msgid "The file ends in the middle of a section."
+msgstr "Nya mrr purrprr mew nya myanyuu nyaw nyu myannyan. >w<"
+
+#: src/backend/roblox_settings/document.rs
+msgid "The file ends in the middle of a tag."
+msgstr "Nya mrr purrprr mew nya myanyuu nyaw nyu nyunprr. >w<"
+
+#: src/backend/roblox_settings/document.rs
+msgid "A tag is closed but was never opened."
+msgstr "Nyu nyunprr prr closed nyoomya nyomlem mewniau nyunnyam. >w<"
+
+#: src/backend/roblox_settings/document.rs
+msgid "The file is incomplete."
+msgstr "Nya mrr prr purrnyun. >w<"
+
+#: src/backend/roblox_settings/document.rs
+msgid "The file has no {SETTINGS_ITEM_CLASS}."
+msgstr "Nya mrr myaa myan {SETTINGS_ITEM_CLASS}. >w<"
+
+#: src/backend/roblox_settings.rs
+msgid "Close Roblox before changing its settings, or it would overwrite them."
+msgstr "Close Roblox myunyu meownyan brrp settings, miu nyan nyoomiu mrahnyun miuprr. >w<"
+
+#: src/backend/roblox_settings.rs
+msgid "Roblox hasn't created its settings file in this prefix yet."
+msgstr "Roblox maowmiu myanmyu brrp settings mrr mew nyao purr nyomiu. >w<"
+
+#: src/backend/roblox_settings.rs
+msgid "Couldn't change Roblox's settings in {file}"
+msgstr "Mya myanyaa Roblox's settings mew {file} ;w;"
+
+#: src/backend/roblox_settings.rs
+msgid "The file has no {name} setting."
+msgstr "Nya mrr myaa myan {name} prrmrrp. >w<"
+
+#: src/backend/roblox_settings.rs
+msgid "{value} isn't a valid value for {name}."
+msgstr "{value} niau nyu maownyaa mrrpnyo nyaa {name}. >w<"
+
+#: src/backend/runners.rs
+#: src/state/rosemary_options.rs
+msgid "System"
+msgstr "Mlemmya"
+
+#: src/backend/runners.rs
+msgid "Custom ({path_for_display})"
+msgstr "Miau ({path_for_display})"
+
+#: src/backend/server_location.rs
+msgid "The location lookup failed"
+msgstr "Nya myanyam mrowmrah meownyo"
+
+#: src/backend/server_location.rs
+msgid "ipinfo.io doesn't know where {address} is"
+msgstr "ipinfo.io mrrmew myunyao myaomiu {address} prr"
+
+#: src/backend/server_location.rs
+msgid "Server joined"
+msgstr "Miumya myabrrp"
+
+#: src/backend/server_location.rs
+msgid "Your server is located in {location}"
+msgstr "Meow miumya prr nyaomyan mew {location}"
+
+#: src/backend/themes.rs
+msgid "The theme file has no name"
+msgstr "Nya myamyu mrr myaa myan mewmya"
+
+#: src/backend/themes.rs
+msgid "Couldn't make Quadra's themes folder"
+msgstr "Mya myapurr Quadra's nyunyuu prrmya ;w;"
+
+#: src/backend/themes.rs
+msgid "Couldn't copy the theme"
+msgstr "Mya nyanyu nya myamyu ;w;"
+
+#: src/backend/themes.rs
+msgid "Couldn't find the file for the theme {name}"
+msgstr "Mya brrpnya nya mrr nyaa nya myamyu {name} ;w;"
+
+#: src/backend/themes.rs
+msgid "The file is too big to be a theme"
+msgstr "Nya mrr prr myanyao mlemprr nyo mewmrr nyu myamyu"
+
+#: src/backend/themes.rs
+msgid "needs a name up to 60 characters long"
+msgstr "mewnyo nyu mewmya nyunyaa nyo 60 rawrmrr mrowprr"
+
+#: src/backend/themes.rs
+msgid "needs a size in pixels, like 12px"
+msgstr "mewnyo nyu mewmlem mew mrrpnyam, nyonyu 12px"
+
+#: src/backend/themes.rs
+msgid "needs a plain font family name"
+msgstr "mewnyo nyu nyaonyo nyamya niaumiu mewmya"
+
+#: src/backend/themes.rs
+msgid "needs a colour or a gradient"
+msgstr "mewnyo nyu rawrmiu miu nyu mlemnyon"
+
+#: src/backend/themes.rs
+msgid "isn't a colour Quadra understands"
+msgstr "niau nyu rawrmiu Quadra myaamyao"
+
+#: src/backend/themes.rs
+msgid "The file doesn't set any theme properties, like --window or --accent."
+msgstr "Nya mrr mrrmew nyumew mewnyaa myamyu mrownyu, nyonyu --window miu --accent. >w<"
+
+#: src/backend/themes.rs
+msgid "None of its properties could be used: {value}"
+msgstr "Mrrnyoo nyaw brrp mrownyu mrrmiau mewmrr miaunya: {value}"
+
+#: src/backend/updater/appimage.rs
+msgid "The AppImage has no folder"
+msgstr "Nya AppImage myaa myan prrmya"
+
+#: src/backend/updater/appimage.rs
+msgid "Quadra can't write to {folder}. Move the AppImage to a folder you own, or download the new one from the releases page."
+msgstr "Quadra myuprr rawrnyo nyo {folder}. Myumlem nya AppImage nyo nyu prrmya mrow nyaprr, miu prrmyu nya myumew prrnya mlem nya nyanyam myumiu. >w<"
+
+#: src/backend/updater/appimage.rs
+msgid "This release has no checksums, so Quadra won't install it."
+msgstr "Nyao meowmyan myaa myan mewnyun, mrah Quadra meownyaa myumya nyan. >w<"
+
+#: src/backend/updater/appimage.rs
+msgid "Downloading Quadra {version}"
+msgstr "Prrmyao Quadra {version}"
+
+#: src/backend/updater/appimage.rs
+msgid "Checking the download"
+msgstr "Mrahmrr nya prrmyu"
+
+#: src/backend/updater/appimage.rs
+msgid "The release's checksums don't list {file_name}"
+msgstr "Nya purrnyu mewnyun miumiau mrrnyu {file_name}"
+
+#: src/backend/updater/appimage.rs
+msgid "The downloaded {file_name} doesn't match its checksum, so it wasn't installed."
+msgstr "Nya nyawnyu {file_name} mrrmew myuniau brrp nyawmyu, mrah nyan mewnyuu maow. >w<"
+
+#: src/backend/updater/appimage.rs
+msgid "Couldn't replace {running_appimage}"
+msgstr "Mya myaanyan {running_appimage} ;w;"
+
+#: src/backend/updater/release.rs
+msgid "Couldn't check GitHub for new Quadra releases"
+msgstr "Mya nyuumya GitHub nyaa myumew Quadra nyanyam ;w;"
+
+#: src/backend/updater/release.rs
+msgid "Couldn't download the release's checksums"
+msgstr "Mya prrmyu nya purrnyu mewnyun ;w;"
+
+#: src/backend/updater.rs
+msgid "Updates come from Flatpak, not from Quadra itself"
+msgstr "Mrrmyu mrrmlem mlem Flatpak, nyumya mlem Quadra nyonyan"
+
+#: src/backend/updater.rs
+msgid "Updates come from wherever you installed Quadra"
+msgstr "Mrrmyu mrrmlem mlem nyuunyon mrow maow Quadra"
+
+#: src/backend/updater.rs
+msgid "Checking for updates…"
+msgstr "Mrahmrr nyaa mrrmyu… ~nya"
+
+#: src/backend/updater.rs
+msgid "Version {version} is available"
+msgstr "Myumrr {version} prr prrmew"
+
+#: src/backend/updater.rs
+msgid "Quadra is up to date"
+msgstr "Quadra prr nyunyaa nyo nyamaow"
+
+#: src/backend/updater.rs
+msgid "Couldn't check for updates"
+msgstr "Mya nyuumya nyaa mrrmyu ;w;"
+
+#: src/backend/updater.rs
+msgid "Close Roblox and wait for Quadra to finish before updating."
+msgstr "Close Roblox myu nyarawr nyaa Quadra nyo nyawmiu myunyu miunyun. >w<"
+
+#: src/backend/updater.rs
+msgid "Quadra updated, but couldn't restart itself ({error}). Open it again to use the new version."
+msgstr "Quadra miaunyan, nyoomya mya myanmya nyonyan ({error}). Nyun nyan myunyo nyo mrrp nya myumew myumrr. >w<"
+
+#: src/backend.rs
+msgid "Setting up the prefix"
+msgstr "Prrmrrp nyunyaa nya purr"
+
+#: src/backend.rs
+msgid "Finding the latest {name} version"
+msgstr "Nyomrrp nya nyaanya {name} myumrr"
+
+#: src/backend.rs
+msgid "Close Roblox before installing a Rosemary version."
+msgstr "Close Roblox myunyu nyuumrr nyu Rosemary myumrr. >w<"
+
+#: src/backend.rs
+msgid "Close Roblox before removing a Rosemary version."
+msgstr "Close Roblox myunyu removing nyu Rosemary myumrr. >w<"
+
+#: src/backend.rs
+msgid "Removing Rosemary {removed_version}"
+msgstr "Removing Rosemary {removed_version}"
+
+#: src/backend.rs
+msgid "Installing the Darwin base"
+msgstr "Nyuumrr nya Darwin mrrmiu"
+
+#: src/backend.rs
+msgid "Repairing the prefix"
+msgstr "Myannyun nya purr"
+
+#: src/backend.rs
+msgid "Updating the Darwin base"
+msgstr "Miunyun nya Darwin mrrmiu"
+
+#: src/backend.rs
+msgid "That name is already taken."
+msgstr "Prrnyo mewmya prr nyanyon brrpnyaa. >w<"
+
+#: src/backend.rs
+msgid "Quadra is busy, try again when it is idle."
+msgstr "Quadra prr nyaoprr, nyamlem myunyo miunyo nyan prr mrrnyao. >w<"
+
+#: src/backend.rs
+msgid "Creating the prefix {name}"
+msgstr "Myaanyon nya purr {name}"
+
+#: src/backend.rs
+msgid "Only prefixes you created can be deleted."
+msgstr "Miunya myanmrr mrow myanmyu rawr mewmrr deleted. >w<"
+
+#: src/backend.rs
+msgid "Close Roblox before deleting a prefix."
+msgstr "Close Roblox myunyu deleting nyu purr. >w<"
+
+#: src/backend.rs
+msgid "Deleting the prefix {name}"
+msgstr "Deleting nya purr {name}"
+
+#: src/backend.rs
+msgid "Collecting diagnostics"
+msgstr "Nyaonyun mrrnyam"
+
+#: src/backend.rs
+msgid "The selected runner can't be found. Choose another one in Settings."
+msgstr "Nya nyonmrr myunya myuprr mewmrr mlemnyo. Mrrmya nyomrah prrnya mew Settings. >w<"
+
+#: src/backend.rs
+msgid "Applying mods"
+msgstr "Nyawnyan brrpmya"
+
+#: src/backend.rs
+msgid "The runner chosen for Studio can't be found. Choose another one in Settings."
+msgstr "Nya myunya niaunyo nyaa Studio myuprr mewmrr mlemnyo. Mrrmya nyomrah prrnya mew Settings. >w<"
+
+#: src/backend.rs
+msgid "{executable} isn't an executable file, so it can't be used as a runner."
+msgstr "{executable} niau nyaomya miaumrr mrr, mrah nyan myuprr mewmrr miaunya nyuu nyu myunya. >w<"
+
+#: src/backend.rs
+msgid "Close Roblox before adding an AppImage."
+msgstr "Close Roblox myunyu myanmrah nyaomya AppImage. >w<"
+
+#: src/backend.rs
+msgid "Close Roblox before removing an AppImage."
+msgstr "Close Roblox myunyu removing nyaomya AppImage. >w<"
+
+#: src/backend.rs
+msgid "Removing {removed_runner}"
+msgstr "Removing {removed_runner}"
+
+#: src/backend.rs
+msgid "The selected runner isn't installed. Install it first."
+msgstr "Nya nyonmrr myunya niau maow. Myumya nyan nyaamya. >w<"
+
+#: src/pages/home/logs_button.rs
+msgid "Show Logs"
+msgstr "Nyon Myanyoo"
+
+#: src/pages/home/playtime_label.rs
+msgid "Played for {format_playtime}"
+msgstr "Prrbrrp nyaa {format_playtime}"
+
+#: src/pages/servers/history_group.rs
+msgid "Unknown location"
+msgstr "Myumrah myanyam"
+
+#: src/pages/servers/history_group.rs
+msgid "Server history"
+msgstr "Miumya prrmrah"
+
+#: src/pages/servers/history_group.rs
+msgid "Servers you joined with Quadra. Rejoining asks Roblox for the same server, and Roblox picks a new one if it has closed."
+msgstr "Prrnyaa mrow myabrrp myao Quadra. Nyamnyun nyawmew Roblox nyaa nya prrnyoo miumya, myu Roblox myaonyo nyu myumew prrnya nyunya nyan myaa closed. >w<"
+
+#: src/pages/servers/history_group.rs
+msgid "Clear history"
+msgstr "Clear prrmrah"
+
+#: src/pages/servers/history_group.rs
+msgid "No servers yet"
+msgstr "Myan prrnyaa nyomiu"
+
+#: src/pages/servers/history_group.rs
+msgid "Games you join will show up here."
+msgstr "Myannyo mrow nyomyaa rawrmya nyon nyunyaa nyamyaa. >w<"
+
+#: src/pages/servers/history_group.rs
+msgid "Place {id}"
+msgstr "Nyonya {id}"
+
+#: src/pages/servers/history_group.rs
+msgid "Rejoin"
+msgstr "Nyawnyam"
+
+#: src/pages/servers/join_by_link_row.rs
+msgid "Join a game by ID or roblox.com link"
+msgstr "Nyomyaa nyu myanyo myunyaa ID miu roblox.com nyanyo"
+
+#: src/pages/servers/mod.rs
+msgid "Joining"
+msgstr "Nyunmyan"
+
+#: src/pages/servers/mod.rs
+msgid "With a preferred region, games started from this page join a server there, picked from RoValra's server list (apis.rovalra.com). RoValra sees the game and the region, not your account."
+msgstr "Myao nyu mrrpnyu mrrnyan, myannyo myaonyan mlem nyao myumiu nyomyaa nyu miumya nyonmiu, brrpnyam mlem RoValra's miumya mrrnyu (apis.rovalra.com). RoValra miunyoo nya myanyo myu nya mrrnyan, nyumya meow myanyon. >w<"
+
+#: src/pages/servers/mod.rs
+msgid "Unavailable for now"
+msgstr "Myunyaw nyaa mewmyao"
+
+#: src/pages/servers/region_row.rs
+msgid "No preference"
+msgstr "Myan nyawmrr"
+
+#: src/pages/servers/region_row.rs
+msgid "Preferred region"
+msgstr "Mrrpnyu mrrnyan"
+
+#: src/pages/servers/time_since.rs
+msgid "{max} min ago"
+msgstr "{max} min miunyam"
+
+#: src/pages/servers/time_since.rs
+msgid "{hours} h ago"
+msgstr "{hours} h miunyam"
+
+#: src/pages/servers/time_since.rs
+msgid "1 day ago"
+msgstr "1 nyonmew miunyam"
+
+#: src/pages/servers/time_since.rs
+msgid "{days} days ago"
+msgstr "{days} nyomaow miunyam"
+
+#: src/pages/settings/about.rs
+msgid "A bootstrapper for the macOS Roblox Player and Studio, running on Linux through Rosemary."
+msgstr "Nyu nyammyao nyaa nya macOS Roblox Player myu Studio, nyomyu nyoo Linux myumrrp Rosemary. >w<"
+
+#: src/pages/settings/account.rs
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/pages/settings/account.rs
+msgid "Roblox account"
+msgstr "Roblox myanyon"
+
+#: src/pages/settings/account.rs
+msgid "Account"
+msgstr "Myanyon"
+
+#: src/pages/settings/account.rs
+msgid "Signed in. The session is stored only on this computer"
+msgstr "Miunyan mew. Nya myanyun prr myunyuu miunya nyoo nyao mrownyan"
+
+#: src/pages/settings/account.rs
+msgid "Not signed in"
+msgstr "Nyumya miunyan mew"
+
+#: src/pages/settings/account.rs
+msgid "Sign out of Roblox?"
+msgstr "Sign out nyaw Roblox? owo"
+
+#: src/pages/settings/account.rs
+msgid "Quadra deletes the saved session. You'll sign in again the next time you play."
+msgstr "Quadra deletes nya mrowmya myanyun. Brrpmlem sign mew myunyo nya mrrpmya myunyoo mrow prrnyu. >w<"
+
+#: src/pages/settings/advanced.rs
+msgid "⚠️ Advanced settings\nThese options can break Quadra or Roblox if misconfigured. Only change them if you know what you're doing."
+msgstr "⚠️ Mlemnya settings\nMrahmya miumrah rawr break Quadra miu Roblox nyunya myaamew. Miunya myanyaa miuprr nyunya mrow myunyao myamyan mewnyan prrmiau. >w<"
+
+#: src/pages/settings/appearance.rs
+#: src/pages/settings/fast_flags.rs
+#: src/pages/settings/roblox_settings/choices.rs
+#: src/state/mods.rs
+#: src/state/rosemary_options.rs
+msgid "Default"
+msgstr "Nyomew"
+
+#: src/pages/settings/appearance.rs
+msgid "Appearance"
+msgstr "Nyuunyu"
+
+#: src/pages/settings/appearance.rs
+msgid "How Quadra itself looks"
+msgstr "Myaonya Quadra nyonyan miuniau"
+
+#: src/pages/settings/appearance.rs
+msgid "Theme"
+msgstr "Myamyu"
+
+#: src/pages/settings/appearance.rs
+msgid "Text size (%)"
+msgstr "Purrmya mewmlem (%)"
+
+#: src/pages/settings/appearance.rs
+msgid "Scales the text in Quadra's own windows"
+msgstr "Myaamlem nya purrmya mew Quadra's nyaprr nyumrrp"
+
+#: src/pages/settings/appearance.rs
+msgid "Animated backgrounds"
+msgstr "Nyuunyan nyonyaw"
+
+#: src/pages/settings/appearance.rs
+msgid "Plays the theme's animation behind the window. Off saves power; restart Quadra after turning it on"
+msgstr "Mrowmyaa nya nyoonyan nyunyun nyonmrah nya mrrnya. Nyunyam myannyaa mrahmiu; myanmya Quadra miaumya rawrnyan nyan nyoo"
+
+#: src/pages/settings/appearance.rs
+msgid "Background picture"
+msgstr "Miunyaa miaumyan"
+
+#: src/pages/settings/appearance.rs
+msgid "Import a theme"
+msgstr "Mewprr nyu myamyu"
+
+#: src/pages/settings/appearance.rs
+msgid "A CSS file that sets --window, --accent and friends"
+msgstr "Nyu CSS mrr prrnyo miumrow --window, --accent myu mlemmyan"
+
+#: src/pages/settings/appearance.rs
+msgid "Remove this theme"
+msgstr "Remove nyao myamyu"
+
+#: src/pages/settings/appearance.rs
+msgid "Deletes the imported file from Quadra's themes folder"
+msgstr "Deletes nya nyonyun mrr mlem Quadra's nyunyuu prrmya"
+
+#: src/pages/settings/appearance.rs
+msgid "Couldn't remove the theme: {error}"
+msgstr "Mya remove nya myamyu: {error} ;w;"
+
+#: src/pages/settings/appearance.rs
+msgid "Interface font"
+msgstr "Nyamiu nyamya"
+
+#: src/pages/settings/appearance.rs
+msgid "Choose an imported .ttf or .otf, or import another"
+msgstr "Mrrmya nyaomya nyonyun .ttf miu .otf, miu mewprr nyomrah"
+
+#: src/pages/settings/appearance.rs
+msgid "Import a font…"
+msgstr "Mewprr nyu nyamya… ~nya"
+
+#: src/pages/settings/appearance.rs
+msgid "Remove this font"
+msgstr "Remove nyao nyamya"
+
+#: src/pages/settings/appearance.rs
+msgid "Couldn't remove the font: {error}"
+msgstr "Mya remove nya nyamya: {error} ;w;"
+
+#: src/pages/settings/appearance.rs
+msgid "Couldn't import {path}: {error}"
+msgstr "Mya mewprr {path}: {error} ;w;"
+
+#: src/pages/settings/bound_rows.rs
+msgid "None"
+msgstr "Mrrnyoo"
+
+#: src/pages/settings/butter_access.rs
+msgid "Show how"
+msgstr "Nyon myaonya"
+
+#: src/pages/settings/butter_access.rs
+msgid "Looking for Butter runners?"
+msgstr "Nyoomyu nyaa Butter mewnyon? owo"
+
+#: src/pages/settings/butter_access.rs
+msgid "Quadra runs as a Flatpak, so it can only list the runners Butter installed once you allow it."
+msgstr "Quadra mrrnyo nyuu nyu Flatpak, mrah nyan rawr miunya mrrnyu nya mewnyon Butter maow nyumlem mrow mewnyoo nyan. >w<"
+
+#: src/pages/settings/butter_access.rs
+msgid "Let Quadra see Butter runners"
+msgstr "Nyoonya Quadra myamlem Butter mewnyon"
+
+#: src/pages/settings/butter_access.rs
+msgid "Run this in a terminal to let Quadra read the runners Butter installed, then restart Quadra:"
+msgstr "Mewmyu nyao mew nyu myamrr nyo nyoonya Quadra nyoprr nya mewnyon Butter maow, miunyu myanmya Quadra:"
+
+#: src/pages/settings/controller_access.rs
+msgid "Enable controller support"
+msgstr "Maownyo nyoonyun miumrrp"
+
+#: src/pages/settings/controller_access.rs
+msgid "Quadra runs as a Flatpak, so it needs your permission to see controllers."
+msgstr "Quadra mrrnyo nyuu nyu Flatpak, mrah nyan mewnyo meow niaunyun nyo myamlem mrrmyao. >w<"
+
+#: src/pages/settings/controller_access.rs
+msgid "Let Quadra see controllers"
+msgstr "Nyoonya Quadra myamlem mrrmyao"
+
+#: src/pages/settings/controller_access.rs
+msgid "Run this in a terminal to let Quadra and Roblox use your controllers, then restart Quadra:"
+msgstr "Mewmyu nyao mew nyu myamrr nyo nyoonya Quadra myu Roblox mrrp meow mrrmyao, miunyu myanmya Quadra:"
+
+#: src/pages/settings/controller_access.rs
+msgid "Stop Quadra from seeing controllers"
+msgstr "Stop Quadra mlem nyammlem mrrmyao"
+
+#: src/pages/settings/controller_access.rs
+msgid "Run this in a terminal to take away Quadra's access to your devices, then restart Quadra:"
+msgstr "Mewmyu nyao mew nyu myamrr nyo nyumrow myaoprr Quadra's mlemmrah nyo meow nyaamyan, miunyu myanmya Quadra:"
+
+#: src/pages/settings/custom_flags/flag_rows.rs
+msgid "Remove this flag"
+msgstr "Remove nyao prrmlem"
+
+#: src/pages/settings/custom_flags/mod.rs
+msgid "Any other FastFlag, written as NAME=value. Roblox only honours allowlisted flags."
+msgstr "Mewnyaa prrmyan FastFlag, myaamrr nyuu NAME=value. Roblox miunya nyanmyan maownyun myanya. >w<"
+
+#: src/pages/settings/custom_flags/mod.rs
+msgid "FastFlags for Roblox Studio, written as NAME=value."
+msgstr "FastFlags nyaa Roblox Studio, myaamrr nyuu NAME=value. >w<"
+
+#: src/pages/settings/custom_flags/mod.rs
+msgid "Add a flag"
+msgstr "Miumew nyu prrmlem"
+
+#: src/pages/settings/custom_flags/mod.rs
+msgid "Import flags from JSON"
+msgstr "Mewprr myanya mlem JSON"
+
+#: src/pages/settings/custom_flags/mod.rs
+#: src/pages/settings/custom_flags/transfer.rs
+msgid "Import"
+msgstr "Mewprr"
+
+#: src/pages/settings/custom_flags/mod.rs
+msgid "Export flags as JSON"
+msgstr "Nyanyan myanya nyuu JSON"
+
+#: src/pages/settings/custom_flags/mod.rs
+msgid "Export"
+msgstr "Nyanyan"
+
+#: src/pages/settings/custom_flags/mod.rs
+msgid "Custom flags"
+msgstr "Miau myanya"
+
+#: src/pages/settings/custom_flags/transfer.rs
+msgid "Import FastFlags"
+msgstr "Mewprr FastFlags"
+
+#: src/pages/settings/custom_flags/transfer.rs
+msgid "Paste JSON like {\"FlagName\": value}. The flags are added to your current ones."
+msgstr "Maowmyaa JSON nyonyu {\"FlagName\": value}. Nya myanya myaprr niaunya nyo meow mewbrrp myamrow. >w<"
+
+#: src/pages/settings/custom_flags/transfer.rs
+msgid "Couldn't import the flags: {error}"
+msgstr "Mya mewprr nya myanya: {error} ;w;"
+
+#: src/pages/settings/custom_flags/transfer.rs
+msgid "Export FastFlags"
+msgstr "Nyanyan FastFlags"
+
+#: src/pages/settings/custom_flags/transfer.rs
+msgid "Copy your flags or save them to a file."
+msgstr "Nyanyu meow myanya miu mrrprr miuprr nyo nyu mrr. >w<"
+
+#: src/pages/settings/custom_flags/transfer.rs
+msgid "Save to file…"
+msgstr "Mrrprr nyo mrr… ~nya"
+
+#: src/pages/settings/custom_flags/transfer.rs
+msgid "Copy"
+msgstr "Nyanyu"
+
+#: src/pages/settings/custom_flags/transfer.rs
+msgid "Save FastFlags"
+msgstr "Mrrprr FastFlags"
+
+#: src/pages/settings/custom_flags/transfer.rs
+msgid "Couldn't save to {path}: {error}"
+msgstr "Mya mrrprr nyo {path}: {error} ;w;"
+
+#: src/pages/settings/discord_access.rs
+msgid "Quadra couldn't find Discord running, so this allows every Discord app it supports. To allow only yours, open Discord and turn this on again."
+msgstr "Quadra mya brrpnya Discord nyomyu, mrah nyao nyanmrah nyamnyo Discord nyunnya nyan niaunyon. Nyo mewnyoo miunya nyaamrah, nyun Discord myu myarawr nyao nyoo myunyo. >w<"
+
+#: src/pages/settings/discord_access.rs
+msgid "Quadra found {value} running, but runs as a Flatpak, so it can't reach it yet."
+msgstr "Quadra mlemnyo {value} nyomyu, nyoomya mrrnyo nyuu nyu Flatpak, mrah nyan myuprr nyammiu nyan nyomiu. >w<"
+
+#: src/pages/settings/discord_access.rs
+msgid " and "
+msgstr " myu "
+
+#: src/pages/settings/discord_access.rs
+msgid "Let Quadra reach Discord"
+msgstr "Nyoonya Quadra nyammiu Discord"
+
+#: src/pages/settings/discord_access.rs
+msgid "{found} Run this in a terminal to allow it, then restart Quadra:"
+msgstr "{found} Mewmyu nyao mew nyu myamrr nyo mewnyoo nyan, miunyu myanmya Quadra:"
+
+#: src/pages/settings/environment_variables.rs
+msgid "Add a variable"
+msgstr "Miumew nyu nyonyam"
+
+#: src/pages/settings/environment_variables.rs
+msgid "Environment variables"
+msgstr "Maowmrr nyomyao"
+
+#: src/pages/settings/environment_variables.rs
+msgid "Extra variables passed to Rosemary when Roblox starts, written as NAME=value."
+msgstr "Brrpmyaa nyomyao nyoonyam nyo Rosemary miunyo Roblox nyamew, myaamrr nyuu NAME=value. >w<"
+
+#: src/pages/settings/environment_variables.rs
+msgid "Pass this variable to Rosemary"
+msgstr "Nyapurr nyao nyonyam nyo Rosemary"
+
+#: src/pages/settings/environment_variables.rs
+msgid "Remove this variable"
+msgstr "Remove nyao nyonyam"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Geometry"
+msgstr "Nyamnyon"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Level of detail switching distance"
+msgstr "Miumyaa nyaw nyoomrah nyamyao myannya"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Level 1 to 2 switching distance"
+msgstr "Miumyaa 1 nyo 2 nyamyao myannya"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Level 2 to 3 switching distance"
+msgstr "Miumyaa 2 nyo 3 nyamyao myannya"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Level 3 to 4 switching distance"
+msgstr "Miumyaa 3 nyo 4 nyamyao myannya"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Rendering"
+msgstr "Mlemnyun"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Handle Alt+Enter fullscreen manually"
+msgstr "Nyuumrah Alt+Enter niaumrr myannyon"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Override texture quality"
+msgstr "Mrowmyu miaumyu prrmrr"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Texture quality"
+msgstr "Miaumyu prrmrr"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Antialiasing samples"
+msgstr "Mrahmyao nyamnyan"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Disable DPI scaling"
+msgstr "Miunyon DPI mlemnyan"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Gray sky"
+msgstr "Nyumaow purrmew"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Pause the voxelizer"
+msgstr "Meowmyaa nya myaonyun"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Graphics quality level"
+msgstr "Myamiu prrmrr miumyaa"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Maximum grass distance"
+msgstr "Brrpmyan nyonnyo myannya"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Minimum grass distance"
+msgstr "Mrrpmyan nyonnyo myannya"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "User interface"
+msgstr "Nyunyoo nyamiu"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Grass movement with reduced motion"
+msgstr "Nyonnyo nyonmya myao nyuumyan mrrbrrp"
+
+#: src/pages/settings/fast_flags.rs
+msgid "On"
+msgstr "Nyoo"
+
+#: src/pages/settings/fast_flags.rs
+msgid "Off"
+msgstr "Nyunyam"
+
+#: src/pages/settings/fast_flags.rs
+msgid "View the allowlist"
+msgstr "Nyammyaa nya nyannya"
+
+#: src/pages/settings/fast_flags.rs
+msgid "Roblox only applies flags on its allowlist. Quadra writes the flags you set to ClientAppSettings.json each time Roblox starts."
+msgstr "Roblox miunya myubrrp myanya nyoo brrp nyannya. Quadra nyoomlem nya myanya mrow nyumew nyo ClientAppSettings.json nyanyao myunyoo Roblox nyamew. >w<"
+
+#: src/pages/settings/fast_flags.rs
+msgid "Enter a whole number, or leave it empty for the default"
+msgstr "Enter nyu myaanya mewnyu, miu prrniau nyan myaamya nyaa nya nyomew"
+
+#: src/pages/settings/general.rs
+#: src/quadra.rs
+msgid "Quadra"
+msgstr "Quadra"
+
+#: src/pages/settings/general.rs
+msgid "When Quadra starts"
+msgstr "Miunyo Quadra nyamew"
+
+#: src/pages/settings/general.rs
+msgid "Settings stay available from the system tray"
+msgstr "Settings prrpurr prrmew mlem nya mlemmya mewpurr"
+
+#: src/pages/settings/general.rs
+msgid "Run in the background"
+msgstr "Mewmyu mew nya miunyaa"
+
+#: src/pages/settings/general.rs
+msgid "Keep Quadra in the system tray after its window closes"
+msgstr "Miunyao Quadra mew nya mlemmya mewpurr miaumya brrp mrrnya closes"
+
+#: src/pages/settings/general.rs
+msgid "Advanced settings"
+msgstr "Mlemnya settings"
+
+#: src/pages/settings/general.rs
+msgid "Only enable if you know what you're doing."
+msgstr "Miunya maownyo nyunya mrow myunyao myamyan mewnyan prrmiau. >w<"
+
+#: src/pages/settings/general.rs
+msgid "Show what you're playing"
+msgstr "Nyon myamyan mewnyan mrrnyaa"
+
+#: src/pages/settings/general.rs
+msgid "Show the Roblox game you're in on your Discord profile"
+msgstr "Nyon nya Roblox myanyo mewnyan mew nyoo meow Discord niaumyan"
+
+#: src/pages/settings/general.rs
+msgid "Discord"
+msgstr "Discord"
+
+#: src/pages/settings/integration.rs
+msgid "App menu"
+msgstr "Nyunnya nyonyoo"
+
+#: src/pages/settings/integration.rs
+msgid "Adds entries to your app menu. The Roblox and Roblox Studio entries start them straight away, showing only their progress while they open."
+msgstr "Niaumew nyunmyu nyo meow nyunnya nyonyoo. Nya Roblox myu Roblox Studio nyunmyu mewmiu miuprr miaunyon myaoprr, nyonnyan miunya nyumyan nyaonyon nyuprr rawrnya nyun. >w<"
+
+#: src/pages/settings/integration.rs
+msgid "Links and files"
+msgstr "Nyumyaa myu nyunyo"
+
+#: src/pages/settings/integration.rs
+msgid "Makes Quadra the app your system uses for these."
+msgstr "Nyunnyo Quadra nya nyunnya meow mlemmya mrrmyaa nyaa mrahmya. >w<"
+
+#: src/pages/settings/integration.rs
+#: src/pages/settings/rosemary/appimages.rs
+#: src/pages/settings/rosemary/versions.rs
+msgid "Remove"
+msgstr "Remove"
+
+#: src/pages/settings/integration.rs
+msgid "Add"
+msgstr "Miumew"
+
+#: src/pages/settings/interface.rs
+msgid "Not available in the Flatpak, which can't manage Quadra's shortcut"
+msgstr "Nyumya prrmew mew nya Flatpak, nyaomiu myuprr myaanyam Quadra's miumyu"
+
+#: src/pages/settings/interface.rs
+msgid "Use TUI launcher"
+msgstr "Mrrp TUI nyanmya"
+
+#: src/pages/settings/interface.rs
+msgid "Your Quadra shortcut opens the terminal interface instead of this window"
+msgstr "Meow Quadra miumyu nyumiu nya myamrr nyamiu nyamnya nyaw nyao mrrnya"
+
+#: src/pages/settings/interface.rs
+msgid "Switch"
+msgstr "Nyamyu"
+
+#: src/pages/settings/interface.rs
+msgid "Use the graphical interface"
+msgstr "Mrrp nya myamyao nyamiu"
+
+#: src/pages/settings/interface.rs
+msgid "Your Quadra shortcut opens the terminal interface. Switch back to open this window again"
+msgstr "Meow Quadra miumyu nyumiu nya myamrr nyamiu. Nyamyu mewnya nyo nyun nyao mrrnya myunyo"
+
+#: src/pages/settings/interface.rs
+msgid "Switch back"
+msgstr "Nyamyu mewnya"
+
+#: src/pages/settings/interface.rs
+msgid "Use the TUI launcher?"
+msgstr "Mrrp nya TUI nyanmya? owo"
+
+#: src/pages/settings/interface.rs
+msgid "Your Quadra shortcut will open the terminal interface instead of this window. Running quadra without options still opens this window, and you can switch back from the terminal interface's settings."
+msgstr "Meow Quadra miumyu rawrmya nyun nya myamrr nyamiu nyamnya nyaw nyao mrrnya. Nyomyu quadra nyumrah miumrah myumyan nyumiu nyao mrrnya, myu mrow rawr nyamyu mewnya mlem nya myamrr meownyun settings. >w<"
+
+#: src/pages/settings/interface.rs
+msgid "Couldn't open the terminal interface: {error}"
+msgstr "Mya nyun nya myamrr nyamiu: {error} ;w;"
+
+#: src/pages/settings/launch_wrapper.rs
+msgid "Programs that start Rosemary, like gamemoderun or gamescope -f --. They can be chained."
+msgstr "Myaanyu prrnyo mewmiu Rosemary, nyonyu gamemoderun miu gamescope -f --. Rawrnya rawr mewmrr mrahmyu. >w<"
+
+#: src/pages/settings/launch_wrapper.rs
+msgid "Launch wrapper"
+msgstr "Nyammya nyanyun"
+
+#: src/pages/settings/mangohud.rs
+msgid "Show an overlay with the frame rate, frame times and GPU usage"
+msgstr "Nyon nyaomya brrpmyu myao nya prrmyaa nyomya, prrmyaa purrnyaa myu GPU nyuunyaa"
+
+#: src/pages/settings/mangohud.rs
+msgid "Install MangoHud for Flatpak"
+msgstr "Myumya MangoHud nyaa Flatpak"
+
+#: src/pages/settings/mangohud.rs
+msgid "Quadra runs as a Flatpak, so it can't use the MangoHud installed on your system. Install the MangoHud Flatpak extension, then restart Quadra:\n\n{FLATPAK_INSTALL_COMMAND}"
+msgstr "Quadra mrrnyo nyuu nyu Flatpak, mrah nyan myuprr mrrp nya MangoHud maow nyoo meow mlemmya. Myumya nya MangoHud Flatpak nyaanyun, miunyu myanmya Quadra:\n\n{FLATPAK_INSTALL_COMMAND}"
+
+#: src/pages/settings/mod.rs
+msgid "General"
+msgstr "Myaomyu"
+
+#: src/pages/settings/mod.rs
+msgid "Mods"
+msgstr "Brrpmya"
+
+#: src/pages/settings/mod.rs
+#: src/state/client.rs
+msgid "Studio"
+msgstr "Studio"
+
+#: src/pages/settings/mod.rs
+msgid "Integration"
+msgstr "Prrnyaw"
+
+#: src/pages/settings/mod.rs
+msgid "Advanced"
+msgstr "Mlemnya"
+
+#: src/pages/settings/mods/cursors.rs
+msgid "Cursor style"
+msgstr "Myanyan nyanmiu"
+
+#: src/pages/settings/mods/cursors.rs
+msgid "Replaces the mouse cursors inside the game"
+msgstr "Mrahnyu nya maowmya myamrrp meownya nya myanyo"
+
+#: src/pages/settings/mods/cursors.rs
+msgid "Custom cursor"
+msgstr "Miau myanyan"
+
+#: src/pages/settings/mods/cursors.rs
+msgid "Cursors"
+msgstr "Myamrrp"
+
+#: src/pages/settings/mods/folder.rs
+msgid "Use the modifications folder"
+msgstr "Mrrp nya nyumyu prrmya"
+
+#: src/pages/settings/mods/folder.rs
+msgid "Overlays its files onto the Roblox client when it starts"
+msgstr "Nyunnyon brrp nyunyo nyamrow nya Roblox nyaomrah miunyo nyan nyamew"
+
+#: src/pages/settings/mods/folder.rs
+msgid "Open"
+msgstr "Nyun"
+
+#: src/pages/settings/mods/folder.rs
+msgid "Modifications folder"
+msgstr "Nyumyu prrmya"
+
+#: src/pages/settings/mods/folder.rs
+msgid "Drop your own textures, sounds and models here"
+msgstr "Brrpprr meow nyaprr nyannyu, mrownya myu mrahnyam nyamyaa"
+
+#: src/pages/settings/mods/folder.rs
+msgid "User modifications"
+msgstr "Nyunyoo nyumyu"
+
+#: src/pages/settings/mods/folder.rs
+msgid "Couldn't open the modifications folder: {error}"
+msgstr "Mya nyun nya nyumyu prrmya: {error} ;w;"
+
+#: src/pages/settings/mods/set_aside.rs
+msgid "Set aside by the crash guard"
+msgstr "Nyumew nyaanyo myunyaa nya mrahnyo nyaniau"
+
+#: src/pages/settings/mods/set_aside.rs
+msgid "Roblox crashed soon after these were added, so they are no longer applied."
+msgstr "Roblox mlemmyu mrrpurr miaumya mrahmya nyanmyaa niaunya, mrah rawrnya myaprr myan meowmrah myaamyu. ;w;"
+
+#: src/pages/settings/mods/set_aside.rs
+msgid "Re-enable"
+msgstr "Myumyao-enable"
+
+#: src/pages/settings/mods/set_aside.rs
+msgid "Couldn't re-enable {unit_name}: {error}"
+msgstr "Mya myumyao-enable {unit_name}: {error} ;w;"
+
+#: src/pages/settings/mods/sounds.rs
+msgid "Death sound"
+msgstr "Nyomyan nyawnya"
+
+#: src/pages/settings/mods/sounds.rs
+msgid "The sound played when your character resets or dies"
+msgstr "Nya nyawnya prrbrrp miunyo meow maownyon mrownyam miu mrrmaow"
+
+#: src/pages/settings/mods/sounds.rs
+msgid "Custom death sound"
+msgstr "Miau nyomyan nyawnya"
+
+#: src/pages/settings/mods/sounds.rs
+msgid "Sounds"
+msgstr "Mrownya"
+
+#: src/pages/settings/mods/sounds.rs
+msgid "Classic movement sounds"
+msgstr "Mrrnyon nyonmya mrownya"
+
+#: src/pages/settings/mods/typography.rs
+msgid "Font"
+msgstr "Nyamya"
+
+#: src/pages/settings/mods/typography.rs
+msgid "Replaces the text font inside the game"
+msgstr "Mrahnyu nya purrmya nyamya meownya nya myanyo"
+
+#: src/pages/settings/mods/typography.rs
+msgid "Custom font"
+msgstr "Miau nyamya"
+
+#: src/pages/settings/mods/typography.rs
+msgid "Typography"
+msgstr "Myanyaw"
+
+#: src/pages/settings/privacy.rs
+msgid "Block Roblox telemetry"
+msgstr "Mewrawr Roblox purrmrr"
+
+#: src/pages/settings/privacy.rs
+msgid "Makes Roblox's telemetry and crash-upload hosts unreachable. Applies the next time Roblox starts"
+msgstr "Nyunnyo Roblox's purrmrr myu mrahnyo-upload rawrmyaa nyaamyao. Myubrrp nya mrrpmya myunyoo Roblox nyamew"
+
+#: src/pages/settings/privacy.rs
+msgid "Privacy"
+msgstr "Mrrpmyu"
+
+#: src/pages/settings/roblox_settings/choices.rs
+#: src/state/rosemary_packages.rs
+#: src/state.rs
+msgid "Automatic"
+msgstr "Nyunnyu"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Performance"
+msgstr "Meowmrr"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Balanced"
+msgstr "Maownyan"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Quality"
+msgstr "Prrmrr"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Classic"
+msgstr "Mrrnyon"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Follow"
+msgstr "Maownya"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Orbital"
+msgstr "Purrmyan"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Camera toggle"
+msgstr "Nyam nyunyan"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Keyboard and mouse"
+msgstr "Meowmyu myu maowmya"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Click to move"
+msgstr "Nyawmya nyo myumlem"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Mouse lock switch"
+msgstr "Maowmya maowprr nyamyu"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Card"
+msgstr "Nyooprr"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "List"
+msgstr "Mrrnyu"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Medium"
+msgstr "Nyaanyam"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Large"
+msgstr "Niaumyaa"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Larger"
+msgstr "Maowmrah"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Largest"
+msgstr "Myaomyan"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Comfort"
+msgstr "Mrrmrah"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Normal"
+msgstr "Nyannyam"
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Expert"
+msgstr "Rawrmrah"
+
+#: src/pages/settings/roblox_settings/choices.rs
+#: src/pages/settings/roblox_settings/frame_rate.rs
+msgid "Custom"
+msgstr "Miau"
+
+#: src/pages/settings/roblox_settings/frame_rate.rs
+msgid "Press Enter to apply"
+msgstr "Meowmya Enter nyo mrrrawr"
+
+#: src/pages/settings/roblox_settings/frame_rate.rs
+msgid "Enter a whole number from 1 to 2147483647"
+msgstr "Enter nyu myaanya mewnyu mlem 1 nyo 2147483647"
+
+#: src/pages/settings/roblox_settings/frame_rate.rs
+msgid "Frame rate limit"
+msgstr "Prrmyaa nyomya myumyaa"
+
+#: src/pages/settings/roblox_settings/frame_rate.rs
+msgid "Frames per second"
+msgstr "Mrownyo mewnyam miunyuu"
+
+#: src/pages/settings/roblox_settings/frame_rate.rs
+msgid "Custom frame rate limit"
+msgstr "Miau prrmyaa nyomya myumyaa"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Roblox settings"
+msgstr "Roblox settings"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Roblox hasn't saved any settings in this prefix yet. Play once, then come back."
+msgstr "Roblox maowmiu mrowmya mewnyaa settings mew nyao purr nyomiu. Prrnyu nyumlem, miunyu mrrmlem mewnya. >w<"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Quadra couldn't read Roblox's settings file: {reason}"
+msgstr "Quadra mya nyoprr Roblox's settings mrr: {reason}"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Close Roblox to change these. It overwrites its settings file while it runs."
+msgstr "Close Roblox nyo myanyaa mrahmya. Nyan meownyu brrp settings mrr nyuprr nyan mrrnyo. >w<"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "The settings Roblox keeps in its GlobalBasicSettings file. Change them while Roblox is closed. Some may have no effect."
+msgstr "Nya settings Roblox mrrniau mew brrp GlobalBasicSettings mrr. Myanyaa miuprr nyuprr Roblox prr closed. Nyopurr nyoomew mrrpnya myan nyawnyo. >w<"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Graphics and display"
+msgstr "Myamiu myu myunyon"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Graphics quality"
+msgstr "Myamiu prrmrr"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "The level Roblox applies when it next starts"
+msgstr "Nya miumyaa Roblox myubrrp miunyo nyan mrrpmya nyamew"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Manual quality preference"
+msgstr "Mrowmiu prrmrr nyawmrr"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Has no effect while graphics quality is automatic"
+msgstr "Myaa myan nyawnyo nyuprr myamiu prrmrr prr nyunnyu"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Current quality level"
+msgstr "Mewbrrp prrmrr miumyaa"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "A separate value from graphics quality, on its own scale"
+msgstr "Nyu nyunmrr mrrpnyo mlem myamiu prrmrr, nyoo brrp nyaprr nyannyaa"
+
+#: src/pages/settings/roblox_settings/mod.rs
+#: src/tui/roblox_rows.rs
+msgid "Fullscreen"
+msgstr "Niaumrr"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Show performance stats"
+msgstr "Nyon meowmrr myanmiu"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Audio"
+msgstr "Prrrawr"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Volume (%)"
+msgstr "Mrahnya (%)"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Voice chat volume (%)"
+msgstr "Mewmyan prrmiu mrahnya (%)"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Party voice volume (%)"
+msgstr "Nyaamiu mewmyan mrahnya (%)"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Camera and movement"
+msgstr "Nyam myu nyonmya"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Camera mode"
+msgstr "Nyam nyamrr"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Custom camera mode"
+msgstr "Miau nyam nyamrr"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Stored separately from camera mode"
+msgstr "Myunyuu nyuunyun mlem nyam nyamrr"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Movement mode"
+msgstr "Nyonmya nyamrr"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Control mode"
+msgstr "Nyubrrp nyamrr"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Mouse lock switch lets you toggle locking the mouse"
+msgstr "Maowmya maowprr nyamyu nyunyao mrow nyunyan nyoomyan nya maowmya"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Invert vertical camera"
+msgstr "Meowmiu nyonnyu nyam"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Camera sensitivity"
+msgstr "Nyam nyumrr"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "First person sensitivity (X)"
+msgstr "Nyaamya nyomrr nyumrr (X)"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "First person sensitivity (Y)"
+msgstr "Nyaamya nyomrr nyumrr (Y)"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Third person sensitivity (X)"
+msgstr "Mewmyaa nyomrr nyumrr (X)"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Third person sensitivity (Y)"
+msgstr "Mewmyaa nyomrr nyumrr (Y)"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Gamepad"
+msgstr "Nyunyon"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Gamepad camera sensitivity"
+msgstr "Nyunyon nyam nyumrr"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Vibration strength (%)"
+msgstr "Niaunyu mlemnyu (%)"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Interface and chat"
+msgstr "Nyamiu myu prrmiu"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Show chat"
+msgstr "Nyon prrmiu"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Show the player list"
+msgstr "Nyon nya player mrrnyu"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Show player names"
+msgstr "Nyon player nyuniau"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Show badge notifications"
+msgstr "Nyon miurawr nyaamew"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "People page layout"
+msgstr "Mrrnyuu myumiu nyabrrp"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Chat translation"
+msgstr "Prrmiu miumyao"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Chat translation toggle"
+msgstr "Prrmiu miumyao nyunyan"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "UI navigation key"
+msgstr "UI maownyu nyaonya"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Disable all tutorials"
+msgstr "Miunyon nyamprr rawrnyu"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Accessibility"
+msgstr "Mewnyaw"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Text size"
+msgstr "Purrmya mewmlem"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Background transparency (%)"
+msgstr "Miunyaa nyunyaw (%)"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "100 is the default, 0 makes backgrounds solid"
+msgstr "100 prr nya nyomew, 0 nyunnyo nyonyaw nyunnyaa"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Reduce motion"
+msgstr "Prrnyuu mrrbrrp"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Read aloud"
+msgstr "Nyoprr nyorawr"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "VR comfort"
+msgstr "VR mrrmrah"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Comfort preset"
+msgstr "Mrrmrah myamew"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Custom lets the options be set one by one"
+msgstr "Miau nyunyao nya miumrah mewmrr nyumew prrnya myunyaa prrnya"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Vignette"
+msgstr "Myunyun"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Smooth rotation"
+msgstr "Myunyan prrnyun"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Third person follow camera"
+msgstr "Mewmyaa nyomrr maownya nyam"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Custom preset: vignette"
+msgstr "Miau myamew: myunyun"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Custom preset: smooth rotation"
+msgstr "Miau myamew: myunyan prrnyun"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Custom preset: third person follow camera"
+msgstr "Miau myamew: mewmyaa nyomrr maownya nyam"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "On-screen profiler"
+msgstr "Nyoo-screen mrrnyun"
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Profiler web server"
+msgstr "Mrrnyun myanyu miumya"
+
+#: src/pages/settings/roblox_settings/rows.rs
+msgid "Other"
+msgstr "Prrmyan"
+
+#: src/pages/settings/rosemary/appimages.rs
+msgid "Rosemary AppImages you added. Quadra runs its own unpacked copy of each."
+msgstr "Rosemary AppImages mrow niaunya. Quadra mrrnyo brrp nyaprr nyaomrr nyanyu nyaw nyanyao. >w<"
+
+#: src/pages/settings/rosemary/appimages.rs
+#: src/pages/settings/rosemary/versions.rs
+msgid "Use"
+msgstr "Mrrp"
+
+#: src/pages/settings/rosemary/appimages.rs
+msgid "Remove {name}"
+msgstr "Remove {name}"
+
+#: src/pages/settings/rosemary/appimages.rs
+msgid "Remove {name}?"
+msgstr "Remove {name}? owo"
+
+#: src/pages/settings/rosemary/appimages.rs
+msgid "Only Quadra's unpacked copy is removed, not the AppImage you chose."
+msgstr "Miunya Quadra's nyaomrr nyanyu prr removed, nyumya nya AppImage mrow myamiau. >w<"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "Prefixes"
+msgstr "Myanmrr"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "The Darwin filesystem Roblox runs in. Each one has its own Roblox sign-in, settings and files."
+msgstr "Nya Darwin mrrpnyun Roblox mrrnyo mew. Nyanyao prrnya myaa brrp nyaprr Roblox sign-in, settings myu nyunyo. >w<"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "Delete the prefix {name}"
+msgstr "Delete nya purr {name}"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "Delete the prefix {name}?"
+msgstr "Delete nya purr {name}? owo"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "The Roblox sign-in, settings and files inside it are deleted."
+msgstr "Nya Roblox sign-in, settings myu nyunyo meownya nyan myaprr deleted. >w<"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "Delete"
+msgstr "Delete"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "Create a prefix"
+msgstr "Nyuunyo nyu purr"
+
+#: src/pages/settings/rosemary/prefixes.rs
+#: src/pages/settings/rosemary/runtime.rs
+#: src/pages/settings/rosemary/version_status.rs
+#: src/pages/settings/rosemary/versions.rs
+msgid "Install"
+msgstr "Myumya"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "Repair"
+msgstr "Maownyam"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "Prefix status"
+msgstr "Purr miubrrp"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "Darwin base not installed"
+msgstr "Darwin mrrmiu nyumya maow"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "Darwin base {newer_darwin_base} is available, it installs when you play"
+msgstr "Darwin mrrmiu {newer_darwin_base} prr prrmew, nyan mewmrah miunyo mrow prrnyu"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "Darwin base installed"
+msgstr "Darwin mrrmiu maow"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "Choose a file or AppImage…"
+msgstr "Mrrmya nyu mrr miu AppImage… ~nya"
+
+#: src/pages/settings/rosemary/runtime.rs
+#: src/pages/settings/studio.rs
+msgid "Runner"
+msgstr "Myunya"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "Rosemary"
+msgstr "Rosemary"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "Which Rosemary runs Roblox."
+msgstr "Nyaomiu Rosemary mrrnyo Roblox. >w<"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "Rosemary isn't installed"
+msgstr "Rosemary niau maow"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "Install the latest Quadra's Rosemary to run Roblox."
+msgstr "Myumya nya nyaanya Quadra's Rosemary nyo mewmyu Roblox. >w<"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "A newer Rosemary is available"
+msgstr "Nyu myaamiu Rosemary prr prrmew"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "Rosemary {newer_version} installs when you play, or update now."
+msgstr "Rosemary {newer_version} mewmrah miunyo mrow prrnyu, miu nyamrah mewmyao. >w<"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "Choose a Rosemary runner"
+msgstr "Mrrmya nyu Rosemary myunya"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "Use as runner"
+msgstr "Mrrp nyuu myunya"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "The latest Quadra's Rosemary will be installed when you play."
+msgstr "Nya nyaanya Quadra's Rosemary rawrmya mewmrr maow miunyo mrow prrnyu. >w<"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "The Rosemary build that runs Roblox."
+msgstr "Nya Rosemary nyamyan prrnyo mrrnyo Roblox. >w<"
+
+#: src/pages/settings/rosemary/version_status.rs
+msgid "In use"
+msgstr "Mew mrrp"
+
+#: src/pages/settings/rosemary/version_status.rs
+msgid "In use by Roblox Studio"
+msgstr "Mew mrrp myunyaa Roblox Studio"
+
+#: src/pages/settings/rosemary/version_status.rs
+msgid "Not installed"
+msgstr "Nyumya maow"
+
+#: src/pages/settings/rosemary/version_status.rs
+msgid "No {label} package"
+msgstr "Myan {label} nyonyaa"
+
+#: src/pages/settings/rosemary/version_status.rs
+msgid ", in use"
+msgstr ", mew mrrp"
+
+#: src/pages/settings/rosemary/version_status.rs
+msgid ", in use by Roblox Studio"
+msgstr ", mew mrrp myunyaa Roblox Studio"
+
+#: src/pages/settings/rosemary/version_status.rs
+msgid ", the Quadra runner uses it"
+msgstr ", nya Quadra myunya mrrmyaa nyan"
+
+#: src/pages/settings/rosemary/version_status.rs
+msgid "Installed ({label}){usage}"
+msgstr "Maow ({label}){usage}"
+
+#: src/pages/settings/rosemary/version_status.rs
+msgid "Switch to {label}"
+msgstr "Nyamyu nyo {label}"
+
+#: src/pages/settings/rosemary/versions.rs
+msgid "Versions"
+msgstr "Nyoomrr"
+
+#: src/pages/settings/rosemary/versions.rs
+msgid "Releases of Quadra's Rosemary. The Quadra runner uses the newest one installed and updates itself. Use a version to stay on it."
+msgstr "Nyanyam nyaw Quadra's Rosemary. Nya Quadra myunya mrrmyaa nya myannyam prrnya maow myu mrrmyu nyonyan. Mrrp nyu myumrr nyo prrpurr nyoo nyan. >w<"
+
+#: src/pages/settings/rosemary/versions.rs
+msgid "Package"
+msgstr "Nyonyaa"
+
+#: src/pages/settings/rosemary/versions.rs
+msgid "Remove Rosemary {name}"
+msgstr "Remove Rosemary {name}"
+
+#: src/pages/settings/rosemary/versions.rs
+msgid "Remove Rosemary {version}?"
+msgstr "Remove Rosemary {version}? owo"
+
+#: src/pages/settings/rosemary/versions.rs
+msgid "You can install it again as long as it's in the list of releases."
+msgstr "Mrow rawr myumya nyan myunyo nyuu mrowprr nyuu prrnyao mew nya mrrnyu nyaw nyanyam. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Renderer"
+msgstr "Nyanmrr"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "The graphics API used for Rosemary. Use OpenGL if you have older hardware."
+msgstr "Nya myamiu API miaunya nyaa Rosemary. Mrrp OpenGL nyunya mrow mrrpnya nyawmyaa nyammrr. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "GPU"
+msgstr "GPU"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "The graphics card Metal runs on through Vulkan."
+msgstr "Nya myamiu nyooprr Metal mrrnyo nyoo myumrrp Vulkan. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Vulkan presentation mode"
+msgstr "Vulkan mrowmrr nyamrr"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "How frames are shown on screen. Immediate turns V-Sync off."
+msgstr "Myaonya mrownyo myaprr nyonnyaa nyoo prrnyan. Brrpnyu niaunyaa V-Sync nyunyam. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Limit FPS to the refresh rate"
+msgstr "Myumyaa FPS nyo nya miumrr nyomya"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Roblox draws one frame per refresh, as on a Mac: the Refresh rate below if set, else the monitor's. Less GPU load and power."
+msgstr "Roblox myumiau prrnya prrmyaa mewnyam miumrr, nyuu nyoo nyu Mac: nya Miumrr nyomya myurawr nyunya nyumew, mrrpprr nya nyonnya. Nyawprr GPU mewnyao myu mrahmiu. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Fast color blending"
+msgstr "Miauprr nyamiau nyuumyu"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Faster shaders, but fog and colors can look slightly different."
+msgstr "Nyuumiu rawrmyu, nyoomya nyonprr myu purrmiu rawr nyanyoo nyamnyu nyaonyu. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "OpenGL swap interval"
+msgstr "OpenGL miupurr maowmyu"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Used instead of the presentation mode with the OpenGL renderer."
+msgstr "Miaunya nyamnya nyaw nya mrowmrr nyamrr myao nya OpenGL nyanmrr. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Graphics"
+msgstr "Myamiu"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Rosemary options for how Roblox draws to the screen."
+msgstr "Rosemary miumrah nyaa myaonya Roblox myumiau nyo nya prrnyan. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Title bar"
+msgstr "Brrpnyo nyumyao"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Mac-style shows Roblox's menus inside the title bar."
+msgstr "Mac-style nyuunya Roblox's mrrmyan meownya nya brrpnyo nyumyao. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Show Roblox's menus"
+msgstr "Nyon Roblox's mrrmyan"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "The Roblox, Edit and Window menus. Their shortcuts keep working when hidden."
+msgstr "Nya Roblox, Myamyaa myu Mrrnya mrrmyan. Nyumyan mrrpmrr miunyao mewmrrp miunyo nyawmrah. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Command key"
+msgstr "Command nyaonya"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "The key Roblox sees as ⌘ Command."
+msgstr "Nya nyaonya Roblox miunyoo nyuu ⌘ Command. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Ctrl for editing shortcuts"
+msgstr "Ctrl nyaa nyonmyu mrrpmrr"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Ctrl+A, C, V, X, Y and Z act as their ⌘ Command versions."
+msgstr "Ctrl+A, C, V, X, Y myu Z myanmew nyuu nyumyan ⌘ Command nyoomrr. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Plain Ctrl+click"
+msgstr "Nyaonyo Ctrl+nyawmya"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Treat Ctrl+left click as a left click instead of a right click."
+msgstr "Miaunyaa Ctrl+miumlem nyawmya nyuu nyu miumlem nyawmya nyamnya nyaw nyu nyoonyo nyawmya. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Input &amp; windows"
+msgstr "Nyoniau &amp; nyumrrp"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Rosemary options for the keyboard, mouse and window."
+msgstr "Rosemary miumrah nyaa nya meowmyu, maowmya myu mrrnya. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Open web pages in a separate window"
+msgstr "Nyun myanyu miumyan mew nyu nyunmrr mrrnya"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Try this if Roblox's web pages are blank or freeze. Works with Quadra's Rosemary."
+msgstr "Nyamlem nyao nyunya Roblox's myanyu miumyan myaprr nyurawr miu niaumrah. Mrownyaa myao Quadra's Rosemary. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "This build of Quadra doesn't include the web page window."
+msgstr "Nyao nyamyan nyaw Quadra mrrmew nyonmyan nya myanyu myumiu mrrnya. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Force web page compositing"
+msgstr "Myaniau myanyu myumiu mrrnyaw"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Try this if Roblox's web pages are blank or flicker."
+msgstr "Nyamlem nyao nyunya Roblox's myanyu miumyan myaprr nyurawr miu nyammyan. >w<"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "The monitor's"
+msgstr "Nya nyonnya"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Refresh rate (Hz)"
+msgstr "Miumrr nyomya (Hz)"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "The refresh rate Roblox is told the display has. Default's to the monitor's refresh rate."
+msgstr "Nya miumrr nyomya Roblox prr myupurr nya myunyon myaa. Mrownyon nyo nya nyonnya miumrr nyomya. >w<"
+
+#: src/pages/settings/search.rs
+msgid "Search settings"
+msgstr "Mrahmlem settings"
+
+#: src/pages/settings/search.rs
+msgid "No settings match “{query}”"
+msgstr "Myan settings myuniau “{query}”"
+
+#: src/pages/settings/session.rs
+msgid "Hide Quadra while playing"
+msgstr "Nyonyao Quadra nyuprr mrrnyaa"
+
+#: src/pages/settings/session.rs
+msgid "Closes the window once Roblox opens. Quadra quits with the game"
+msgstr "Closes nya mrrnya nyumlem Roblox nyumiu. Quadra quits myao nya myanyo"
+
+#: src/pages/settings/session.rs
+msgid "Open Quadra after Roblox exits"
+msgstr "Nyun Quadra miaumya Roblox mewmiau"
+
+#: src/pages/settings/session.rs
+msgid "Show playtime"
+msgstr "Nyon mlemmrr"
+
+#: src/pages/settings/session.rs
+msgid "Show your total Roblox playtime on the home page"
+msgstr "Nyon meow rawrnyaa Roblox mlemmrr nyoo nya purrnya myumiu"
+
+#: src/pages/settings/session.rs
+msgid "Notify of server location"
+msgstr "Nyonyuu nyaw miumya myanyam"
+
+#: src/pages/settings/session.rs
+msgid "Looks up where your server is through ipinfo.io and shows a notification. ipinfo.io is sent the server's address and sees your own"
+msgstr "Miuniau nyunyaa myaomiu meow miumya prr myumrrp ipinfo.io myu nyuunya nyu myanmyao. ipinfo.io prr prrmrow nya purrnyon mrrpmlem myu miunyoo meow nyaprr"
+
+#: src/pages/settings/session.rs
+msgid "While playing"
+msgstr "Nyuprr mrrnyaa"
+
+#: src/pages/settings/session.rs
+msgid "Limit CPU cores"
+msgstr "Myumyaa CPU nyomiau"
+
+#: src/pages/settings/session.rs
+msgid "Experimental. 0 lets Roblox use every core"
+msgstr "Mlemmyao. 0 nyunyao Roblox mrrp nyamnyo mrowmew"
+
+#: src/pages/settings/session.rs
+msgid "Video memory (MB)"
+msgstr "Purrnyo nyobrrp (MB)"
+
+#: src/pages/settings/session.rs
+msgid "Tells Roblox how much video memory you have. 0 detects it. Raise it if textures look blurry on an integrated GPU"
+msgstr "Mrrpnyaa Roblox myaonya myumeow purrnyo nyobrrp mrow mrrpnya. 0 myaamyan nyan. Nyamnyaa nyan nyunya nyannyu nyanyoo myaomrah nyoo nyaomya rawrnyun GPU"
+
+#: src/pages/settings/studio.rs
+msgid "The Rosemary that runs Roblox Studio."
+msgstr "Nya Rosemary prrnyo mrrnyo Roblox Studio. >w<"
+
+#: src/pages/settings/studio.rs
+msgid "These settings apply to Roblox Studio only. Everything else is shared."
+msgstr "Mrahmya settings mrrrawr nyo Roblox Studio miunya. Brrpnyun mrrpprr prr nyanmlem. >w<"
+
+#: src/pages/settings/support.rs
+msgid "Deletes the downloaded interface updates and assets. Your sign-in is kept, and the next launch downloads them again"
+msgstr "Deletes nya nyawnyu nyamiu mrrmyu myu mrrpmiu. Meow sign-in prr nyuuprr, myu nya mrrpmya nyammya brrpmrr miuprr myunyo"
+
+#: src/pages/settings/support.rs
+msgid "Collect"
+msgstr "Nyammyu"
+
+#: src/pages/settings/support.rs
+msgid "Diagnostics"
+msgstr "Mrrnyam"
+
+#: src/pages/settings/support.rs
+msgid "Save your settings, hardware details and recent Roblox log for a bug report. Cookies and join tickets are removed"
+msgstr "Mrrprr meow settings, nyammrr nyamrrp myu niaunyam Roblox myunyam nyaa nyu myanprr meownyam. Meowmlem myu nyomyaa purrnyan myaprr removed"
+
+#: src/pages/settings/support.rs
+msgid "Roblox cache"
+msgstr "Roblox niaumya"
+
+#: src/pages/settings/support.rs
+msgid "Cleared {bytes_per_megabyte} MB"
+msgstr "Cleared {bytes_per_megabyte} MB"
+
+#: src/pages/settings/support.rs
+msgid "About Quadra"
+msgstr "Nyunmyaa Quadra"
+
+#: src/pages/settings/support.rs
+msgid "Support"
+msgstr "Miumrrp"
+
+#: src/pages/settings/theme_gallery.rs
+#: src/state.rs
+msgid "Grid"
+msgstr "Mewmaow"
+
+#: src/pages/settings/theme_gallery.rs
+#: src/state.rs
+msgid "Monochrome"
+msgstr "Miaunyun"
+
+#: src/pages/settings/updates.rs
+msgid "Check for updates"
+msgstr "Nyuumya nyaa mrrmyu"
+
+#: src/pages/settings/updates.rs
+msgid "Launcher version"
+msgstr "Nyanmya myumrr"
+
+#: src/tui/app.rs
+msgid "unknown option {argument}"
+msgstr "myumrah myaonyam {argument}"
+
+#: src/tui/app.rs
+msgid "{argument} needs a value"
+msgstr "{argument} mewnyo nyu mrrpnyo"
+
+#: src/tui/app.rs
+msgid "no {argument} called {name}"
+msgstr "myan {argument} miaunyo {name}"
+
+#: src/tui/app.rs
+msgid "install"
+msgstr "myumya"
+
+#: src/tui/app.rs
+msgid "play"
+msgstr "prrnyu"
+
+#: src/tui/app.rs
+msgid "open"
+msgstr "nyun"
+
+#: src/tui/app.rs
+msgid "opening"
+msgstr "nyanyaa"
+
+#: src/tui/app.rs
+msgid "stop"
+msgstr "stop"
+
+#: src/tui/app.rs
+msgid "stopping"
+msgstr "stopping"
+
+#: src/tui/app.rs
+msgid "join with a roblox link"
+msgstr "nyomyaa myao nyu roblox nyanyo"
+
+#: src/tui/app.rs
+msgid "join a game by place id or link"
+msgstr "nyomyaa nyu myanyo myunyaa nyonya id miu nyanyo"
+
+#: src/tui/app.rs
+msgid "open a studio link or place file"
+msgstr "nyun nyu studio nyanyo miu nyonya mrr"
+
+#: src/tui/app.rs
+msgid "running"
+msgstr "nyomyu"
+
+#: src/tui/app.rs
+msgid "working"
+msgstr "mewmrrp"
+
+#: src/tui/app.rs
+msgid "ready"
+msgstr "mlemnyaa"
+
+#: src/tui/app.rs
+#: src/tui/rosemary_rows.rs
+msgid "not installed"
+msgstr "nyumya maow"
+
+#: src/tui/app.rs
+#: src/tui/roblox_rows.rs
+msgid "status"
+msgstr "miubrrp"
+
+#: src/tui/app.rs
+#: src/tui/rosemary_rows.rs
+#: src/tui/sections.rs
+msgid "runner"
+msgstr "myunya"
+
+#: src/tui/app.rs
+msgid "prefix"
+msgstr "purr"
+
+#: src/tui/app.rs
+#: src/tui/sections.rs
+msgid "roblox"
+msgstr "roblox"
+
+#: src/tui/app.rs
+#: src/tui/sections.rs
+msgid "studio"
+msgstr "studio"
+
+#: src/tui/app.rs
+msgid "played"
+msgstr "prrbrrp"
+
+#: src/tui/app.rs
+msgid "transparent background"
+msgstr "miunyaw miunyaa"
+
+#: src/tui/app.rs
+msgid "transparent uses your terminal's own background"
+msgstr "miunyaw mrrmyaa meow nyawnyun nyaprr miunyaa"
+
+#: src/tui/app.rs
+msgid "accent"
+msgstr "nyammrah"
+
+#: src/tui/app.rs
+msgid "animate the logo"
+msgstr "purrmlem nya meowprr"
+
+#: src/tui/app.rs
+msgid "animation speed"
+msgstr "nyunyun myaonyaa"
+
+#: src/tui/app.rs
+msgid "compact layout"
+msgstr "niaumlem nyabrrp"
+
+#: src/tui/app.rs
+msgid "show the logo"
+msgstr "nyon nya meowprr"
+
+#: src/tui/app.rs
+msgid "rounded borders"
+msgstr "mrahnyan rawrmlem"
+
+#: src/tui/app.rs
+msgid "{name} log"
+msgstr "{name} myunyam"
+
+#: src/tui/app.rs
+msgid "esc dismiss the notice"
+msgstr "esc nyanmyu nya nyanyuu"
+
+#: src/tui/app.rs
+msgid "type, left/right move, enter confirm, esc cancel"
+msgstr "nyaamyaa, left/right myumlem, enter prrnyon, esc cancel"
+
+#: src/tui/app.rs
+msgid "y confirm   n cancel"
+msgstr "y prrnyon   n cancel"
+
+#: src/tui/app.rs
+msgid "a add   e edit   d delete   space enable or disable   esc back"
+msgstr "a miumew   e myamyaa   d delete   space maownyo miu miunyon   esc mewnya"
+
+#: src/tui/app.rs
+msgid "a add   e edit   d delete   space flip   i import   x export   esc back"
+msgstr "a miumew   e myamyaa   d delete   space miumaow   i mewprr   x nyanyan   esc mewnya"
+
+#: src/tui/app.rs
+msgid "tab next screen   1-5 jump   q quit"
+msgstr "tab mrrpmya prrnyan   1-5 nyomeow   q quit"
+
+#: src/tui/app.rs
+msgid "up/down choose   enter start   s stop"
+msgstr "up/down mrrmya   enter mewmiu   s stop"
+
+#: src/tui/app.rs
+msgid "up/down choose   enter join   left/right hide or show servers"
+msgstr "up/down mrrmya   enter nyomyaa   left/right nyonyao miu nyon prrnyaa"
+
+#: src/tui/app.rs
+msgid "up/down choose   left/right change   enter install, use or edit   d remove   [ ] category"
+msgstr "up/down mrrmya   left/right myanyaa   enter myumya, mrrp miu myamyaa   d remove   [ ] nyaamrr"
+
+#: src/tui/app.rs
+msgid "up/down choose   left/right change   enter edit   [ ] category"
+msgstr "up/down mrrmya   left/right myanyaa   enter myamyaa   [ ] nyaamrr"
+
+#: src/tui/app.rs
+msgid "up/down choose   left/right change   enter edit"
+msgstr "up/down mrrmya   left/right myanyaa   enter myamyaa"
+
+#: src/tui/app.rs
+msgid "left/right switch log   up/down scroll   pgup/pgdn page   home top   end latest   c clear"
+msgstr "left/right nyamyu myunyam   up/down nyaamlem   pgup/pgdn myumiu   home rawrmew   end nyaanya   c clear"
+
+#: src/tui/app.rs
+msgid "roblox is still running. stop it first, or press ctrl-c to quit anyway."
+msgstr "roblox prr myumyan nyomyu. stop nyan nyaamya, miu meowmya ctrl-c nyo quit brrpmiu. >w<"
+
+#: src/tui/app.rs
+msgid "quadra is still working. wait for it to finish, or press ctrl-c to quit anyway."
+msgstr "quadra prr myumyan mewmrrp. nyarawr nyaa nyan nyo nyawmiu, miu meowmya ctrl-c nyo quit brrpmiu. >w<"
+
+#: src/tui/app.rs
+msgid "roblox and roblox studio are both running. choose the one to stop first."
+msgstr "roblox myu roblox studio myaprr meowmew nyomyu. mrrmya nya prrnya nyo stop nyaamya. >w<"
+
+#: src/tui/app.rs
+msgid "roblox link, like roblox://placeid=920587237"
+msgstr "roblox nyanyo, nyonyu roblox://placeid=920587237"
+
+#: src/tui/app.rs
+msgid "place id or roblox.com link of the game"
+msgstr "nyonya id miu roblox.com nyanyo nyaw nya myanyo"
+
+#: src/tui/app.rs
+msgid "studio link, or the path of a place file"
+msgstr "studio nyanyo, miu nya path nyaw nyu nyonya mrr"
+
+#: src/tui/app.rs
+msgid "new entry, {item_prompt}"
+msgstr "myumew nyaomyaa, {item_prompt}"
+
+#: src/tui/app.rs
+msgid "edit, {item}"
+msgstr "myamyaa, {item}"
+
+#: src/tui/app.rs
+msgid "path of a json file to import"
+msgstr "path nyaw nyu json mrr nyo mewprr"
+
+#: src/tui/app.rs
+msgid "path to save the flags as json"
+msgstr "path nyo mrrprr nya myanya nyuu json"
+
+#: src/tui/lists.rs
+#: src/tui/sections.rs
+msgid "environment variables"
+msgstr "maowmrr nyomyao"
+
+#: src/tui/lists.rs
+msgid "studio environment variables"
+msgstr "studio maowmrr nyomyao"
+
+#: src/tui/lists.rs
+#: src/tui/sections.rs
+msgid "custom fastflags"
+msgstr "miau fastflags"
+
+#: src/tui/lists.rs
+msgid "studio custom fastflags"
+msgstr "studio miau fastflags"
+
+#: src/tui/lists.rs
+msgid "name=value"
+msgstr "name=value"
+
+#: src/tui/lists.rs
+msgid "a variable needs a name"
+msgstr "nyu nyonyam mewnyo nyu mewmya"
+
+#: src/tui/lists.rs
+msgid "that variable is gone"
+msgstr "prrnyo nyonyam prr myumaow"
+
+#: src/tui/lists.rs
+msgid "a flag needs a name"
+msgstr "nyu prrmlem mewnyo nyu mewmya"
+
+#: src/tui/lists.rs
+msgid "{assignment}   (roblox ignores this flag)"
+msgstr "{assignment}   (roblox nyaomyu nyao prrmlem)"
+
+#: src/tui/lists.rs
+msgid "couldn't read that file: {error}"
+msgstr "mya nyoprr prrnyo mrr: {error} ;w;"
+
+#: src/tui/lists.rs
+msgid "couldn't import the flags: {error}"
+msgstr "mya mewprr nya myanya: {error} ;w;"
+
+#: src/tui/lists.rs
+msgid "imported {count} flags"
+msgstr "nyonyun {count} myanya"
+
+#: src/tui/lists.rs
+msgid "couldn't save to {path}: {error}"
+msgstr "mya mrrprr nyo {path}: {error} ;w;"
+
+#: src/tui/lists.rs
+msgid "saved the flags to {path}"
+msgstr "mrowmya nya myanya nyo {path}"
+
+#: src/tui/roblox_rows.rs
+msgid "enter a number"
+msgstr "enter nyu mewnyu"
+
+#: src/tui/roblox_rows.rs
+msgid "enter a number from {text} to {text2}"
+msgstr "enter nyu mewnyu mlem {text} nyo {text2}"
+
+#: src/tui/roblox_rows.rs
+#: src/tui/rows.rs
+#: src/tui/sections.rs
+msgid "on"
+msgstr "nyoo"
+
+#: src/tui/roblox_rows.rs
+#: src/tui/rows.rs
+#: src/tui/sections.rs
+msgid "off"
+msgstr "nyunyam"
+
+#: src/tui/roblox_rows.rs
+msgid "unavailable"
+msgstr "myunyaw"
+
+#: src/tui/roblox_rows.rs
+msgid "frame rate limit"
+msgstr "prrmyaa nyomya myumyaa"
+
+#: src/tui/roblox_rows.rs
+msgid "frame rate limit (frames per second)"
+msgstr "prrmyaa nyomya myumyaa (mrownyo mewnyam miunyuu)"
+
+#: src/tui/roblox_rows.rs
+msgid "enter a whole number from 1 to 2147483647"
+msgstr "enter nyu myaanya mewnyu mlem 1 nyo 2147483647"
+
+#: src/tui/roblox_rows.rs
+msgid "left and right pick a preset, enter types any rate"
+msgstr "miumlem myu nyoonyo nyomrow nyu myamew, enter nyunmiu mewnyaa nyomya"
+
+#: src/tui/roblox_rows.rs
+msgid "roblox has not saved any settings in this prefix yet. play once, then come back."
+msgstr "roblox myaa nyumya mrowmya mewnyaa settings mew nyao purr nyomiu. prrnyu nyumlem, miunyu mrrmlem mewnya. >w<"
+
+#: src/tui/roblox_rows.rs
+msgid "could not read roblox's settings file: {reason}"
+msgstr "mrrmiau nyumya nyoprr roblox's settings mrr: {reason} ;w;"
+
+#: src/tui/roblox_rows.rs
+msgid "close roblox to change these, it overwrites its settings while it runs."
+msgstr "close roblox nyo myanyaa mrahmya, nyan meownyu brrp settings nyuprr nyan mrrnyo. >w<"
+
+#: src/tui/roblox_rows.rs
+msgid "the settings roblox keeps in its globalbasicsettings file"
+msgstr "nya settings roblox mrrniau mew brrp globalbasicsettings mrr"
+
+#: src/tui/roblox_rows.rs
+msgid "roblox settings"
+msgstr "roblox settings"
+
+#: src/tui/roblox_rows.rs
+msgid "graphics and display"
+msgstr "myamiu myu myunyon"
+
+#: src/tui/roblox_rows.rs
+msgid "graphics quality"
+msgstr "myamiu prrmrr"
+
+#: src/tui/roblox_rows.rs
+msgid "manual quality preference"
+msgstr "mrowmiu prrmrr nyawmrr"
+
+#: src/tui/roblox_rows.rs
+msgid "current quality level"
+msgstr "mewbrrp prrmrr miumyaa"
+
+#: src/tui/roblox_rows.rs
+msgid "fullscreen"
+msgstr "niaumrr"
+
+#: src/tui/roblox_rows.rs
+msgid "show performance stats"
+msgstr "nyon meowmrr myanmiu"
+
+#: src/tui/roblox_rows.rs
+msgid "audio"
+msgstr "prrrawr"
+
+#: src/tui/roblox_rows.rs
+msgid "volume (%)"
+msgstr "mrahnya (%)"
+
+#: src/tui/roblox_rows.rs
+msgid "voice chat volume (%)"
+msgstr "mewmyan prrmiu mrahnya (%)"
+
+#: src/tui/roblox_rows.rs
+msgid "party voice volume (%)"
+msgstr "nyaamiu mewmyan mrahnya (%)"
+
+#: src/tui/roblox_rows.rs
+msgid "camera and movement"
+msgstr "nyam myu nyonmya"
+
+#: src/tui/roblox_rows.rs
+msgid "camera mode"
+msgstr "nyam nyamrr"
+
+#: src/tui/roblox_rows.rs
+msgid "custom camera mode"
+msgstr "miau nyam nyamrr"
+
+#: src/tui/roblox_rows.rs
+msgid "movement mode"
+msgstr "nyonmya nyamrr"
+
+#: src/tui/roblox_rows.rs
+msgid "control mode"
+msgstr "nyubrrp nyamrr"
+
+#: src/tui/roblox_rows.rs
+msgid "invert vertical camera"
+msgstr "meowmiu nyonnyu nyam"
+
+#: src/tui/roblox_rows.rs
+msgid "camera sensitivity"
+msgstr "nyam nyumrr"
+
+#: src/tui/roblox_rows.rs
+msgid "first person sensitivity (x)"
+msgstr "nyaamya nyomrr nyumrr (x)"
+
+#: src/tui/roblox_rows.rs
+msgid "first person sensitivity (y)"
+msgstr "nyaamya nyomrr nyumrr (y)"
+
+#: src/tui/roblox_rows.rs
+msgid "third person sensitivity (x)"
+msgstr "mewmyaa nyomrr nyumrr (x)"
+
+#: src/tui/roblox_rows.rs
+msgid "third person sensitivity (y)"
+msgstr "mewmyaa nyomrr nyumrr (y)"
+
+#: src/tui/roblox_rows.rs
+msgid "gamepad"
+msgstr "nyunyon"
+
+#: src/tui/roblox_rows.rs
+msgid "gamepad camera sensitivity"
+msgstr "nyunyon nyam nyumrr"
+
+#: src/tui/roblox_rows.rs
+msgid "vibration strength (%)"
+msgstr "niaunyu mlemnyu (%)"
+
+#: src/tui/roblox_rows.rs
+msgid "interface and chat"
+msgstr "nyamiu myu prrmiu"
+
+#: src/tui/roblox_rows.rs
+msgid "show chat"
+msgstr "nyon prrmiu"
+
+#: src/tui/roblox_rows.rs
+msgid "show the player list"
+msgstr "nyon nya player mrrnyu"
+
+#: src/tui/roblox_rows.rs
+msgid "show player names"
+msgstr "nyon player nyuniau"
+
+#: src/tui/roblox_rows.rs
+msgid "show badge notifications"
+msgstr "nyon miurawr nyaamew"
+
+#: src/tui/roblox_rows.rs
+msgid "people page layout"
+msgstr "mrrnyuu myumiu nyabrrp"
+
+#: src/tui/roblox_rows.rs
+msgid "chat translation"
+msgstr "prrmiu miumyao"
+
+#: src/tui/roblox_rows.rs
+msgid "chat translation toggle"
+msgstr "prrmiu miumyao nyunyan"
+
+#: src/tui/roblox_rows.rs
+msgid "ui navigation key"
+msgstr "ui maownyu nyaonya"
+
+#: src/tui/roblox_rows.rs
+msgid "disable all tutorials"
+msgstr "miunyon nyamprr rawrnyu"
+
+#: src/tui/roblox_rows.rs
+msgid "accessibility"
+msgstr "mewnyaw"
+
+#: src/tui/roblox_rows.rs
+msgid "text size"
+msgstr "purrmya mewmlem"
+
+#: src/tui/roblox_rows.rs
+msgid "background transparency (%)"
+msgstr "miunyaa nyunyaw (%)"
+
+#: src/tui/roblox_rows.rs
+msgid "reduce motion"
+msgstr "prrnyuu mrrbrrp"
+
+#: src/tui/roblox_rows.rs
+msgid "read aloud"
+msgstr "nyoprr nyorawr"
+
+#: src/tui/roblox_rows.rs
+msgid "vr comfort"
+msgstr "vr mrrmrah"
+
+#: src/tui/roblox_rows.rs
+msgid "comfort preset"
+msgstr "mrrmrah myamew"
+
+#: src/tui/roblox_rows.rs
+msgid "vignette"
+msgstr "myunyun"
+
+#: src/tui/roblox_rows.rs
+msgid "smooth rotation"
+msgstr "myunyan prrnyun"
+
+#: src/tui/roblox_rows.rs
+msgid "third person follow camera"
+msgstr "mewmyaa nyomrr maownya nyam"
+
+#: src/tui/roblox_rows.rs
+msgid "custom preset: vignette"
+msgstr "miau myamew: myunyun"
+
+#: src/tui/roblox_rows.rs
+msgid "custom preset: smooth rotation"
+msgstr "miau myamew: myunyan prrnyun"
+
+#: src/tui/roblox_rows.rs
+msgid "custom preset: third person follow camera"
+msgstr "miau myamew: mewmyaa nyomrr maownya nyam"
+
+#: src/tui/roblox_rows.rs
+msgid "microprofiler"
+msgstr "microprofiler"
+
+#: src/tui/roblox_rows.rs
+msgid "on-screen profiler"
+msgstr "nyoo-screen mrrnyun"
+
+#: src/tui/roblox_rows.rs
+msgid "profiler web server"
+msgstr "mrrnyun myanyu miumya"
+
+#: src/tui/rosemary_rows.rs
+#: src/tui/sections.rs
+msgid "rosemary"
+msgstr "rosemary"
+
+#: src/tui/rosemary_rows.rs
+msgid "install rosemary"
+msgstr "myumya rosemary"
+
+#: src/tui/rosemary_rows.rs
+msgid "update rosemary"
+msgstr "nyamrah rosemary"
+
+#: src/tui/rosemary_rows.rs
+msgid "{to_lowercase} is available"
+msgstr "{to_lowercase} prr prrmew"
+
+#: src/tui/rosemary_rows.rs
+msgid "use a runner file"
+msgstr "mrrp nyu myunya mrr"
+
+#: src/tui/rosemary_rows.rs
+msgid "path to a rosemary executable or appimage"
+msgstr "path nyo nyu rosemary miaumrr miu appimage"
+
+#: src/tui/rosemary_rows.rs
+msgid "picks any rosemary build or appimage on disk as the runner"
+msgstr "myaonyo mewnyaa rosemary nyamyan miu appimage nyoo prrmaow nyuu nya myunya"
+
+#: src/tui/rosemary_rows.rs
+msgid "versions"
+msgstr "nyoomrr"
+
+#: src/tui/rosemary_rows.rs
+msgid "package"
+msgstr "nyonyaa"
+
+#: src/tui/rosemary_rows.rs
+msgid "appimages"
+msgstr "appimages"
+
+#: src/tui/rosemary_rows.rs
+msgid "prefixes"
+msgstr "myanmrr"
+
+#: src/tui/rosemary_rows.rs
+msgid "enter stays on this version, d removes it"
+msgstr "enter nyaonyaa nyoo nyao myumrr, myaomya removes nyan"
+
+#: src/tui/rosemary_rows.rs
+msgid "remove rosemary {label}? you can install it again while it's in the list of releases."
+msgstr "remove rosemary {label}? mrow rawr myumya nyan myunyo nyuprr prrnyao mew nya mrrnyu nyaw nyanyam. >w<"
+
+#: src/tui/rosemary_rows.rs
+msgid "enter installs this version"
+msgstr "enter mewmrah nyao myumrr"
+
+#: src/tui/rosemary_rows.rs
+msgid "enter downloads this version again as the chosen package"
+msgstr "enter brrpmrr nyao myumrr myunyo nyuu nya niaunyo nyonyaa"
+
+#: src/tui/rosemary_rows.rs
+msgid "enter uses this appimage, d removes it"
+msgstr "enter mrrmyaa nyao appimage, myaomya removes nyan"
+
+#: src/tui/rosemary_rows.rs
+msgid "remove {label}? only quadra's unpacked copy is removed, not the appimage you chose."
+msgstr "remove {label}? miunya quadra's nyaomrr nyanyu prr removed, nyumya nya appimage mrow myamiau. >w<"
+
+#: src/tui/rosemary_rows.rs
+msgid "in use"
+msgstr "mew mrrp"
+
+#: src/tui/rosemary_rows.rs
+msgid "enter uses this prefix"
+msgstr "enter mrrmyaa nyao purr"
+
+#: src/tui/rosemary_rows.rs
+msgid "enter uses this prefix, d deletes it"
+msgstr "enter mrrmyaa nyao purr, myaomya deletes nyan"
+
+#: src/tui/rosemary_rows.rs
+msgid "delete the prefix {label}? the roblox sign-in, settings and files inside it are deleted."
+msgstr "delete nya purr {label}? nya roblox sign-in, settings myu nyunyo meownya nyan myaprr deleted. >w<"
+
+#: src/tui/rosemary_rows.rs
+msgid "create a prefix"
+msgstr "nyuunyo nyu purr"
+
+#: src/tui/rosemary_rows.rs
+msgid "name of the new prefix"
+msgstr "mewmya nyaw nya myumew purr"
+
+#: src/tui/rosemary_rows.rs
+msgid "a prefix has its own roblox sign-in, settings and files"
+msgstr "nyu purr myaa brrp nyaprr roblox sign-in, settings myu nyunyo"
+
+#: src/tui/rosemary_rows.rs
+msgid "darwin base not installed, enter installs it"
+msgstr "darwin mrrmiu nyumya maow, enter mewmrah nyan"
+
+#: src/tui/rosemary_rows.rs
+msgid "darwin base {to_lowercase} is available, enter updates it"
+msgstr "darwin mrrmiu {to_lowercase} prr prrmew, enter mrrmyu nyan"
+
+#: src/tui/rosemary_rows.rs
+msgid "darwin base installed, enter repairs it"
+msgstr "darwin mrrmiu maow, enter mrowmyan nyan"
+
+#: src/tui/rosemary_rows.rs
+msgid "prefix status"
+msgstr "purr miubrrp"
+
+#: src/tui/rows.rs
+msgid "enter a whole number"
+msgstr "enter nyu myaanya mewnyu"
+
+#: src/tui/rows.rs
+msgid "enter a number from {start} to {end}"
+msgstr "enter nyu mewnyu mlem {start} nyo {end}"
+
+#: src/tui/rows.rs
+#: src/tui/sections.rs
+msgid "none"
+msgstr "mrrnyoo"
+
+#: src/tui/rows.rs
+msgid "{label} (a path, empty to clear)"
+msgstr "{label} (nyu path, myaamya nyo clear)"
+
+#: src/tui/rows.rs
+msgid "that path doesn't exist"
+msgstr "prrnyo path mrrmew nyumiau"
+
+#: src/tui/sections.rs
+msgid "general"
+msgstr "myaomyu"
+
+#: src/tui/sections.rs
+msgid "mods"
+msgstr "brrpmya"
+
+#: src/tui/sections.rs
+msgid "integration"
+msgstr "prrnyaw"
+
+#: src/tui/sections.rs
+msgid "advanced"
+msgstr "mlemnya"
+
+#: src/tui/sections.rs
+msgid "quadra"
+msgstr "quadra"
+
+#: src/tui/sections.rs
+msgid "launcher version"
+msgstr "nyanmya myumrr"
+
+#: src/tui/sections.rs
+msgid "check for updates"
+msgstr "nyuumya nyaa mrrmyu"
+
+#: src/tui/sections.rs
+msgid "install the update"
+msgstr "myumya nya nyamrah"
+
+#: src/tui/sections.rs
+msgid "when quadra starts"
+msgstr "miunyo quadra nyamew"
+
+#: src/tui/sections.rs
+msgid "run in the background"
+msgstr "mewmyu mew nya miunyaa"
+
+#: src/tui/sections.rs
+msgid "advanced settings"
+msgstr "mlemnya settings"
+
+#: src/tui/sections.rs
+msgid "shows the advanced category"
+msgstr "nyuunya nya mlemnya nyaamrr"
+
+#: src/tui/sections.rs
+msgid "discord"
+msgstr "discord"
+
+#: src/tui/sections.rs
+msgid "show what you are playing"
+msgstr "nyon myamyan mrow myaprr mrrnyaa"
+
+#: src/tui/sections.rs
+msgid "graphics"
+msgstr "myamiu"
+
+#: src/tui/sections.rs
+msgid "renderer"
+msgstr "nyanmrr"
+
+#: src/tui/sections.rs
+msgid "gpu"
+msgstr "gpu"
+
+#: src/tui/sections.rs
+msgid "vulkan presentation mode"
+msgstr "vulkan mrowmrr nyamrr"
+
+#: src/tui/sections.rs
+msgid "limit fps to the refresh rate"
+msgstr "myumyaa fps nyo nya miumrr nyomya"
+
+#: src/tui/sections.rs
+msgid "one frame per refresh, at the refresh rate below or the monitor's. less gpu load"
+msgstr "prrnya prrmyaa mewnyam miumrr, prrnyam nya miumrr nyomya myurawr miu nya nyonnya. nyawprr gpu mewnyao"
+
+#: src/tui/sections.rs
+msgid "fast color blending"
+msgstr "miauprr nyamiau nyuumyu"
+
+#: src/tui/sections.rs
+msgid "faster shaders, but fog and colors can look slightly different"
+msgstr "nyuumiu rawrmyu, nyoomya nyonprr myu purrmiu rawr nyanyoo nyamnyu nyaonyu"
+
+#: src/tui/sections.rs
+msgid "opengl swap interval"
+msgstr "opengl miupurr maowmyu"
+
+#: src/tui/sections.rs
+msgid "mangohud overlay"
+msgstr "mangohud brrpmyu"
+
+#: src/tui/sections.rs
+msgid "input and windows"
+msgstr "nyoniau myu nyumrrp"
+
+#: src/tui/sections.rs
+msgid "title bar"
+msgstr "brrpnyo nyumyao"
+
+#: src/tui/sections.rs
+msgid "show roblox's menus"
+msgstr "nyon roblox's mrrmyan"
+
+#: src/tui/sections.rs
+msgid "command key"
+msgstr "command nyaonya"
+
+#: src/tui/sections.rs
+msgid "ctrl for editing shortcuts"
+msgstr "ctrl nyaa nyonmyu mrrpmrr"
+
+#: src/tui/sections.rs
+msgid "plain ctrl+click"
+msgstr "nyaonyo ctrl+nyawmya"
+
+#: src/tui/sections.rs
+msgid "open web pages in a separate window"
+msgstr "nyun myanyu miumyan mew nyu nyunmrr mrrnya"
+
+#: src/tui/sections.rs
+msgid "force web page compositing"
+msgstr "myaniau myanyu myumiu mrrnyaw"
+
+#: src/tui/sections.rs
+msgid "while playing"
+msgstr "nyuprr mrrnyaa"
+
+#: src/tui/sections.rs
+msgid "hide quadra while playing"
+msgstr "nyonyao quadra nyuprr mrrnyaa"
+
+#: src/tui/sections.rs
+msgid "open quadra after roblox exits"
+msgstr "nyun quadra miaumya roblox mewmiau"
+
+#: src/tui/sections.rs
+msgid "show playtime"
+msgstr "nyon mlemmrr"
+
+#: src/tui/sections.rs
+msgid "notify of server location"
+msgstr "nyonyuu nyaw miumya myanyam"
+
+#: src/tui/sections.rs
+msgid "limit cpu cores"
+msgstr "myumyaa cpu nyomiau"
+
+#: src/tui/sections.rs
+msgid "video memory"
+msgstr "purrnyo nyobrrp"
+
+#: src/tui/sections.rs
+msgid "detect"
+msgstr "brrpmrah"
+
+#: src/tui/sections.rs
+msgid "privacy"
+msgstr "mrrpmyu"
+
+#: src/tui/sections.rs
+msgid "block roblox telemetry"
+msgstr "mewrawr roblox purrmrr"
+
+#: src/tui/sections.rs
+msgid "account"
+msgstr "myanyon"
+
+#: src/tui/sections.rs
+msgid "support"
+msgstr "miumrrp"
+
+#: src/tui/sections.rs
+msgid "collect diagnostics"
+msgstr "nyammyu mrrnyam"
+
+#: src/tui/sections.rs
+msgid "saved the diagnostics to {archive}"
+msgstr "mrowmya nya mrrnyam nyo {archive}"
+
+#: src/tui/sections.rs
+msgid "clear the roblox cache"
+msgstr "clear nya roblox niaumya"
+
+#: src/tui/sections.rs
+msgid "cleared {bytes_per_megabyte} mb"
+msgstr "cleared {bytes_per_megabyte} mb"
+
+#: src/tui/sections.rs
+msgid "your sign-in is kept, the next launch downloads the assets again"
+msgstr "meow sign-in prr nyuuprr, nya mrrpmya nyammya brrpmrr nya mrrpmiu myunyo"
+
+#: src/tui/sections.rs
+msgid "use the graphical interface"
+msgstr "mrrp nya myamyao nyamiu"
+
+#: src/tui/sections.rs
+msgid "the shortcut opens the terminal"
+msgstr "nya miumyu nyumiu nya myamrr"
+
+#: src/tui/sections.rs
+msgid "switch back to the graphical launcher? your quadra shortcut will open the window again."
+msgstr "nyamyu mewnya nyo nya myamyao nyanmya? meow quadra miumyu rawrmya nyun nya mrrnya myunyo. >w<"
+
+#: src/tui/sections.rs
+msgid "use tui launcher"
+msgstr "mrrp tui nyanmya"
+
+#: src/tui/sections.rs
+msgid "the shortcut opens the window"
+msgstr "nya miumyu nyumiu nya mrrnya"
+
+#: src/tui/sections.rs
+msgid "use the tui launcher? your quadra shortcut will open it in a terminal, and you can switch back here."
+msgstr "mrrp nya tui nyanmya? meow quadra miumyu rawrmya nyun nyan mew nyu myamrr, myu mrow rawr nyamyu mewnya nyamyaa. >w<"
+
+#: src/tui/sections.rs
+msgid "not available in the flatpak"
+msgstr "nyumya prrmew mew nya flatpak"
+
+#: src/tui/sections.rs
+msgid "the monitor's"
+msgstr "nya nyonnya"
+
+#: src/tui/sections.rs
+msgid "refresh rate"
+msgstr "miumrr nyomya"
+
+#: src/tui/sections.rs
+msgid "refresh rate in hz (empty for the monitor's)"
+msgstr "miumrr nyomya mew hz (myaamya nyaa nya nyonnya)"
+
+#: src/tui/sections.rs
+msgid "enter a whole number of hz"
+msgstr "enter nyu myaanya mewnyu nyaw hz"
+
+#: src/tui/sections.rs
+msgid "the refresh rate roblox is told the display has"
+msgstr "nya miumrr nyomya roblox prr myupurr nya myunyon myaa"
+
+#: src/tui/sections.rs
+msgid "signed in"
+msgstr "miunyan mew"
+
+#: src/tui/sections.rs
+msgid "not signed in"
+msgstr "nyumya miunyan mew"
+
+#: src/tui/sections.rs
+msgid "sign out of roblox"
+msgstr "sign out nyaw roblox"
+
+#: src/tui/sections.rs
+msgid "sign out of roblox? quadra deletes the saved session."
+msgstr "sign out nyaw roblox? quadra deletes nya mrowmya myanyun. >w<"
+
+#: src/tui/sections.rs
+msgid "sounds"
+msgstr "mrownya"
+
+#: src/tui/sections.rs
+msgid "custom death sound"
+msgstr "miau nyomyan nyawnya"
+
+#: src/tui/sections.rs
+msgid "cursors"
+msgstr "myamrrp"
+
+#: src/tui/sections.rs
+msgid "cursor style"
+msgstr "myanyan nyanmiu"
+
+#: src/tui/sections.rs
+msgid "custom cursor"
+msgstr "miau myanyan"
+
+#: src/tui/sections.rs
+msgid "typography"
+msgstr "myanyaw"
+
+#: src/tui/sections.rs
+msgid "font"
+msgstr "nyamya"
+
+#: src/tui/sections.rs
+msgid "custom font"
+msgstr "miau nyamya"
+
+#: src/tui/sections.rs
+msgid "user modifications"
+msgstr "nyunyoo nyumyu"
+
+#: src/tui/sections.rs
+msgid "use the modifications folder"
+msgstr "mrrp nya nyumyu prrmya"
+
+#: src/tui/sections.rs
+msgid "show the modifications folder"
+msgstr "nyon nya nyumyu prrmya"
+
+#: src/tui/sections.rs
+msgid "drop files in {directory}"
+msgstr "brrpprr nyunyo mew {directory}"
+
+#: src/tui/sections.rs
+msgid "couldn't open the modifications folder: {error}"
+msgstr "mya nyun nya nyumyu prrmya: {error} ;w;"
+
+#: src/tui/sections.rs
+msgid "set aside by the crash guard"
+msgstr "nyumew nyaanyo myunyaa nya mrahnyo nyaniau"
+
+#: src/tui/sections.rs
+msgid "couldn't re-enable {name}: {error}"
+msgstr "mya myumyao-enable {name}: {error} ;w;"
+
+#: src/tui/sections.rs
+msgid "roblox studio"
+msgstr "roblox studio"
+
+#: src/tui/sections.rs
+msgid "launch wrapper"
+msgstr "nyammya nyanyun"
+
+#: src/tui/sections.rs
+msgid "custom flags"
+msgstr "miau myanya"
+
+#: src/tui/sections.rs
+msgid "{count} set"
+msgstr "{count} nyumew"
+
+#: src/tui/sections.rs
+msgid "launch wrapper, like gamemoderun or gamescope -f --"
+msgstr "nyammya nyanyun, nyonyu gamemoderun miu gamescope -f --"
+
+#: src/tui/sections.rs
+msgid "programs that start rosemary, they can be chained"
+msgstr "myaanyu prrnyo mewmiu rosemary, rawrnya rawr mewmrr mrahmyu"
+
+#: src/tui/sections.rs
+msgid "app menu"
+msgstr "nyunnya nyonyoo"
+
+#: src/tui/sections.rs
+msgid "added"
+msgstr "niaunya"
+
+#: src/tui/sections.rs
+msgid "not added"
+msgstr "nyumya niaunya"
+
+#: src/tui/sections.rs
+msgid "links and files"
+msgstr "nyumyaa myu nyunyo"
+
+#: src/tui/sections.rs
+msgid "warning"
+msgstr "warning"
+
+#: src/tui/sections.rs
+msgid "these can break quadra or roblox if misconfigured"
+msgstr "mrahmya rawr break quadra miu roblox nyunya myaamew"
+
+#: src/tui/sections.rs
+msgid "default"
+msgstr "nyomew"
+
+#: src/tui/sections.rs
+msgid "enter a whole number, or leave it empty for the default"
+msgstr "enter nyu myaanya mewnyu, miu prrniau nyan myaamya nyaa nya nyomew"
+
+#: src/tui/sections.rs
+msgid "{title} (empty for the default)"
+msgstr "{title} (myaamya nyaa nya nyomew)"
+
+#: src/tui/servers.rs
+msgid "no servers yet"
+msgstr "myan prrnyaa nyomiu"
+
+#: src/tui/servers.rs
+msgid "games you join will show up here"
+msgstr "myannyo mrow nyomyaa rawrmya nyon nyunyaa nyamyaa"
+
+#: src/tui/servers.rs
+msgid "server history"
+msgstr "miumya prrmrah"
+
+#: src/tui/servers.rs
+msgid "clear history"
+msgstr "clear prrmrah"
+
+#: src/tui/servers.rs
+msgid "clear the server history? this can't be undone."
+msgstr "clear nya miumya prrmrah? nyao can't be undone. >w<"
+
+#: src/tui/servers.rs
+msgid "place {place_id}"
+msgstr "nyonya {place_id}"
+
+#: src/tui/servers.rs
+msgid "enter joins any server, right shows the servers you joined, left hides them"
+msgstr "enter miaumyaa mewnyaa miumya, nyoonyo nyuunya nya prrnyaa mrow myabrrp, miumlem purrmyaa miuprr"
+
+#: src/tui/servers.rs
+msgid "unknown location"
+msgstr "myumrah myanyam"
+
+#: src/tui/servers.rs
+msgid "enter rejoins this server, roblox picks a new one if it has closed"
+msgstr "enter nyawmyan nyao miumya, roblox myaonyo nyu myumew prrnya nyunya nyan myaa closed"
+
+#: src/tui/targets.rs
+msgid "quadra is busy, try again when it is idle."
+msgstr "quadra prr nyaoprr, nyamlem myunyo miunyo nyan prr mrrnyao. >w<"
+
+#: src/tui/targets.rs
+msgid "{name} is already running."
+msgstr "{name} prr nyanyon nyomyu. >w<"
+
+#: src/tui/targets.rs
+msgid "enter a roblox link"
+msgstr "enter nyu roblox nyanyo"
+
+#: src/tui/targets.rs
+msgid "enter a place id or a roblox.com game link"
+msgstr "enter nyu nyonya id miu nyu roblox.com myanyo nyanyo"
+
+#: src/tui/targets.rs
+msgid "enter a studio link or the path of a place file"
+msgstr "enter nyu studio nyanyo miu nya path nyaw nyu nyonya mrr"
+
+#: src/tui/targets.rs
+msgid "that file doesn't exist"
+msgstr "prrnyo mrr mrrmew nyumiau"
+
+#: src/tui/ui.rs
+msgid "home"
+msgstr "purrnya"
+
+#: src/tui/ui.rs
+msgid "servers"
+msgstr "prrnyaa"
+
+#: src/tui/ui.rs
+msgid "settings"
+msgstr "settings"
+
+#: src/tui/ui.rs
+msgid "appearance"
+msgstr "nyuunyu"
+
+#: src/tui/ui.rs
+msgid "log"
+msgstr "myunyam"
+
+#: src/tui/ui.rs
+msgid " notice "
+msgstr " nyanyuu "
+
+#: src/tui/ui.rs
+msgid "press esc to dismiss"
+msgstr "meowmya esc nyo nyanmyu"
+
+#: src/tui/ui.rs
+msgid " are you sure "
+msgstr " myaprr mrow myumrow "
+
+#: src/tui/ui.rs
+msgid "press y to confirm, n to cancel"
+msgstr "meowmya y nyo prrnyon, n nyo cancel"
+
+#: src/tui/ui.rs
+msgid "nothing here yet. press a to add one."
+msgstr "mrrmrrp nyamyaa nyomiu. meowmya a nyo miumew prrnya. >w<"
+
+#: src/tui/ui.rs
+msgid "{title} (scrolled)"
+msgstr "{title} (mrrpnyon)"
+
+#: src/tui/ui.rs
+msgid "nothing here yet. start it from the home screen."
+msgstr "mrrmrrp nyamyaa nyomiu. mewmiu nyan mlem nya purrnya prrnyan. >w<"
+
+#: src/tui/ui.rs
+msgid "enter to confirm, esc to cancel"
+msgstr "enter nyo prrnyon, esc nyo cancel"
+
+#: src/components/close_roblox_dialog.rs
+msgid "Close Roblox too?"
+msgstr "Close Roblox myanyao? owo"
+
+#: src/components/close_roblox_dialog.rs
+msgid "Roblox is still running. Quitting Quadra closes Roblox as well."
+msgstr "Roblox prr myumyan nyomyu. Nyoonyon Quadra closes Roblox nyuu mlemmyaa. >w<"
+
+#: src/components/close_roblox_dialog.rs
+msgid "Keep playing"
+msgstr "Miunyao mrrnyaa"
+
+#: src/components/close_roblox_dialog.rs
+msgid "Close Roblox"
+msgstr "Close Roblox"
+
+#: src/components/command_dialog.rs
+#: src/components/error_dialog.rs
+#: src/pages/settings/custom_flags/transfer.rs
+#: src/pages/settings/mangohud.rs
+msgid "Close"
+msgstr "Close"
+
+#: src/components/command_dialog.rs
+#: src/pages/settings/mangohud.rs
+msgid "Copy command"
+msgstr "Nyanyu command"
+
+#: src/components/confirm_dialog.rs
+#: src/pages/settings/account.rs
+#: src/pages/settings/custom_flags/transfer.rs
+#: src/pages/settings/interface.rs
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/components/error_dialog.rs
+msgid "Something went wrong"
+msgstr "Nyannyun myanmyaa myaamrah"
+
+#: src/components/file_row.rs
+msgid "Nothing chosen"
+msgstr "Mrrmrrp niaunyo"
+
+#: src/components/file_row.rs
+#: src/pages/settings/support.rs
+msgid "Clear"
+msgstr "Clear"
+
+#: src/components/file_row.rs
+msgid "Choose a file"
+msgstr "Mrrmya nyu mrr"
+
+#: src/components/file_row.rs
+msgid "Choose a folder"
+msgstr "Mrrmya nyu prrmya"
+
+#: src/components/ignored_flag_icon.rs
+msgid "Roblox ignores this FastFlag, so it has no effect"
+msgstr "Roblox nyaomyu nyao FastFlag, mrah nyan myaa myan nyawnyo"
+
+#: src/components/launch_window.rs
+msgid "Starting {name}"
+msgstr "Myaomrr {name}"
+
+#: src/components/logs_dialog.rs
+msgid "No Logs Yet"
+msgstr "Myan Myanyoo Nyomiu"
+
+#: src/components/logs_dialog.rs
+msgid "Roblox's output shows up here while it runs."
+msgstr "Roblox's nyaonyam nyuunya nyunyaa nyamyaa nyuprr nyan mrrnyo. >w<"
+
+#: src/components/logs_dialog.rs
+msgid "Logs"
+msgstr "Myanyoo"
+
+#: src/components/play_action.rs
+msgid "The selected runner isn't installed. Choose another one in Settings."
+msgstr "Nya nyonmrr myunya niau maow. Mrrmya nyomrah prrnya mew Settings. >w<"
+
+#: src/components/play_action.rs
+msgid "Install Roblox"
+msgstr "Myumya Roblox"
+
+#: src/components/play_action.rs
+msgid "Install Roblox Studio"
+msgstr "Myumya Roblox Studio"
+
+#: src/components/play_action.rs
+#: src/pages/servers/history_group.rs
+msgid "Play"
+msgstr "Prrnyu"
+
+#: src/components/play_action.rs
+msgid "Opening…"
+msgstr "Nyanyaa… ~nya"
+
+#: src/components/play_action.rs
+msgid "Stop"
+msgstr "Stop"
+
+#: src/components/play_action.rs
+msgid "Stopping…"
+msgstr "Stopping… ~nya"
+
+#: src/components/roblox_status.rs
+msgid "Starting…"
+msgstr "Myaomrr… ~nya"
+
+#: src/components/roblox_status.rs
+msgid "Opening {name}…"
+msgstr "Nyanyaa {name}… ~nya"
+
+#: src/components/roblox_status.rs
+msgid "{name} isn't installed"
+msgstr "{name} niau maow"
+
+#: src/components/scene_backdrop.rs
+msgid "there is no animation called \"{name}\""
+msgstr "nyonmiu prr myan nyunyun miaunyo \"{name}\""
+
+#: src/components/scene_backdrop.rs
+msgid "the {label} shader didn't compile:\n{log}"
+msgstr "nya {label} myanmlem miaumiu nyuumlem:\n{log}"
+
+#: src/components/scene_backdrop.rs
+msgid "the animation didn't link:\n{log}"
+msgstr "nya nyunyun miaumiu nyanyo:\n{log}"
+
+#: src/components/tray.rs
+#: src/state/launch_mode.rs
+msgid "Open Quadra"
+msgstr "Nyun Quadra"
+
+#: src/components/tray.rs
+#: src/quadra.rs
+msgid "Settings"
+msgstr "Settings"
+
+#: src/components/tray.rs
+msgid "Quit"
+msgstr "Quit"
+
+#: src/components/update_banner.rs
+#: src/pages/settings/rosemary/prefixes.rs
+#: src/pages/settings/rosemary/runtime.rs
+#: src/pages/settings/updates.rs
+msgid "Update"
+msgstr "Nyamrah"
+
+#: src/components/update_banner.rs
+msgid "Quadra {version} is available"
+msgstr "Quadra {version} prr prrmew"
