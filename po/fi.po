@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Quadra\n"
-"PO-Revision-Date: 2026-12-29 18:52+0000\n"
+"PO-Revision-Date: 2026-12-29 20:18+0000\n"
 "Last-Translator: banaani7009 <133872558+banaani7009@users.noreply.github.com>\n"
 "Language-Team: Finnish\n"
 "Language: fi\n"
@@ -111,7 +111,7 @@ msgstr "FIFO (V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "FIFO relaxed (adaptive V-Sync)"
-msgstr ""
+msgstr "FIFO rento (mukautuva V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "Mailbox"
@@ -131,7 +131,7 @@ msgstr "Super"
 
 #: src/state/rosemary_packages.rs
 msgid "System libraries"
-msgstr ""
+msgstr "Järjestelmän kirjastot"
 
 #: src/state/rosemary_packages.rs
 msgid "Steam tool"
@@ -147,11 +147,11 @@ msgstr "Pienin. Tarvitsee WebKitGTK 6.0 Ja muita kirjastoja järjestelmälläsi"
 
 #: src/state/rosemary_packages.rs
 msgid "Bundles WebKitGTK and the other libraries it needs."
-msgstr ""
+msgstr "Niputtaa WebKitGTK:n ja muut tarvitsemansa kirjastot."
 
 #: src/state/rosemary_packages.rs
 msgid "Bundles the same libraries as the Steam tool. Doesn't need FUSE."
-msgstr ""
+msgstr "Niputtaa samat kirjastot kuin Steam-työkalu. Ei tarvitse FUSEA."
 
 #: src/state/tui.rs
 msgid "ocean"
@@ -183,55 +183,55 @@ msgstr "tuotu teema"
 
 #: src/state.rs
 msgid "Quadra couldn't read your settings file, so every setting is back to its default."
-msgstr "Quadra ei voinut lukea asetustiedostoa, joten jokainen asetus on takaisin oletusarvossa"
+msgstr "Quadra ei voinut lukea asetustiedostoa, joten jokainen asetus on palannut oletusarvoon."
 
 #: src/state.rs
 msgid "Some of your settings had values Quadra doesn't understand, so they're back to their defaults: {value}."
-msgstr ""
+msgstr "Joillakin asetuksilla oli arvoja, joita Quadra ei ymmärrä, joten ne ovat palanneet oletusarvoihinsa: {value}."
 
 #: src/state.rs
 msgid "{what_happened} A copy of the old file is at {copy}."
-msgstr ""
+msgstr "{what_happened} Vanhan tiedoston kopio on paikassa {copy}."
 
 #: src/state.rs
 msgid "Quadra couldn't open your settings file at {path} ({error}), so it's using the default settings for now."
-msgstr ""
+msgstr "Quadra ei voinut avata asetustiedostoa paikassa {path} ({error}), joten se käyttää oletusasetuksia toistaiseksi."
 
 #: src/backend/account.rs
 msgid "Close Roblox before signing out, or it would save the session again."
-msgstr ""
+msgstr "Sulje Roblox ennen uloskirjautumista, tai se tallentaisi istunnon uudelleen."
 
 #: src/backend/account.rs
 msgid "Quadra can only sign out of its own prefix."
-msgstr ""
+msgstr "Quadra voi kirjautua ulos vain omasta prefiksistään."
 
 #: src/backend/account.rs
 msgid "Couldn't sign out:\n{value}"
-msgstr ""
+msgstr "Uloskirjautuminen epäonnistui: {value}"
 
 #: src/backend/appimage_runners.rs
 msgid "Unpacking {name}"
-msgstr ""
+msgstr "Puretaan {name}"
 
 #: src/backend/appimage_runners.rs
 msgid "{name} isn't a Rosemary AppImage, so it can't be used as a runner."
-msgstr ""
+msgstr "{name} ei ole Rosemary AppImage, joten sitä ei voi käyttää käynnistimenä"
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't read {appimage}"
-msgstr ""
+msgstr "Tiedostoa {appimage} ei voitu lukea"
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't unpack {appimage}. Check that it was made for {arch} computers"
-msgstr ""
+msgstr "{appimage} purkaminen epäonnistui, varmista että se tehtiin {arch} tietokoneille"
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't unpack {appimage} ({status}):\n{output}"
-msgstr ""
+msgstr "{appimage} purkaminen epäonnistui ({status}):\n{output}"
 
 #: src/backend/appimage_runners.rs
 msgid "{runner_name} isn't installed."
-msgstr ""
+msgstr "{runner_name} ei ole asennettu"
 
 #: src/backend/appimage_runners.rs
 msgid "The AppImage needs a file name."
