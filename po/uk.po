@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Quadra\n"
-"PO-Revision-Date: 2026-12-29 04:24+0000\n"
-"Last-Translator: doxy35301-pixel <261311870+doxy35301-pixel@users.noreply.github.com>\n"
+"PO-Revision-Date: 2026-12-29 18:53+0000\n"
+"Last-Translator: jgvvbk2662-dev <226694450+jgvvbk2662-dev@users.noreply.github.com>\n"
 "Language-Team: Ukrainian\n"
 "Language: uk\n"
 "MIME-Version: 1.0\n"
@@ -11,23 +11,23 @@ msgstr ""
 
 #: src/command_line.rs
 msgid "Start Roblox without opening Quadra, following a roblox:// link if given"
-msgstr ""
+msgstr "Запускати Roblox без відкриття Quadra, слідом roblox:// силку якщо дано"
 
 #: src/command_line.rs
 msgid "Start Roblox Studio without opening Quadra, following a link or opening a place file if given"
-msgstr ""
+msgstr "Запускати Roblox Студію без відкриття Quadra, слідом посилки або відкриття файл якщо дано"
 
 #: src/command_line.rs
 msgid "Print the hardware and driver details useful for bug reports, then exit"
-msgstr ""
+msgstr "Друкує апаратне забеспечення та драйвери деталі які корисні для репортування багів, тоді виходить"
 
 #: src/command_line.rs
 msgid "Save a diagnostics archive (in the given folder, or Documents), then exit"
-msgstr ""
+msgstr "Зберегти діагностичний архів (в даном папці, або папці Докуметов), тоді виходить"
 
 #: src/command_line.rs
 msgid "Open Quadra in the terminal instead of a window (also: quadra tui)"
-msgstr ""
+msgstr "Відкрати Quadra в терміналі замість вікна (також: quadra tui)"
 
 #: src/quadra.rs
 msgid "Home"
@@ -39,11 +39,11 @@ msgstr "Сервери"
 
 #: src/state/client.rs
 msgid "Quadra Studio"
-msgstr ""
+msgstr "Quadra Студіо"
 
 #: src/state/fast_flags.rs
 msgid "The text isn't a JSON object of flags."
-msgstr ""
+msgstr "Текст не є JSON об'єктом flags."
 
 #: src/state/interface.rs
 msgid "Graphical"
@@ -55,19 +55,19 @@ msgstr "Термінал"
 
 #: src/state/launch_mode.rs
 msgid "Launch Roblox"
-msgstr ""
+msgstr "Запустити Roblox"
 
 #: src/state/mods.rs
 msgid "Classic OOF"
-msgstr ""
+msgstr "Класический OOF"
 
 #: src/state/mods.rs
 msgid "Custom file"
-msgstr ""
+msgstr "Користувацький файл"
 
 #: src/state/mods.rs
 msgid "Purple cross"
-msgstr ""
+msgstr "Фіолетовий хрест"
 
 #: src/state/mods.rs
 msgid "Dot"
@@ -75,7 +75,7 @@ msgstr "Крапка"
 
 #: src/state/mods.rs
 msgid "Modern arrow"
-msgstr ""
+msgstr "Сучасная стрілка"
 
 #: src/state/mods.rs
 msgid "Dark arrow"
@@ -95,7 +95,7 @@ msgstr "Кільце"
 
 #: src/state/mods.rs
 msgid "Custom file or folder"
-msgstr ""
+msgstr "Користувацький файл або папка"
 
 #: src/state/rosemary_options.rs
 msgid "Metal (via Vulkan)"
@@ -103,7 +103,7 @@ msgstr "Metal (через Vulkan)"
 
 #: src/state/rosemary_options.rs
 msgid "Immediate (no V-Sync)"
-msgstr ""
+msgstr "Immediate (без V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "FIFO (V-Sync)"
@@ -111,7 +111,7 @@ msgstr ""
 
 #: src/state/rosemary_options.rs
 msgid "FIFO relaxed (adaptive V-Sync)"
-msgstr ""
+msgstr "FIFO рослабнена (адаптивний V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "Mailbox"
@@ -119,11 +119,11 @@ msgstr ""
 
 #: src/state/rosemary_options.rs
 msgid "Adaptive V-Sync"
-msgstr ""
+msgstr "Адаптивний V-Sync"
 
 #: src/state/rosemary_options.rs
 msgid "Mac-style"
-msgstr ""
+msgstr "Mac-стиль"
 
 #: src/state/rosemary_options.rs
 msgid "Super"
@@ -131,51 +131,51 @@ msgstr ""
 
 #: src/state/rosemary_packages.rs
 msgid "System libraries"
-msgstr ""
+msgstr "Системні біблиотеки"
 
 #: src/state/rosemary_packages.rs
 msgid "Steam tool"
-msgstr ""
+msgstr "Steam інстумент"
 
 #: src/state/rosemary_packages.rs
 msgid "Uses your system's libraries when they work, or a package that bundles them."
-msgstr ""
+msgstr "Використовує ваші системні бібліотеки коли вони працюють, або пакети які об'єднеє їх."
 
 #: src/state/rosemary_packages.rs
 msgid "The smallest. Needs WebKitGTK 6.0 and other libraries on your system."
-msgstr ""
+msgstr "Наймешний. Потрібно WebKitGTK 6.0 і інші бібліотеки в вашому системі."
 
 #: src/state/rosemary_packages.rs
 msgid "Bundles WebKitGTK and the other libraries it needs."
-msgstr ""
+msgstr "Пакунки WebKitGTK та інші бібліотеки які потрібні."
 
 #: src/state/rosemary_packages.rs
 msgid "Bundles the same libraries as the Steam tool. Doesn't need FUSE."
-msgstr ""
+msgstr "Пакунки які містить тіж самі бібліотеки як Steam інструмент. Не потрібні обьєднувати."
 
 #: src/state/tui.rs
 msgid "ocean"
-msgstr ""
+msgstr "океан"
 
 #: src/state/tui.rs
 msgid "forest"
-msgstr ""
+msgstr "ліс"
 
 #: src/state/tui.rs
 msgid "sunset"
-msgstr ""
+msgstr "захід сонця"
 
 #: src/state/tui.rs
 msgid "mono"
-msgstr ""
+msgstr "моно"
 
 #: src/state.rs
 msgid "Rosemary default"
-msgstr ""
+msgstr "Rosemary звичайний"
 
 #: src/state.rs
 msgid "Same as Player"
-msgstr ""
+msgstr "Те саме як гравець"
 
 #: src/state.rs
 msgid "Imported theme"
@@ -183,19 +183,19 @@ msgstr "Імпортована тема"
 
 #: src/state.rs
 msgid "Quadra couldn't read your settings file, so every setting is back to its default."
-msgstr ""
+msgstr "Quadra незмогла прочитати ваші файли налаштувань, тож усі налаштування повернулися до звичайного."
 
 #: src/state.rs
 msgid "Some of your settings had values Quadra doesn't understand, so they're back to their defaults: {value}."
-msgstr ""
+msgstr "Деякі в вашому налаштування мали числа який Quadra не зрозуміла, тож вони повернулися до звичайних: {value}."
 
 #: src/state.rs
 msgid "{what_happened} A copy of the old file is at {copy}."
-msgstr ""
+msgstr "{what_happened} Є копія старих файлів в {copy}."
 
 #: src/state.rs
 msgid "Quadra couldn't open your settings file at {path} ({error}), so it's using the default settings for now."
-msgstr ""
+msgstr "Quadra незмогла відкрити ваші налаштуванні файлів в {path} ({error}), тож вона використовує звичайни налаштування."
 
 #: src/backend/account.rs
 msgid "Close Roblox before signing out, or it would save the session again."
