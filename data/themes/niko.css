@@ -3,6 +3,7 @@
 :root {
   --name: "Niko";
   --window: #2a1030;
+  --surface: #3d1a45;
   --title-bar: rgba(42, 16, 48, 0.62);
   --card: rgba(42, 16, 48, 0.78);
   --dialog: #3a1740;

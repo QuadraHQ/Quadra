@@ -1,4 +1,4 @@
-use super::bound_rows::{number_row, switch_row};
+use crate::components::bound_rows::{explain, number_row, switch_row};
 use crate::i18n::tr;
 use crate::state::AppState;
 use adw::prelude::*;
@@ -9,9 +9,11 @@ pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
         "hide-launcher-while-playing",
         tr!("Hide Quadra while playing"),
     );
-    hide_row.set_subtitle(tr!(
-        "Closes the window once Roblox opens. Quadra quits with the game"
-    ));
+    explain(
+        &hide_row,
+        tr!("The window closes once Roblox opens"),
+        tr!("Closes the window once Roblox opens. Quadra quits with the game"),
+    );
 
     let reopen_row = switch_row(
         state,
@@ -19,17 +21,21 @@ pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
         tr!("Open Quadra after Roblox exits"),
     );
     let playtime_row = switch_row(state, "show-playtime", tr!("Show playtime"));
-    playtime_row.set_subtitle(tr!("Show your total Roblox playtime on the home page"));
+    playtime_row.set_subtitle(tr!("Show your total Roblox playtime on the Play page"));
 
     let location_row = switch_row(
         state,
         "notify-server-location",
         tr!("Notify of server location"),
     );
-    location_row.set_subtitle(tr!(
-        "Looks up where your server is through ipinfo.io and shows a notification. \
-         ipinfo.io is sent the server's address and sees your own"
-    ));
+    explain(
+        &location_row,
+        tr!("Says which city your server is in, through ipinfo.io"),
+        tr!(
+            "Looks up where your server is through ipinfo.io and shows a notification. \
+             ipinfo.io is sent the server's address and sees your own"
+        ),
+    );
 
     let group = adw::PreferencesGroup::builder()
         .title(tr!("While playing"))
@@ -67,9 +73,13 @@ fn video_memory_row(state: &AppState) -> adw::SpinRow {
         0..=MAX_VIDEO_MEMORY_MB,
         VIDEO_MEMORY_STEP_MB,
     );
-    row.set_subtitle(tr!(
-        "Tells Roblox how much video memory you have. 0 detects it. \
-         Raise it if textures look blurry on an integrated GPU"
-    ));
+    explain(
+        &row,
+        tr!("Raise it if textures look blurry. 0 detects it"),
+        tr!(
+            "Tells Roblox how much video memory you have. 0 detects it. \
+             Raise it if textures look blurry on an integrated GPU"
+        ),
+    );
     row
 }

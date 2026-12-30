@@ -4,7 +4,7 @@ use gtk::prelude::*;
 
 pub fn ignored_flag_icon() -> gtk::Image {
     gtk::Image::builder()
-        .icon_name("dialog-warning-symbolic")
+        .icon_name("quadra-warning-symbolic")
         .tooltip_text(tr!("Roblox ignores this FastFlag, so it has no effect"))
         .valign(gtk::Align::Center)
         .visible(false)

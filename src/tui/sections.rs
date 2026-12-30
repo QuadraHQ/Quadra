@@ -2,8 +2,8 @@ use super::roblox_rows;
 use super::rosemary_rows;
 use super::rows::{self, Count, Notices, Page, Row};
 use crate::backend::{self, Handler, Shortcut};
+use crate::components::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKind};
 use crate::i18n::{tr, tr_noop};
-use crate::pages::settings::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKind};
 use crate::state::{
     AppState, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags, FontStyle, Interface,
     LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar,
@@ -497,7 +497,7 @@ fn flag_count(state: &AppState, property: &str, hide_allowlisted: bool) -> Strin
         .0
         .keys()
         .filter(|name| {
-            !(hide_allowlisted && crate::pages::settings::fast_flag_allowlist::is_listed(name))
+            !(hide_allowlisted && crate::components::fast_flag_allowlist::is_listed(name))
         })
         .count();
     tr!("{count} set", count = count)
@@ -737,8 +737,7 @@ mod tests {
                     "{category:?}: {}",
                     row.label
                 );
-                let names_a_flag =
-                    crate::pages::settings::fast_flag_allowlist::is_listed(&row.hint);
+                let names_a_flag = crate::components::fast_flag_allowlist::is_listed(&row.hint);
                 assert!(
                     names_a_flag || !row.hint.chars().any(char::is_uppercase),
                     "{}",

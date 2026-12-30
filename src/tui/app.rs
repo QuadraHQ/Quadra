@@ -12,7 +12,7 @@ use crate::backend::{self, LaunchRequest};
 use crate::components::play_action::PlayAction;
 use crate::i18n::tr;
 use crate::state::{
-    AppState, Client, Session, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
+    AppState, Client, NextGame, Session, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
 };
 use crate::utils::format_playtime;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -680,7 +680,7 @@ impl App {
                 Client::Player,
                 tr!("place id or roblox.com link of the game"),
                 Rc::new(|state, _, text| {
-                    backend::join_game(state, targets::place_id(text)?);
+                    backend::play_game(state, NextGame::any_server(targets::place_id(text)?));
                     Ok(())
                 }),
             ),

@@ -1,3 +1,4 @@
+use crate::components::buttons::{icon_button, text_button};
 use crate::i18n::{tr, tr_noop};
 use crate::state::AppState;
 use crate::utils::path_for_display;
@@ -27,12 +28,7 @@ pub fn file_row(
         .sync_create()
         .build();
 
-    let clear_button = gtk::Button::builder()
-        .icon_name("edit-clear-symbolic")
-        .tooltip_text(tr!("Clear"))
-        .css_classes(["flat"])
-        .valign(gtk::Align::Center)
-        .build();
+    let clear_button = icon_button("quadra-x-symbolic", tr!("Clear"));
     clear_button.connect_clicked(glib::clone!(
         #[weak]
         state,
@@ -46,23 +42,23 @@ pub fn file_row(
     row.add_suffix(&clear_button);
 
     for pick in picks {
-        row.add_suffix(&pick_button(state, property, *pick));
+        row.add_suffix(&pick_button(state, property, *pick, picks.len() > 1));
     }
 
     row
 }
 
-fn pick_button(state: &AppState, property: &'static str, pick: Pick) -> gtk::Button {
-    let (icon_name, tooltip) = match pick {
-        Pick::File(_) => ("document-open-symbolic", tr!("Choose a file")),
-        Pick::Folder => ("folder-open-symbolic", tr!("Choose a folder")),
-    };
-    let button = gtk::Button::builder()
-        .icon_name(icon_name)
-        .tooltip_text(tooltip)
-        .css_classes(["flat"])
-        .valign(gtk::Align::Center)
-        .build();
+fn pick_button(
+    state: &AppState,
+    property: &'static str,
+    pick: Pick,
+    is_one_of_several: bool,
+) -> gtk::Button {
+    let button = text_button(match pick {
+        _ if !is_one_of_several => tr!("Choose…"),
+        Pick::File(_) => tr!("Choose file…"),
+        Pick::Folder => tr!("Choose folder…"),
+    });
 
     button.connect_clicked(glib::clone!(
         #[weak]

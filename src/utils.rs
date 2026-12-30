@@ -1,19 +1,8 @@
-use crate::state::{AppState, Client};
 use gtk::prelude::*;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::rc::Rc;
-
-pub fn scrollable(child: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
-    let clamp = adw::Clamp::builder().maximum_size(600).child(child).build();
-
-    gtk::ScrolledWindow::builder()
-        .hscrollbar_policy(gtk::PolicyType::Never)
-        .child(&clamp)
-        .vexpand(true)
-        .build()
-}
 
 pub const APP_ICON_PNG: &[u8] =
     include_bytes!("../data/icons/hicolor/256x256/apps/org.quadrahq.Quadra.png");
@@ -48,14 +37,6 @@ fn register_font(
     }
     font_map.add_font_file(file)?;
     Ok(())
-}
-
-pub fn show_only_while_roblox_is_selected(target: &impl IsA<gtk::glib::Object>, state: &AppState) {
-    state
-        .bind_property("selected-client", target, "visible")
-        .transform_to(|_, client: Client| Some(client == Client::Player))
-        .sync_create()
-        .build();
 }
 
 pub fn scroll_into_view_once_shown(widget: &impl IsA<gtk::Widget>) {
@@ -131,6 +112,29 @@ pub fn unfocus_on_outside_click(container: &impl IsA<gtk::Widget>) {
     container.add_controller(gesture);
 }
 
+pub fn point_at_hovered_buttons(window: &impl IsA<gtk::Widget>) {
+    let motion = gtk::EventControllerMotion::new();
+    motion.set_propagation_phase(gtk::PropagationPhase::Capture);
+    motion.connect_motion(|motion, x, y| {
+        let hovered = motion
+            .widget()
+            .and_then(|window| window.pick(x, y, gtk::PickFlags::DEFAULT));
+        if let Some(button) = hovered.and_then(button_around)
+            && button.cursor().is_none()
+        {
+            button.set_cursor_from_name(Some("pointer"));
+        }
+    });
+    window.add_controller(motion);
+}
+
+fn button_around(widget: gtk::Widget) -> Option<gtk::Widget> {
+    if widget.is::<gtk::Button>() {
+        return Some(widget);
+    }
+    widget.ancestor(gtk::Button::static_type())
+}
+
 pub fn find_in_path(program: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
     std::env::split_paths(&path)
@@ -198,6 +202,40 @@ pub fn decode_base64(text: &str) -> Option<Vec<u8>> {
     Some(decoded)
 }
 
+pub fn choose_file(
+    widget: &impl IsA<gtk::Widget>,
+    extensions: &[&str],
+    when_chosen: impl FnOnce(&std::path::Path) + 'static,
+) {
+    let filter = gtk::FileFilter::new();
+    for extension in extensions {
+        filter.add_suffix(extension);
+    }
+    let dialog = gtk::FileDialog::builder()
+        .modal(true)
+        .default_filter(&filter)
+        .build();
+    let window = widget.root().and_downcast::<gtk::Window>();
+    dialog.open(
+        window.as_ref(),
+        gtk::gio::Cancellable::NONE,
+        move |chosen| {
+            if let Some(path) = chosen.ok().and_then(|file| file.path()) {
+                when_chosen(&path);
+            }
+        },
+    );
+}
+
+pub fn format_playtime(seconds: u64) -> String {
+    let minutes = seconds / 60;
+    match (minutes / 60, minutes % 60) {
+        (0, minutes) => format!("{minutes} min"),
+        (hours, 0) => format!("{hours} h"),
+        (hours, minutes) => format!("{hours} h {minutes} min"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::decode_base64;
@@ -208,15 +246,6 @@ mod tests {
         assert_eq!(decode_base64("aGVsbG8").unwrap(), b"hello");
         assert_eq!(decode_base64("eyJBIjoxfQ").unwrap(), br#"{"A":1}"#);
         assert!(decode_base64("a*b").is_none());
-    }
-}
-
-pub fn format_playtime(seconds: u64) -> String {
-    let minutes = seconds / 60;
-    match (minutes / 60, minutes % 60) {
-        (0, minutes) => format!("{minutes} min"),
-        (hours, 0) => format!("{hours} h"),
-        (hours, minutes) => format!("{hours} h {minutes} min"),
     }
 }
 

@@ -1,24 +1,32 @@
+float crest(float across, float layer) {
+  float time = u_time * (0.16 + layer * 0.05);
+  return 0.6 + layer * 0.11
+    + 0.04 * sin(across * (1.8 + layer * 0.5) + time + layer * 1.7)
+    + 0.018 * sin(across * (4.3 - layer) - time * 1.6 + layer * 4.1)
+    + 0.006 * sin(across * 11.0 + time * 2.7);
+}
+
+vec3 wave(vec3 base, vec2 spot, uint layer) {
+  float across = spot.x / u_resolution.y;
+  float down = spot.y / u_resolution.y;
+  float surface = crest(across, float(layer));
+  float depth = down - surface;
+  float body = smoothstep(-0.006, 0.006, depth);
+  float foam = exp(-pow(depth / 0.012, 2.0)) * 0.35;
+  float shading = 1.0 - clamp(depth * 1.4, 0.0, 0.45);
+  vec3 water = mix(base, tint(layer) * shading, 0.28 + 0.1 * float(layer));
+  return mix(base, water, body) + tint(layer) * foam * 0.25;
+}
+
+vec3 glow(vec2 spot) {
+  float down = spot.y / u_resolution.y;
+  vec3 color = mix(u_base.rgb, tint(0u), 0.06 * smoothstep(0.2, 1.0, down));
+  color = wave(color, spot, 0u);
+  color = wave(color, spot, 1u);
+  color = wave(color, spot, 2u);
+  return color;
+}
+
 void mainImage(out vec4 fragColor, in vec2 fragCoord, in vec2 resolution, in vec2 uv) {
-  vec2 st = topdown(uv);
-  float x = st.x * resolution.x;
-  vec4 result = vec4(0.0);
-  for (int layer = 0; layer < 3; layer++) {
-    float l = float(layer);
-    float level = 0.1 + 0.07 * l;
-    float amplitude = (8.0 + 5.0 * l) / resolution.y;
-    float direction = mod(l, 2.0) < 0.5 ? 1.0 : -1.0;
-    float surface = level + amplitude * sin(x * 0.012 + u_time * (0.5 + 0.2 * l) * direction + l * 2.0);
-    if (st.y > surface) result = over(shade(palette(layer), 0.07), result);
-  }
-  vec2 p = vec2(st.x * resolution.x / resolution.y, st.y);
-  for (int i = 0; i < 10; i++) {
-    float f = float(i);
-    float rise = fract(u_time * (0.02 + 0.03 * hash(f + 13.0)) + hash(f + 14.0));
-    float bx = hash(f + 15.0) + sin(u_time * 0.6 + f) * 10.0 / resolution.y;
-    float size = (5.0 + 12.0 * hash(f + 16.0)) / resolution.y;
-    float fade = min(rise * (1.0 - rise) * 4.0, 1.0);
-    vec2 centre = vec2(bx * resolution.x / resolution.y, 1.0 - rise);
-    result = over(shade(u_color0, 0.22 * fade * smoothstep(size, 0.0, distance(p, centre))), result);
-  }
-  fragColor = result;
+  fragColor = painted(glow(topdown(uv) * resolution), fragCoord);
 }

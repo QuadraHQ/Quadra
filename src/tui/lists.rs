@@ -1,7 +1,7 @@
 use super::rows::Page;
 use crate::backend;
+use crate::components::fast_flag_allowlist::is_listed;
 use crate::i18n::tr;
-use crate::pages::settings::fast_flag_allowlist::is_listed;
 use crate::state::{AppState, EnvironmentVariable, EnvironmentVariables, FastFlagValue, FastFlags};
 use gtk::prelude::*;
 use std::fs;

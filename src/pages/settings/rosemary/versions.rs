@@ -1,9 +1,9 @@
-use super::remove_button::remove_button;
 use super::version_status::{install_label, version_status};
 use crate::backend;
+use crate::components::bound_rows::choice_row;
+use crate::components::buttons::{TRASH_ICON, icon_button, text_button};
 use crate::components::confirm_dialog::confirm_destruction;
 use crate::i18n::tr;
-use crate::pages::settings::bound_rows::choice_row;
 use crate::state::{AppState, PreferredPackage, RosemaryVersion};
 use adw::prelude::*;
 use gtk::glib;
@@ -32,8 +32,7 @@ pub fn versions_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title(tr!("Versions"))
         .description(tr!(
-            "Releases of Quadra's Rosemary. The Quadra runner uses the newest one installed \
-             and updates itself. Use a version to stay on it."
+            "The newest one is used and updates itself. Use one to stay on it."
         ))
         .build();
     group.add(&package_row(state));
@@ -109,7 +108,7 @@ impl VersionRow {
             name,
             move |_| backend::install_rosemary_version(&state, &name)
         ));
-        let remove_button = remove_button(&tr!("Remove Rosemary {name}", name = name));
+        let remove_button = icon_button(TRASH_ICON, &tr!("Remove Rosemary {name}", name = name));
         remove_button.connect_clicked(glib::clone!(
             #[weak]
             state,
@@ -145,13 +144,6 @@ impl VersionRow {
         self.install_button.set_sensitive(is_idle);
         self.remove_button.set_sensitive(is_idle);
     }
-}
-
-pub fn text_button(label: &str) -> gtk::Button {
-    gtk::Button::builder()
-        .label(label)
-        .valign(gtk::Align::Center)
-        .build()
 }
 
 fn confirm_removal(button: &gtk::Button, state: &AppState, version: &str) {

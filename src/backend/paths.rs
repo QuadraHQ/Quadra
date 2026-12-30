@@ -139,3 +139,7 @@ pub fn fast_flag_allowlist_file() -> PathBuf {
         .join("quadra")
         .join("fast-flag-allowlist.json")
 }
+
+pub fn game_art_directory() -> PathBuf {
+    glib::user_cache_dir().join("quadra").join("game-art")
+}

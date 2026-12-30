@@ -1,3 +1,4 @@
-pub mod home;
-pub mod servers;
+pub mod games;
+pub mod play;
 pub mod settings;
+pub mod theme;

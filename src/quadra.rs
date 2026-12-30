@@ -2,21 +2,27 @@ use crate::backend::{self, LaunchRequest};
 use crate::components::background_picture::background_picture;
 use crate::components::close_roblox_dialog::confirm_closing_roblox;
 use crate::components::error_dialog::show_errors_from;
+use crate::components::finder::{Places, show_finder};
 use crate::components::grid_backdrop::grid_backdrop;
-use crate::components::header::bar;
 use crate::components::launch_window::launch_window;
 use crate::components::line_field_backdrop::line_field_backdrop;
+use crate::components::place_bar::{Place, bottom_bar, side_bar};
 use crate::components::play_action::PlayAction;
 use crate::components::scene_backdrop::scene_backdrop;
+use crate::components::tabs::PageParts;
+use crate::components::title_bar::{mark_over_art, title_bar};
 use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
 use crate::i18n::tr;
-use crate::pages::home::home_page;
-use crate::pages::servers::servers_page;
+use crate::pages::games::games_page;
+use crate::pages::play::{
+    PROPERTIES_THAT_DECIDE_BACKDROP, covers_the_background, play_page, shown_art,
+};
 use crate::pages::settings::settings_page;
-use crate::state::{AppState, Client, LaunchMode};
-use crate::utils::{run_after_first_frame, show_only_while_roblox_is_selected};
-use adw::{Application, ApplicationWindow, ToolbarView, ViewStack, prelude::*};
+use crate::pages::theme::theme_page;
+use crate::state::{AppState, BarPlace, Client, LaunchMode};
+use crate::utils::{point_at_hovered_buttons, run_after_first_frame};
+use adw::{Application, ApplicationWindow, ViewStack, prelude::*};
 use gtk::glib;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -28,21 +34,60 @@ const PROPERTIES_THAT_DECIDE_STAYING_OPEN: [&str; 5] = [
     "launch-mode",
     "hide-launcher-while-playing",
 ];
+const DEFAULT_SIZE: (i32, i32) = (1100, 720);
+const SMALLEST_SIZE: (i32, i32) = (400, 420);
+const NARROW: f64 = 759.0;
+const SEARCH_LABEL_FITS_FROM: f64 = 619.0;
 const PROPERTIES_THAT_DECIDE_TRAY_ICON: [&str; 2] = ["run-in-background", "launch-mode"];
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
-    Home,
-    Servers,
+    Play,
+    Games,
+    Theme,
     Settings,
 }
 
 impl Page {
+    const ALL: [Self; 4] = [Self::Play, Self::Games, Self::Theme, Self::Settings];
+
     fn name(self) -> &'static str {
         match self {
-            Self::Home => "home",
-            Self::Servers => "servers",
+            Self::Play => "play",
+            Self::Games => "games",
+            Self::Theme => "theme",
             Self::Settings => "settings",
+        }
+    }
+
+    fn place(self) -> Place {
+        let (title, icon, icon_when_shown) = match self {
+            Self::Play => (
+                tr!("Play"),
+                "quadra-play-symbolic",
+                "quadra-play-fill-symbolic",
+            ),
+            Self::Games => (
+                tr!("Games"),
+                "quadra-game-controller-symbolic",
+                "quadra-game-controller-fill-symbolic",
+            ),
+            Self::Theme => (
+                tr!("Theme"),
+                "quadra-palette-symbolic",
+                "quadra-palette-fill-symbolic",
+            ),
+            Self::Settings => (
+                tr!("Settings"),
+                "quadra-gear-six-symbolic",
+                "quadra-gear-six-fill-symbolic",
+            ),
+        };
+        Place {
+            name: self.name(),
+            title,
+            icon,
+            icon_when_shown,
         }
     }
 }
@@ -60,8 +105,7 @@ pub struct Quadra {
 
 impl Quadra {
     pub fn start(app: &Application, state: &AppState) -> Rc<Self> {
-        let pages = pages(state);
-        let window = window(app, state, &pages);
+        let Shell { window, pages } = shell(app, state);
         let quadra = Rc::new(Self {
             app: app.clone(),
             state: state.clone(),
@@ -123,7 +167,7 @@ impl Quadra {
         if self.state.launch_mode() == LaunchMode::LaunchRoblox {
             self.launch_directly(LaunchRequest::Roblox { link: None });
         } else {
-            self.show(Page::Home);
+            self.show(Page::Play);
         }
     }
 
@@ -132,7 +176,7 @@ impl Quadra {
             return;
         }
         if self.state.is_running(request.client()) || self.state.busy() {
-            self.show(Page::Home);
+            self.show(Page::Play);
             return;
         }
 
@@ -152,7 +196,7 @@ impl Quadra {
 
     fn handle(self: &Rc<Self>, request: TrayRequest) {
         match request {
-            TrayRequest::OpenHome => self.show(Page::Home),
+            TrayRequest::OpenHome => self.show(Page::Play),
             TrayRequest::OpenSettings => self.show(Page::Settings),
             TrayRequest::PerformPlayAction => {
                 let action = PlayAction::for_client(&self.state, self.state.current_client());
@@ -206,7 +250,7 @@ impl Quadra {
         if self.state.running() && self.state.hide_launcher_while_playing() {
             self.window.set_visible(false);
         } else if !self.state.running() && self.state.open_after_exit() {
-            self.show(Page::Home);
+            self.show(Page::Play);
         }
     }
 
@@ -257,80 +301,81 @@ impl Quadra {
     }
 }
 
-fn pages(state: &AppState) -> ViewStack {
-    let pages = ViewStack::new();
-
-    pages.add_titled_with_icon(
-        &home_page(state),
-        Some(Page::Home.name()),
-        tr!("Home"),
-        "go-home-symbolic",
-    );
-    let servers = pages.add_titled_with_icon(
-        &servers_page(state),
-        Some(Page::Servers.name()),
-        tr!("Servers"),
-        "network-server-symbolic",
-    );
-    show_only_while_roblox_is_selected(&servers, state);
-    pages.add_titled_with_icon(
-        &settings_page(state),
-        Some(Page::Settings.name()),
-        tr!("Settings"),
-        "emblem-system-symbolic",
-    );
-
-    pages
+struct Shell {
+    window: ApplicationWindow,
+    pages: ViewStack,
 }
 
-fn window(app: &Application, state: &AppState, pages: &ViewStack) -> ApplicationWindow {
-    let toolbar_view = ToolbarView::new();
-    toolbar_view.add_top_bar(&bar(pages));
-    toolbar_view.add_top_bar(&update_banner(state));
-    toolbar_view.set_content(Some(pages));
-
-    let backdrop = gtk::Overlay::builder()
-        .css_classes(["quadra-backdrop"])
-        .child(&grid_backdrop(state))
-        .build();
-    let picture = background_picture(state);
-    picture.connect_visible_notify(glib::clone!(
-        #[weak]
-        backdrop,
-        move |picture| {
-            if picture.is_visible() {
-                backdrop.add_css_class("has-background-picture");
-            } else {
-                backdrop.remove_css_class("has-background-picture");
-            }
-        }
-    ));
-    // A tint over the picture keeps text readable on bright artwork.
-    let scrim = gtk::Box::builder()
-        .css_classes(["picture-scrim"])
-        .can_target(false)
-        .hexpand(true)
-        .vexpand(true)
-        .build();
-    picture
-        .bind_property("visible", &scrim, "visible")
-        .sync_create()
-        .build();
-    backdrop.add_overlay(&picture);
-    backdrop.add_overlay(&scrim);
-    backdrop.add_overlay(&scene_backdrop(state));
-    backdrop.add_overlay(&line_field_backdrop(state));
-    backdrop.add_overlay(&toolbar_view);
-    backdrop.set_measure_overlay(&toolbar_view, true);
-
+fn shell(app: &Application, state: &AppState) -> Shell {
     let window = ApplicationWindow::builder()
         .application(app)
-        .title(tr!("Quadra"))
-        .default_width(800)
-        .default_height(600)
+        .title("Quadra")
+        .default_width(DEFAULT_SIZE.0)
+        .default_height(DEFAULT_SIZE.1)
+        .width_request(SMALLEST_SIZE.0)
+        .height_request(SMALLEST_SIZE.1)
         .hide_on_close(true)
-        .content(&backdrop)
         .build();
+    point_at_hovered_buttons(&window);
+
+    let play = play_page(state);
+    let theme = theme_page(state);
+    let settings = settings_page(state);
+    let tabbed = vec![
+        (Page::Theme.place(), theme.stack),
+        (Page::Settings.place(), settings.stack),
+    ];
+    let all = Page::ALL.map(Page::place);
+    let parts: Vec<(Place, PageParts)> = all
+        .into_iter()
+        .zip([play.parts, games_page(state), theme.parts, settings.parts])
+        .collect();
+    let pages = ViewStack::builder()
+        .vexpand(true)
+        .hexpand(true)
+        .vhomogeneous(false)
+        .hhomogeneous(false)
+        .build();
+    for (place, parts) in &parts {
+        pages.add_titled(&parts.content, Some(place.name), place.title);
+    }
+
+    let bar = title_bar(&window, &pages, &parts);
+    let places = Places {
+        all: all.to_vec(),
+        pages: pages.clone(),
+        play: Page::Play.name(),
+        tabbed,
+    };
+    open_finder_from(&bar.search, &window, state, &places);
+
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    column.append(&bar.widget);
+    column.append(&update_banner(state));
+    column.append(&pages);
+    let beside_bar = gtk::Overlay::builder().child(&play.backdrop).build();
+    beside_bar.add_overlay(&column);
+    beside_bar.set_measure_overlay(&column, true);
+    beside_bar.set_clip_overlay(&column, true);
+
+    let side = side_bar(&all, &pages);
+    let bottom = bottom_bar(&all, &pages);
+    let across = gtk::Box::builder().vexpand(true).build();
+    beside_bar.set_hexpand(true);
+    across.append(&side);
+    across.append(&beside_bar);
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    content.append(&across);
+    content.append(&bottom);
+
+    let scenery = scenery(state);
+    let layers = gtk::Overlay::builder().child(&scenery).build();
+    layers.add_overlay(&content);
+    layers.set_measure_overlay(&content, true);
+    window.set_content(Some(&layers));
+
+    show_play_backdrop_on_play(state, &pages, &play.backdrop, &scenery, &bar.widget);
+    fit_bars_to_width(&window, state, side, bottom, bar.search_label);
 
     state.connect_error_message_notify(glib::clone!(
         #[weak]
@@ -339,5 +384,177 @@ fn window(app: &Application, state: &AppState, pages: &ViewStack) -> Application
     ));
     show_errors_from(state, &window);
 
-    window
+    Shell { window, pages }
+}
+
+fn scenery(state: &AppState) -> gtk::Overlay {
+    let plain = gtk::Box::builder()
+        .css_classes(["theme-backdrop"])
+        .hexpand(true)
+        .vexpand(true)
+        .build();
+    let picture = background_picture(state);
+    let scrim = gtk::Box::builder()
+        .css_classes(["picture-scrim"])
+        .hexpand(true)
+        .vexpand(true)
+        .build();
+    picture
+        .bind_property("visible", &scrim, "visible")
+        .sync_create()
+        .build();
+
+    let scenery = gtk::Overlay::builder()
+        .child(&plain)
+        .can_target(false)
+        .build();
+    scenery.add_overlay(&grid_backdrop(state));
+    scenery.add_overlay(&picture);
+    scenery.add_overlay(&scrim);
+    scenery.add_overlay(&scene_backdrop(state));
+    scenery.add_overlay(&line_field_backdrop(state));
+    scenery
+}
+
+fn show_play_backdrop_on_play(
+    state: &AppState,
+    pages: &ViewStack,
+    play_backdrop: &gtk::Widget,
+    scenery: &gtk::Overlay,
+    bar: &gtk::WindowHandle,
+) {
+    let show = glib::clone!(
+        #[weak]
+        state,
+        #[weak]
+        pages,
+        #[weak]
+        play_backdrop,
+        #[weak]
+        scenery,
+        #[weak]
+        bar,
+        move || {
+            let is_on_play = pages.visible_child_name().as_deref() == Some(Page::Play.name());
+            play_backdrop.set_visible(is_on_play);
+            scenery.set_visible(!(is_on_play && covers_the_background(&state)));
+            mark_over_art(&bar, is_on_play && shown_art(&state).is_some());
+        }
+    );
+    pages.connect_visible_child_name_notify(glib::clone!(
+        #[strong]
+        show,
+        move |_| show()
+    ));
+    state.follow_properties(&PROPERTIES_THAT_DECIDE_BACKDROP, move |_| show());
+}
+
+fn fit_bars_to_width(
+    window: &ApplicationWindow,
+    state: &AppState,
+    side: gtk::Box,
+    bottom: gtk::Box,
+    search_label: gtk::Widget,
+) {
+    let is_narrow = Rc::new(Cell::new(false));
+    let show = glib::clone!(
+        #[strong]
+        state,
+        #[strong]
+        is_narrow,
+        move || {
+            let is_at_bottom = is_narrow.get() || state.bar_place() == BarPlace::Bottom;
+            side.set_visible(!is_at_bottom);
+            bottom.set_visible(is_at_bottom);
+        }
+    );
+    state.follow_properties(
+        &["bar-place"],
+        glib::clone!(
+            #[strong]
+            show,
+            move |_| show()
+        ),
+    );
+
+    let follow_width = |is_now_narrow: bool| {
+        glib::clone!(
+            #[strong]
+            show,
+            #[strong]
+            is_narrow,
+            #[weak]
+            window,
+            move |_: &adw::Breakpoint| {
+                is_narrow.set(is_now_narrow);
+                if is_now_narrow {
+                    window.add_css_class("narrow");
+                } else {
+                    window.remove_css_class("narrow");
+                }
+                show();
+            }
+        )
+    };
+    let narrow = breakpoint_up_to(NARROW);
+    let tight = breakpoint_up_to(SEARCH_LABEL_FITS_FROM);
+    for breakpoint in [&narrow, &tight] {
+        breakpoint.connect_apply(follow_width(true));
+        breakpoint.connect_unapply(follow_width(false));
+    }
+    tight.connect_apply(glib::clone!(
+        #[strong]
+        search_label,
+        move |_| search_label.set_visible(false)
+    ));
+    tight.connect_unapply(move |_| search_label.set_visible(true));
+    window.add_breakpoint(narrow);
+    window.add_breakpoint(tight);
+}
+
+fn breakpoint_up_to(width: f64) -> adw::Breakpoint {
+    adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+        adw::BreakpointConditionLengthType::MaxWidth,
+        width,
+        adw::LengthUnit::Px,
+    ))
+}
+
+fn open_finder_from(
+    button: &gtk::Button,
+    window: &ApplicationWindow,
+    state: &AppState,
+    places: &Places,
+) {
+    let open = glib::clone!(
+        #[weak]
+        window,
+        #[strong]
+        state,
+        #[strong]
+        places,
+        move || {
+            if window.visible_dialog().is_none() {
+                show_finder(&window, &state, &places);
+            }
+        }
+    );
+    button.connect_clicked(glib::clone!(
+        #[strong]
+        open,
+        move |_| open()
+    ));
+    let shortcuts = gtk::ShortcutController::new();
+    shortcuts.set_scope(gtk::ShortcutScope::Global);
+    for keys in ["<Control>k", "<Control>f"] {
+        let open = open.clone();
+        shortcuts.add_shortcut(gtk::Shortcut::new(
+            gtk::ShortcutTrigger::parse_string(keys),
+            Some(gtk::CallbackAction::new(move |_, _| {
+                open();
+                glib::Propagation::Stop
+            })),
+        ));
+    }
+    window.add_controller(shortcuts);
 }

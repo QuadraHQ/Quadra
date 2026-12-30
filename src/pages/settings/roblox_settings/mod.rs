@@ -46,10 +46,8 @@ const GAMEPAD_SENSITIVITY: NumberRange = NumberRange {
     ..MOUSE_SENSITIVITY
 };
 
-pub fn roblox_settings_section(state: &AppState) -> gtk::Box {
-    let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    section.append(&status_group(state));
-    for group in [
+pub fn roblox_settings_groups(state: &AppState) -> [adw::PreferencesGroup; 8] {
+    let groups = [
         graphics_group(state),
         audio_group(state),
         camera_group(state),
@@ -58,21 +56,20 @@ pub fn roblox_settings_section(state: &AppState) -> gtk::Box {
         accessibility_group(state),
         vr_group(state),
         profiler_group(state),
-    ] {
-        show_only_when_found(&group, state);
-        section.append(&group);
+    ];
+    for group in &groups {
+        show_only_when_found(group, state);
     }
-    section.connect_map(glib::clone!(
+    groups
+}
+
+pub fn status_group(state: &AppState) -> adw::PreferencesGroup {
+    let group = group(tr!("Roblox settings"));
+    group.connect_map(glib::clone!(
         #[strong]
         state,
         move |_| backend::reload_roblox_settings(&state)
     ));
-
-    section
-}
-
-fn status_group(state: &AppState) -> adw::PreferencesGroup {
-    let group = group(tr!("Roblox settings"));
     state.follow_properties(
         &PROPERTIES_THAT_DECIDE_STATUS,
         glib::clone!(
@@ -101,11 +98,9 @@ fn status_description(state: &AppState) -> String {
             tr!("Close Roblox to change these. It overwrites its settings file while it runs.")
                 .to_owned()
         }
-        RobloxSettings::Found(_) => tr!(
-            "The settings Roblox keeps in its GlobalBasicSettings file. \
-             Change them while Roblox is closed. Some may have no effect."
-        )
-        .to_owned(),
+        RobloxSettings::Found(_) => {
+            tr!("Roblox's own settings. Change them while Roblox is closed.").to_owned()
+        }
     }
 }
 

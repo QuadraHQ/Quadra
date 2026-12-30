@@ -7,6 +7,7 @@ mod butter_access;
 mod cache;
 mod controller_access;
 mod cpu_limit;
+pub mod desktop_colors;
 mod desktop_entries;
 mod destination;
 mod diagnostics;
@@ -19,17 +20,20 @@ mod fast_flags;
 mod flatpak_override;
 pub mod fonts;
 mod game_activity;
+mod game_art;
 mod game_details;
 mod gpus;
 mod handlers;
 mod launch;
 mod launch_request;
 mod live_log;
+pub mod loadouts;
 mod mangohud;
 mod mime_defaults;
 mod mods;
 mod native_arm64;
 mod paths;
+pub mod playing;
 mod prefix;
 mod quadra_rosemary;
 mod regions;
@@ -37,6 +41,7 @@ mod release_channel;
 mod req_agent;
 mod roblox;
 mod roblox_settings;
+pub mod rosemary_variables;
 mod runners;
 pub use runners::SYSTEM_RUNNER;
 mod server_history;
@@ -79,7 +84,7 @@ pub use web_window::is_installed as web_window_is_installed;
 pub const ROVALRA_IS_ENABLED: bool = true;
 
 use crate::state::{
-    AppState, Client, Interface, PreferredPackage, QUADRA_PREFIX, QUADRA_RUNNER, Regions,
+    AppState, Client, Interface, NextGame, PreferredPackage, QUADRA_PREFIX, QUADRA_RUNNER, Regions,
     SAME_RUNNER_AS_PLAYER, Session,
 };
 use crate::utils::{is_executable_file, is_running_in_flatpak};
@@ -95,12 +100,19 @@ const PROPERTIES_THAT_DECIDE_SELECTED_RUNNER: [&str; 2] = ["runner", "custom-run
 pub fn initialize(state: &AppState) {
     fonts::load(state);
     themes::load(state);
+    desktop_colors::initialize(state);
     start_services(state);
+    game_art::initialize(state);
 }
 
 pub fn initialize_for_terminal(state: &AppState) {
     start_services(state);
     list_gpus(state);
+    state.connect_properties_notify(&["start-problem"], |state| {
+        if let Some(problem) = state.start_problem() {
+            state.report_error(&problem.failure.explanation());
+        }
+    });
 }
 
 fn start_services(state: &AppState) {
@@ -120,6 +132,12 @@ fn start_services(state: &AppState) {
     fast_flag_allowlist::initialize();
     fast_flags::initialize(state);
     discord_presence::initialize(state);
+    playing::initialize(state);
+    state.connect_properties_notify(&["busy"], |state| {
+        if !state.busy() && state.starting_player() {
+            state.set_starting_player(false);
+        }
+    });
     server_history::initialize(state);
     server_location::initialize(state);
     refresh(state);
@@ -504,7 +522,16 @@ pub fn finish_sign_in(state: &AppState, request: &LaunchRequest) -> bool {
     true
 }
 
-pub fn join_game(state: &AppState, place_id: u64) {
+pub fn play_game(state: &AppState, game: NextGame) {
+    playing::start_or_ask(state, game);
+}
+
+fn start_game(state: &AppState, game: NextGame) {
+    let NextGame { place_id, job_id } = game;
+    if let Some(job_id) = job_id {
+        start_playing(state, Destination::Server { place_id, job_id });
+        return;
+    }
     let region_key = state.preferred_region();
     let destination = if !ROVALRA_IS_ENABLED || region_key.is_empty() {
         Destination::AnyServer { place_id }
@@ -517,16 +544,6 @@ pub fn join_game(state: &AppState, place_id: u64) {
         }
     };
     start_playing(state, destination);
-}
-
-pub fn rejoin_server(state: &AppState, place_id: u64, job_id: &str) {
-    start_playing(
-        state,
-        Destination::Server {
-            place_id,
-            job_id: job_id.to_owned(),
-        },
-    );
 }
 
 pub fn load_regions(state: &AppState) {
@@ -591,23 +608,46 @@ fn start_playing(state: &AppState, destination: Destination) {
     let mod_settings = mods::ModSettings::of(state);
     let runner_upkeep = runner_upkeep(state);
     let package = state.rosemary_package();
+    let place_id = destination.place_id();
+    let unknown_game = place_id.filter(|&place_id| {
+        !state.game_loadouts().is_empty() && state.server_history().universe_of(place_id).is_none()
+    });
+    playing::start_began(state, place_id);
 
     run_task(
         state,
         move |progress| {
-            let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
-            roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
-            progress.step(tr!("Applying mods"));
-            mods::prepare(&mod_settings)?;
-            Ok((destination.resolve(progress), runner))
+            let prepare = || {
+                let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
+                roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
+                progress.step(tr!("Applying mods"));
+                mods::prepare(&mod_settings)?;
+                let universe_id = unknown_game.and_then(|place_id| {
+                    game_details::universe_of(place_id)
+                        .inspect_err(|error| eprintln!("Couldn't find its game: {error:#}"))
+                        .ok()
+                });
+                Ok((destination.resolve(progress), runner, universe_id))
+            };
+            Ok(prepare())
         },
-        move |state, (launch, runner)| {
+        move |state, prepared: anyhow::Result<_>| {
+            let was_cancelled = !state.starting_player();
+            let (launch, runner, found_universe) = match prepared {
+                _ if was_cancelled => return,
+                Ok(prepared) => prepared,
+                Err(error) => return playing::start_failed(state, &error),
+            };
             refresh(state);
             if let Some(picked_server) = launch.picked_server {
                 server_history::expect_join_to(picked_server);
             }
-            if let Err(error) = launch::start_roblox(state, &runner, launch.uri.as_deref()) {
-                state.report_error(&format!("{error:#}"));
+            let universe_id = found_universe.or_else(|| {
+                place_id.and_then(|place_id| state.server_history().universe_of(place_id))
+            });
+            let started = launch::start_roblox(state, &runner, launch.uri.as_deref(), universe_id);
+            if let Err(error) = started {
+                playing::start_failed(state, &error);
             }
         },
     );
@@ -641,6 +681,28 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
             }
         },
     );
+}
+
+pub fn import_theme(state: &AppState, file: &Path) -> Option<String> {
+    themes::import(state, file)
+        .inspect_err(|error| {
+            state.report_error(&tr!(
+                "Couldn't import the theme: {error}",
+                error = format!("{error:#}")
+            ));
+        })
+        .ok()
+}
+
+pub fn save_theme(state: &AppState, name: &str) -> Option<String> {
+    themes::save(state, name)
+        .inspect_err(|error| {
+            state.report_error(&tr!(
+                "Couldn't save the theme: {error}",
+                error = format!("{error:#}")
+            ));
+        })
+        .ok()
 }
 
 pub fn has_shortcut(shortcut: Shortcut) -> bool {

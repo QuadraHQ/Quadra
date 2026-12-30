@@ -9,9 +9,11 @@ mod tui;
 mod utils;
 
 use adw::{Application, prelude::*};
+use components::icon::register_bundled_icons;
+use components::look_provider::follow_look;
 use gtk::{gio, glib};
 use quadra::Quadra;
-use state::{AppState, Theme};
+use state::AppState;
 use std::cell::OnceCell;
 use std::rc::Rc;
 
@@ -86,89 +88,6 @@ fn follow_theme(state: &AppState) {
 
     let display = gtk::gdk::Display::default().unwrap();
     gtk::Settings::for_display(&display).set_gtk_icon_theme_name(Some("Adwaita"));
-
-    let theme = gtk::CssProvider::new();
-    gtk::style_context_add_provider_for_display(
-        &display,
-        &theme,
-        gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-    );
-
-    let header = gtk::CssProvider::new();
-    header.load_from_string(
-        ".app-header { padding-left: 0px; }
-         .app-header .app-icon { margin-left: 8px; }
-         .picture-scrim { background-color: alpha(@window_bg_color, 0.55); }
-         .has-background-picture headerbar { background-color: alpha(@headerbar_bg_color, 0.65); }",
-    );
-    gtk::style_context_add_provider_for_display(
-        &display,
-        &header,
-        gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-    );
-
-    let user = gtk::CssProvider::new();
-    gtk::style_context_add_provider_for_display(&display, &user, gtk::STYLE_PROVIDER_PRIORITY_USER);
-    let original_dpi = match gtk::Settings::for_display(&display).gtk_xft_dpi() {
-        dpi if dpi > 0 => dpi,
-        _ => 96 * 1024,
-    };
-
-    state.follow_properties(
-        &["theme", "imported-theme", "imported-themes"],
-        move |state| apply_theme(&theme, state),
-    );
-    state.follow_properties(&["ui-font"], move |state| {
-        apply_font(&user, &state.ui_font())
-    });
-    state.follow_properties(&["text-size"], move |state| {
-        apply_text_size(&display, original_dpi, state.text_size())
-    });
-}
-
-fn apply_theme(provider: &gtk::CssProvider, state: &AppState) {
-    let (color_scheme, stylesheet) = match state.theme() {
-        Theme::Grid => (
-            adw::ColorScheme::ForceDark,
-            include_str!("styles/grid.css").to_owned(),
-        ),
-        Theme::Monochrome => (
-            adw::ColorScheme::ForceDark,
-            include_str!("styles/monochrome.css").to_owned(),
-        ),
-        Theme::Imported => match backend::themes::find(&state.imported_theme())
-            .or_else(|| backend::themes::find(state::DEFAULT_THEME_NAME))
-        {
-            Some(theme) => (
-                if theme.dark {
-                    adw::ColorScheme::ForceDark
-                } else {
-                    adw::ColorScheme::ForceLight
-                },
-                theme.css,
-            ),
-            None => (adw::ColorScheme::Default, String::new()),
-        },
-        Theme::Adwaita => (adw::ColorScheme::Default, String::new()),
-    };
-    adw::StyleManager::default().set_color_scheme(color_scheme);
-    provider.load_from_string(&stylesheet);
-}
-
-fn apply_font(provider: &gtk::CssProvider, family: &str) {
-    let is_plain = family
-        .chars()
-        .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_' | '.'));
-    if family.is_empty() || !is_plain {
-        provider.load_from_string("");
-        return;
-    }
-    provider.load_from_string(&format!(
-        "window, popover, tooltip {{ font-family: \"{family}\", sans-serif; }}"
-    ));
-}
-
-fn apply_text_size(display: &gtk::gdk::Display, original_dpi: i32, percent: u32) {
-    let dpi = (f64::from(original_dpi) * f64::from(percent) / 100.0).round() as i32;
-    gtk::Settings::for_display(display).set_gtk_xft_dpi(dpi);
+    register_bundled_icons(&display);
+    follow_look(&display, state);
 }

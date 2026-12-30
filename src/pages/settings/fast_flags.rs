@@ -1,5 +1,7 @@
-use super::custom_flags::{FlagsFor, custom_flags_group};
-use super::fast_flag_allowlist::{
+use crate::components::bound_rows::FIELD_WIDTH;
+use crate::components::choice_width::fit_to_widest_choice;
+use crate::components::custom_flags::{FlagsFor, custom_flags_group};
+use crate::components::fast_flag_allowlist::{
     ALLOWLIST, ALLOWLIST_SOURCE, AllowlistedFlag, FlagCategory, FlagKind,
 };
 use crate::i18n::tr;
@@ -46,7 +48,7 @@ impl ToggleSetting {
     }
 }
 
-pub fn fast_flags_section(state: &AppState) -> gtk::Box {
+pub fn fast_flags_groups(state: &AppState) -> Vec<adw::PreferencesGroup> {
     let allowlist_link = gtk::LinkButton::builder()
         .uri(ALLOWLIST_SOURCE)
         .label(tr!("View the allowlist"))
@@ -55,20 +57,20 @@ pub fn fast_flags_section(state: &AppState) -> gtk::Box {
 
     let about_group = adw::PreferencesGroup::builder()
         .title("FastFlags")
-        .description(
-            tr!("Roblox only applies flags on its allowlist. Quadra writes the flags you set to ClientAppSettings.json each time Roblox starts."),
-        )
+        .description(tr!(
+            "Hidden switches of Roblox. It only follows the ones it allows."
+        ))
         .header_suffix(&allowlist_link)
         .build();
 
-    let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    section.append(&about_group);
-    for category in ALLOWLIST {
-        section.append(&category_group(state, category));
-    }
-    section.append(&custom_flags_group(state, FlagsFor::Player));
-
-    section
+    let mut groups = vec![about_group];
+    groups.extend(
+        ALLOWLIST
+            .iter()
+            .map(|category| category_group(state, category)),
+    );
+    groups.push(custom_flags_group(state, FlagsFor::Player));
+    groups
 }
 
 fn category_group(state: &AppState, category: &FlagCategory) -> adw::PreferencesGroup {
@@ -95,6 +97,7 @@ fn toggle_row(state: &AppState, flag: &'static AllowlistedFlag) -> adw::ComboRow
         .model(&gtk::StringList::new(&ToggleSetting::labels()))
         .selected(current_setting.position())
         .build();
+    fit_to_widest_choice(&row);
 
     row.connect_selected_notify(glib::clone!(
         #[strong]
@@ -132,8 +135,9 @@ fn number_row(state: &AppState, flag: &'static AllowlistedFlag) -> adw::ActionRo
         .text(current_number)
         .placeholder_text(tr!("Default"))
         .input_purpose(gtk::InputPurpose::Number)
-        .width_chars(8)
-        .xalign(1.0)
+        .width_chars(1)
+        .max_width_chars(1)
+        .width_request(FIELD_WIDTH)
         .valign(gtk::Align::Center)
         .build();
 

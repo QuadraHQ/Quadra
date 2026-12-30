@@ -1,0 +1,91 @@
+mod appearance;
+mod colors_group;
+mod day_and_night_group;
+mod themes_group;
+
+use crate::components::boxes::{boxes_page, halves};
+use crate::components::color_choice;
+use crate::components::put_back_button::put_back_button;
+use crate::components::tabs::{Tab, TabbedPage, tabbed_page};
+use crate::i18n::tr;
+use crate::state::AppState;
+use crate::utils::unfocus_on_outside_click;
+use adw::prelude::*;
+use appearance::{animation_group, picture_group, play_page_group, shape_group, window_group};
+use colors_group::colors_group;
+use day_and_night_group::day_and_night_group;
+use themes_group::themes_group;
+
+const COLOR_PROPERTIES: [&str; 8] = [
+    "adaptive",
+    "theme",
+    "theme_follows_system",
+    "background_color",
+    "panel_color",
+    "accent_color",
+    "day_theme",
+    "night_theme",
+];
+const LAYOUT_PROPERTIES: [&str; 10] = [
+    "ui_font",
+    "text_size",
+    "corners",
+    "spacing",
+    "depth",
+    "bar_place",
+    "play_backdrop",
+    "show_recent_games",
+    "show_loadouts",
+    "get_game_art",
+];
+const BACKGROUND_PROPERTIES: [&str; 3] = [
+    "background_animation",
+    "background_picture",
+    "animated_backgrounds",
+];
+
+pub fn theme_page(state: &AppState) -> TabbedPage {
+    let page = tabbed_page(
+        tr!("Theme"),
+        vec![
+            Tab::new("colours", tr!("Colours"), &colors_tab(state)),
+            Tab::new("layout", tr!("Layout"), &layout_tab(state)),
+            Tab::new("background", tr!("Background"), &background_tab(state)),
+        ],
+    );
+    unfocus_on_outside_click(&page.stack);
+    page
+}
+
+fn colors_tab(state: &AppState) -> gtk::ScrolledWindow {
+    boxes_page(&[
+        colors_group(state).upcast::<gtk::Widget>(),
+        themes_group(state).upcast(),
+        day_and_night_group(state).upcast(),
+        put_back_button(state, tr!("Colours"), |state| {
+            color_choice::put_back(state, &COLOR_PROPERTIES);
+        })
+        .upcast(),
+    ])
+}
+
+fn layout_tab(state: &AppState) -> gtk::ScrolledWindow {
+    boxes_page(&[
+        halves(&[shape_group(state)], &[window_group(state)]).upcast::<gtk::Widget>(),
+        play_page_group(state).upcast(),
+        put_back_button(state, tr!("Layout"), |state| {
+            state.put_back(&LAYOUT_PROPERTIES)
+        })
+        .upcast(),
+    ])
+}
+
+fn background_tab(state: &AppState) -> gtk::ScrolledWindow {
+    boxes_page(&[
+        halves(&[animation_group(state)], &[picture_group(state)]).upcast::<gtk::Widget>(),
+        put_back_button(state, tr!("Background"), |state| {
+            state.put_back(&BACKGROUND_PROPERTIES)
+        })
+        .upcast(),
+    ])
+}

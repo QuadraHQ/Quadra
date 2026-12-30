@@ -1,6 +1,6 @@
 use crate::backend::StudioTarget;
 use crate::i18n::{tr, tr_noop};
-use crate::pages::servers::place_link::place_id_in;
+use crate::pages::games::place_link::place_id_in;
 use crate::state::{AppState, Client};
 use gtk::glib;
 use std::path::PathBuf;

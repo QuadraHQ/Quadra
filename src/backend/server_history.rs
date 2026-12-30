@@ -2,13 +2,16 @@ use super::background::run_quietly;
 use super::game_activity::{self, GameEvent};
 use super::game_details;
 use super::paths;
+use super::playing;
 use super::regions::PickedServer;
-use crate::state::{AppState, JoinedServer, ServerHistory};
+use crate::state::{AppState, Client, JoinedServer, ServerHistory};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::ErrorKind;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+const FAILURES_BEFORE_GIVING_UP: usize = 3;
 
 thread_local! {
     static LOCATIONS_OF_PICKED_SERVERS: RefCell<HashMap<String, String>> = RefCell::default();
@@ -16,16 +19,24 @@ thread_local! {
 
 pub fn initialize(state: &AppState) {
     state.set_server_history(read());
+    find_universes(state, HashSet::new(), 0);
 
-    state.connect_log_appended(|state, _, output| {
+    state.connect_log_appended(|state, client, output| {
+        let is_roblox = client == Client::Player;
         for event in game_activity::events_in(output) {
-            if let GameEvent::Joining {
-                place_id,
-                job_id,
-                server_address,
-            } = event
-            {
-                remember_join(state, place_id, job_id, server_address);
+            match event {
+                GameEvent::Joining {
+                    place_id,
+                    job_id,
+                    server_address,
+                } => {
+                    if is_roblox {
+                        playing::joined_game(state, place_id);
+                    }
+                    remember_join(state, place_id, job_id, server_address);
+                }
+                GameEvent::Left if is_roblox => playing::left_game(state),
+                _ => {}
             }
         }
     });
@@ -66,6 +77,44 @@ fn remember_join(state: &AppState, place_id: u64, job_id: String, server_address
     if !state.server_history().has_name_for(place_id) {
         fetch_game_name(state, place_id);
     }
+    if state
+        .server_history()
+        .places_without_universe()
+        .contains(&place_id)
+    {
+        find_universes(state, HashSet::new(), 0);
+    }
+}
+
+fn find_universes(state: &AppState, failed: HashSet<u64>, times_offline: usize) {
+    let next = state
+        .server_history()
+        .places_without_universe()
+        .into_iter()
+        .find(|place_id| !failed.contains(place_id));
+    let Some(place_id) = next.filter(|_| times_offline < FAILURES_BEFORE_GIVING_UP) else {
+        return;
+    };
+    let state = state.clone();
+    run_quietly(
+        move || game_details::universe_of(place_id),
+        move |found| {
+            let mut failed = failed;
+            let mut times_offline = times_offline;
+            match found {
+                Ok(universe_id) => save(
+                    &state,
+                    state.server_history().with_universe(place_id, universe_id),
+                ),
+                Err(error) => {
+                    eprintln!("Couldn't find which game place {place_id} is in: {error:#}");
+                    failed.insert(place_id);
+                    times_offline += usize::from(playing::is_offline(&error));
+                }
+            }
+            find_universes(&state, failed, times_offline);
+        },
+    );
 }
 
 fn fetch_game_name(state: &AppState, place_id: u64) {

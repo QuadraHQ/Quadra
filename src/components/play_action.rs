@@ -67,9 +67,9 @@ impl PlayAction {
 
     pub fn icon_name(self) -> &'static str {
         match self {
-            Self::Install(_) => "folder-download-symbolic",
-            Self::Play(_) | Self::Opening => "media-playback-start-symbolic",
-            Self::Stop(_) | Self::Stopping => "media-playback-stop-symbolic",
+            Self::Install(_) => "quadra-download-simple-symbolic",
+            Self::Play(_) | Self::Opening => "quadra-play-fill-symbolic",
+            Self::Stop(_) | Self::Stopping => "quadra-stop-symbolic",
         }
     }
 
@@ -82,6 +82,14 @@ impl PlayAction {
             Self::Opening | Self::Stopping => {}
         }
     }
+}
+
+pub fn can_join(state: &AppState) -> bool {
+    let is_between_games = matches!(
+        state.session(Client::Player),
+        Session::Closed | Session::Open
+    );
+    state.can_start(Client::Player) && !state.busy() && is_between_games
 }
 
 #[cfg(test)]

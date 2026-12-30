@@ -1,6 +1,6 @@
+use crate::components::bound_rows::{choice_row, show_when};
 use crate::components::file_row::{Pick, file_row};
 use crate::i18n::tr;
-use crate::pages::settings::bound_rows::{choice_row, show_when};
 use crate::state::{AppState, CursorStyle};
 use adw::prelude::*;
 

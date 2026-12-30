@@ -1,0 +1,109 @@
+use super::matches::{Entry, Group};
+use super::places::Places;
+use crate::components::boxes::open_fold_around;
+use crate::components::place_bar::Place;
+use crate::utils::scroll_into_view_once_shown;
+use adw::prelude::*;
+use gtk::glib;
+
+struct FoundRow {
+    row: adw::PreferencesRow,
+    group_title: String,
+}
+
+pub fn setting_entries(places: &Places) -> Vec<Entry> {
+    places
+        .tabbed
+        .iter()
+        .flat_map(|(place, stack)| settings_of(places, *place, stack))
+        .collect()
+}
+
+fn settings_of(places: &Places, place: Place, stack: &adw::ViewStack) -> Vec<Entry> {
+    let pages = stack.pages();
+    let mut entries = Vec::new();
+    for position in 0..pages.n_items() {
+        let tab = pages
+            .item(position)
+            .and_downcast::<adw::ViewStackPage>()
+            .filter(|tab| tab.is_visible());
+        let Some(tab) = tab else {
+            continue;
+        };
+        let mut found = Vec::new();
+        find_rows(&tab.child(), "", &mut found);
+        let shown_in = format!("{}, {}", place.title, tab.title().unwrap_or_default());
+        entries.extend(
+            found
+                .into_iter()
+                .map(|found| setting_entry(places, place, stack, &tab, &shown_in, found)),
+        );
+    }
+    entries
+}
+
+fn setting_entry(
+    places: &Places,
+    place: Place,
+    stack: &adw::ViewStack,
+    tab: &adw::ViewStackPage,
+    shown_in: &str,
+    found: FoundRow,
+) -> Entry {
+    let words = format!("{} {} {shown_in}", found.group_title, subtitle(&found.row));
+    let choose = glib::clone!(
+        #[strong(rename_to = pages)]
+        places.pages,
+        #[weak]
+        stack,
+        #[weak]
+        tab,
+        #[weak(rename_to = row)]
+        found.row,
+        move || {
+            pages.set_visible_child_name(place.name);
+            stack.set_visible_child(&tab.child());
+            open_fold_around(row.upcast_ref());
+            scroll_into_view_once_shown(&row);
+            row.child_focus(gtk::DirectionType::TabForward);
+        }
+    );
+    Entry::new(Group::Settings, found.row.title(), choose)
+        .detail(shown_in)
+        .also_found_by(&words)
+}
+
+fn find_rows(widget: &gtk::Widget, group_title: &str, found: &mut Vec<FoundRow>) {
+    if !widget.get_visible() {
+        return;
+    }
+    if let Some(row) = widget.downcast_ref::<adw::PreferencesRow>() {
+        if !row.title().is_empty() {
+            found.push(FoundRow {
+                row: row.clone(),
+                group_title: group_title.to_owned(),
+            });
+        }
+        if !row.is::<adw::ExpanderRow>() {
+            return;
+        }
+    }
+    let group_title = widget
+        .downcast_ref::<adw::PreferencesGroup>()
+        .map_or(group_title.into(), |group| group.title());
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        find_rows(&current, &group_title, found);
+        child = current.next_sibling();
+    }
+}
+
+fn subtitle(row: &adw::PreferencesRow) -> String {
+    if let Some(row) = row.downcast_ref::<adw::ActionRow>() {
+        row.subtitle().unwrap_or_default().into()
+    } else if let Some(row) = row.downcast_ref::<adw::ExpanderRow>() {
+        row.subtitle().into()
+    } else {
+        String::new()
+    }
+}

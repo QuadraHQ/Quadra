@@ -1,5 +1,6 @@
 use super::choices::FRAME_RATES;
 use super::rows::{PROPERTIES_THAT_DECIDE_ROWS, change, saved_number};
+use crate::components::choice_width::fit_to_widest_choice;
 use crate::i18n::{tr, tr_noop};
 use crate::state::{AppState, RobloxSetting, SettingValue};
 use adw::prelude::*;
@@ -45,6 +46,7 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
         .subtitle(tr!("Frames per second"))
         .model(&gtk::StringList::new(&labels))
         .build();
+    fit_to_widest_choice(&preset_row);
 
     let entry = gtk::Entry::builder()
         .placeholder_text("FPS")

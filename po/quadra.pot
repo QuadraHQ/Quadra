@@ -316,6 +316,43 @@ msgstr ""
 msgid "The launch wrapper has a quote that's never closed."
 msgstr ""
 
+#: src/backend/loadouts.rs
+msgid "Competitive"
+msgstr ""
+
+#: src/backend/loadouts.rs
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Balanced"
+msgstr ""
+
+#: src/backend/loadouts.rs
+msgid "Pretty"
+msgstr ""
+
+#: src/backend/loadouts.rs
+msgid "All extras off, for the most FPS"
+msgstr ""
+
+#: src/backend/loadouts.rs
+msgid "Smooth edges and soft shadows"
+msgstr ""
+
+#: src/backend/loadouts.rs
+msgid "Every graphics extra"
+msgstr ""
+
+#: src/backend/loadouts.rs
+msgid "Type a name first"
+msgstr ""
+
+#: src/backend/loadouts.rs
+msgid "That name is too long"
+msgstr ""
+
+#: src/backend/loadouts.rs
+msgid "Another loadout has that name"
+msgstr ""
+
 #: src/backend/mime_defaults.rs
 msgid "Couldn't read {path}"
 msgstr ""
@@ -539,6 +576,7 @@ msgid "{value} isn't a valid value for {name}."
 msgstr ""
 
 #: src/backend/runners.rs
+#: src/pages/settings/mod.rs
 #: src/state/rosemary_options.rs
 msgid "System"
 msgstr ""
@@ -576,7 +614,15 @@ msgid "Couldn't copy the theme"
 msgstr ""
 
 #: src/backend/themes.rs
+msgid "Give the theme a name with letters"
+msgstr ""
+
+#: src/backend/themes.rs
 msgid "Couldn't find the file for the theme {name}"
+msgstr ""
+
+#: src/backend/themes.rs
+msgid "Couldn't write {file}"
 msgstr ""
 
 #: src/backend/themes.rs
@@ -756,6 +802,14 @@ msgid "The runner chosen for Studio can't be found. Choose another one in Settin
 msgstr ""
 
 #: src/backend.rs
+msgid "Couldn't import the theme: {error}"
+msgstr ""
+
+#: src/backend.rs
+msgid "Couldn't save the theme: {error}"
+msgstr ""
+
+#: src/backend.rs
 msgid "{executable} isn't an executable file, so it can't be used as a runner."
 msgstr ""
 
@@ -795,6 +849,10 @@ msgstr ""
 msgid "Open Quadra in the terminal instead of a window (also: quadra tui)"
 msgstr ""
 
+#: src/components/bound_rows.rs
+msgid "None"
+msgstr ""
+
 #: src/components/close_roblox_dialog.rs
 msgid "Close Roblox too?"
 msgstr ""
@@ -811,9 +869,25 @@ msgstr ""
 msgid "Close Roblox"
 msgstr ""
 
+#: src/components/color_choice.rs
+#: src/pages/theme/appearance.rs
+#: src/pages/theme/mod.rs
+msgid "Background"
+msgstr ""
+
+#: src/components/color_choice.rs
+msgid "Panels"
+msgstr ""
+
+#: src/components/color_choice.rs
+msgid "Accent"
+msgstr ""
+
 #: src/components/command_dialog.rs
+#: src/components/custom_flags/transfer.rs
 #: src/components/error_dialog.rs
-#: src/pages/settings/custom_flags/transfer.rs
+#: src/components/loadout_dialog.rs
+#: src/components/window_buttons.rs
 #: src/pages/settings/mangohud.rs
 msgid "Close"
 msgstr ""
@@ -824,14 +898,197 @@ msgid "Copy command"
 msgstr ""
 
 #: src/components/confirm_dialog.rs
+#: src/components/custom_flags/transfer.rs
+#: src/components/loadout_dialog.rs
+#: src/pages/play/hero_buttons.rs
 #: src/pages/settings/account.rs
-#: src/pages/settings/custom_flags/transfer.rs
 #: src/pages/settings/interface.rs
+#: src/pages/theme/colors_group.rs
 msgid "Cancel"
+msgstr ""
+
+#: src/components/cover.rs
+#: src/components/finder/entries.rs
+#: src/components/play_action.rs
+#: src/pages/games/details_box.rs
+#: src/pages/play/hero_buttons.rs
+#: src/quadra.rs
+msgid "Play"
+msgstr ""
+
+#: src/components/cover.rs
+#: src/pages/games/details_box.rs
+#: src/pages/play/moment.rs
+msgid "Playing now"
+msgstr ""
+
+#: src/components/custom_flags/flag_rows.rs
+msgid "Remove this flag"
+msgstr ""
+
+#: src/components/custom_flags/mod.rs
+msgid "Any other flag, written as NAME=value."
+msgstr ""
+
+#: src/components/custom_flags/mod.rs
+msgid "FastFlags for Roblox Studio, written as NAME=value."
+msgstr ""
+
+#: src/components/custom_flags/mod.rs
+msgid "Add a flag"
+msgstr ""
+
+#: src/components/custom_flags/mod.rs
+#: src/components/custom_flags/transfer.rs
+msgid "Import"
+msgstr ""
+
+#: src/components/custom_flags/mod.rs
+msgid "Import flags from JSON"
+msgstr ""
+
+#: src/components/custom_flags/mod.rs
+msgid "Export"
+msgstr ""
+
+#: src/components/custom_flags/mod.rs
+msgid "Export flags as JSON"
+msgstr ""
+
+#: src/components/custom_flags/mod.rs
+msgid "Custom flags"
+msgstr ""
+
+#: src/components/custom_flags/transfer.rs
+msgid "Import FastFlags"
+msgstr ""
+
+#: src/components/custom_flags/transfer.rs
+msgid "Paste JSON like {\"FlagName\": value}. The flags are added to your current ones."
+msgstr ""
+
+#: src/components/custom_flags/transfer.rs
+msgid "Couldn't import the flags: {error}"
+msgstr ""
+
+#: src/components/custom_flags/transfer.rs
+msgid "Export FastFlags"
+msgstr ""
+
+#: src/components/custom_flags/transfer.rs
+msgid "Copy your flags or save them to a file."
+msgstr ""
+
+#: src/components/custom_flags/transfer.rs
+msgid "Save to file…"
+msgstr ""
+
+#: src/components/custom_flags/transfer.rs
+msgid "Copy"
+msgstr ""
+
+#: src/components/custom_flags/transfer.rs
+msgid "Save FastFlags"
+msgstr ""
+
+#: src/components/custom_flags/transfer.rs
+msgid "Couldn't save to {path}: {error}"
+msgstr ""
+
+#: src/components/environment_variables.rs
+msgid "Add a variable"
+msgstr ""
+
+#: src/components/environment_variables.rs
+msgid "Environment variables"
+msgstr ""
+
+#: src/components/environment_variables.rs
+msgid "For Rosemary when Roblox starts, like NAME=value."
+msgstr ""
+
+#: src/components/environment_variables.rs
+msgid "Pass this variable to Rosemary"
+msgstr ""
+
+#: src/components/environment_variables.rs
+msgid "Remove this variable"
 msgstr ""
 
 #: src/components/error_dialog.rs
 msgid "Something went wrong"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Geometry"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Level of detail switching distance"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Level 1 to 2 switching distance"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Level 2 to 3 switching distance"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Level 3 to 4 switching distance"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Rendering"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Handle Alt+Enter fullscreen manually"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Override texture quality"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Texture quality"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Antialiasing samples"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Disable DPI scaling"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Gray sky"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Pause the voxelizer"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Graphics quality level"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Maximum grass distance"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Minimum grass distance"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "User interface"
+msgstr ""
+
+#: src/components/fast_flag_allowlist.rs
+msgid "Grass movement with reduced motion"
 msgstr ""
 
 #: src/components/file_row.rs
@@ -839,16 +1096,120 @@ msgid "Nothing chosen"
 msgstr ""
 
 #: src/components/file_row.rs
+#: src/pages/games/mod.rs
 #: src/pages/settings/support.rs
 msgid "Clear"
 msgstr ""
 
 #: src/components/file_row.rs
-msgid "Choose a file"
+msgid "Choose…"
 msgstr ""
 
 #: src/components/file_row.rs
-msgid "Choose a folder"
+msgid "Choose file…"
+msgstr ""
+
+#: src/components/file_row.rs
+msgid "Choose folder…"
+msgstr ""
+
+#: src/components/finder/entries.rs
+#: src/pages/settings/rosemary/appimages.rs
+#: src/pages/settings/rosemary/versions.rs
+msgid "Use"
+msgstr ""
+
+#: src/components/finder/entries.rs
+#: src/pages/theme/themes_group.rs
+msgid "Adaptive"
+msgstr ""
+
+#: src/components/finder/entries.rs
+msgid "Turn off"
+msgstr ""
+
+#: src/components/finder/entries.rs
+msgid "Turn on"
+msgstr ""
+
+#: src/components/finder/entries.rs
+#: src/pages/play/header.rs
+msgid "Open Roblox"
+msgstr ""
+
+#: src/components/finder/entries.rs
+msgid "Open Studio"
+msgstr ""
+
+#: src/components/finder/entries.rs
+#: src/pages/play/hero_buttons.rs
+msgid "Show logs"
+msgstr ""
+
+#: src/components/finder/entries.rs
+msgid "error crash problem"
+msgstr ""
+
+#: src/components/finder/entries.rs
+msgid "Shuffle colours"
+msgstr ""
+
+#: src/components/finder/entries.rs
+#: src/pages/settings/updates.rs
+msgid "Check for updates"
+msgstr ""
+
+#: src/components/finder/matches.rs
+#: src/pages/games/mod.rs
+#: src/quadra.rs
+msgid "Games"
+msgstr ""
+
+#: src/components/finder/matches.rs
+#: src/pages/theme/appearance.rs
+msgid "Loadouts"
+msgstr ""
+
+#: src/components/finder/matches.rs
+#: src/components/tray.rs
+#: src/pages/settings/mod.rs
+#: src/quadra.rs
+msgid "Settings"
+msgstr ""
+
+#: src/components/finder/matches.rs
+#: src/pages/theme/themes_group.rs
+msgid "Themes"
+msgstr ""
+
+#: src/components/finder/matches.rs
+msgid "Actions"
+msgstr ""
+
+#: src/components/finder/matches.rs
+#: src/pages/theme/appearance.rs
+msgid "Places"
+msgstr ""
+
+#: src/components/finder/mod.rs
+msgid "Search games, settings and actions"
+msgstr ""
+
+#: src/components/finder/mod.rs
+msgid "Nothing matches. Try a game, a setting or an action."
+msgstr ""
+
+#: src/components/finder/mod.rs
+#: src/components/title_bar.rs
+msgid "Search"
+msgstr ""
+
+#: src/components/game_names.rs
+msgid "Place {id}"
+msgstr ""
+
+#: src/components/game_names.rs
+msgid "{when} in {city}"
 msgstr ""
 
 #: src/components/ignored_flag_icon.rs
@@ -857,6 +1218,39 @@ msgstr ""
 
 #: src/components/launch_window.rs
 msgid "Starting {name}"
+msgstr ""
+
+#: src/components/launch_wrapper.rs
+msgid "Programs that start Roblox, like gamemoderun."
+msgstr ""
+
+#: src/components/launch_wrapper.rs
+msgid "Launch wrapper"
+msgstr ""
+
+#: src/components/launch_wrapper.rs
+msgid "Programs that start Rosemary, like gamemoderun or gamescope -f --. They can be chained."
+msgstr ""
+
+#: src/components/loadout_dialog.rs
+msgid "Save as a new loadout"
+msgstr ""
+
+#: src/components/loadout_dialog.rs
+msgid "Rename this loadout"
+msgstr ""
+
+#: src/components/loadout_dialog.rs
+msgid "Name"
+msgstr ""
+
+#: src/components/loadout_dialog.rs
+#: src/pages/settings/loadout_group.rs
+msgid "Save"
+msgstr ""
+
+#: src/components/loadout_dialog.rs
+msgid "Couldn't save the loadout"
 msgstr ""
 
 #: src/components/logs_dialog.rs
@@ -884,20 +1278,36 @@ msgid "Install Roblox Studio"
 msgstr ""
 
 #: src/components/play_action.rs
-#: src/pages/servers/history_group.rs
-msgid "Play"
-msgstr ""
-
-#: src/components/play_action.rs
+#: src/pages/play/hero_buttons.rs
 msgid "Opening…"
 msgstr ""
 
 #: src/components/play_action.rs
+#: src/pages/games/details_box.rs
+#: src/pages/play/hero_buttons.rs
 msgid "Stop"
 msgstr ""
 
 #: src/components/play_action.rs
+#: src/pages/play/hero_buttons.rs
 msgid "Stopping…"
+msgstr ""
+
+#: src/components/put_back_button.rs
+msgid "Put this tab back to usual"
+msgstr ""
+
+#: src/components/put_back_button.rs
+msgid "Put {tab} back to usual?"
+msgstr ""
+
+#: src/components/put_back_button.rs
+msgid "Every setting on this tab goes back to what Quadra starts with."
+msgstr ""
+
+#: src/components/put_back_button.rs
+#: src/pages/settings/loadout_group.rs
+msgid "Put back"
 msgstr ""
 
 #: src/components/roblox_status.rs
@@ -910,6 +1320,10 @@ msgstr ""
 
 #: src/components/roblox_status.rs
 msgid "{name} isn't installed"
+msgstr ""
+
+#: src/components/rosemary_option.rs
+msgid "Fixed by your environment variable {name}={value}"
 msgstr ""
 
 #: src/components/scene_backdrop.rs
@@ -930,11 +1344,6 @@ msgid "Open Quadra"
 msgstr ""
 
 #: src/components/tray.rs
-#: src/quadra.rs
-msgid "Settings"
-msgstr ""
-
-#: src/components/tray.rs
 msgid "Quit"
 msgstr ""
 
@@ -949,84 +1358,223 @@ msgstr ""
 msgid "Quadra {version} is available"
 msgstr ""
 
-#: src/pages/home/logs_button.rs
-msgid "Show Logs"
+#: src/components/window_buttons.rs
+msgid "Minimize"
 msgstr ""
 
-#: src/pages/home/playtime_label.rs
-msgid "Played for {format_playtime}"
+#: src/components/window_buttons.rs
+msgid "Maximize"
 msgstr ""
 
-#: src/pages/servers/history_group.rs
-msgid "Unknown location"
+#: src/pages/games/details_box.rs
+#: src/pages/play/moment.rs
+msgid "Played {when}"
 msgstr ""
 
-#: src/pages/servers/history_group.rs
-msgid "Server history"
+#: src/pages/games/details_box.rs
+msgid "Roblox picks a new server if the old one has closed."
 msgstr ""
 
-#: src/pages/servers/history_group.rs
-msgid "Servers you joined with Quadra. Rejoining asks Roblox for the same server, and Roblox picks a new one if it has closed."
+#: src/pages/games/details_box.rs
+msgid "Show fewer"
 msgstr ""
 
-#: src/pages/servers/history_group.rs
-msgid "Clear history"
+#: src/pages/games/details_box.rs
+msgid "Show all {count}"
 msgstr ""
 
-#: src/pages/servers/history_group.rs
-msgid "No servers yet"
-msgstr ""
-
-#: src/pages/servers/history_group.rs
-msgid "Games you join will show up here."
-msgstr ""
-
-#: src/pages/servers/history_group.rs
-msgid "Place {id}"
-msgstr ""
-
-#: src/pages/servers/history_group.rs
+#: src/pages/games/details_box.rs
+#: src/pages/play/hero_buttons.rs
 msgid "Rejoin"
 msgstr ""
 
-#: src/pages/servers/join_by_link_row.rs
-msgid "Join a game by ID or roblox.com link"
+#: src/pages/games/join_by_link_row.rs
+msgid "Paste a game's link or ID"
 msgstr ""
 
-#: src/pages/servers/mod.rs
-msgid "Joining"
+#: src/pages/games/join_by_link_row.rs
+msgid "Join"
 msgstr ""
 
-#: src/pages/servers/mod.rs
-msgid "With a preferred region, games started from this page join a server there, picked from RoValra's server list (apis.rovalra.com). RoValra sees the game and the region, not your account."
+#: src/pages/games/join_by_link_row.rs
+msgid "That isn't a roblox.com game link or ID"
 msgstr ""
 
-#: src/pages/servers/mod.rs
+#: src/pages/games/mod.rs
+msgid "Join a game"
+msgstr ""
+
+#: src/pages/games/mod.rs
+msgid "Quadra asks for a server here first, through RoValra"
+msgstr ""
+
+#: src/pages/games/mod.rs
+msgid "Games started from Quadra join a server there, picked from RoValra's server list (apis.rovalra.com). RoValra sees the game and the region, not your account."
+msgstr ""
+
+#: src/pages/games/mod.rs
 msgid "Unavailable for now"
 msgstr ""
 
-#: src/pages/servers/region_row.rs
+#: src/pages/games/mod.rs
+msgid "No games yet"
+msgstr ""
+
+#: src/pages/games/mod.rs
+msgid "Games you join will show up here."
+msgstr ""
+
+#: src/pages/games/mod.rs
+msgid "Clear history"
+msgstr ""
+
+#: src/pages/games/mod.rs
+msgid "Clear your game history?"
+msgstr ""
+
+#: src/pages/games/mod.rs
+msgid "Quadra forgets the games and servers you joined, and their pictures."
+msgstr ""
+
+#: src/pages/games/region_row.rs
 msgid "No preference"
 msgstr ""
 
-#: src/pages/servers/region_row.rs
+#: src/pages/games/region_row.rs
 msgid "Preferred region"
 msgstr ""
 
-#: src/pages/servers/time_since.rs
-msgid "{max} min ago"
+#: src/pages/games/time_since.rs
+msgid "1 minute ago"
 msgstr ""
 
-#: src/pages/servers/time_since.rs
-msgid "{hours} h ago"
+#: src/pages/games/time_since.rs
+msgid "{minutes} minutes ago"
 msgstr ""
 
-#: src/pages/servers/time_since.rs
-msgid "1 day ago"
+#: src/pages/games/time_since.rs
+msgid "1 hour ago"
 msgstr ""
 
-#: src/pages/servers/time_since.rs
+#: src/pages/games/time_since.rs
+msgid "{hours} hours ago"
+msgstr ""
+
+#: src/pages/games/time_since.rs
+msgid "yesterday"
+msgstr ""
+
+#: src/pages/games/time_since.rs
 msgid "{days} days ago"
+msgstr ""
+
+#: src/pages/games/time_since.rs
+msgid "yesterday, {clock}"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Switch to this game"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Try again"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Back to {game}"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Stay"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Leave and play"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Rejoin {city}"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Rejoin last server"
+msgstr ""
+
+#: src/pages/play/loadout_strip.rs
+#: src/pages/settings/loadout_group.rs
+msgid "Save as new"
+msgstr ""
+
+#: src/pages/play/loadout_strip.rs
+msgid "Turn loadouts on"
+msgstr ""
+
+#: src/pages/play/loadout_strip.rs
+msgid "Environment variables fix some of these. Move them here to use loadouts"
+msgstr ""
+
+#: src/pages/play/loadout_strip.rs
+msgid "Changes start with your next game"
+msgstr ""
+
+#: src/pages/play/loadout_strip.rs
+msgid "Always for {game}"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Quadra downloads Roblox, then you can play."
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Joining a server"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Playing now, {minutes} min"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "{game} is running"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Roblox is running"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Leave {game} and join it again?"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Leave {running} and play {game}?"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Close Roblox and play {game}?"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Closing Roblox"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Open Roblox and play something. Your games show up here."
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "1 minute in total"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "{minutes} minutes in total"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "1 hour in total"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "{hours} hours in total"
 msgstr ""
 
 #: src/pages/settings/about.rs
@@ -1062,95 +1610,11 @@ msgid "Quadra deletes the saved session. You'll sign in again the next time you 
 msgstr ""
 
 #: src/pages/settings/advanced.rs
-msgid "⚠️ Advanced settings\nThese options can break Quadra or Roblox if misconfigured. Only change them if you know what you're doing."
+msgid "These options can break Quadra or Roblox"
 msgstr ""
 
-#: src/pages/settings/appearance.rs
-#: src/pages/settings/fast_flags.rs
-#: src/pages/settings/roblox_settings/choices.rs
-#: src/state/mods.rs
-#: src/state/rosemary_options.rs
-msgid "Default"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Appearance"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "How Quadra itself looks"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Theme"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Text size (%)"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Scales the text in Quadra's own windows"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Animated backgrounds"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Plays the theme's animation behind the window. Off saves power; restart Quadra after turning it on"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Background picture"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Import a theme"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "A CSS file that sets --window, --accent and friends"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Remove this theme"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Deletes the imported file from Quadra's themes folder"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Couldn't remove the theme: {error}"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Interface font"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Choose an imported .ttf or .otf, or import another"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Import a font…"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Remove this font"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Couldn't remove the font: {error}"
-msgstr ""
-
-#: src/pages/settings/appearance.rs
-msgid "Couldn't import {path}: {error}"
-msgstr ""
-
-#: src/pages/settings/bound_rows.rs
-msgid "None"
+#: src/pages/settings/advanced.rs
+msgid "Only change them if you know what you're doing."
 msgstr ""
 
 #: src/pages/settings/butter_access.rs
@@ -1197,79 +1661,6 @@ msgstr ""
 msgid "Run this in a terminal to take away Quadra's access to your devices, then restart Quadra:"
 msgstr ""
 
-#: src/pages/settings/custom_flags/flag_rows.rs
-msgid "Remove this flag"
-msgstr ""
-
-#: src/pages/settings/custom_flags/mod.rs
-msgid "Any other FastFlag, written as NAME=value. Roblox only honours allowlisted flags."
-msgstr ""
-
-#: src/pages/settings/custom_flags/mod.rs
-msgid "FastFlags for Roblox Studio, written as NAME=value."
-msgstr ""
-
-#: src/pages/settings/custom_flags/mod.rs
-msgid "Add a flag"
-msgstr ""
-
-#: src/pages/settings/custom_flags/mod.rs
-msgid "Import flags from JSON"
-msgstr ""
-
-#: src/pages/settings/custom_flags/mod.rs
-#: src/pages/settings/custom_flags/transfer.rs
-msgid "Import"
-msgstr ""
-
-#: src/pages/settings/custom_flags/mod.rs
-msgid "Export flags as JSON"
-msgstr ""
-
-#: src/pages/settings/custom_flags/mod.rs
-msgid "Export"
-msgstr ""
-
-#: src/pages/settings/custom_flags/mod.rs
-msgid "Custom flags"
-msgstr ""
-
-#: src/pages/settings/custom_flags/transfer.rs
-msgid "Import FastFlags"
-msgstr ""
-
-#: src/pages/settings/custom_flags/transfer.rs
-msgid "Paste JSON like {\"FlagName\": value}. The flags are added to your current ones."
-msgstr ""
-
-#: src/pages/settings/custom_flags/transfer.rs
-msgid "Couldn't import the flags: {error}"
-msgstr ""
-
-#: src/pages/settings/custom_flags/transfer.rs
-msgid "Export FastFlags"
-msgstr ""
-
-#: src/pages/settings/custom_flags/transfer.rs
-msgid "Copy your flags or save them to a file."
-msgstr ""
-
-#: src/pages/settings/custom_flags/transfer.rs
-msgid "Save to file…"
-msgstr ""
-
-#: src/pages/settings/custom_flags/transfer.rs
-msgid "Copy"
-msgstr ""
-
-#: src/pages/settings/custom_flags/transfer.rs
-msgid "Save FastFlags"
-msgstr ""
-
-#: src/pages/settings/custom_flags/transfer.rs
-msgid "Couldn't save to {path}: {error}"
-msgstr ""
-
 #: src/pages/settings/discord_access.rs
 msgid "Quadra couldn't find Discord running, so this allows every Discord app it supports. To allow only yours, open Discord and turn this on again."
 msgstr ""
@@ -1290,103 +1681,21 @@ msgstr ""
 msgid "{found} Run this in a terminal to allow it, then restart Quadra:"
 msgstr ""
 
-#: src/pages/settings/environment_variables.rs
-msgid "Add a variable"
-msgstr ""
-
-#: src/pages/settings/environment_variables.rs
-msgid "Environment variables"
-msgstr ""
-
-#: src/pages/settings/environment_variables.rs
-msgid "Extra variables passed to Rosemary when Roblox starts, written as NAME=value."
-msgstr ""
-
-#: src/pages/settings/environment_variables.rs
-msgid "Pass this variable to Rosemary"
-msgstr ""
-
-#: src/pages/settings/environment_variables.rs
-msgid "Remove this variable"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Geometry"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Level of detail switching distance"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Level 1 to 2 switching distance"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Level 2 to 3 switching distance"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Level 3 to 4 switching distance"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Rendering"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Handle Alt+Enter fullscreen manually"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Override texture quality"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Texture quality"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Antialiasing samples"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Disable DPI scaling"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Gray sky"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Pause the voxelizer"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Graphics quality level"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Maximum grass distance"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Minimum grass distance"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "User interface"
-msgstr ""
-
-#: src/pages/settings/fast_flag_allowlist.rs
-msgid "Grass movement with reduced motion"
+#: src/pages/settings/fast_flags.rs
+#: src/pages/settings/roblox_settings/choices.rs
+#: src/state/mods.rs
+#: src/state/rosemary_extras.rs
+#: src/state/rosemary_options.rs
+msgid "Default"
 msgstr ""
 
 #: src/pages/settings/fast_flags.rs
+#: src/state/rosemary_extras.rs
 msgid "On"
 msgstr ""
 
 #: src/pages/settings/fast_flags.rs
+#: src/state/rosemary_extras.rs
 msgid "Off"
 msgstr ""
 
@@ -1395,52 +1704,39 @@ msgid "View the allowlist"
 msgstr ""
 
 #: src/pages/settings/fast_flags.rs
-msgid "Roblox only applies flags on its allowlist. Quadra writes the flags you set to ClientAppSettings.json each time Roblox starts."
+msgid "Hidden switches of Roblox. It only follows the ones it allows."
 msgstr ""
 
 #: src/pages/settings/fast_flags.rs
 msgid "Enter a whole number, or leave it empty for the default"
 msgstr ""
 
-#: src/pages/settings/general.rs
-#: src/quadra.rs
-msgid "Quadra"
+#: src/pages/settings/game_tabs.rs
+msgid "More graphics settings"
 msgstr ""
 
-#: src/pages/settings/general.rs
-msgid "When Quadra starts"
+#: src/pages/settings/game_tabs.rs
+#: src/pages/settings/mod.rs
+#: src/pages/settings/rosemary_options.rs
+msgid "Graphics"
 msgstr ""
 
-#: src/pages/settings/general.rs
-msgid "Settings stay available from the system tray"
+#: src/pages/settings/game_tabs.rs
+msgid "Processor, for experts"
 msgstr ""
 
-#: src/pages/settings/general.rs
-msgid "Run in the background"
+#: src/pages/settings/game_tabs.rs
+msgid "More speed settings"
 msgstr ""
 
-#: src/pages/settings/general.rs
-msgid "Keep Quadra in the system tray after its window closes"
+#: src/pages/settings/game_tabs.rs
+#: src/pages/settings/mod.rs
+msgid "Speed"
 msgstr ""
 
-#: src/pages/settings/general.rs
-msgid "Advanced settings"
-msgstr ""
-
-#: src/pages/settings/general.rs
-msgid "Only enable if you know what you're doing."
-msgstr ""
-
-#: src/pages/settings/general.rs
-msgid "Show what you're playing"
-msgstr ""
-
-#: src/pages/settings/general.rs
-msgid "Show the Roblox game you're in on your Discord profile"
-msgstr ""
-
-#: src/pages/settings/general.rs
-msgid "Discord"
+#: src/pages/settings/game_tabs.rs
+#: src/pages/settings/mod.rs
+msgid "Mods"
 msgstr ""
 
 #: src/pages/settings/integration.rs
@@ -1448,7 +1744,7 @@ msgid "App menu"
 msgstr ""
 
 #: src/pages/settings/integration.rs
-msgid "Adds entries to your app menu. The Roblox and Roblox Studio entries start them straight away, showing only their progress while they open."
+msgid "Start Roblox or Studio straight from your app menu."
 msgstr ""
 
 #: src/pages/settings/integration.rs
@@ -1460,8 +1756,10 @@ msgid "Makes Quadra the app your system uses for these."
 msgstr ""
 
 #: src/pages/settings/integration.rs
+#: src/pages/settings/loadout_group.rs
 #: src/pages/settings/rosemary/appimages.rs
 #: src/pages/settings/rosemary/versions.rs
+#: src/pages/theme/themes_group.rs
 msgid "Remove"
 msgstr ""
 
@@ -1474,7 +1772,7 @@ msgid "Not available in the Flatpak, which can't manage Quadra's shortcut"
 msgstr ""
 
 #: src/pages/settings/interface.rs
-msgid "Use TUI launcher"
+msgid "Use Quadra in a terminal"
 msgstr ""
 
 #: src/pages/settings/interface.rs
@@ -1509,12 +1807,64 @@ msgstr ""
 msgid "Couldn't open the terminal interface: {error}"
 msgstr ""
 
-#: src/pages/settings/launch_wrapper.rs
-msgid "Programs that start Rosemary, like gamemoderun or gamescope -f --. They can be chained."
+#: src/pages/settings/loadout_group.rs
+msgid "Loadout"
 msgstr ""
 
-#: src/pages/settings/launch_wrapper.rs
-msgid "Launch wrapper"
+#: src/pages/settings/loadout_group.rs
+msgid "Changes start with your next game."
+msgstr ""
+
+#: src/pages/settings/loadout_group.rs
+msgid "Saves your graphics and speed choices. Processor settings stay as they are."
+msgstr ""
+
+#: src/pages/settings/loadout_group.rs
+msgid "{name}, changed"
+msgstr ""
+
+#: src/pages/settings/loadout_group.rs
+msgid "Rename"
+msgstr ""
+
+#: src/pages/settings/loadout_group.rs
+msgid "Remove this loadout"
+msgstr ""
+
+#: src/pages/settings/loadout_group.rs
+msgid "Remove the loadout {name}?"
+msgstr ""
+
+#: src/pages/settings/loadout_group.rs
+msgid "Your present settings stay as they are. Games that use it go back to them."
+msgstr ""
+
+#: src/pages/settings/loadout_group.rs
+msgid "Loadout for {game}"
+msgstr ""
+
+#: src/pages/settings/loadout_group.rs
+msgid "Same as other games"
+msgstr ""
+
+#: src/pages/settings/loadout_group.rs
+msgid "What you change below is for other games, not for this one"
+msgstr ""
+
+#: src/pages/settings/loadout_group.rs
+msgid "What you change below is not for this game"
+msgstr ""
+
+#: src/pages/settings/loadout_group.rs
+msgid "Your changes don't reach this game until you save them"
+msgstr ""
+
+#: src/pages/settings/loadout_group.rs
+msgid "Used when you start it from Quadra"
+msgstr ""
+
+#: src/pages/settings/mangohud.rs
+msgid "Shows the frame rate and GPU use over the game"
 msgstr ""
 
 #: src/pages/settings/mangohud.rs
@@ -1530,20 +1880,8 @@ msgid "Quadra runs as a Flatpak, so it can't use the MangoHud installed on your 
 msgstr ""
 
 #: src/pages/settings/mod.rs
-msgid "General"
-msgstr ""
-
-#: src/pages/settings/mod.rs
-msgid "Mods"
-msgstr ""
-
-#: src/pages/settings/mod.rs
 #: src/state/client.rs
 msgid "Studio"
-msgstr ""
-
-#: src/pages/settings/mod.rs
-msgid "Integration"
 msgstr ""
 
 #: src/pages/settings/mod.rs
@@ -1599,7 +1937,7 @@ msgid "Set aside by the crash guard"
 msgstr ""
 
 #: src/pages/settings/mods/set_aside.rs
-msgid "Roblox crashed soon after these were added, so they are no longer applied."
+msgid "Off because Roblox crashed soon after you added them."
 msgstr ""
 
 #: src/pages/settings/mods/set_aside.rs
@@ -1631,6 +1969,7 @@ msgid "Classic movement sounds"
 msgstr ""
 
 #: src/pages/settings/mods/typography.rs
+#: src/pages/theme/appearance.rs
 msgid "Font"
 msgstr ""
 
@@ -1646,8 +1985,338 @@ msgstr ""
 msgid "Typography"
 msgstr ""
 
+#: src/pages/settings/performance.rs
+msgid "Needs a limit"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Smooth edges"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "No jagged edges. Up to 7% less FPS"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Corner shadows"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Darker where surfaces meet"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Lamp shadows"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Shadows for lamps without them"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Sun shadows"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Fine shadows from the sun"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Shine"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Light glinting near lamps"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Lamp glow"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Soft light in the air"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Graphics extras"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Drawn over Roblox. Off costs nothing."
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Picture size"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Render scale"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Lower means more FPS and a softer picture"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Draws Roblox smaller and scales it up to the window, for more FPS"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Upscaler"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Sharpens the picture below 100%"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "How a render scale below 100 is scaled up"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "NVIDIA Smooth Motion"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Smoother, with a little more delay"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "The driver adds a generated frame between every two. Smoother, with more latency. RTX 40 and newer"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "DLSS antialiasing"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "The folder that holds libnvidia-ngx-dlss"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Mouse and latency"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Late warp"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Aiming feels quicker: every picture uses your latest mouse movement"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "The view follows your newest mouse movement, so aiming feels quicker"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Less delay between mouse and screen"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Less delay between your mouse and the screen. Automatic turns it on with late warp, Boost uses more power"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Keep the pointer in the window"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "While Roblox has focus"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Latency details"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Late warp prediction"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "More hides more delay, but overshoots when you stop"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "How far ahead to aim. More hides more delay, but overshoots when you stop. 100 is one refresh"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Reflex frame rate cap"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Only while Reflex is on. 0 is no cap"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "No limit"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+#: src/pages/settings/roblox_settings/choices.rs
+#: src/pages/settings/roblox_settings/frame_rate.rs
+msgid "Custom"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Game frame rate"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Roblox draws fewer frames and Quadra fills in the rest. Roblox's own limit is on the Roblox tab."
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "How many frames Roblox itself makes. The rest, up to your refresh rate, follow your mouse. Not with DLSS"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Mouse smoothing"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Evens out aiming between frames"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Only with a game frame rate. Steadier turns, for a delay of half of this"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Answer clicks early"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Clicks don't wait for the next frame"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Only with a game frame rate. Clicks and keys don't wait for the next frame"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Follow the server"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Frames start right after news from the server"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Only with a game frame rate. Frames start just after news from the server, for a lower ping"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Limit"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Frames a second"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Processor"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Can raise or lower your FPS. Try one at a time."
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Core for the main thread"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Gives the game one of the fastest cores for itself"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Keeps other threads off one of the fastest cores. Keep the faster tries both ways"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Spare CPUs"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Which CPUs do the background work"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Only with a main thread core: CPUs for background threads, like 8-15,24-31"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Lock spins"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "More can raise FPS, but uses more power"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Rosemary's default is 128. Around 10000 can raise FPS but uses more CPU"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Huge pages"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Can raise FPS. Uses more memory"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Can speed up the main thread. Uses more memory and can stutter when memory is fragmented"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "While Roblox runs"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Background frame rate"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Limits Roblox while another window has focus. 0 is no limit"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Skip unused CPU flags"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Experimental. Slightly faster, but can make Roblox misbehave"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Move here"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "1 of these is set in Environment variables"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "{count} of these are set in Environment variables"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Move them here to use the sliders and loadouts"
+msgstr ""
+
+#: src/pages/settings/performance.rs
+msgid "Change them in Settings, Advanced"
+msgstr ""
+
 #: src/pages/settings/privacy.rs
 msgid "Block Roblox telemetry"
+msgstr ""
+
+#: src/pages/settings/privacy.rs
+msgid "Roblox can't send usage and crash reports"
 msgstr ""
 
 #: src/pages/settings/privacy.rs
@@ -1659,6 +2328,7 @@ msgid "Privacy"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/choices.rs
+#: src/state/rosemary_extras.rs
 #: src/state/rosemary_packages.rs
 #: src/state.rs
 msgid "Automatic"
@@ -1666,10 +2336,6 @@ msgstr ""
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Performance"
-msgstr ""
-
-#: src/pages/settings/roblox_settings/choices.rs
-msgid "Balanced"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/choices.rs
@@ -1740,11 +2406,6 @@ msgstr ""
 msgid "Expert"
 msgstr ""
 
-#: src/pages/settings/roblox_settings/choices.rs
-#: src/pages/settings/roblox_settings/frame_rate.rs
-msgid "Custom"
-msgstr ""
-
 #: src/pages/settings/roblox_settings/frame_rate.rs
 msgid "Press Enter to apply"
 msgstr ""
@@ -1782,7 +2443,7 @@ msgid "Close Roblox to change these. It overwrites its settings file while it ru
 msgstr ""
 
 #: src/pages/settings/roblox_settings/mod.rs
-msgid "The settings Roblox keeps in its GlobalBasicSettings file. Change them while Roblox is closed. Some may have no effect."
+msgid "Roblox's own settings. Change them while Roblox is closed."
 msgstr ""
 
 #: src/pages/settings/roblox_settings/mod.rs
@@ -1947,6 +2608,7 @@ msgid "Accessibility"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/mod.rs
+#: src/pages/theme/appearance.rs
 msgid "Text size"
 msgstr ""
 
@@ -2015,12 +2677,7 @@ msgid "Other"
 msgstr ""
 
 #: src/pages/settings/rosemary/appimages.rs
-msgid "Rosemary AppImages you added. Quadra runs its own unpacked copy of each."
-msgstr ""
-
-#: src/pages/settings/rosemary/appimages.rs
-#: src/pages/settings/rosemary/versions.rs
-msgid "Use"
+msgid "Rosemary builds you added yourself."
 msgstr ""
 
 #: src/pages/settings/rosemary/appimages.rs
@@ -2061,6 +2718,10 @@ msgstr ""
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "Create a prefix"
+msgstr ""
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "Create"
 msgstr ""
 
 #: src/pages/settings/rosemary/prefixes.rs
@@ -2180,7 +2841,7 @@ msgid "Versions"
 msgstr ""
 
 #: src/pages/settings/rosemary/versions.rs
-msgid "Releases of Quadra's Rosemary. The Quadra runner uses the newest one installed and updates itself. Use a version to stay on it."
+msgid "The newest one is used and updates itself. Use one to stay on it."
 msgstr ""
 
 #: src/pages/settings/rosemary/versions.rs
@@ -2199,8 +2860,76 @@ msgstr ""
 msgid "You can install it again as long as it's in the list of releases."
 msgstr ""
 
+#: src/pages/settings/rosemary_extras.rs
+msgid "Rosemary extras"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Start with your next game."
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Key map"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Makes keys and buttons act as others"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Inputs that act as others, by SDL number: 8:9 makes E act as F, mouse4:44 a side button as Space"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Microphone"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Part of its name. Empty uses your system's default"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Health log"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Notes the frame rate in the log every minute"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Adds a line a minute to Roblox's log with the frame rate and what may limit it"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Keep Roblox on performance cores"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "For processors with two kinds of cores"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Only for CPUs with performance and efficiency cores. Not measured yet"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Memory scout"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Fetches memory before the game needs it. Intel only"
+msgstr ""
+
+#: src/pages/settings/rosemary_extras.rs
+msgid "Only on Intel and with a main thread core. Fetches memory the main thread is about to need"
+msgstr ""
+
 #: src/pages/settings/rosemary_options.rs
 msgid "Renderer"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "OpenGL is for older graphics cards"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2212,11 +2941,19 @@ msgid "GPU"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
+msgid "Which graphics card draws the game"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
 msgid "The graphics card Metal runs on through Vulkan."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Vulkan presentation mode"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Immediate turns V-Sync off"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2228,11 +2965,19 @@ msgid "Limit FPS to the refresh rate"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
+msgid "One frame per refresh. Less heat and power"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
 msgid "Roblox draws one frame per refresh, as on a Mac: the Refresh rate below if set, else the monitor's. Less GPU load and power."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Fast color blending"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Faster, but fog and colours can look a little different"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2244,11 +2989,11 @@ msgid "OpenGL swap interval"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "Used instead of the presentation mode with the OpenGL renderer."
+msgid "Only with the OpenGL renderer"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "Graphics"
+msgid "Used instead of the presentation mode with the OpenGL renderer."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2260,11 +3005,19 @@ msgid "Title bar"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
+msgid "Mac-style shows Roblox's menus in the title bar"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
 msgid "Mac-style shows Roblox's menus inside the title bar."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Show Roblox's menus"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Their shortcuts work when hidden, too"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2276,6 +3029,10 @@ msgid "Command key"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
+msgid "The key Roblox sees as Command"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
 msgid "The key Roblox sees as ⌘ Command."
 msgstr ""
 
@@ -2284,11 +3041,19 @@ msgid "Ctrl for editing shortcuts"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
+msgid "Copy, paste and undo work with Ctrl"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
 msgid "Ctrl+A, C, V, X, Y and Z act as their ⌘ Command versions."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Plain Ctrl+click"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Ctrl and a click stays a normal click"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2320,6 +3085,10 @@ msgid "Force web page compositing"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
+msgid "Try this if web pages in Roblox flicker"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
 msgid "Try this if Roblox's web pages are blank or flicker."
 msgstr ""
 
@@ -2332,19 +3101,19 @@ msgid "Refresh rate (Hz)"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "The refresh rate Roblox is told the display has. Default's to the monitor's refresh rate."
+msgid "What Roblox is told your monitor does"
 msgstr ""
 
-#: src/pages/settings/search.rs
-msgid "Search settings"
-msgstr ""
-
-#: src/pages/settings/search.rs
-msgid "No settings match “{query}”"
+#: src/pages/settings/rosemary_options.rs
+msgid "The refresh rate Roblox is told the display has. Defaults to the monitor's refresh rate."
 msgstr ""
 
 #: src/pages/settings/session.rs
 msgid "Hide Quadra while playing"
+msgstr ""
+
+#: src/pages/settings/session.rs
+msgid "The window closes once Roblox opens"
 msgstr ""
 
 #: src/pages/settings/session.rs
@@ -2360,11 +3129,15 @@ msgid "Show playtime"
 msgstr ""
 
 #: src/pages/settings/session.rs
-msgid "Show your total Roblox playtime on the home page"
+msgid "Show your total Roblox playtime on the Play page"
 msgstr ""
 
 #: src/pages/settings/session.rs
 msgid "Notify of server location"
+msgstr ""
+
+#: src/pages/settings/session.rs
+msgid "Says which city your server is in, through ipinfo.io"
 msgstr ""
 
 #: src/pages/settings/session.rs
@@ -2388,6 +3161,10 @@ msgid "Video memory (MB)"
 msgstr ""
 
 #: src/pages/settings/session.rs
+msgid "Raise it if textures look blurry. 0 detects it"
+msgstr ""
+
+#: src/pages/settings/session.rs
 msgid "Tells Roblox how much video memory you have. 0 detects it. Raise it if textures look blurry on an integrated GPU"
 msgstr ""
 
@@ -2396,11 +3173,11 @@ msgid "The Rosemary that runs Roblox Studio."
 msgstr ""
 
 #: src/pages/settings/studio.rs
-msgid "These settings apply to Roblox Studio only. Everything else is shared."
+msgid "Only for Studio. Everything else is shared."
 msgstr ""
 
 #: src/pages/settings/support.rs
-msgid "Deletes the downloaded interface updates and assets. Your sign-in is kept, and the next launch downloads them again"
+msgid "Helps when Roblox looks broken. You stay signed in"
 msgstr ""
 
 #: src/pages/settings/support.rs
@@ -2409,6 +3186,10 @@ msgstr ""
 
 #: src/pages/settings/support.rs
 msgid "Diagnostics"
+msgstr ""
+
+#: src/pages/settings/support.rs
+msgid "Everything needed for a bug report, without passwords"
 msgstr ""
 
 #: src/pages/settings/support.rs
@@ -2424,6 +3205,10 @@ msgid "Cleared {bytes_per_megabyte} MB"
 msgstr ""
 
 #: src/pages/settings/support.rs
+msgid "Show"
+msgstr ""
+
+#: src/pages/settings/support.rs
 msgid "About Quadra"
 msgstr ""
 
@@ -2431,30 +3216,290 @@ msgstr ""
 msgid "Support"
 msgstr ""
 
-#: src/pages/settings/theme_gallery.rs
-#: src/state.rs
-msgid "Grid"
+#: src/pages/settings/support.rs
+msgid "Roblox log"
 msgstr ""
 
-#: src/pages/settings/theme_gallery.rs
-#: src/state.rs
-msgid "Monochrome"
+#: src/pages/settings/support.rs
+msgid "See what went wrong"
 msgstr ""
 
-#: src/pages/settings/updates.rs
-msgid "Check for updates"
+#: src/pages/settings/system.rs
+msgid "When Quadra starts"
+msgstr ""
+
+#: src/pages/settings/system.rs
+msgid "Settings stay available from the system tray"
+msgstr ""
+
+#: src/pages/settings/system.rs
+msgid "Run in the background"
+msgstr ""
+
+#: src/pages/settings/system.rs
+msgid "Keep Quadra in the system tray after its window closes"
+msgstr ""
+
+#: src/pages/settings/system.rs
+msgid "Advanced settings"
+msgstr ""
+
+#: src/pages/settings/system.rs
+msgid "Only enable if you know what you're doing."
+msgstr ""
+
+#: src/pages/settings/system.rs
+msgid "Show what you're playing"
+msgstr ""
+
+#: src/pages/settings/system.rs
+msgid "Show the Roblox game you're in on your Discord profile"
 msgstr ""
 
 #: src/pages/settings/updates.rs
 msgid "Launcher version"
 msgstr ""
 
-#: src/quadra.rs
-msgid "Home"
+#: src/pages/theme/appearance.rs
+#: src/state/shape.rs
+msgid "Theme's own"
 msgstr ""
 
+#: src/pages/theme/appearance.rs
+msgid "Depth"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Soft raises buttons and sinks fields a little"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Makes Quadra's text larger or smaller"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Shape"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Corners"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Spacing"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Narrow windows always have it at the bottom"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Window"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Get game art from Roblox"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Only for games you've played, without signing in"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Play page"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "What greets you."
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Backdrop"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Recent games"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Animated backgrounds"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Off saves power"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Plays the animation behind the window. Restart Quadra after turning it on"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Picture"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Background picture"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Background animation"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Pick any animation for any theme"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "The font Quadra's own text uses"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Import a font…"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Couldn't import {path}: {error}"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Remove this font"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Couldn't remove the font: {error}"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Three colours, background, panels and accent"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Adaptive: colours from {game}"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Changes with the game you pick. Click a colour to make it your own theme."
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Three colours, one theme"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Click a colour to change it. Quadra keeps the text easy to read."
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Done"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Colour picker"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Shuffle"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Undo"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Copy code"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Colour code, shuffle, undo, copy, paste and save theme"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Paste code"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "What you copied doesn't have three colours, like #0f1117"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Theme name"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Save theme"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "The accent is hard to see here"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Easy to read"
+msgstr ""
+
+#: src/pages/theme/day_and_night_group.rs
+msgid "Follow the desktop"
+msgstr ""
+
+#: src/pages/theme/day_and_night_group.rs
+msgid "One theme by day, another by night"
+msgstr ""
+
+#: src/pages/theme/day_and_night_group.rs
+msgid "Day and night"
+msgstr ""
+
+#: src/pages/theme/day_and_night_group.rs
+msgid "By day"
+msgstr ""
+
+#: src/pages/theme/day_and_night_group.rs
+msgid "By night"
+msgstr ""
+
+#: src/pages/theme/mod.rs
 #: src/quadra.rs
-msgid "Servers"
+msgid "Theme"
+msgstr ""
+
+#: src/pages/theme/mod.rs
+msgid "Colours"
+msgstr ""
+
+#: src/pages/theme/mod.rs
+msgid "Layout"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Import CSS theme"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Theme gallery"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "High Contrast always keeps its own colours"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Takes its colours from the game you pick, and from {theme} when there are none"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Your own theme"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Remove the theme {name}?"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Its file is deleted from Quadra's themes folder."
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Couldn't remove the theme: {error}"
 msgstr ""
 
 #: src/state/client.rs
@@ -2517,6 +3562,26 @@ msgstr ""
 msgid "Custom file or folder"
 msgstr ""
 
+#: src/state/playing.rs
+msgid "Couldn't join. You seem to be offline."
+msgstr ""
+
+#: src/state/playing.rs
+msgid "Roblox closed unexpectedly."
+msgstr ""
+
+#: src/state/playing.rs
+msgid "Couldn't start. {reason}"
+msgstr ""
+
+#: src/state/rosemary_extras.rs
+msgid "On + boost"
+msgstr ""
+
+#: src/state/rosemary_extras.rs
+msgid "Keep the faster"
+msgstr ""
+
 #: src/state/rosemary_options.rs
 msgid "Metal (via Vulkan)"
 msgstr ""
@@ -2573,6 +3638,50 @@ msgstr ""
 msgid "Bundles the same libraries as the Steam tool. Doesn't need FUSE."
 msgstr ""
 
+#: src/state/shape.rs
+msgid "Square"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Soft"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Round"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Roomy"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Compact"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Flat"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Left"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Bottom"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Game art"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Animation"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Plain"
+msgstr ""
+
 #: src/state/tui.rs
 msgid "ocean"
 msgstr ""
@@ -2595,10 +3704,6 @@ msgstr ""
 
 #: src/state.rs
 msgid "Same as Player"
-msgstr ""
-
-#: src/state.rs
-msgid "Imported theme"
 msgstr ""
 
 #: src/state.rs

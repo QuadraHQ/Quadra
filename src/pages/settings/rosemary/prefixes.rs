@@ -1,6 +1,7 @@
-use super::remove_button::remove_button;
 use crate::backend;
+use crate::components::buttons::{TRASH_ICON, icon_button, text_button};
 use crate::components::confirm_dialog::confirm_destruction;
+use crate::components::field_row::FieldRow;
 use crate::i18n::tr;
 use crate::state::AppState;
 use crate::utils::path_for_display;
@@ -74,7 +75,7 @@ impl PrefixRow {
             .valign(gtk::Align::Center)
             .build();
         selector.set_group(first_selector);
-        let remove_button = remove_button(&tr!("Delete the prefix {name}", name = name));
+        let remove_button = icon_button(TRASH_ICON, &tr!("Delete the prefix {name}", name = name));
         remove_button.set_visible(backend::prefix_can_be_removed(&name));
 
         let row = adw::ActionRow::builder()
@@ -141,25 +142,40 @@ fn confirm_removal(button: &gtk::Button, state: &AppState, name: &str) {
     );
 }
 
-fn create_prefix_row(state: &AppState) -> adw::EntryRow {
-    let row = adw::EntryRow::builder()
-        .title(tr!("Create a prefix"))
-        .show_apply_button(true)
-        .build();
-    row.connect_apply(glib::clone!(
-        #[weak]
+fn create_prefix_row(state: &AppState) -> adw::PreferencesRow {
+    let field = FieldRow::new("", tr!("Create a prefix"));
+    field.entry.remove_css_class("monospace");
+    let create = text_button(tr!("Create"));
+    field.add_suffix(&create);
+
+    let start = glib::clone!(
+        #[strong]
         state,
-        move |row| match backend::create_prefix(&state, &row.text()) {
-            Ok(()) => row.set_text(""),
+        #[weak(rename_to = entry)]
+        field.entry,
+        move || match backend::create_prefix(&state, &entry.text()) {
+            Ok(()) => entry.set_text(""),
             Err(problem) => state.report_error(&problem.to_string()),
         }
+    );
+    create.connect_clicked(glib::clone!(
+        #[strong]
+        start,
+        move |_| start()
     ));
+    field.entry.connect_activate(move |_| start());
+    field
+        .entry
+        .bind_property("text", &create, "sensitive")
+        .transform_to(|_, name: &str| Some(!name.trim().is_empty()))
+        .sync_create()
+        .build();
     state
-        .bind_property("busy", &row, "sensitive")
+        .bind_property("busy", &field.row, "sensitive")
         .invert_boolean()
         .sync_create()
         .build();
-    row
+    field.row
 }
 
 #[derive(Clone, Copy)]
@@ -238,7 +254,7 @@ fn show_prefix_status(
     let (subtitle, icon_name, is_healthy) = match action {
         PrefixAction::InstallDarwinBase => (
             tr!("Darwin base not installed").to_owned(),
-            "dialog-warning-symbolic",
+            "quadra-warning-symbolic",
             false,
         ),
         PrefixAction::UpdateDarwinBase => (
@@ -246,12 +262,12 @@ fn show_prefix_status(
                 "Darwin base {newer_darwin_base} is available, it installs when you play",
                 newer_darwin_base = state.newer_darwin_base()
             ),
-            "software-update-available-symbolic",
+            "quadra-arrow-circle-up-symbolic",
             true,
         ),
         PrefixAction::RepairPrefix => (
             tr!("Darwin base installed").to_owned(),
-            "object-select-symbolic",
+            "quadra-check-symbolic",
             true,
         ),
     };

@@ -1,6 +1,6 @@
 use crate::backend;
+use crate::components::bound_rows::{ChoiceAction, named_choice_row};
 use crate::i18n::tr;
-use crate::pages::settings::bound_rows::{ChoiceAction, named_choice_row};
 use crate::pages::settings::butter_access::butter_access_row;
 use crate::state::{AppState, QUADRA_RUNNER};
 use adw::prelude::*;

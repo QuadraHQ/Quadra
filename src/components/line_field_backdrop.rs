@@ -1,4 +1,7 @@
-use crate::state::{AppState, Theme};
+use super::look::PROPERTIES_THAT_DECIDE_LOOK;
+use super::palette::background_is_replaced;
+use crate::backend::themes::{self, Pattern};
+use crate::state::AppState;
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use std::cell::RefCell;
@@ -174,11 +177,17 @@ pub fn line_field_backdrop(state: &AppState) -> gtk::Picture {
         }
     ));
 
-    state
-        .bind_property("theme", &backdrop, "visible")
-        .transform_to(|_, theme: Theme| Some(theme == Theme::Monochrome))
-        .sync_create()
-        .build();
+    state.follow_properties(
+        &PROPERTIES_THAT_DECIDE_LOOK,
+        glib::clone!(
+            #[weak]
+            backdrop,
+            move |state| backdrop.set_visible(
+                themes::shown(state).pattern == Some(Pattern::Lines)
+                    && !background_is_replaced(state)
+            )
+        ),
+    );
 
     backdrop
 }
