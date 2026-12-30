@@ -26,6 +26,7 @@ pub mod launch_wrapper;
 pub mod line_field_backdrop;
 pub mod logs_dialog;
 pub mod look;
+pub mod look_fade;
 pub mod look_provider;
 pub mod measured;
 pub mod page_title;

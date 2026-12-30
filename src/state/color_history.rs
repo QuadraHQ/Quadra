@@ -24,6 +24,10 @@ impl ColorHistory {
         self.choices.is_empty()
     }
 
+    pub fn is_adjusting(&self) -> bool {
+        self.adjusting.is_some()
+    }
+
     pub fn with(mut self, before: ColorChoice, adjusting: Option<&'static str>) -> Self {
         let keeps_adjusting = adjusting.is_some() && adjusting == self.adjusting;
         if !keeps_adjusting {

@@ -6,6 +6,7 @@ use crate::components::finder::{Places, show_finder};
 use crate::components::grid_backdrop::grid_backdrop;
 use crate::components::launch_window::launch_window;
 use crate::components::line_field_backdrop::line_field_backdrop;
+use crate::components::look_fade::look_fade;
 use crate::components::place_bar::{Place, bottom_bar, side_bar};
 use crate::components::play_action::PlayAction;
 use crate::components::scene_backdrop::scene_backdrop;
@@ -300,6 +301,7 @@ fn shell(app: &Application, state: &AppState) -> Shell {
         .hide_on_close(true)
         .build();
     point_at_what_is_clickable(&window);
+    let fade = look_fade(state);
 
     let play = play_page(state);
     let theme = theme_page(state);
@@ -354,7 +356,8 @@ fn shell(app: &Application, state: &AppState) -> Shell {
     let layers = gtk::Overlay::builder().child(&scenery).build();
     layers.add_overlay(&content);
     layers.set_measure_overlay(&content, true);
-    window.set_content(Some(&layers));
+    fade.set_child(Some(&layers));
+    window.set_content(Some(&fade));
 
     show_play_backdrop_on_play(state, &pages, &play.backdrop, &scenery, &bar.widget);
     fit_bars_to_width(&window, state, side, bottom, bar.search_label);

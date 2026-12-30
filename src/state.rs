@@ -41,7 +41,7 @@ pub use tui::{
     DEFAULT_TUI_ANIMATION_SPEED, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
 };
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::error::Error;
 use std::fs;
 use std::io::ErrorKind;
@@ -477,6 +477,26 @@ impl AppState {
     pub fn follow_properties(&self, properties: &[&str], handler: impl Fn(&Self) + 'static) {
         handler(self);
         self.connect_properties_notify(properties, handler);
+    }
+
+    pub fn connect_properties_settled(
+        &self,
+        properties: &[&str],
+        handler: impl Fn(&Self) + 'static,
+    ) {
+        let handler = Rc::new(handler);
+        let is_waiting = Rc::new(Cell::new(false));
+        self.connect_properties_notify(properties, move |state| {
+            if is_waiting.replace(true) {
+                return;
+            }
+            let (state, handler, is_waiting) = (state.clone(), handler.clone(), is_waiting.clone());
+            glib::idle_add_local_full(glib::Priority::HIGH, move || {
+                is_waiting.set(false);
+                handler(&state);
+                glib::ControlFlow::Break
+            });
+        });
     }
 
     pub fn report_error(&self, message: &str) {

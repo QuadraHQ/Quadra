@@ -10,7 +10,7 @@ pub fn follow_look(display: &gdk::Display, state: &AppState) {
         &provider,
         gtk::STYLE_PROVIDER_PRIORITY_USER,
     );
-    state.follow_properties(&PROPERTIES_THAT_DECIDE_LOOK, move |state| {
+    let apply = move |state: &AppState| {
         let look = Look::of(state);
         adw::StyleManager::default().set_color_scheme(if look.dark {
             adw::ColorScheme::ForceDark
@@ -18,5 +18,7 @@ pub fn follow_look(display: &gdk::Display, state: &AppState) {
             adw::ColorScheme::ForceLight
         });
         provider.load_from_string(&stylesheet(state, &look));
-    });
+    };
+    apply(state);
+    state.connect_properties_settled(&PROPERTIES_THAT_DECIDE_LOOK, apply);
 }

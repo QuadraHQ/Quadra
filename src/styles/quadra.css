@@ -295,6 +295,7 @@ switch > slider {
   border-radius: 3px;
   background-color: var(--look-dimmed);
   box-shadow: none;
+  transition: transform 260ms ease-out, border-radius 260ms ease-out, background-color 260ms ease-out;
 }
 switch:checked { border-color: transparent; background-color: var(--look-accent); background-image: none; }
 switch:checked > slider { background-color: var(--look-on-accent); transform: rotate(45deg); border-radius: 2px; }
