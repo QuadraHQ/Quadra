@@ -52,7 +52,7 @@ fn client_segment(state: &AppState, client: Client) -> gtk::ToggleButton {
 }
 
 fn open_roblox_button(state: &AppState) -> gtk::Button {
-    let button = symbol_button("quadra-arrow-square-out-symbolic", tr!("Open Roblox"));
+    let button = symbol_button("adw-external-link-symbolic", tr!("Open Roblox"));
     button.add_css_class("open-roblox");
     button.connect_clicked(glib::clone!(
         #[strong]

@@ -11,9 +11,9 @@ use gtk::glib;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-const PLAY_ICON: &str = "quadra-play-fill-symbolic";
-const STOP_ICON: &str = "quadra-stop-symbolic";
-const AGAIN_ICON: &str = "quadra-arrow-counter-clockwise-symbolic";
+const PLAY_ICON: &str = "media-playback-start-symbolic";
+const STOP_ICON: &str = "media-playback-stop-symbolic";
+const AGAIN_ICON: &str = "view-refresh-symbolic";
 const PROGRESS_WIDTH: i32 = 260;
 
 #[derive(Clone, PartialEq)]
@@ -198,10 +198,7 @@ impl Buttons<'_> {
 
     fn rejoin(&self) -> Option<gtk::Button> {
         let (label, next) = rejoin(self.game)?;
-        let button = on_picture(symbol_button(
-            "quadra-arrow-counter-clockwise-symbolic",
-            &label,
-        ));
+        let button = on_picture(symbol_button("view-refresh-symbolic", &label));
         button.set_sensitive(self.can_join);
         when_clicked(&button, self.state, move |state, _| {
             backend::play_game(state, next.clone());
@@ -217,7 +214,7 @@ impl Buttons<'_> {
     }
 
     fn cancel(&self, can_cancel: bool) -> gtk::Button {
-        let button = on_picture(symbol_button("quadra-x-symbolic", tr!("Cancel")));
+        let button = on_picture(symbol_button("window-close-symbolic", tr!("Cancel")));
         button.set_sensitive(can_cancel);
         when_clicked(&button, self.state, |state, _| playing::cancel_start(state));
         button
@@ -255,7 +252,7 @@ impl Buttons<'_> {
 
     fn show_logs(&self) -> gtk::Button {
         let button = on_picture(symbol_button(
-            "quadra-terminal-window-symbolic",
+            "utilities-terminal-symbolic",
             tr!("Show logs"),
         ));
         when_clicked(&button, self.state, |state, button| {

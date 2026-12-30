@@ -56,7 +56,7 @@ impl Cover {
             .overflow(gtk::Overflow::Hidden)
             .build();
         let play = gtk::Button::builder()
-            .icon_name("quadra-play-fill-symbolic")
+            .icon_name("media-playback-start-symbolic")
             .tooltip_text(tr!("Play"))
             .css_classes(["suggested-action", "play-on-cover"])
             .halign(gtk::Align::End)

@@ -28,7 +28,7 @@ pub fn file_row(
         .sync_create()
         .build();
 
-    let clear_button = icon_button("quadra-x-symbolic", tr!("Clear"));
+    let clear_button = icon_button("window-close-symbolic", tr!("Clear"));
     clear_button.connect_clicked(glib::clone!(
         #[weak]
         state,

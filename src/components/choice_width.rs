@@ -30,7 +30,6 @@ fn fit(row: &adw::ComboRow) {
         .and_then(|beside| beside.first_child())
         .and_downcast::<gtk::Image>();
     if let Some(arrow) = arrow {
-        arrow.set_icon_name(Some("quadra-caret-down-symbolic"));
         arrow.set_visible(row.is_sensitive());
     }
     if !row.is_sensitive() {

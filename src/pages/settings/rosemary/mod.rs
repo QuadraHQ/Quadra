@@ -11,7 +11,7 @@ use prefixes::prefix_groups;
 use runtime::rosemary_runtime_group;
 use versions::versions_group;
 
-pub fn rosemary_tab(state: &AppState) -> gtk::ScrolledWindow {
+pub fn rosemary_tab(state: &AppState) -> adw::BreakpointBin {
     let mut right = vec![appimages_group(state)];
     right.extend(prefix_groups(state));
     boxes_page(&[halves(

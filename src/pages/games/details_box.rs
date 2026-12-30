@@ -119,7 +119,7 @@ impl DetailsBox {
 
 fn play_button(state: &AppState, situation: &Situation) -> gtk::Button {
     if situation.is_running {
-        let stop = symbol_button("quadra-stop-symbolic", tr!("Stop"));
+        let stop = symbol_button("media-playback-stop-symbolic", tr!("Stop"));
         stop.connect_clicked(glib::clone!(
             #[strong]
             state,
@@ -127,7 +127,7 @@ fn play_button(state: &AppState, situation: &Situation) -> gtk::Button {
         ));
         return stop;
     }
-    let play = symbol_button("quadra-play-fill-symbolic", tr!("Play"));
+    let play = symbol_button("media-playback-start-symbolic", tr!("Play"));
     play.add_css_class("suggested-action");
     play.set_sensitive(situation.can_join);
     let place_id = situation.game.latest_place();

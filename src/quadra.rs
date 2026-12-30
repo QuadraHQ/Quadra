@@ -21,7 +21,7 @@ use crate::pages::play::{
 use crate::pages::settings::settings_page;
 use crate::pages::theme::theme_page;
 use crate::state::{AppState, BarPlace, Client, LaunchMode};
-use crate::utils::{point_at_hovered_buttons, run_after_first_frame};
+use crate::utils::{point_at_what_is_clickable, run_after_first_frame};
 use adw::{Application, ApplicationWindow, ViewStack, prelude::*};
 use gtk::glib;
 use std::cell::{Cell, RefCell};
@@ -61,33 +61,16 @@ impl Page {
     }
 
     fn place(self) -> Place {
-        let (title, icon, icon_when_shown) = match self {
-            Self::Play => (
-                tr!("Play"),
-                "quadra-play-symbolic",
-                "quadra-play-fill-symbolic",
-            ),
-            Self::Games => (
-                tr!("Games"),
-                "quadra-game-controller-symbolic",
-                "quadra-game-controller-fill-symbolic",
-            ),
-            Self::Theme => (
-                tr!("Theme"),
-                "quadra-palette-symbolic",
-                "quadra-palette-fill-symbolic",
-            ),
-            Self::Settings => (
-                tr!("Settings"),
-                "quadra-gear-six-symbolic",
-                "quadra-gear-six-fill-symbolic",
-            ),
+        let (title, icon) = match self {
+            Self::Play => (tr!("Play"), "media-playback-start-symbolic"),
+            Self::Games => (tr!("Games"), "input-gaming-symbolic"),
+            Self::Theme => (tr!("Theme"), "preferences-desktop-appearance-symbolic"),
+            Self::Settings => (tr!("Settings"), "emblem-system-symbolic"),
         };
         Place {
             name: self.name(),
             title,
             icon,
-            icon_when_shown,
         }
     }
 }
@@ -316,7 +299,7 @@ fn shell(app: &Application, state: &AppState) -> Shell {
         .height_request(SMALLEST_SIZE.1)
         .hide_on_close(true)
         .build();
-    point_at_hovered_buttons(&window);
+    point_at_what_is_clickable(&window);
 
     let play = play_page(state);
     let theme = theme_page(state);
@@ -344,7 +327,6 @@ fn shell(app: &Application, state: &AppState) -> Shell {
     let places = Places {
         all: all.to_vec(),
         pages: pages.clone(),
-        play: Page::Play.name(),
         tabbed,
     };
     open_finder_from(&bar.search, &window, state, &places);

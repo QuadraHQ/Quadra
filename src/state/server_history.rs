@@ -2,6 +2,7 @@ use gtk::glib;
 use serde::{Deserialize, Serialize};
 
 const MAX_REMEMBERED_GAMES: usize = 50;
+const RECENT_GAMES: usize = 5;
 const MAX_REMEMBERED_SERVERS_PER_GAME: usize = 20;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -89,6 +90,12 @@ impl ServerHistory {
             game.add(played);
             games.push(game);
         }
+        games
+    }
+
+    pub fn recent_games(&self) -> Vec<Game> {
+        let mut games = self.games();
+        games.truncate(RECENT_GAMES);
         games
     }
 
@@ -220,6 +227,18 @@ mod tests {
             [(10, "lobby again"), (11, "dungeon"), (10, "lobby")]
         );
         assert_eq!(games[1].id(), 20);
+    }
+
+    #[test]
+    fn only_the_last_five_games_are_recent() {
+        let history = (1..=7).fold(ServerHistory::default(), |history, place_id| {
+            history.with_join(place_id, joined(&place_id.to_string(), place_id as i64))
+        });
+        let history = history.with_join(2, joined("again", 8));
+
+        let recent: Vec<u64> = history.recent_games().iter().map(Game::id).collect();
+        assert_eq!(recent, [2, 7, 6, 5, 4]);
+        assert_eq!(history.games().len(), 7);
     }
 
     #[test]

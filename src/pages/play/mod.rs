@@ -1,10 +1,10 @@
 mod art;
 mod header;
 mod hero_buttons;
-mod loadout_strip;
 mod moment;
 mod readable;
 
+use crate::components::boxes::page_padding;
 use crate::components::cover_grid::{CoverGrid, covers_across};
 use crate::components::game_names::shown_name;
 use crate::components::look::{Look, PROPERTIES_THAT_DECIDE_LOOK};
@@ -17,7 +17,6 @@ use art::GameArtBackdrop;
 use gtk::prelude::*;
 use gtk::{glib, pango};
 use hero_buttons::HeroButtons;
-use loadout_strip::loadout_strip;
 use moment::{Moment, moment_of, what_happens, what_happens_without_game};
 use readable::{Behind, readable_inks};
 use std::cell::Cell;
@@ -32,13 +31,10 @@ const LETTER_WIDTH: f64 = 0.58;
 const FILLED_SHARE_OF_TWO_LINES: f64 = 0.85;
 const HERO_GAP: i32 = 14;
 const ABOVE_COVERS: i32 = 24;
-const BELOW_COVERS: i32 = 22;
 const ROOM_WITHOUT_COVERS: i32 = 265;
-const EDGE: i32 = 28;
-const NARROW_EDGE: i32 = 16;
-const TITLE_BAR_HEIGHT: i32 = 64;
+const TITLE_BAR_HEIGHT: i32 = 56;
 const SIDE_BAR_WIDTH: i32 = 84;
-const PROPERTIES_THAT_DECIDE_HERO: [&str; 12] = [
+const PROPERTIES_THAT_DECIDE_HERO: [&str; 11] = [
     "server-history",
     "shown-place-id",
     "running-place",
@@ -50,7 +46,6 @@ const PROPERTIES_THAT_DECIDE_HERO: [&str; 12] = [
     "playtime-seconds",
     "show-playtime",
     "show-recent-games",
-    "show-loadouts",
 ];
 pub const PROPERTIES_THAT_DECIDE_BACKDROP: [&str; 6] = [
     "play-backdrop",
@@ -77,7 +72,6 @@ struct Play {
     said: gtk::Box,
     buttons: HeroButtons,
     covers: CoverGrid,
-    strip: gtk::Box,
     size: Cell<(i32, i32)>,
 }
 
@@ -86,7 +80,6 @@ pub fn play_page(state: &AppState) -> PlayPage {
 
     let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
     content.append(&play.hero);
-    content.append(&play.strip);
     let measured = Measured::new(
         &content,
         glib::clone!(
@@ -160,8 +153,7 @@ impl Play {
             .wrap(true)
             .build();
         let warning = gtk::Image::builder()
-            .icon_name("quadra-warning-symbolic")
-            .pixel_size(18)
+            .icon_name("dialog-warning-symbolic")
             .css_classes(["warning"])
             .build();
         let said = gtk::Box::builder()
@@ -196,7 +188,6 @@ impl Play {
             said,
             buttons,
             covers,
-            strip: loadout_strip(state),
             size: Cell::new((800, 600)),
         }
     }
@@ -208,9 +199,9 @@ impl Play {
             .flatten();
         let art = shown_art(state);
         let (width, height) = self.size.get();
-        let edge = if width < NARROW { NARROW_EDGE } else { EDGE };
-        self.hero.set_margin_start(edge);
-        self.hero.set_margin_end(edge);
+        let padding = page_padding(width);
+        self.hero.set_margin_start(padding.sides);
+        self.hero.set_margin_end(padding.sides);
 
         let covers_fit = height + TITLE_BAR_HEIGHT >= COVERS_FIT_FROM;
         self.show_words(game.as_ref(), art.is_some(), width, height);
@@ -218,15 +209,13 @@ impl Play {
         self.show_covers(
             game.as_ref()
                 .filter(|_| covers_fit && state.show_recent_games()),
-            width - 2 * edge,
+            width - 2 * padding.sides,
         );
-        self.strip
-            .set_visible(game.is_some() && state.show_loadouts());
         self.hero
             .set_margin_bottom(if game.is_none() && covers_fit {
                 ROOM_WITHOUT_COVERS
             } else {
-                BELOW_COVERS
+                padding.bottom
             });
         self.show_backdrop(art);
     }
@@ -269,7 +258,7 @@ impl Play {
             return;
         };
         let games = shown_among(
-            self.state.server_history().games(),
+            self.state.server_history().recent_games(),
             shown,
             covers_across(width),
         );
@@ -364,22 +353,23 @@ mod tests {
     }
 
     #[test]
-    fn the_shown_game_is_always_among_the_covers() {
+    fn a_recent_game_that_is_shown_is_always_among_the_covers() {
         let game = |place_id| Game {
             universe_id: None,
             name: String::new(),
             places: vec![place_id],
             servers: Vec::new(),
         };
-        let games: Vec<Game> = (1..=8).map(game).collect();
+        let games: Vec<Game> = (1..=5).map(game).collect();
         let places = |shown| -> Vec<u64> {
-            shown_among(games.clone(), &game(shown), 5)
+            shown_among(games.clone(), &game(shown), 3)
                 .iter()
                 .map(Game::latest_place)
                 .collect()
         };
-        assert_eq!(places(2), [1, 2, 3, 4, 5]);
-        assert_eq!(places(7), [1, 2, 3, 4, 7]);
+        assert_eq!(places(2), [1, 2, 3]);
+        assert_eq!(places(5), [1, 2, 5]);
+        assert_eq!(places(9), [1, 2, 3]);
     }
 
     #[test]

@@ -9,8 +9,9 @@ use crate::components::boxes::boxes_page;
 use crate::components::buttons::text_button;
 use crate::components::confirm_dialog::confirm_destruction;
 use crate::components::cover_grid::CoverGrid;
+use crate::components::page_title::PageTitle;
 use crate::components::play_action::PROPERTIES_THAT_DECIDE_PLAY_ACTION;
-use crate::components::tabs::{PageParts, page_title};
+use crate::components::tabs::PageParts;
 use crate::i18n::tr;
 use crate::state::AppState;
 use crate::utils::unfocus_on_outside_click;
@@ -59,7 +60,7 @@ pub fn games_page(state: &AppState) -> PageParts {
             #[weak]
             covers,
             move |state| {
-                let games = state.server_history().games();
+                let games = state.server_history().recent_games();
                 let shown = state.shown_game();
                 no_games.set_visible(shown.is_none());
                 clear.set_visible(shown.is_some());
@@ -79,7 +80,7 @@ pub fn games_page(state: &AppState) -> PageParts {
     load_regions_when_first_shown(&page, state);
 
     PageParts {
-        header: page_title(tr!("Games")).upcast(),
+        header: PageTitle::new(tr!("Games")).upcast(),
         content: page.upcast(),
     }
 }
@@ -159,7 +160,7 @@ fn keep_in_place(cover: &gtk::Overlay, change: impl FnOnce()) {
     });
 }
 
-fn load_regions_when_first_shown(page: &gtk::ScrolledWindow, state: &AppState) {
+fn load_regions_when_first_shown(page: &adw::BreakpointBin, state: &AppState) {
     let handler = std::rc::Rc::new(std::cell::Cell::new(None));
     let first_map = page.connect_map(glib::clone!(
         #[strong]

@@ -6,7 +6,6 @@ const MOST_RESULTS: usize = 9;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Group {
     Games,
-    Loadouts,
     Settings,
     Themes,
     Actions,
@@ -17,7 +16,6 @@ impl Group {
     pub fn title(self) -> &'static str {
         match self {
             Self::Games => tr!("Games"),
-            Self::Loadouts => tr!("Loadouts"),
             Self::Settings => tr!("Settings"),
             Self::Themes => tr!("Themes"),
             Self::Actions => tr!("Actions"),
@@ -28,13 +26,13 @@ impl Group {
     fn most_results(self) -> usize {
         match self {
             Self::Settings => 5,
-            Self::Games | Self::Loadouts => 3,
+            Self::Games => 3,
             Self::Themes | Self::Actions | Self::Places => 2,
         }
     }
 
     fn shows_before_typing(self) -> bool {
-        matches!(self, Self::Games | Self::Loadouts | Self::Places)
+        matches!(self, Self::Games | Self::Places)
     }
 }
 
@@ -113,7 +111,7 @@ mod tests {
     fn labels(query: &str) -> Vec<String> {
         let entry = |group, label: &str| Entry::new(group, label, || {});
         let mut entries = vec![
-            entry(Group::Settings, "Late warp").also_found_by("mouse movement"),
+            entry(Group::Settings, "Pointer speed").also_found_by("mouse movement warp"),
             entry(Group::Settings, "Video memory (MB)").also_found_by("warp"),
             entry(Group::Themes, "Wave"),
             entry(Group::Actions, "Open Roblox"),
@@ -130,8 +128,8 @@ mod tests {
 
     #[test]
     fn words_match_in_any_order() {
-        assert_eq!(labels("warp late"), ["Late warp"]);
-        assert_eq!(labels("MOUSE late"), ["Late warp"]);
+        assert_eq!(labels("speed pointer"), ["Pointer speed"]);
+        assert_eq!(labels("MOUSE pointer"), ["Pointer speed"]);
         assert!(labels("nothing like this").is_empty());
     }
 
@@ -143,7 +141,7 @@ mod tests {
                 "Warp Racers 0",
                 "Warp Racers 1",
                 "Warp Racers 2",
-                "Late warp",
+                "Pointer speed",
                 "Video memory (MB)"
             ]
         );

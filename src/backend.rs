@@ -27,7 +27,6 @@ mod handlers;
 mod launch;
 mod launch_request;
 mod live_log;
-pub mod loadouts;
 mod mangohud;
 mod mime_defaults;
 mod mods;
@@ -41,7 +40,6 @@ mod release_channel;
 mod req_agent;
 mod roblox;
 mod roblox_settings;
-pub mod rosemary_variables;
 mod runners;
 pub use runners::SYSTEM_RUNNER;
 mod server_history;
@@ -609,9 +607,6 @@ fn start_playing(state: &AppState, destination: Destination) {
     let runner_upkeep = runner_upkeep(state);
     let package = state.rosemary_package();
     let place_id = destination.place_id();
-    let unknown_game = place_id.filter(|&place_id| {
-        !state.game_loadouts().is_empty() && state.server_history().universe_of(place_id).is_none()
-    });
     playing::start_began(state, place_id);
 
     run_task(
@@ -622,18 +617,13 @@ fn start_playing(state: &AppState, destination: Destination) {
                 roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
                 progress.step(tr!("Applying mods"));
                 mods::prepare(&mod_settings)?;
-                let universe_id = unknown_game.and_then(|place_id| {
-                    game_details::universe_of(place_id)
-                        .inspect_err(|error| eprintln!("Couldn't find its game: {error:#}"))
-                        .ok()
-                });
-                Ok((destination.resolve(progress), runner, universe_id))
+                Ok((destination.resolve(progress), runner))
             };
             Ok(prepare())
         },
         move |state, prepared: anyhow::Result<_>| {
             let was_cancelled = !state.starting_player();
-            let (launch, runner, found_universe) = match prepared {
+            let (launch, runner) = match prepared {
                 _ if was_cancelled => return,
                 Ok(prepared) => prepared,
                 Err(error) => return playing::start_failed(state, &error),
@@ -642,10 +632,7 @@ fn start_playing(state: &AppState, destination: Destination) {
             if let Some(picked_server) = launch.picked_server {
                 server_history::expect_join_to(picked_server);
             }
-            let universe_id = found_universe.or_else(|| {
-                place_id.and_then(|place_id| state.server_history().universe_of(place_id))
-            });
-            let started = launch::start_roblox(state, &runner, launch.uri.as_deref(), universe_id);
+            let started = launch::start_roblox(state, &runner, launch.uri.as_deref());
             if let Err(error) = started {
                 playing::start_failed(state, &error);
             }

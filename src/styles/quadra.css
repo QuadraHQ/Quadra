@@ -41,14 +41,14 @@ window { background-color: var(--look-window); }
 .side-bar {
   background-color: var(--look-surface);
   box-shadow: 0 0 14px var(--look-large-shadow);
-  padding: 12px 8px;
+  padding: 9px 8px 12px;
 }
-.bottom-bar {
+.bottom-places {
   background-color: var(--look-surface);
   box-shadow: 0 0 14px var(--look-large-shadow);
   padding: 4px 8px;
 }
-.side-bar .logo { margin-bottom: 12px; }
+.side-bar .logo { margin-bottom: 6px; }
 .side-item {
   border: 0;
   min-width: 68px;
@@ -65,28 +65,31 @@ window { background-color: var(--look-window); }
 .side-item:checked { background-color: var(--look-pressed); color: var(--look-text); }
 .side-item:checked label { font-weight: 700; }
 
-.title-bar { min-height: 64px; padding: 0 28px; }
-.narrow .title-bar { padding: 0 16px; }
-.narrow .over-art .window-buttons, .narrow .over-art.title-bar .window-buttons { padding: 6px 4px; }
+.title-bar { min-height: 56px; padding: 0 16px; }
+.narrow .title-bar { min-height: 48px; padding: 0 12px; }
 .page-title { font-size: calc(22px * var(--look-scale)); font-weight: 700; }
 
-.window-buttons { border-radius: var(--look-radius); padding: 0; }
-.over-art .window-buttons {
-  background-color: var(--look-over-art);
-  padding: 6px 12px;
-}
-button.window-button {
-  border: 0;
+.title-bar, windowcontrols { --behind-window-buttons: transparent; }
+.over-art .title-bar { --behind-window-buttons: var(--look-over-art); }
+.window-buttons { margin: 0 -5px; border-spacing: 3px; }
+button.window-button, button.window-button:hover, button.window-button:active,
+windowcontrols > button.image-button:not(.text-button) {
   min-width: 24px;
   min-height: 24px;
-  padding: 0;
-  border-radius: 6px;
+  padding: 5px;
+  border: 0;
   background: none;
   box-shadow: none;
-  color: var(--look-dimmed);
+  color: var(--look-text);
 }
-.over-art button.window-button { color: var(--look-text); }
-button.window-button:hover { background-color: var(--look-hovered); color: var(--look-text); }
+button.window-button > image, windowcontrols > button > image {
+  padding: 4px;
+  border-radius: 100%;
+  background-color: color-mix(in srgb, currentColor 10%, var(--behind-window-buttons));
+  transition: background-color 200ms ease-out;
+}
+button.window-button:hover > image, windowcontrols > button:hover > image { background-color: color-mix(in srgb, currentColor 20%, var(--behind-window-buttons)); }
+button.window-button:active > image, windowcontrols > button:active > image { background-color: color-mix(in srgb, currentColor 30%, var(--behind-window-buttons)); }
 
 button, dropdown > button, menubutton > button, .search-button {
   min-height: 34px;
@@ -130,7 +133,6 @@ button.quiet {
 button.quiet:hover { color: var(--look-text); }
 button.image-button:not(.text-button) { min-width: 34px; padding: 0; }
 button.image-button > image { padding: 0; margin: 0; }
-button.image-button.flat > image { -gtk-icon-size: 18px; }
 button.link { background-color: var(--look-raised); background-image: linear-gradient(to bottom, var(--look-raised-light), transparent 60%); }
 button.link, button.link > label { color: var(--look-text); text-decoration: none; }
 button.main-action {
@@ -145,6 +147,7 @@ button.main-action:not(.suggested-action) {
   color: var(--look-text);
 }
 .search-button { color: var(--look-dimmed); background-color: var(--look-raised); background-image: none; padding: 0 11px; }
+.search-button, button.open-roblox { min-height: 32px; }
 .over-art .search-button { background-color: var(--look-over-art); }
 
 .segments {
@@ -177,7 +180,7 @@ button.tab {
 button.tab:hover { color: var(--look-text); }
 button.tab:checked { background-color: var(--look-pressed); color: var(--look-text); font-weight: 600; }
 
-.page-boxes preferencesgroup, .plain-box, .page-boxes .box {
+.page-boxes preferencesgroup, .page-boxes .box {
   padding: 17px 19px 17px 19px;
   border: 1px solid var(--look-border);
   border-radius: var(--look-box-radius);
@@ -229,7 +232,6 @@ row label.subtitle { font-size: calc(12.5px * var(--look-scale)); line-height: c
 row:disabled label.title { color: var(--look-dimmed); }
 row:disabled, row:disabled > box.header, row:disabled label { filter: none; opacity: 1; }
 row.expander list.nested > row { background: none; border: 0; }
-.box-title { font-size: calc(16px * var(--look-scale)); font-weight: 700; }
 .small { font-size: calc(12.5px * var(--look-scale)); }
 
 entry, spinbutton, dropdown.field > button {
@@ -247,12 +249,11 @@ entry:focus-within, spinbutton:focus-within { border-color: var(--look-accent); 
 entry.error, spinbutton.error { border-color: var(--look-destructive); }
 entry > text > placeholder { color: var(--look-dimmed); opacity: 1; }
 entry.monospace { font-size: calc(12px * var(--look-scale)); }
-.number-field { min-width: 114px; }
 spinbutton { padding: 0 12px; }
 spinbutton > text { padding: 0; margin: 0; min-width: 40px; }
 spinbutton > button { min-width: 24px; border: 0; background: none; box-shadow: none; color: var(--look-dimmed); }
 dropdown.field > button { padding: 0 10px 0 13px; }
-dropdown.field > button arrow { -gtk-icon-source: -gtk-icontheme("quadra-caret-down-symbolic"); -gtk-icon-size: 12px; color: var(--look-dimmed); }
+dropdown.field > button arrow { -gtk-icon-size: 16px; color: var(--look-dimmed); }
 
 row.combo > box.header > .suffixes {
   min-height: 34px;
@@ -265,7 +266,7 @@ row.combo > box.header > .suffixes {
 row.combo > box.header > .suffixes > listview.inline { background: none; }
 row.combo > box.header > .suffixes > listview.inline > row { min-height: 34px; padding: 0; background: none; }
 row.combo image.dropdown-arrow {
-  -gtk-icon-size: 15px;
+  -gtk-icon-size: 16px;
   color: var(--look-dimmed);
   opacity: 1;
 }
@@ -340,9 +341,6 @@ scrollbar slider { min-width: 8px; background-color: var(--look-pressed); }
 .letter-tile { background-color: var(--look-pressed); color: var(--look-dimmed); font-size: 48px; font-weight: 700; }
 button.play-on-cover { min-width: 34px; min-height: 34px; padding: 0; }
 
-.loadout-strip { min-height: 52px; padding: 0 28px; background-color: var(--look-surface); }
-.narrow .loadout-strip { padding: 0 16px; }
-
 .theme-card { min-height: 0; padding: 0; border: 1px solid var(--look-edge); background-color: var(--look-box); background-image: none; box-shadow: none; }
 .theme-card label { font-size: calc(12.5px * var(--look-scale)); }
 .theme-card.chosen { border-color: var(--look-accent); box-shadow: 0 0 0 1px var(--look-accent); }
@@ -359,7 +357,16 @@ button.play-on-cover { min-width: 34px; min-height: 34px; padding: 0; }
 .finder-list > row:selected { background-color: var(--look-pressed); color: var(--look-text); }
 .finder-group { padding: 8px 20px 2px 20px; color: var(--look-dimmed); font-size: calc(12px * var(--look-scale)); font-weight: 600; }
 entry.finder-field, .finder-field { min-height: 58px; padding: 0 20px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: calc(17px * var(--look-scale)); }
+floating-sheet > sheet, dialog-host > dialog.alert sheet { border-radius: var(--look-box-radius); }
+dialog-host > dialog.alert sheet .body-scrolled-window > viewport,
+bottom-sheet > sheet, bottom-sheet > sheet > outline, bottom-sheet > sheet > stack > widget {
+  border-top-left-radius: var(--look-box-radius);
+  border-top-right-radius: var(--look-box-radius);
+}
 popover > contents, popover > arrow { background-color: var(--look-dialog); border-color: var(--look-strong-border); }
+popover > contents { border-radius: var(--look-box-radius); }
+popover.menu list > row, popover.menu listview > row, popover.menu modelbutton { border-radius: var(--look-small-radius); }
+tooltip { border-radius: var(--look-small-radius); }
 banner > revealer > widget { background-color: var(--look-surface); color: var(--look-text); }
 .theme-gallery > flowboxchild { padding: 0; }
 .swatch > overlay { min-height: 116px; }

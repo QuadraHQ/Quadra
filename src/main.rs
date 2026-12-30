@@ -9,7 +9,6 @@ mod tui;
 mod utils;
 
 use adw::{Application, prelude::*};
-use components::icon::register_bundled_icons;
 use components::look_provider::follow_look;
 use gtk::{gio, glib};
 use quadra::Quadra;
@@ -88,6 +87,5 @@ fn follow_theme(state: &AppState) {
 
     let display = gtk::gdk::Display::default().unwrap();
     gtk::Settings::for_display(&display).set_gtk_icon_theme_name(Some("Adwaita"));
-    register_bundled_icons(&display);
     follow_look(&display, state);
 }

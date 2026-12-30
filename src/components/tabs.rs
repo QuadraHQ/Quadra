@@ -1,3 +1,4 @@
+use super::page_title::PageTitle;
 use crate::utils::scroll_into_view_once_shown;
 use gtk::glib;
 use gtk::prelude::*;
@@ -29,14 +30,6 @@ impl Tab {
 pub struct TabbedPage {
     pub parts: PageParts,
     pub stack: adw::ViewStack,
-}
-
-pub fn page_title(title: &str) -> gtk::Label {
-    gtk::Label::builder()
-        .label(title)
-        .halign(gtk::Align::Start)
-        .css_classes(["page-title"])
-        .build()
 }
 
 pub fn tabbed_page(title: &str, tabs: Vec<Tab>) -> TabbedPage {
@@ -71,7 +64,7 @@ pub fn tabbed_page(title: &str, tabs: Vec<Tab>) -> TabbedPage {
         .spacing(16)
         .valign(gtk::Align::Center)
         .build();
-    header.append(&page_title(title));
+    header.append(&PageTitle::new(title));
     header.append(&scroller);
     let parts = PageParts {
         header: header.upcast(),

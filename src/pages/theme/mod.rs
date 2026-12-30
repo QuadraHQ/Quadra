@@ -5,7 +5,7 @@ mod themes_group;
 
 use crate::components::boxes::{boxes_page, halves};
 use crate::components::color_choice;
-use crate::components::put_back_button::put_back_button;
+use crate::components::reset_tab_button::reset_tab_button;
 use crate::components::tabs::{Tab, TabbedPage, tabbed_page};
 use crate::i18n::tr;
 use crate::state::AppState;
@@ -26,7 +26,7 @@ const COLOR_PROPERTIES: [&str; 8] = [
     "day_theme",
     "night_theme",
 ];
-const LAYOUT_PROPERTIES: [&str; 10] = [
+const LAYOUT_PROPERTIES: [&str; 9] = [
     "ui_font",
     "text_size",
     "corners",
@@ -35,7 +35,6 @@ const LAYOUT_PROPERTIES: [&str; 10] = [
     "bar_place",
     "play_backdrop",
     "show_recent_games",
-    "show_loadouts",
     "get_game_art",
 ];
 const BACKGROUND_PROPERTIES: [&str; 3] = [
@@ -57,33 +56,33 @@ pub fn theme_page(state: &AppState) -> TabbedPage {
     page
 }
 
-fn colors_tab(state: &AppState) -> gtk::ScrolledWindow {
+fn colors_tab(state: &AppState) -> adw::BreakpointBin {
     boxes_page(&[
         colors_group(state).upcast::<gtk::Widget>(),
         themes_group(state).upcast(),
         day_and_night_group(state).upcast(),
-        put_back_button(state, tr!("Colours"), |state| {
+        reset_tab_button(state, tr!("Colours"), |state| {
             color_choice::put_back(state, &COLOR_PROPERTIES);
         })
         .upcast(),
     ])
 }
 
-fn layout_tab(state: &AppState) -> gtk::ScrolledWindow {
+fn layout_tab(state: &AppState) -> adw::BreakpointBin {
     boxes_page(&[
         halves(&[shape_group(state)], &[window_group(state)]).upcast::<gtk::Widget>(),
         play_page_group(state).upcast(),
-        put_back_button(state, tr!("Layout"), |state| {
+        reset_tab_button(state, tr!("Layout"), |state| {
             state.put_back(&LAYOUT_PROPERTIES)
         })
         .upcast(),
     ])
 }
 
-fn background_tab(state: &AppState) -> gtk::ScrolledWindow {
+fn background_tab(state: &AppState) -> adw::BreakpointBin {
     boxes_page(&[
         halves(&[animation_group(state)], &[picture_group(state)]).upcast::<gtk::Widget>(),
-        put_back_button(state, tr!("Background"), |state| {
+        reset_tab_button(state, tr!("Background"), |state| {
             state.put_back(&BACKGROUND_PROPERTIES)
         })
         .upcast(),

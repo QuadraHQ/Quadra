@@ -1,7 +1,7 @@
 use super::matches::{Entry, Group};
 use super::places::Places;
 use super::settings::setting_entries;
-use crate::backend::{self, loadouts, themes};
+use crate::backend::{self, themes};
 use crate::components::color_choice;
 use crate::components::game_names::shown_name;
 use crate::components::logs_dialog::logs_dialog;
@@ -14,7 +14,6 @@ use gtk::glib;
 
 pub fn entries(state: &AppState, places: &Places, window: &gtk::Widget) -> Vec<Entry> {
     let mut entries = game_entries(state);
-    entries.extend(loadout_entries(state, places));
     entries.extend(setting_entries(places));
     entries.extend(theme_entries(state));
     entries.extend(action_entries(state, window));
@@ -46,24 +45,6 @@ fn game_entries(state: &AppState) -> Vec<Entry> {
                 }
             })
             .detail(tr!("Play"))
-        })
-        .collect()
-}
-
-fn loadout_entries(state: &AppState, places: &Places) -> Vec<Entry> {
-    let use_loadout = if places.is_on_play() {
-        loadouts::choose_on_play
-    } else {
-        loadouts::apply
-    };
-    loadouts::all(state)
-        .into_iter()
-        .map(|loadout| {
-            let label = loadouts::shown_name(&loadout.name).to_owned();
-            entry(state, Group::Loadouts, &label, move |state| {
-                use_loadout(state, &loadout.name);
-            })
-            .detail(tr!("Use"))
         })
         .collect()
 }

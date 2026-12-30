@@ -1,6 +1,5 @@
 use super::matches::{Entry, Group};
 use super::places::Places;
-use crate::components::boxes::open_fold_around;
 use crate::components::place_bar::Place;
 use crate::utils::scroll_into_view_once_shown;
 use adw::prelude::*;
@@ -63,7 +62,6 @@ fn setting_entry(
         move || {
             pages.set_visible_child_name(place.name);
             stack.set_visible_child(&tab.child());
-            open_fold_around(row.upcast_ref());
             scroll_into_view_once_shown(&row);
             row.child_focus(gtk::DirectionType::TabForward);
         }

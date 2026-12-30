@@ -65,7 +65,6 @@ pub fn play_page_group(state: &AppState) -> adw::PreferencesGroup {
         tr!("Backdrop"),
     ));
     group.add(&switch_row(state, "show-recent-games", tr!("Recent games")));
-    group.add(&switch_row(state, "show-loadouts", tr!("Loadouts")));
     group.add(&art_row);
     group
 }

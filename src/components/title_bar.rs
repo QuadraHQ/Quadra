@@ -1,7 +1,7 @@
 use super::place_bar::Place;
 use super::tabs::PageParts;
 use super::window_buttons::{Side, window_buttons};
-use crate::components::buttons::{SMALL_ICON_SIZE, symbol_and_label};
+use crate::components::buttons::symbol_and_label;
 use crate::i18n::tr;
 use gtk::prelude::*;
 
@@ -28,11 +28,7 @@ pub fn title_bar(
         .sync_create()
         .build();
 
-    let content = symbol_and_label(
-        "quadra-magnifying-glass-symbolic",
-        SMALL_ICON_SIZE,
-        tr!("Search"),
-    );
+    let content = symbol_and_label("edit-find-symbolic", tr!("Search"));
     let search = gtk::Button::builder()
         .child(&content)
         .tooltip_text(tr!("Search"))

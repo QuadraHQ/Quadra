@@ -1,9 +1,28 @@
 use adw::prelude::*;
 
 const GAP: i32 = 14;
-const WIDEST: i32 = 1240;
+const WIDEST: i32 = 1800;
 const WIDEST_SINGLE_COLUMN: i32 = 720;
 const TWO_COLUMNS_FROM: f64 = 760.0;
+const PADDING: i32 = 16;
+const NARROW_PADDING: i32 = 12;
+
+pub struct PagePadding {
+    pub sides: i32,
+    pub bottom: i32,
+}
+
+pub fn page_padding(width: i32) -> PagePadding {
+    let (padding, widest) = if f64::from(width) <= TWO_COLUMNS_FROM {
+        (NARROW_PADDING, WIDEST_SINGLE_COLUMN)
+    } else {
+        (PADDING, WIDEST)
+    };
+    PagePadding {
+        sides: padding.max((width - widest) / 2),
+        bottom: padding,
+    }
+}
 
 pub fn halves<L, R>(left: &[L], right: &[R]) -> gtk::Box
 where
@@ -39,85 +58,35 @@ fn column<W: IsA<gtk::Widget>>(groups: &[W]) -> gtk::Box {
     column
 }
 
-pub fn fold(label: &str, content: &impl IsA<gtk::Widget>) -> gtk::Box {
-    let arrow = gtk::Image::builder().pixel_size(12).build();
-    let title = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    title.append(&arrow);
-    title.append(&gtk::Label::new(Some(label)));
-    let toggle = gtk::ToggleButton::builder()
-        .child(&title)
-        .css_classes(["quiet"])
-        .halign(gtk::Align::Start)
-        .build();
-    let revealer = gtk::Revealer::builder().child(content).build();
-    toggle
-        .bind_property("active", &revealer, "reveal-child")
-        .sync_create()
-        .build();
-    toggle
-        .bind_property("active", &arrow, "icon-name")
-        .transform_to(|_, is_open: bool| {
-            Some(if is_open {
-                "quadra-caret-up-symbolic"
-            } else {
-                "quadra-caret-down-symbolic"
-            })
-        })
-        .sync_create()
-        .build();
-
-    let fold = gtk::Box::new(gtk::Orientation::Vertical, GAP);
-    fold.append(&toggle);
-    fold.append(&revealer);
-    fold
-}
-
-pub fn open_fold_around(widget: &gtk::Widget) {
-    let revealer = widget
-        .ancestor(gtk::Revealer::static_type())
-        .and_downcast::<gtk::Revealer>();
-    let toggle = revealer
-        .and_then(|revealer| revealer.prev_sibling())
-        .and_downcast::<gtk::ToggleButton>();
-    if let Some(toggle) = toggle {
-        toggle.set_active(true);
-    }
-}
-
-pub fn boxes_page<W: IsA<gtk::Widget>>(parts: &[W]) -> gtk::ScrolledWindow {
+pub fn boxes_page<W: IsA<gtk::Widget>>(parts: &[W]) -> adw::BreakpointBin {
     let content = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .spacing(GAP)
-        .margin_top(4)
-        .margin_bottom(28)
-        .margin_start(28)
-        .margin_end(28)
+        .margin_bottom(PADDING)
+        .margin_start(PADDING)
+        .margin_end(PADDING)
         .css_classes(["page-boxes"])
         .build();
     for part in parts {
         content.append(part);
     }
     let clamp = adw::Clamp::builder()
-        .maximum_size(WIDEST + 56)
-        .tightening_threshold(WIDEST + 56)
+        .maximum_size(WIDEST + 2 * PADDING)
+        .tightening_threshold(WIDEST + 2 * PADDING)
         .child(&content)
         .build();
-    let responsive = adw::BreakpointBin::builder()
-        .width_request(320)
-        .height_request(1)
+    let scroller = gtk::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk::PolicyType::Never)
         .child(&clamp)
         .build();
-    responsive.add_breakpoint(single_column_when_narrow(&content, &clamp));
-
-    let viewport = gtk::Viewport::builder()
-        .vscroll_policy(gtk::ScrollablePolicy::Natural)
-        .child(&responsive)
-        .build();
-    gtk::ScrolledWindow::builder()
-        .hscrollbar_policy(gtk::PolicyType::Never)
-        .child(&viewport)
+    let page = adw::BreakpointBin::builder()
+        .width_request(320)
+        .height_request(1)
+        .child(&scroller)
         .vexpand(true)
-        .build()
+        .build();
+    page.add_breakpoint(single_column_when_narrow(&content, &clamp));
+    page
 }
 
 fn single_column_when_narrow(content: &gtk::Box, clamp: &adw::Clamp) -> adw::Breakpoint {
@@ -129,10 +98,10 @@ fn single_column_when_narrow(content: &gtk::Box, clamp: &adw::Clamp) -> adw::Bre
     breakpoint.add_setter(
         clamp,
         "maximum-size",
-        Some(&(WIDEST_SINGLE_COLUMN + 32).to_value()),
+        Some(&(WIDEST_SINGLE_COLUMN + 2 * NARROW_PADDING).to_value()),
     );
-    for side in ["margin-start", "margin-end"] {
-        breakpoint.add_setter(content, side, Some(&16.to_value()));
+    for side in ["margin-start", "margin-end", "margin-bottom"] {
+        breakpoint.add_setter(content, side, Some(&NARROW_PADDING.to_value()));
     }
     for halves in halves_in(content.upcast_ref()) {
         breakpoint.add_setter(

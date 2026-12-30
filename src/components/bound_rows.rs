@@ -1,5 +1,5 @@
 use crate::components::choice_width::fit_to_widest_choice;
-use crate::i18n::{tr, tr_noop};
+use crate::i18n::tr_noop;
 use crate::state::{AppState, Choice};
 use adw::prelude::*;
 use gtk::glib;
@@ -221,41 +221,6 @@ pub fn show_segment<T: Choice>(segments: &gtk::Box, choice: T) {
     if let Some(segment) = segment {
         segment.set_active(true);
     }
-}
-
-pub fn text_row(
-    state: &AppState,
-    property: &str,
-    title: &str,
-    is_valid: fn(&str) -> bool,
-) -> adw::ActionRow {
-    let entry = gtk::Entry::builder()
-        .placeholder_text(tr!("None"))
-        .css_classes(["monospace"])
-        .width_chars(1)
-        .max_width_chars(1)
-        .width_request(FIELD_WIDTH)
-        .valign(gtk::Align::Center)
-        .build();
-    entry.connect_changed(move |entry| {
-        let text = entry.text();
-        if text.is_empty() || is_valid(&text) {
-            entry.remove_css_class("error");
-        } else {
-            entry.add_css_class("error");
-        }
-    });
-    state
-        .bind_property(property, &entry, "text")
-        .bidirectional()
-        .sync_create()
-        .build();
-    let row = adw::ActionRow::builder()
-        .title(title)
-        .activatable_widget(&entry)
-        .build();
-    row.add_suffix(&entry);
-    row
 }
 
 pub fn explain(row: &impl IsA<adw::ActionRow>, subtitle: &str, details: &str) {

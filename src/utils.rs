@@ -1,4 +1,4 @@
-use gtk::prelude::*;
+use adw::prelude::*;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -112,27 +112,47 @@ pub fn unfocus_on_outside_click(container: &impl IsA<gtk::Widget>) {
     container.add_controller(gesture);
 }
 
-pub fn point_at_hovered_buttons(window: &impl IsA<gtk::Widget>) {
+pub fn point_at_what_is_clickable(window: &adw::ApplicationWindow) {
+    point_at_what_is_clickable_in(window);
+    window.connect_visible_dialog_notify(|window| {
+        if let Some(dialog) = window.visible_dialog() {
+            point_at_what_is_clickable_in(&dialog);
+        }
+    });
+}
+
+fn point_at_what_is_clickable_in(container: &impl IsA<gtk::Widget>) {
     let motion = gtk::EventControllerMotion::new();
     motion.set_propagation_phase(gtk::PropagationPhase::Capture);
     motion.connect_motion(|motion, x, y| {
         let hovered = motion
             .widget()
-            .and_then(|window| window.pick(x, y, gtk::PickFlags::DEFAULT));
-        if let Some(button) = hovered.and_then(button_around)
-            && button.cursor().is_none()
+            .and_then(|container| container.pick(x, y, gtk::PickFlags::DEFAULT));
+        if let Some(clickable) = hovered.and_then(clickable_around)
+            && clickable.cursor().is_none()
         {
-            button.set_cursor_from_name(Some("pointer"));
+            clickable.set_cursor_from_name(Some("pointer"));
         }
     });
-    window.add_controller(motion);
+    container.add_controller(motion);
 }
 
-fn button_around(widget: gtk::Widget) -> Option<gtk::Widget> {
-    if widget.is::<gtk::Button>() {
-        return Some(widget);
+fn clickable_around(widget: gtk::Widget) -> Option<gtk::Widget> {
+    let mut around = Some(widget);
+    while let Some(widget) = around {
+        if is_clickable(&widget) {
+            return Some(widget);
+        }
+        around = widget.parent();
     }
-    widget.ancestor(gtk::Button::static_type())
+    None
+}
+
+fn is_clickable(widget: &gtk::Widget) -> bool {
+    let is_clickable_row = widget
+        .downcast_ref::<gtk::ListBoxRow>()
+        .is_some_and(ListBoxRowExt::is_activatable);
+    is_clickable_row || widget.is::<gtk::Button>() || widget.is::<gtk::Switch>()
 }
 
 pub fn find_in_path(program: &str) -> Option<PathBuf> {

@@ -316,43 +316,6 @@ msgstr ""
 msgid "The launch wrapper has a quote that's never closed."
 msgstr ""
 
-#: src/backend/loadouts.rs
-msgid "Competitive"
-msgstr ""
-
-#: src/backend/loadouts.rs
-#: src/pages/settings/roblox_settings/choices.rs
-msgid "Balanced"
-msgstr ""
-
-#: src/backend/loadouts.rs
-msgid "Pretty"
-msgstr ""
-
-#: src/backend/loadouts.rs
-msgid "All extras off, for the most FPS"
-msgstr ""
-
-#: src/backend/loadouts.rs
-msgid "Smooth edges and soft shadows"
-msgstr ""
-
-#: src/backend/loadouts.rs
-msgid "Every graphics extra"
-msgstr ""
-
-#: src/backend/loadouts.rs
-msgid "Type a name first"
-msgstr ""
-
-#: src/backend/loadouts.rs
-msgid "That name is too long"
-msgstr ""
-
-#: src/backend/loadouts.rs
-msgid "Another loadout has that name"
-msgstr ""
-
 #: src/backend/mime_defaults.rs
 msgid "Couldn't read {path}"
 msgstr ""
@@ -886,7 +849,6 @@ msgstr ""
 #: src/components/command_dialog.rs
 #: src/components/custom_flags/transfer.rs
 #: src/components/error_dialog.rs
-#: src/components/loadout_dialog.rs
 #: src/components/window_buttons.rs
 #: src/pages/settings/mangohud.rs
 msgid "Close"
@@ -899,7 +861,6 @@ msgstr ""
 
 #: src/components/confirm_dialog.rs
 #: src/components/custom_flags/transfer.rs
-#: src/components/loadout_dialog.rs
 #: src/pages/play/hero_buttons.rs
 #: src/pages/settings/account.rs
 #: src/pages/settings/interface.rs
@@ -1114,12 +1075,6 @@ msgid "Choose folder…"
 msgstr ""
 
 #: src/components/finder/entries.rs
-#: src/pages/settings/rosemary/appimages.rs
-#: src/pages/settings/rosemary/versions.rs
-msgid "Use"
-msgstr ""
-
-#: src/components/finder/entries.rs
 #: src/pages/theme/themes_group.rs
 msgid "Adaptive"
 msgstr ""
@@ -1130,6 +1085,12 @@ msgstr ""
 
 #: src/components/finder/entries.rs
 msgid "Turn on"
+msgstr ""
+
+#: src/components/finder/entries.rs
+#: src/pages/settings/rosemary/appimages.rs
+#: src/pages/settings/rosemary/versions.rs
+msgid "Use"
 msgstr ""
 
 #: src/components/finder/entries.rs
@@ -1163,11 +1124,6 @@ msgstr ""
 #: src/pages/games/mod.rs
 #: src/quadra.rs
 msgid "Games"
-msgstr ""
-
-#: src/components/finder/matches.rs
-#: src/pages/theme/appearance.rs
-msgid "Loadouts"
 msgstr ""
 
 #: src/components/finder/matches.rs
@@ -1232,27 +1188,6 @@ msgstr ""
 msgid "Programs that start Rosemary, like gamemoderun or gamescope -f --. They can be chained."
 msgstr ""
 
-#: src/components/loadout_dialog.rs
-msgid "Save as a new loadout"
-msgstr ""
-
-#: src/components/loadout_dialog.rs
-msgid "Rename this loadout"
-msgstr ""
-
-#: src/components/loadout_dialog.rs
-msgid "Name"
-msgstr ""
-
-#: src/components/loadout_dialog.rs
-#: src/pages/settings/loadout_group.rs
-msgid "Save"
-msgstr ""
-
-#: src/components/loadout_dialog.rs
-msgid "Couldn't save the loadout"
-msgstr ""
-
 #: src/components/logs_dialog.rs
 msgid "No Logs Yet"
 msgstr ""
@@ -1293,21 +1228,20 @@ msgstr ""
 msgid "Stopping…"
 msgstr ""
 
-#: src/components/put_back_button.rs
-msgid "Put this tab back to usual"
+#: src/components/reset_tab_button.rs
+msgid "Reset settings in this tab"
 msgstr ""
 
-#: src/components/put_back_button.rs
-msgid "Put {tab} back to usual?"
+#: src/components/reset_tab_button.rs
+msgid "Reset the settings in {tab}?"
 msgstr ""
 
-#: src/components/put_back_button.rs
+#: src/components/reset_tab_button.rs
 msgid "Every setting on this tab goes back to what Quadra starts with."
 msgstr ""
 
-#: src/components/put_back_button.rs
-#: src/pages/settings/loadout_group.rs
-msgid "Put back"
+#: src/components/reset_tab_button.rs
+msgid "Reset"
 msgstr ""
 
 #: src/components/roblox_status.rs
@@ -1320,10 +1254,6 @@ msgstr ""
 
 #: src/components/roblox_status.rs
 msgid "{name} isn't installed"
-msgstr ""
-
-#: src/components/rosemary_option.rs
-msgid "Fixed by your environment variable {name}={value}"
 msgstr ""
 
 #: src/components/scene_backdrop.rs
@@ -1500,27 +1430,6 @@ msgstr ""
 msgid "Rejoin last server"
 msgstr ""
 
-#: src/pages/play/loadout_strip.rs
-#: src/pages/settings/loadout_group.rs
-msgid "Save as new"
-msgstr ""
-
-#: src/pages/play/loadout_strip.rs
-msgid "Turn loadouts on"
-msgstr ""
-
-#: src/pages/play/loadout_strip.rs
-msgid "Environment variables fix some of these. Move them here to use loadouts"
-msgstr ""
-
-#: src/pages/play/loadout_strip.rs
-msgid "Changes start with your next game"
-msgstr ""
-
-#: src/pages/play/loadout_strip.rs
-msgid "Always for {game}"
-msgstr ""
-
 #: src/pages/play/moment.rs
 msgid "Quadra downloads Roblox, then you can play."
 msgstr ""
@@ -1684,18 +1593,15 @@ msgstr ""
 #: src/pages/settings/fast_flags.rs
 #: src/pages/settings/roblox_settings/choices.rs
 #: src/state/mods.rs
-#: src/state/rosemary_extras.rs
 #: src/state/rosemary_options.rs
 msgid "Default"
 msgstr ""
 
 #: src/pages/settings/fast_flags.rs
-#: src/state/rosemary_extras.rs
 msgid "On"
 msgstr ""
 
 #: src/pages/settings/fast_flags.rs
-#: src/state/rosemary_extras.rs
 msgid "Off"
 msgstr ""
 
@@ -1712,26 +1618,14 @@ msgid "Enter a whole number, or leave it empty for the default"
 msgstr ""
 
 #: src/pages/settings/game_tabs.rs
-msgid "More graphics settings"
-msgstr ""
-
-#: src/pages/settings/game_tabs.rs
 #: src/pages/settings/mod.rs
 #: src/pages/settings/rosemary_options.rs
 msgid "Graphics"
 msgstr ""
 
 #: src/pages/settings/game_tabs.rs
-msgid "Processor, for experts"
-msgstr ""
-
-#: src/pages/settings/game_tabs.rs
-msgid "More speed settings"
-msgstr ""
-
-#: src/pages/settings/game_tabs.rs
 #: src/pages/settings/mod.rs
-msgid "Speed"
+msgid "Input"
 msgstr ""
 
 #: src/pages/settings/game_tabs.rs
@@ -1756,7 +1650,6 @@ msgid "Makes Quadra the app your system uses for these."
 msgstr ""
 
 #: src/pages/settings/integration.rs
-#: src/pages/settings/loadout_group.rs
 #: src/pages/settings/rosemary/appimages.rs
 #: src/pages/settings/rosemary/versions.rs
 #: src/pages/theme/themes_group.rs
@@ -1805,62 +1698,6 @@ msgstr ""
 
 #: src/pages/settings/interface.rs
 msgid "Couldn't open the terminal interface: {error}"
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "Loadout"
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "Changes start with your next game."
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "Saves your graphics and speed choices. Processor settings stay as they are."
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "{name}, changed"
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "Rename"
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "Remove this loadout"
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "Remove the loadout {name}?"
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "Your present settings stay as they are. Games that use it go back to them."
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "Loadout for {game}"
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "Same as other games"
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "What you change below is for other games, not for this one"
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "What you change below is not for this game"
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "Your changes don't reach this game until you save them"
-msgstr ""
-
-#: src/pages/settings/loadout_group.rs
-msgid "Used when you start it from Quadra"
 msgstr ""
 
 #: src/pages/settings/mangohud.rs
@@ -1985,332 +1822,6 @@ msgstr ""
 msgid "Typography"
 msgstr ""
 
-#: src/pages/settings/performance.rs
-msgid "Needs a limit"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Smooth edges"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "No jagged edges. Up to 7% less FPS"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Corner shadows"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Darker where surfaces meet"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Lamp shadows"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Shadows for lamps without them"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Sun shadows"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Fine shadows from the sun"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Shine"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Light glinting near lamps"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Lamp glow"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Soft light in the air"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Graphics extras"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Drawn over Roblox. Off costs nothing."
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Picture size"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Render scale"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Lower means more FPS and a softer picture"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Draws Roblox smaller and scales it up to the window, for more FPS"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Upscaler"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Sharpens the picture below 100%"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "How a render scale below 100 is scaled up"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "NVIDIA Smooth Motion"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Smoother, with a little more delay"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "The driver adds a generated frame between every two. Smoother, with more latency. RTX 40 and newer"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "DLSS antialiasing"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "The folder that holds libnvidia-ngx-dlss"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Mouse and latency"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Late warp"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Aiming feels quicker: every picture uses your latest mouse movement"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "The view follows your newest mouse movement, so aiming feels quicker"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Less delay between mouse and screen"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Less delay between your mouse and the screen. Automatic turns it on with late warp, Boost uses more power"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Keep the pointer in the window"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "While Roblox has focus"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Latency details"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Late warp prediction"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "More hides more delay, but overshoots when you stop"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "How far ahead to aim. More hides more delay, but overshoots when you stop. 100 is one refresh"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Reflex frame rate cap"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Only while Reflex is on. 0 is no cap"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "No limit"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-#: src/pages/settings/roblox_settings/choices.rs
-#: src/pages/settings/roblox_settings/frame_rate.rs
-msgid "Custom"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Game frame rate"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Roblox draws fewer frames and Quadra fills in the rest. Roblox's own limit is on the Roblox tab."
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "How many frames Roblox itself makes. The rest, up to your refresh rate, follow your mouse. Not with DLSS"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Mouse smoothing"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Evens out aiming between frames"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Only with a game frame rate. Steadier turns, for a delay of half of this"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Answer clicks early"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Clicks don't wait for the next frame"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Only with a game frame rate. Clicks and keys don't wait for the next frame"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Follow the server"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Frames start right after news from the server"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Only with a game frame rate. Frames start just after news from the server, for a lower ping"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Limit"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Frames a second"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Processor"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Can raise or lower your FPS. Try one at a time."
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Core for the main thread"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Gives the game one of the fastest cores for itself"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Keeps other threads off one of the fastest cores. Keep the faster tries both ways"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Spare CPUs"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Which CPUs do the background work"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Only with a main thread core: CPUs for background threads, like 8-15,24-31"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Lock spins"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "More can raise FPS, but uses more power"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Rosemary's default is 128. Around 10000 can raise FPS but uses more CPU"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Huge pages"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Can raise FPS. Uses more memory"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Can speed up the main thread. Uses more memory and can stutter when memory is fragmented"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "While Roblox runs"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Background frame rate"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Limits Roblox while another window has focus. 0 is no limit"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Skip unused CPU flags"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Experimental. Slightly faster, but can make Roblox misbehave"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Move here"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "1 of these is set in Environment variables"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "{count} of these are set in Environment variables"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Move them here to use the sliders and loadouts"
-msgstr ""
-
-#: src/pages/settings/performance.rs
-msgid "Change them in Settings, Advanced"
-msgstr ""
-
 #: src/pages/settings/privacy.rs
 msgid "Block Roblox telemetry"
 msgstr ""
@@ -2328,7 +1839,6 @@ msgid "Privacy"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/choices.rs
-#: src/state/rosemary_extras.rs
 #: src/state/rosemary_packages.rs
 #: src/state.rs
 msgid "Automatic"
@@ -2336,6 +1846,10 @@ msgstr ""
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Performance"
+msgstr ""
+
+#: src/pages/settings/roblox_settings/choices.rs
+msgid "Balanced"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/choices.rs
@@ -2404,6 +1918,11 @@ msgstr ""
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Expert"
+msgstr ""
+
+#: src/pages/settings/roblox_settings/choices.rs
+#: src/pages/settings/roblox_settings/frame_rate.rs
+msgid "Custom"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/frame_rate.rs
@@ -2858,70 +2377,6 @@ msgstr ""
 
 #: src/pages/settings/rosemary/versions.rs
 msgid "You can install it again as long as it's in the list of releases."
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Rosemary extras"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Start with your next game."
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Key map"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Makes keys and buttons act as others"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Inputs that act as others, by SDL number: 8:9 makes E act as F, mouse4:44 a side button as Space"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Microphone"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Part of its name. Empty uses your system's default"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Health log"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Notes the frame rate in the log every minute"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Adds a line a minute to Roblox's log with the frame rate and what may limit it"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Keep Roblox on performance cores"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "For processors with two kinds of cores"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Only for CPUs with performance and efficiency cores. Not measured yet"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Memory scout"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Fetches memory before the game needs it. Intel only"
-msgstr ""
-
-#: src/pages/settings/rosemary_extras.rs
-msgid "Only on Intel and with a main thread core. Fetches memory the main thread is about to need"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -3572,14 +3027,6 @@ msgstr ""
 
 #: src/state/playing.rs
 msgid "Couldn't start. {reason}"
-msgstr ""
-
-#: src/state/rosemary_extras.rs
-msgid "On + boost"
-msgstr ""
-
-#: src/state/rosemary_extras.rs
-msgid "Keep the faster"
 msgstr ""
 
 #: src/state/rosemary_options.rs

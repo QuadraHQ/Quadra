@@ -67,9 +67,9 @@ impl PlayAction {
 
     pub fn icon_name(self) -> &'static str {
         match self {
-            Self::Install(_) => "quadra-download-simple-symbolic",
-            Self::Play(_) | Self::Opening => "quadra-play-fill-symbolic",
-            Self::Stop(_) | Self::Stopping => "quadra-stop-symbolic",
+            Self::Install(_) => "folder-download-symbolic",
+            Self::Play(_) | Self::Opening => "media-playback-start-symbolic",
+            Self::Stop(_) | Self::Stopping => "media-playback-stop-symbolic",
         }
     }
 

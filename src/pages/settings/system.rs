@@ -12,7 +12,7 @@ use crate::state::{AppState, LaunchMode};
 use crate::utils::is_running_in_flatpak;
 use adw::prelude::*;
 
-pub fn system_tab(state: &AppState) -> gtk::ScrolledWindow {
+pub fn system_tab(state: &AppState) -> adw::BreakpointBin {
     let left = [
         quadra_group(state),
         discord_group(state),

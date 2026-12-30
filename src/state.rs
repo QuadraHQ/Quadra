@@ -6,12 +6,10 @@ mod fast_flags;
 mod game_art;
 mod interface;
 mod launch_mode;
-mod loadouts;
 mod mods;
 mod playing;
 mod regions;
 mod roblox_settings;
-mod rosemary_extras;
 mod rosemary_options;
 mod rosemary_packages;
 mod rosemary_versions;
@@ -29,15 +27,10 @@ pub use fast_flags::{FastFlagValue, FastFlags};
 pub use game_art::{Art, GameArt, Pixels, ShownArt};
 pub use interface::Interface;
 pub use launch_mode::LaunchMode;
-pub use loadouts::{GameLoadouts, Loadout, Loadouts};
 pub use mods::{CursorStyle, DeathSound, FontStyle};
 pub use playing::{LeavingQuestion, NextGame, RunningPlace, StartFailure, StartProblem};
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
-pub use rosemary_extras::{
-    DEFAULT_LOCK_SPINS, DEFAULT_MOUSE_SMOOTHING, EFFECT_STRENGTHS, FULL_RENDER_SCALE,
-    LATE_WARP_AHEADS, MOUSE_SMOOTHINGS, MainThreadCore, RENDER_SCALES, Reflex, Upscaler,
-};
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
 pub use rosemary_packages::{PreferredPackage, RosemaryPackage};
 pub use rosemary_versions::{RosemaryVersion, RosemaryVersions};
@@ -209,9 +202,6 @@ mod imp {
             death_sound: DeathSound,
             cursor_style: CursorStyle,
             font_style: FontStyle,
-            reflex: Reflex,
-            upscaler: Upscaler,
-            main_thread_core: MainThreadCore,
             corners: Corners,
             spacing: Spacing,
             depth: Depth,
@@ -265,42 +255,7 @@ mod imp {
             web_window: bool,
             web_compositing: bool,
             advanced_settings_visible: bool,
-            late_warp: bool,
-            late_warp_ahead: u32,
-            reflex_fps: u32,
-            tick_fps: u32,
-            mouse_smooth: u32 = DEFAULT_MOUSE_SMOOTHING,
-            tick_on_input: bool = true,
-            tick_on_server: bool = true,
-            smooth_edges: u32,
-            corner_shadows: u32,
-            lamp_shadows: u32,
-            sun_shadows: u32,
-            shine: u32,
-            lamp_glow: u32,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            dlss_directory: String,
-            smooth_motion: bool,
-            render_scale: u32 = FULL_RENDER_SCALE,
-            background_fps: u32,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            spare_cpus: String,
-            lock_spins: u32 = DEFAULT_LOCK_SPINS,
-            huge_pages: bool,
-            dead_flags: bool,
-            confine_pointer: bool,
-            pin_performance_cores: bool,
-            memory_scout: bool,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            audio_input: String,
-            #[serde(skip_serializing_if = "String::is_empty")]
-            key_map: String,
-            health_log: bool,
-            loadout: String,
-            loadouts: Loadouts,
-            game_loadouts: GameLoadouts,
             show_recent_games: bool = true,
-            show_loadouts: bool = true,
             get_game_art: bool = true,
             adaptive: bool = true,
             #[serde(skip_serializing_if = "String::is_empty")]
@@ -424,26 +379,6 @@ fn clamped(value: u32, range: &std::ops::RangeInclusive<u32>) -> u32 {
 }
 
 impl AppState {
-    pub fn detached_copy(&self) -> Self {
-        let copy = Self::default();
-        SavedSettings::of(self.imp()).apply_to(copy.imp());
-        copy
-    }
-
-    #[cfg(test)]
-    pub fn settings_file(&self) -> String {
-        toml::to_string(&SavedSettings::of(self.imp())).unwrap()
-    }
-
-    #[cfg(test)]
-    pub fn from_settings_file(contents: &str) -> Self {
-        let state = Self::default();
-        toml::from_str::<SavedSettings>(contents)
-            .unwrap()
-            .apply_to(state.imp());
-        state
-    }
-
     #[cfg(test)]
     pub fn pretend_roblox_can_be_played(&self) {
         self.imp().can_play.replace(true);
@@ -481,19 +416,6 @@ impl AppState {
         }
         settings.text_size = clamped(settings.text_size, &TEXT_SIZES);
         settings.tui_animation_speed = clamped(settings.tui_animation_speed, &TUI_ANIMATION_SPEEDS);
-        settings.late_warp_ahead = clamped(settings.late_warp_ahead, &LATE_WARP_AHEADS);
-        settings.mouse_smooth = clamped(settings.mouse_smooth, &MOUSE_SMOOTHINGS);
-        settings.render_scale = clamped(settings.render_scale, &RENDER_SCALES);
-        for strength in [
-            &mut settings.smooth_edges,
-            &mut settings.corner_shadows,
-            &mut settings.lamp_shadows,
-            &mut settings.sun_shadows,
-            &mut settings.shine,
-            &mut settings.lamp_glow,
-        ] {
-            *strength = clamped(*strength, &EFFECT_STRENGTHS);
-        }
         let state: Self = glib::Object::builder()
             .property("available-runners", vec![QUADRA_RUNNER.to_owned()])
             .property(
@@ -1056,13 +978,13 @@ mod tests {
     #[test]
     fn a_tab_put_back_has_its_usual_values_and_leaves_others_alone() {
         let state = AppState::default();
-        state.set_shine(70u32);
-        state.set_render_scale(50u32);
-        state.set_mouse_smooth(9u32);
-        state.put_back(&["shine", "render_scale"]);
-        assert_eq!(state.shine(), 0);
-        assert_eq!(state.render_scale(), FULL_RENDER_SCALE);
-        assert_eq!(state.mouse_smooth(), 9);
+        state.set_mangohud(true);
+        state.set_refresh_rate(144u32);
+        state.set_show_menu_bar(false);
+        state.put_back(&["mangohud", "refresh_rate"]);
+        assert!(!state.mangohud());
+        assert_eq!(state.refresh_rate(), USE_MONITOR_REFRESH_RATE);
+        assert!(!state.show_menu_bar());
     }
 
     #[test]

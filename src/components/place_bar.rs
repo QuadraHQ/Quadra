@@ -7,7 +7,6 @@ pub struct Place {
     pub name: &'static str,
     pub title: &'static str,
     pub icon: &'static str,
-    pub icon_when_shown: &'static str,
 }
 
 pub fn side_bar(places: &[Place], stack: &adw::ViewStack) -> gtk::Box {
@@ -16,7 +15,7 @@ pub fn side_bar(places: &[Place], stack: &adw::ViewStack) -> gtk::Box {
         .spacing(4)
         .css_classes(["side-bar"])
         .build();
-    let logo = app_icon(38);
+    let logo = app_icon(37);
     logo.add_css_class("logo");
     bar.append(&logo);
     let items = place_items(places, stack);
@@ -34,7 +33,7 @@ pub fn side_bar(places: &[Place], stack: &adw::ViewStack) -> gtk::Box {
 pub fn bottom_bar(places: &[Place], stack: &adw::ViewStack) -> gtk::Box {
     let bar = gtk::Box::builder()
         .homogeneous(true)
-        .css_classes(["bottom-bar"])
+        .css_classes(["bottom-places"])
         .build();
     for item in place_items(places, stack) {
         item.set_halign(gtk::Align::Center);
@@ -54,7 +53,10 @@ fn place_items(places: &[Place], stack: &adw::ViewStack) -> Vec<gtk::ToggleButto
 }
 
 fn place_item(place: Place, stack: &adw::ViewStack) -> gtk::ToggleButton {
-    let icon = gtk::Image::builder().pixel_size(24).build();
+    let icon = gtk::Image::builder()
+        .icon_name(place.icon)
+        .pixel_size(20)
+        .build();
     let content = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .spacing(2)
@@ -71,15 +73,8 @@ fn place_item(place: Place, stack: &adw::ViewStack) -> gtk::ToggleButton {
     let show = glib::clone!(
         #[weak]
         item,
-        #[weak]
-        icon,
         move |stack: &adw::ViewStack| {
             let is_shown = stack.visible_child_name().as_deref() == Some(place.name);
-            icon.set_icon_name(Some(if is_shown {
-                place.icon_when_shown
-            } else {
-                place.icon
-            }));
             item.set_active(is_shown);
         }
     );

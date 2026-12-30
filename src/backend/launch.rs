@@ -2,8 +2,8 @@ use super::launch_request::StudioTarget;
 use super::runners::Runner;
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    cpu_limit, fast_flags, gpus, live_log, loadouts, mods, paths, playing, prefix, release_channel,
-    roblox, rosemary_variables, telemetry,
+    cpu_limit, fast_flags, gpus, live_log, mods, paths, playing, prefix, release_channel, roblox,
+    telemetry,
 };
 use crate::i18n::tr;
 use crate::state::{
@@ -47,7 +47,6 @@ pub fn start_roblox(
     state: &AppState,
     runner: &Runner,
     launch_uri: Option<&str>,
-    universe_id: Option<u64>,
 ) -> anyhow::Result<()> {
     fast_flags::write_client_settings(&state.fast_flags())?;
     if let Some(prefix_directory) = prefix::directory_for(&state.prefix()) {
@@ -59,14 +58,7 @@ pub fn start_roblox(
     if let Some(launch_uri) = launch_uri {
         command.args([PROTOCOL_STRING_ARGUMENT, launch_uri]);
     }
-    let settings = loadouts::settings_for_start(state, universe_id);
-    let managed = rosemary_variables::GRAPHICS_VARIABLES
-        .iter()
-        .chain(&rosemary_variables::SPEED_VARIABLES);
-    for name in managed {
-        command.env_remove(name);
-    }
-    command.envs(rosemary_environment(&settings, Client::Player));
+    command.envs(rosemary_environment(state, Client::Player));
     let web_window = state
         .web_window()
         .then(|| WebWindow::for_prefix(prefix::directory_for(&state.prefix()).as_deref()))
@@ -432,14 +424,6 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
         .into_iter()
         .map(|(name, value)| (name.to_owned(), value))
         .collect();
-
-    if client == Client::Player {
-        environment.extend(
-            rosemary_variables::environment(state)
-                .into_iter()
-                .map(|(name, value)| (name.to_owned(), value)),
-        );
-    }
 
     let user_variables = match client {
         Client::Player => state.environment_variables(),

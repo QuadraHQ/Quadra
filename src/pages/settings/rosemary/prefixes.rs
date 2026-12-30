@@ -254,7 +254,7 @@ fn show_prefix_status(
     let (subtitle, icon_name, is_healthy) = match action {
         PrefixAction::InstallDarwinBase => (
             tr!("Darwin base not installed").to_owned(),
-            "quadra-warning-symbolic",
+            "dialog-warning-symbolic",
             false,
         ),
         PrefixAction::UpdateDarwinBase => (
@@ -262,12 +262,12 @@ fn show_prefix_status(
                 "Darwin base {newer_darwin_base} is available, it installs when you play",
                 newer_darwin_base = state.newer_darwin_base()
             ),
-            "quadra-arrow-circle-up-symbolic",
+            "software-update-available-symbolic",
             true,
         ),
         PrefixAction::RepairPrefix => (
             tr!("Darwin base installed").to_owned(),
-            "quadra-check-symbolic",
+            "object-select-symbolic",
             true,
         ),
     };

@@ -323,18 +323,15 @@ fn actions_row(state: &AppState) -> adw::PreferencesRow {
         .build();
     actions.append(&action(
         state,
-        "quadra-shuffle-symbolic",
+        "media-playlist-shuffle-symbolic",
         tr!("Shuffle"),
         |state, _| {
             color_choice::change(state, |_| shuffled_at_random());
         },
     ));
-    let undo = action(
-        state,
-        "quadra-arrow-counter-clockwise-symbolic",
-        tr!("Undo"),
-        |state, _| color_choice::undo(state),
-    );
+    let undo = action(state, "edit-undo-symbolic", tr!("Undo"), |state, _| {
+        color_choice::undo(state)
+    });
     state.follow_properties(
         &["color-history"],
         glib::clone!(
@@ -346,7 +343,7 @@ fn actions_row(state: &AppState) -> adw::PreferencesRow {
     actions.append(&undo);
     actions.append(&action(
         state,
-        "quadra-copy-symbolic",
+        "edit-copy-symbolic",
         tr!("Copy code"),
         |state, button| {
             button
@@ -389,7 +386,7 @@ fn paste_button(state: &AppState, verdict: &Verdict) -> gtk::Button {
     let verdict = verdict.clone();
     action(
         state,
-        "quadra-clipboard-text-symbolic",
+        "edit-paste-symbolic",
         tr!("Paste code"),
         move |state, button| {
             let (state, verdict) = (state.clone(), verdict.clone());
@@ -414,7 +411,7 @@ fn save_theme_box(state: &AppState) -> gtk::Box {
         .width_request(THEME_NAME_WIDTH)
         .visible(false)
         .build();
-    let save = symbol_button("quadra-floppy-disk-symbolic", tr!("Save theme"));
+    let save = symbol_button("document-save-symbolic", tr!("Save theme"));
     let cancel = text_button(tr!("Cancel"));
     cancel.set_visible(false);
 
@@ -487,7 +484,7 @@ struct Verdict {
 
 impl Verdict {
     fn new(state: &AppState) -> Self {
-        let icon = gtk::Image::builder().pixel_size(18).build();
+        let icon = gtk::Image::builder().build();
         let label = gtk::Label::new(None);
         let widget = gtk::Box::builder()
             .spacing(8)
@@ -509,7 +506,7 @@ impl Verdict {
                     if accent_is_faint(ThreeColors::chosen(state)) {
                         verdict.warn(tr!("The accent is hard to see here"));
                     } else {
-                        verdict.show("quadra-check-symbolic", "success", tr!("Easy to read"));
+                        verdict.show("object-select-symbolic", "success", tr!("Easy to read"));
                     }
                 }
             ),
@@ -518,7 +515,7 @@ impl Verdict {
     }
 
     fn warn(&self, problem: &str) {
-        self.show("quadra-warning-symbolic", "warning", problem);
+        self.show("dialog-warning-symbolic", "warning", problem);
     }
 
     fn show(&self, icon: &str, class: &str, text: &str) {

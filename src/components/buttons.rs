@@ -1,9 +1,7 @@
 use gtk::prelude::*;
 
-pub const TRASH_ICON: &str = "quadra-trash-symbolic";
-pub const ICON_SIZE: i32 = 18;
-pub const SMALL_ICON_SIZE: i32 = 16;
-pub const ADD_ICON: &str = "quadra-plus-symbolic";
+pub const TRASH_ICON: &str = "user-trash-symbolic";
+pub const ADD_ICON: &str = "list-add-symbolic";
 
 pub fn text_button(label: &str) -> gtk::Button {
     gtk::Button::builder()
@@ -14,7 +12,7 @@ pub fn text_button(label: &str) -> gtk::Button {
 
 pub fn symbol_button(icon: &str, label: &str) -> gtk::Button {
     gtk::Button::builder()
-        .child(&symbol_and_label(icon, ICON_SIZE, label))
+        .child(&symbol_and_label(icon, label))
         .valign(gtk::Align::Center)
         .build()
 }
@@ -37,17 +35,12 @@ pub fn quiet_button(label: &str) -> gtk::Button {
         .build()
 }
 
-pub fn symbol_and_label(icon: &str, icon_size: i32, label: &str) -> gtk::Box {
+pub fn symbol_and_label(icon: &str, label: &str) -> gtk::Box {
     let content = gtk::Box::builder()
         .halign(gtk::Align::Center)
         .spacing(8)
         .build();
-    content.append(
-        &gtk::Image::builder()
-            .icon_name(icon)
-            .pixel_size(icon_size)
-            .build(),
-    );
+    content.append(&gtk::Image::builder().icon_name(icon).build());
     content.append(&gtk::Label::new(Some(label)));
     content
 }

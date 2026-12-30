@@ -40,7 +40,7 @@ impl LiveLog {
             .build();
 
         let empty_page = adw::StatusPage::builder()
-            .icon_name("quadra-terminal-window-symbolic")
+            .icon_name("utilities-terminal-symbolic")
             .title(tr!("No Logs Yet"))
             .description(tr!("Roblox's output shows up here while it runs."))
             .build();

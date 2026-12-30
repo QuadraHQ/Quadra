@@ -13,7 +13,6 @@ pub enum Side {
 pub fn window_buttons(window: &impl IsA<gtk::Window>, side: Side) -> gtk::Box {
     let buttons = gtk::Box::builder()
         .css_classes(["window-buttons"])
-        .spacing(8)
         .valign(gtk::Align::Center)
         .build();
     let layout = gtk::Settings::default()
@@ -40,9 +39,9 @@ fn names_on(layout: &str, side: Side) -> impl Iterator<Item = &str> {
 
 fn window_button(window: &gtk::Window, name: &str) -> Option<gtk::Button> {
     let (icon, label) = match name {
-        "minimize" => ("quadra-minus-symbolic", tr!("Minimize")),
-        "maximize" => ("quadra-stop-symbolic", tr!("Maximize")),
-        "close" => ("quadra-x-symbolic", tr!("Close")),
+        "minimize" => ("window-minimize-symbolic", tr!("Minimize")),
+        "maximize" => ("window-maximize-symbolic", tr!("Maximize")),
+        "close" => ("window-close-symbolic", tr!("Close")),
         _ => return None,
     };
     let button = gtk::Button::builder()
@@ -61,9 +60,9 @@ fn window_button(window: &gtk::Window, name: &str) -> Option<gtk::Button> {
                 .bind_property("maximized", &button, "icon-name")
                 .transform_to(|_, is_maximized: bool| {
                     Some(if is_maximized {
-                        "quadra-copy-symbolic"
+                        "window-restore-symbolic"
                     } else {
-                        "quadra-stop-symbolic"
+                        "window-maximize-symbolic"
                     })
                 })
                 .sync_create()
