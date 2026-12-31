@@ -13,7 +13,7 @@
  </p>
 
 <p align="center">
-  A bootstrapper for the macOS Roblox Player & Studio client, running on Linux through <a href="https://github.com/microlift/rosemary">Rosemary</a>.
+  A bootstrapper for the macOS Roblox Player & Studio client through <a href="https://github.com/microlift/rosemary">Rosemary</a>.
 </p>
 
 ## Install
@@ -28,54 +28,44 @@ or via the installation script:
 curl -fsSL https://quadrahq.org/install.sh | bash
 ```
 
-This installs the newest Quadra as an AppImage in `~/.local/bin` and adds it to the app menu. Run it again to update.
-Options go after `bash -s --`, for example `curl -fsSL https://quadrahq.org/install.sh | bash -s -- --flatpak`:
+Options:
 
-- `--flatpak`: install the Flatpak bundle instead
+- `--flatpak`: install the Flatpak bundle from GitHub Actions
 - `--native`: build Quadra on this computer instead
 - `--tarball`: same as native, but with pre-compiled binaries
-- `--version TAG`: install a specific release, such as `v0.50.0-alpha.3`
+- `--version TAG`: install a specific release, such as `v0.55.0`
 - `--uninstall`: remove Quadra but keep its data and your Roblox sign-in; add `--purge` to delete those too
-
-The installer checks every download against the release's `SHA256SUMS` before installing it.
-
-### ARM64
-
-Quadra runs on aarch64 Linux too. Without help, Rosemary emulates Roblox's Intel build there, which is slow.
-Loading [Rosemary's kernel module](https://github.com/QuadraHQ/rosemary-fork/blob/quadra-vr/docs/installing.md#native-arm64-on-aarch64-linux)
-lets Quadra install Roblox's arm64 build and run it natively instead; Quadra switches builds by itself once
-`/dev/rosemary` exists. Kernels that use KPTI clear the register the module sets, so on those Roblox stays emulated.
 
 ## Build instructions
 
-**Prerequisites:**
+### Prerequisites:
 
 - Git
 - Rust 1.88+
-- GTK4, `gtk4-layer-shell` and libadwaita
-- clang for VR support (optional; without it Quadra builds without VR)
-- flatpak-builder for building Flatpaks
-- curl for building AppImages
+- GTK4 and libadwaita
 
-**Fetch source:**
+### Fetch source:
 
 ```
 git clone https://github.com/QuadraHQ/quadra && cd quadra
 ```
 
-**Build directly from source:**
+### Build directly from source:
 
 ```
 cargo build
 ```
 
-**Build Flatpak:**
+### Build Flatpak:
+
+Requirements:
+- flatpak-builder
 
 ```
 cd build/flatpak && flatpak-builder --force-clean --user --install-deps-from=flathub --repo=repo --install build-dir org.quadrahq.Quadra.yml
 ```
 
-**Build AppImage:**
+### Build AppImage:
 
 ```
 ./build/appimage/build.sh
@@ -83,7 +73,7 @@ cd build/flatpak && flatpak-builder --force-clean --user --install-deps-from=fla
 
 The AppImage is written to `build/appimage/Quadra-<arch>.AppImage`, where `<arch>` is `x86_64` or `aarch64`.
 
-**Nix:**
+### Nix:
 
 Try it without installing:
 
@@ -91,7 +81,7 @@ Try it without installing:
 nix run github:QuadraHQ/quadra
 ```
 
-This downloads the pre-built latest release. To compile Quadra from source instead, use `quadra-source` for the same release or `quadra-git` for the latest git version:
+To compile Quadra from source instead, use `quadra-source` for the latest stable version or `quadra-git` for the latest git version:
 
 ```sh
 nix run github:QuadraHQ/quadra#quadra-source
@@ -121,7 +111,7 @@ To compile from source, replace `.quadra` at the end with `.quadra-source` or `.
 
 To get newer versions, update the input with `nix flake update quadra`.
 
-**GUIX:**
+### GUIX:
 
 Channel input:
 
@@ -154,17 +144,6 @@ Add to packages:
 ## Relevant directories
 
 - `~/.local/share/quadra`: Where Quadra stores its data
-- `~/.local/share/quadra/prefix`: The Rosemary prefix Roblox runs in, unless you choose another one in Settings
-- `~/.local/share/quadra/prefixes/<name>`: Rosemary prefixes you created
-- `~/.local/share/quadra/rosemary/<version>`: Installed Rosemary versions, each as the package chosen in the Rosemary settings
-- `~/.local/share/quadra/appimage-runners/<name>`: Unpacked Rosemary AppImages you added as runners
-- `~/.local/share/quadra/roblox`: The Roblox Player installation
-- `~/.local/share/quadra/logs`: Quadra and Roblox logs
-- `~/.local/share/quadra/modifications`: Your own files that Quadra overlays onto the Roblox client (see the Mods settings)
-- `~/.local/share/quadra/mods-backup`: The original Roblox files that mods replaced, so they can be put back
-- `~/.cache/quadra/downloads`: Downloaded files, such as Rosemary and Roblox packages
-- `~/.cache/quadra/vr`: The VR library Rosemary loads into Roblox
-- `~/.local/share/butter/runners` and `~/.var/app/io.github.microlift.butter/data/butter/runners`: Butter runner directories that Quadra also detects runners from
 
 ## License
 
