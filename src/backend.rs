@@ -41,6 +41,7 @@ mod runners;
 pub use runners::SYSTEM_RUNNER;
 mod server_history;
 mod server_location;
+mod studio_mcp;
 mod telemetry;
 pub mod themes;
 mod updater;
@@ -73,6 +74,10 @@ pub use quadra_rosemary::{
 };
 pub use roblox_settings::{change as change_roblox_setting, refresh as reload_roblox_settings};
 pub use server_history::forget_all as forget_server_history;
+pub use studio_mcp::{
+    COMMAND_LINE_OPTION as STUDIO_MCP_OPTION, client_configuration as studio_mcp_configuration,
+    command_line as studio_mcp_command_line,
+};
 pub use updater::{can_update_itself, check as check_for_updates, install as install_update};
 pub use web_window::is_installed as web_window_is_installed;
 
@@ -88,6 +93,8 @@ use background::{Progress, run_quietly, run_task};
 use destination::Destination;
 use gtk::glib;
 use runners::Runner;
+use std::convert::Infallible;
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 
 const PROPERTIES_THAT_DECIDE_SELECTED_RUNNER: [&str; 2] = ["runner", "custom-runner-path"];
@@ -641,6 +648,27 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
             }
         },
     );
+}
+
+pub fn become_studio_mcp_server(state: &AppState) -> anyhow::Result<Infallible> {
+    ensure!(
+        roblox::studio_mcp_server().is_file(),
+        tr!(
+            "Roblox Studio isn't installed, or is too old to have an MCP server. Open it in Quadra to install or update it."
+        )
+    );
+    let runner = studio_runner(state)
+        .filter(Runner::is_installed)
+        .context(tr!(
+            "The runner chosen for Studio can't be found. Choose another one in Settings."
+        ))?;
+    let error = launch::studio_mcp_command(state, &runner.executable).exec();
+    Err(error).with_context(|| {
+        tr!(
+            "Couldn't start {rosemary}",
+            rosemary = runner.executable.display()
+        )
+    })
 }
 
 pub fn has_shortcut(shortcut: Shortcut) -> bool {

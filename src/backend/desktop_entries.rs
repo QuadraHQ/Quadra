@@ -27,13 +27,13 @@ pub struct DesktopEntry {
     pub terminal: bool,
 }
 
-enum Launcher {
+pub(super) enum Launcher {
     Flatpak { app_id: String },
     Executable(PathBuf),
 }
 
 impl Launcher {
-    fn current() -> anyhow::Result<Self> {
+    pub(super) fn current() -> anyhow::Result<Self> {
         if is_running_in_flatpak() {
             let app_id =
                 std::env::var("FLATPAK_ID").context(tr!("Couldn't find Quadra's Flatpak ID"))?;

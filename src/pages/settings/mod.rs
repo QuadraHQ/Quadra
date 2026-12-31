@@ -24,6 +24,7 @@ mod rosemary_options;
 mod search;
 mod session;
 mod studio;
+mod studio_mcp;
 mod support;
 mod theme_gallery;
 mod updates;

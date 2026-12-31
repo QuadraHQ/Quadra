@@ -14,6 +14,7 @@ use std::path::PathBuf;
 const LATEST_RELEASE_BASE_URL: &str = "https://clientsettingscdn.roblox.com/v2/client-version";
 const DOWNLOAD_BASE_URL: &str = "https://setup.rbxcdn.com/mac";
 const INSTALLED_RELEASE_FILE: &str = "release.toml";
+const STUDIO_MCP_SERVER_INSIDE_APP: &str = "Contents/MacOS/StudioMCP";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -84,6 +85,10 @@ fn files_of(client: Client) -> ClientFiles {
 pub fn app_path(client: Client) -> PathBuf {
     let files = files_of(client);
     files.directory.join(files.app_name)
+}
+
+pub fn studio_mcp_server() -> PathBuf {
+    app_path(Client::Studio).join(STUDIO_MCP_SERVER_INSIDE_APP)
 }
 
 pub fn installed_release(client: Client) -> Option<RobloxRelease> {

@@ -46,6 +46,33 @@ Loading [Rosemary's kernel module](https://github.com/QuadraHQ/rosemary-fork/blo
 lets Quadra install Roblox's arm64 build and run it natively instead; Quadra switches builds by itself once
 `/dev/rosemary` exists. Kernels that use KPTI clear the register the module sets, so on those Roblox stays emulated.
 
+## Studio MCP server
+
+Roblox Studio has a built-in [MCP server](https://create.roblox.com/docs/studio/mcp) that lets AI tools work in the place you have open.
+Roblox's own setup, Quick connect included, expects macOS or Windows. With Quadra, set it up like this:
+
+1. Open Studio from Quadra, sign in, and in Assistant choose **… > Manage MCP Servers** and turn on **Enable Studio as MCP server**.
+2. In Quadra, open **Settings > Studio > MCP server** and copy the configuration into your MCP client. With `quadra` in your `PATH`, it can be written as:
+
+   ```json
+   {
+     "mcpServers": {
+       "Roblox_Studio": {
+         "command": "quadra",
+         "args": ["--studio-mcp"]
+       }
+     }
+   }
+   ```
+
+   For the Flatpak, use `"command": "flatpak"` and `"args": ["run", "org.quadrahq.Quadra", "--studio-mcp"]`.
+
+   For Claude Code, run `claude mcp add Roblox_Studio -- quadra --studio-mcp`.
+3. Restart the client.
+
+The client starts the server itself, and Quadra doesn't have to be open for that. The server uses the runner and prefix chosen
+in Quadra's settings, so restart the client after changing either.
+
 ## Build instructions
 
 **Prerequisites:**

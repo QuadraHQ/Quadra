@@ -387,6 +387,7 @@ msgid "Updating the Darwin base to {newer_release}"
 msgstr ""
 
 #: src/backend/prefix.rs
+#: src/backend.rs
 msgid "Couldn't start {rosemary}"
 msgstr ""
 
@@ -756,6 +757,10 @@ msgid "The runner chosen for Studio can't be found. Choose another one in Settin
 msgstr ""
 
 #: src/backend.rs
+msgid "Roblox Studio isn't installed, or is too old to have an MCP server. Open it in Quadra to install or update it."
+msgstr ""
+
+#: src/backend.rs
 msgid "{executable} isn't an executable file, so it can't be used as a runner."
 msgstr ""
 
@@ -781,6 +786,10 @@ msgstr ""
 
 #: src/command_line.rs
 msgid "Start Roblox Studio without opening Quadra, following a link or opening a place file if given"
+msgstr ""
+
+#: src/command_line.rs
+msgid "Connect an MCP client to the open Roblox Studio over standard input and output"
 msgstr ""
 
 #: src/command_line.rs
@@ -812,15 +821,15 @@ msgid "Close Roblox"
 msgstr ""
 
 #: src/components/command_dialog.rs
+#: src/pages/settings/mangohud.rs
+msgid "Copy command"
+msgstr ""
+
+#: src/components/command_dialog.rs
 #: src/components/error_dialog.rs
 #: src/pages/settings/custom_flags/transfer.rs
 #: src/pages/settings/mangohud.rs
 msgid "Close"
-msgstr ""
-
-#: src/components/command_dialog.rs
-#: src/pages/settings/mangohud.rs
-msgid "Copy command"
 msgstr ""
 
 #: src/components/confirm_dialog.rs
@@ -1154,6 +1163,7 @@ msgid "None"
 msgstr ""
 
 #: src/pages/settings/butter_access.rs
+#: src/pages/settings/studio_mcp.rs
 msgid "Show how"
 msgstr ""
 
@@ -1259,6 +1269,7 @@ msgid "Save to file…"
 msgstr ""
 
 #: src/pages/settings/custom_flags/transfer.rs
+#: src/pages/settings/studio_mcp.rs
 msgid "Copy"
 msgstr ""
 
@@ -2397,6 +2408,22 @@ msgstr ""
 
 #: src/pages/settings/studio.rs
 msgid "These settings apply to Roblox Studio only. Everything else is shared."
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "MCP server"
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "Lets AI tools such as Claude Code and Cursor work in your open Studio."
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "Connect an AI tool to Studio"
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "In Studio, open Assistant, choose Manage MCP Servers from its … menu and turn on Enable Studio as MCP server. Then add this to your AI tool's MCP configuration and restart it:"
 msgstr ""
 
 #: src/pages/settings/support.rs
@@ -3609,6 +3636,10 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "roblox studio"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "mcp server command"
 msgstr ""
 
 #: src/tui/sections.rs
