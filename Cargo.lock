@@ -3988,6 +3988,7 @@ dependencies = [
  "nix 0.32.0",
  "notify-rust",
  "ratatui",
+ "resvg",
  "rfd",
  "serde",
  "serde_json",

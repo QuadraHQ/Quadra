@@ -3,6 +3,9 @@ mod crash_guard;
 mod cursor_presets;
 mod custom_font;
 mod folder_overlay;
+mod icon_font;
+mod icons;
+mod quadra_logo;
 mod settings;
 mod sound_presets;
 
@@ -15,23 +18,27 @@ use anyhow::Context;
 use content_files::ContentFiles;
 use std::fs;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const CONTENT_INSIDE_APP: &str = "Contents/Resources/content";
+const EXTRA_CONTENT_INSIDE_APP: &str = "Contents/Resources/ExtraContent";
 
 pub fn prepare(settings: &ModSettings) -> anyhow::Result<()> {
     let Some(release) = roblox::installed_release(Client::Player) else {
         return Ok(());
     };
-    let content = roblox::app_path(Client::Player).join(CONTENT_INSIDE_APP);
+    let app = roblox::app_path(Client::Player);
+    let content = app.join(CONTENT_INSIDE_APP);
     if !content.is_dir() {
         return Ok(());
     }
 
-    forget_backups_of_other_versions(&release.version)?;
-    let backups = paths::mods_backup_directory().join(&release.version);
-    let mut files =
-        ContentFiles::open_clean(content, backups).context("Couldn't undo the previous mods")?;
+    let mut files = open_clean(content, &paths::mods_backup_directory(), &release.version)?;
+    let mut extra_files = open_clean(
+        app.join(EXTRA_CONTENT_INSIDE_APP),
+        &paths::extra_mods_backup_directory(),
+        &release.version,
+    )?;
 
     report(
         "death sound",
@@ -43,13 +50,19 @@ pub fn prepare(settings: &ModSettings) -> anyhow::Result<()> {
     );
     report("cursors", cursor_presets::apply(&mut files, settings));
     report("font", custom_font::apply(&mut files, settings));
+    report(
+        "icons",
+        icons::apply(&mut files, &mut extra_files, settings),
+    );
     if settings.custom_mods {
         report(
             "modifications folder",
             folder_overlay::apply(&mut files, &paths::mods_directory()),
         );
     }
-    files.finish().context("Couldn't record the applied mods")?;
+    for files in [files, extra_files] {
+        files.finish().context("Couldn't record the applied mods")?;
+    }
 
     crash_guard::begin_session(&paths::mods_directory());
     Ok(())
@@ -73,9 +86,14 @@ pub fn enable_unit(unit: &str) -> io::Result<()> {
     crash_guard::enable(&paths::mods_directory(), unit)
 }
 
-fn forget_backups_of_other_versions(current_version: &str) -> anyhow::Result<()> {
-    let backups = paths::mods_backup_directory();
-    let Ok(entries) = fs::read_dir(&backups) else {
+fn open_clean(content: PathBuf, backups: &Path, version: &str) -> anyhow::Result<ContentFiles> {
+    forget_backups_of_other_versions(backups, version)?;
+    ContentFiles::open_clean(content, backups.join(version))
+        .context("Couldn't undo the previous mods")
+}
+
+fn forget_backups_of_other_versions(backups: &Path, current_version: &str) -> anyhow::Result<()> {
+    let Ok(entries) = fs::read_dir(backups) else {
         return Ok(());
     };
     for entry in entries.flatten() {

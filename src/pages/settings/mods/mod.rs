@@ -1,5 +1,6 @@
 mod cursors;
 mod folder;
+mod icons;
 mod set_aside;
 mod sounds;
 mod typography;
@@ -11,6 +12,7 @@ use crate::state::AppState;
 use cursors::cursors_group;
 use folder::folder_group;
 use iced::Element;
+use icons::icons_group;
 use set_aside::set_aside_group;
 use sounds::sounds_group;
 use typography::typography_group;
@@ -24,6 +26,7 @@ pub fn mods_section<'a>(
         sounds_group(state, look),
         cursors_group(state, look),
         typography_group(state, look),
+        icons_group(state, look),
         folder_group(state, look),
     ];
     sections.extend(set_aside_group(

@@ -1,3 +1,5 @@
+use super::icons::Rgb;
+use crate::components::imported_theme::parse_color;
 use crate::state::{AppState, CursorStyle, DeathSound, FontStyle};
 use std::path::PathBuf;
 
@@ -9,6 +11,8 @@ pub struct ModSettings {
     pub custom_cursor: PathBuf,
     pub font_style: FontStyle,
     pub custom_font: PathBuf,
+    pub icon_color: Option<Rgb>,
+    pub quadra_logo: bool,
     pub custom_mods: bool,
 }
 
@@ -22,6 +26,11 @@ impl ModSettings {
             custom_cursor: state.custom_cursor().into(),
             font_style: state.font_style(),
             custom_font: state.custom_font().into(),
+            icon_color: parse_color(&state.icon_color()).map(|color| {
+                let [red, green, blue, _] = color.into_rgba8();
+                [red, green, blue]
+            }),
+            quadra_logo: state.quadra_logo_in_roblox(),
             custom_mods: state.custom_mods(),
         }
     }

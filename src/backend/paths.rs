@@ -133,6 +133,10 @@ pub fn mods_backup_directory() -> PathBuf {
     quadra_data_directory().join("mods-backup")
 }
 
+pub fn extra_mods_backup_directory() -> PathBuf {
+    quadra_data_directory().join("mods-backup-extra")
+}
+
 pub fn mod_guard_file() -> PathBuf {
     config_directory().join("quadra").join("mod-guard.json")
 }

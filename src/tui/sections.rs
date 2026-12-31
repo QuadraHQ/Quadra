@@ -108,19 +108,31 @@ fn window_looks(state: &AppState) -> Vec<Row> {
 }
 
 fn color(state: &AppState, label: &str, property: &'static str) -> Row {
+    typed_color(state, label, property, "the theme's", |state| {
+        state.set_adaptive(false);
+    })
+}
+
+fn typed_color(
+    state: &AppState,
+    label: &str,
+    property: &'static str,
+    when_empty: &str,
+    before_change: fn(&AppState),
+) -> Row {
     let current = state.property::<String>(property);
     let shown = if current.is_empty() {
-        "the theme's".to_owned()
+        when_empty.to_owned()
     } else {
         current.clone()
     };
-    let prompt = "#rrggbb or rgb(), empty for the theme's";
+    let prompt = &format!("#rrggbb or rgb(), empty for {when_empty}");
     Row::editable(label, shown, prompt, current, move |state, _, text| {
         let text = text.trim();
         if !text.is_empty() && parse_color(text).is_none() {
             return Err("write a colour like #4b52d6".to_owned());
         }
-        state.set_adaptive(false);
+        before_change(state);
         state.set_property(property, text.to_owned());
         Ok(())
     })
@@ -421,6 +433,20 @@ fn mods(state: &AppState) -> Vec<Row> {
     if state.font_style() == FontStyle::Custom {
         rows.push(rows::path(state, "custom font", "custom-font"));
     }
+
+    rows.push(Row::header("icons"));
+    rows.push(typed_color(
+        state,
+        "icon colour",
+        "icon-color",
+        "roblox's own",
+        |_| {},
+    ));
+    rows.push(rows::toggle(
+        state,
+        "quadra's logo instead of roblox's",
+        "quadra-logo-in-roblox",
+    ));
 
     rows.push(Row::header("user modifications"));
     rows.push(rows::toggle(

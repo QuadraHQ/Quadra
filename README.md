@@ -154,6 +154,7 @@ Add to packages:
 - `~/.local/share/quadra/logs`: Quadra and Roblox logs
 - `~/.local/share/quadra/modifications`: Your own files that Quadra overlays onto the Roblox client (see the Mods settings)
 - `~/.local/share/quadra/mods-backup`: The original Roblox files that mods replaced, so they can be put back
+- `~/.local/share/quadra/mods-backup-extra`: The same for the icons and logos that mods change outside Roblox's `content` folder
 - `~/.cache/quadra/downloads`: Downloaded files, such as Rosemary and Roblox packages
 - `~/.config/quadra/themes`: Themes you imported from CSS files
 - `~/.cache/quadra/game-art`: Pictures and names of the games in your history

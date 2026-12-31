@@ -305,8 +305,15 @@ pub fn color_input<'a>(
     .size(look.sized(SMALL))
     .width(look.sized(COLOR_INPUT_WIDTH))
     .on_input(on_input);
-    let swatch = container(space().width(SWATCH_SIZE).height(SWATCH_SIZE)).style(move |_| {
-        container::Style {
+    row![swatch(look, shown), input]
+        .spacing(8)
+        .align_y(Alignment::Center)
+        .into()
+}
+
+pub fn swatch<'a>(look: Look, shown: Color) -> Element<'a, Message> {
+    container(space().width(SWATCH_SIZE).height(SWATCH_SIZE))
+        .style(move |_| container::Style {
             background: Some(Background::Color(shown)),
             border: Border {
                 color: look.strong_border,
@@ -314,10 +321,6 @@ pub fn color_input<'a>(
                 radius: (SWATCH_SIZE / 2.0).into(),
             },
             ..container::Style::default()
-        }
-    });
-    row![swatch, input]
-        .spacing(8)
-        .align_y(Alignment::Center)
+        })
         .into()
 }

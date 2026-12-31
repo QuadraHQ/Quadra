@@ -183,6 +183,8 @@ impl Tab {
                 "custom_cursor",
                 "font_style",
                 "custom_font",
+                "icon_color",
+                "quadra_logo_in_roblox",
                 "custom_mods",
             ],
             Self::Colors => &[

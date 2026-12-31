@@ -256,6 +256,7 @@ pub enum Picker {
     AppFont,
     GameFont,
     Cursor,
+    IconColor,
     Color(Slot),
 }
 
@@ -493,6 +494,9 @@ app_state_properties! {
         custom_cursor set_custom_cursor: String,
         #[serde(skip_serializing_if = "String::is_empty")]
         custom_font set_custom_font: String,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        icon_color set_icon_color: String,
+        quadra_logo_in_roblox set_quadra_logo_in_roblox: bool,
         custom_mods set_custom_mods: bool = true,
         hide_launcher_while_playing set_hide_launcher_while_playing: bool,
         open_after_exit set_open_after_exit: bool,
