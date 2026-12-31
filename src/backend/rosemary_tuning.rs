@@ -1,6 +1,7 @@
 use crate::state::{
-    AppState, DEFAULT_LOCK_SPINS, EFFECT_STRENGTHS, EnvironmentVariables, FULL_RENDER_SCALE,
-    LATE_WARP_AHEADS, MOUSE_SMOOTHINGS, MainThreadCore, RENDER_SCALES, Reflex, Upscaler,
+    AppState, CLOUD_DETAILS, DEFAULT_LOCK_SPINS, EFFECT_STRENGTHS, EnvironmentVariables,
+    FULL_RENDER_SCALE, HDR_PEAKS, LATE_WARP_AHEADS, LIGHT_BOUNCES, MOUSE_SMOOTHINGS,
+    MainThreadCore, RAY_LIGHTS, REDRAWN_EVERY, RENDER_SCALES, Rays, Reflex, Upscaler, WORLD_SCALES,
 };
 
 pub const LATE_WARP: &str = "ROSEMARY_LATE_WARP";
@@ -33,8 +34,28 @@ pub const MEMORY_SCOUT: &str = "ROSEMARY_MEMORY_SCOUT";
 pub const AUDIO_INPUT: &str = "ROSEMARY_AUDIO_INPUT";
 pub const KEY_MAP: &str = "ROSEMARY_KEY_MAP";
 pub const HEALTH_LOG: &str = "ROSEMARY_HEALTH_LOG";
+pub const RAY_TRACING: &str = "ROSEMARY_RAY_TRACING";
+pub const OVERDRIVE: &str = "ROSEMARY_OVERDRIVE";
+pub const PATH_TRACING: &str = "ROSEMARY_PATH_TRACING";
+pub const FRAME_GENERATION: &str = "ROSEMARY_FRAME_GENERATION";
+pub const AUTO_QUALITY: &str = "ROSEMARY_AUTO_QUALITY";
+pub const WORLD_SCALE: &str = "ROSEMARY_WORLD_SCALE";
+pub const POTATO: &str = "ROSEMARY_POTATO";
+pub const SHADOW_EVERY: &str = "ROSEMARY_SHADOW_EVERY";
+pub const REFLECTION_EVERY: &str = "ROSEMARY_REFLECTION_EVERY";
+pub const MOTION_BLUR: &str = "ROSEMARY_MOTION_BLUR";
+pub const SHADOW_SHARPNESS: &str = "ROSEMARY_SHADOW_SHARPNESS";
+pub const CLOUD_DETAIL: &str = "ROSEMARY_CLOUD_DETAIL";
+pub const HDR: &str = "ROSEMARY_HDR";
+pub const MATERIALS: &str = "ROSEMARY_MATERIALS";
+pub const PHOTO: &str = "ROSEMARY_PHOTO";
+pub const DLSS5: &str = "ROSEMARY_DLSS5";
+pub const STEREO: &str = "ROSEMARY_STEREO";
+pub const GPU_OVERLAY: &str = "ROSEMARY_GPU_OVERLAY";
+pub const RAY_VARIABLES: [&str; 3] = [RAY_TRACING, OVERDRIVE, PATH_TRACING];
 
 pub const HIGHEST_FRAME_RATE: u32 = 1000;
+const EYE_DISTANCES: std::ops::RangeInclusive<f32> = 0.01..=5.0;
 const KEY_SCANCODES: std::ops::Range<u32> = 4..224;
 const CAPS_LOCK_SCANCODE: u32 = 57;
 const MOUSE_BUTTONS: std::ops::RangeInclusive<u32> = 1..=32;
@@ -51,13 +72,21 @@ pub fn environment(state: &AppState) -> Vec<(&'static str, String)> {
     let variables = state.environment_variables();
     let is_overridden = |name| overriding_value(&variables, name).is_some();
     let warps = state.late_warp() || is_overridden(LATE_WARP);
-    let redraws = state.tick_fps() > 0 || is_overridden(TICK_FPS);
+    let above_first = |name, value: u32, range: std::ops::RangeInclusive<u32>| {
+        (range.contains(&value) && value != *range.start()).then(|| (name, value.to_string()))
+    };
+    let folder = |name, folder: String| (!folder.is_empty()).then_some((name, folder));
+    let rays = state.rays();
+    let has_limit = state.tick_fps() > 0 || is_overridden(TICK_FPS);
+    let redraws = has_limit || state.frame_generation() || is_overridden(FRAME_GENERATION);
     let main_thread_core = state.main_thread_core();
     let reserves_a_core =
         main_thread_core != MainThreadCore::Shared || is_overridden(MAIN_THREAD_CORE);
     let spare_cpus = state.spare_cpus();
     let uses_reflex = as_the_game_gets_them(state).reflex() != Reflex::Off;
     let dlss = state.dlss_directory();
+    let has_dlss = !dlss.is_empty() || is_overridden(DLSS);
+    let stereo = state.stereo();
     let audio_input = state.audio_input().trim().to_owned();
     let key_map = state.key_map();
 
@@ -69,15 +98,15 @@ pub fn environment(state: &AppState) -> Vec<(&'static str, String)> {
         number(REFLEX_FPS, state.reflex_fps(), 0).filter(|_| uses_reflex),
         number(TICK_FPS, state.tick_fps(), 0),
         redraws.then(|| (MOUSE_SMOOTH, state.mouse_smooth().to_string())),
-        (redraws && !state.tick_on_input()).then(|| (TICK_ON_INPUT, "0".to_owned())),
-        (redraws && !state.tick_on_server()).then(|| (TICK_ON_SERVER, "0".to_owned())),
+        (has_limit && !state.tick_on_input()).then(|| (TICK_ON_INPUT, "0".to_owned())),
+        (has_limit && !state.tick_on_server()).then(|| (TICK_ON_SERVER, "0".to_owned())),
         strength(SMOOTH_EDGES, state.smooth_edges()),
         strength(CORNER_SHADOWS, state.corner_shadows()),
         strength(LAMP_SHADOWS, state.lamp_shadows()),
         strength(SUN_SHADOWS, state.sun_shadows()),
         strength(SHINE, state.shine()),
         strength(LAMP_GLOW, state.lamp_glow()),
-        (!dlss.is_empty()).then_some((DLSS, dlss)),
+        folder(DLSS, dlss),
         switched_on(SMOOTH_MOTION, state.smooth_motion()),
         (state.render_scale() < FULL_RENDER_SCALE)
             .then(|| fraction(RENDER_SCALE, state.render_scale())),
@@ -94,10 +123,35 @@ pub fn environment(state: &AppState) -> Vec<(&'static str, String)> {
         (!audio_input.is_empty()).then_some((AUDIO_INPUT, audio_input)),
         is_key_map(&key_map).then_some((KEY_MAP, key_map)),
         switched_on(HEALTH_LOG, state.health_log()),
+        switched_on(RAY_TRACING, rays == Rays::Shadows),
+        strength(OVERDRIVE, state.ray_light()).filter(|_| rays == Rays::Light),
+        (rays == Rays::Paths && LIGHT_BOUNCES.contains(&state.light_bounces()))
+            .then(|| (PATH_TRACING, state.light_bounces().to_string())),
+        switched_on(FRAME_GENERATION, state.frame_generation()),
+        number(AUTO_QUALITY, state.auto_quality(), 0),
+        (WORLD_SCALES.contains(&state.world_scale()) && state.world_scale() < *WORLD_SCALES.end())
+            .then(|| fraction(WORLD_SCALE, state.world_scale())),
+        switched_on(POTATO, state.least_graphics()),
+        above_first(SHADOW_EVERY, state.shadow_every(), REDRAWN_EVERY),
+        above_first(REFLECTION_EVERY, state.reflection_every(), REDRAWN_EVERY),
+        strength(MOTION_BLUR, state.motion_blur()),
+        strength(SHADOW_SHARPNESS, state.shadow_sharpness()),
+        above_first(CLOUD_DETAIL, state.cloud_detail(), CLOUD_DETAILS),
+        number(HDR, state.hdr_peak(), 0).filter(|_| HDR_PEAKS.contains(&state.hdr_peak())),
+        folder(MATERIALS, state.materials_directory()),
+        folder(PHOTO, state.photo_directory()),
+        folder(DLSS5, state.dlss5_directory()).filter(|_| has_dlss),
+        (redraws && is_eye_distance(&stereo)).then_some((STEREO, stereo)),
+        switched_on(GPU_OVERLAY, state.gpu_overlay()),
     ]
     .into_iter()
     .flatten()
     .collect()
+}
+
+pub fn is_eye_distance(text: &str) -> bool {
+    let distance = text.trim().parse();
+    distance.is_ok_and(|distance| EYE_DISTANCES.contains(&distance))
 }
 
 pub fn is_cpu_list(text: &str) -> bool {
@@ -169,7 +223,7 @@ pub fn count_fixed_by_variables(variables: &EnvironmentVariables, names: &[&str]
         .count()
 }
 
-pub const GRAPHICS_VARIABLES: [&str; 10] = [
+pub const GRAPHICS_VARIABLES: [&str; 25] = [
     SMOOTH_EDGES,
     CORNER_SHADOWS,
     LAMP_SHADOWS,
@@ -180,8 +234,23 @@ pub const GRAPHICS_VARIABLES: [&str; 10] = [
     SMOOTH_MOTION,
     RENDER_SCALE,
     UPSCALER,
+    RAY_TRACING,
+    OVERDRIVE,
+    PATH_TRACING,
+    AUTO_QUALITY,
+    WORLD_SCALE,
+    POTATO,
+    SHADOW_EVERY,
+    REFLECTION_EVERY,
+    MOTION_BLUR,
+    SHADOW_SHARPNESS,
+    CLOUD_DETAIL,
+    HDR,
+    MATERIALS,
+    PHOTO,
+    DLSS5,
 ];
-pub const LOADOUT_VARIABLES: [&str; 18] = [
+pub const LOADOUT_VARIABLES: [&str; 30] = [
     SMOOTH_EDGES,
     CORNER_SHADOWS,
     LAMP_SHADOWS,
@@ -200,8 +269,20 @@ pub const LOADOUT_VARIABLES: [&str; 18] = [
     TICK_ON_INPUT,
     TICK_ON_SERVER,
     BACKGROUND_FPS,
+    FRAME_GENERATION,
+    RAY_TRACING,
+    OVERDRIVE,
+    PATH_TRACING,
+    AUTO_QUALITY,
+    WORLD_SCALE,
+    POTATO,
+    SHADOW_EVERY,
+    REFLECTION_EVERY,
+    MOTION_BLUR,
+    SHADOW_SHARPNESS,
+    CLOUD_DETAIL,
 ];
-pub const SPEED_VARIABLES: [&str; 16] = [
+pub const SPEED_VARIABLES: [&str; 17] = [
     LATE_WARP,
     LATE_WARP_AHEAD,
     REFLEX,
@@ -218,6 +299,7 @@ pub const SPEED_VARIABLES: [&str; 16] = [
     DEAD_FLAGS,
     CONFINE_POINTER,
     MEMORY_SCOUT,
+    FRAME_GENERATION,
 ];
 
 pub fn has_movable_variables(variables: &EnvironmentVariables) -> bool {
@@ -256,6 +338,8 @@ fn adopted(state: &AppState, name: &str, value: &str) -> Option<()> {
     let is_on = value == "1";
     let number = || value.parse::<u32>().ok();
     let strength = || percent_of(value).map(|percent| percent.min(*EFFECT_STRENGTHS.end()));
+    let number_in =
+        |range: std::ops::RangeInclusive<u32>| number().filter(|number| range.contains(number));
     let frame_rate = || number().filter(|&rate| rate <= HIGHEST_FRAME_RATE);
     match name {
         LATE_WARP => state.set_late_warp(is_on),
@@ -310,9 +394,49 @@ fn adopted(state: &AppState, name: &str, value: &str) -> Option<()> {
         AUDIO_INPUT => state.set_audio_input(value),
         KEY_MAP if is_key_map(value) => state.set_key_map(value),
         HEALTH_LOG => state.set_health_log(is_on),
+        RAY_TRACING => switch_rays(state, Rays::Shadows, is_on),
+        OVERDRIVE => {
+            let light = strength()?;
+            if light > 0 {
+                state.set_ray_light(Some(light).filter(|light| RAY_LIGHTS.contains(light))?);
+            }
+            switch_rays(state, Rays::Light, light > 0);
+        }
+        PATH_TRACING => {
+            let bounces = number()?.min(*LIGHT_BOUNCES.end());
+            if bounces > 0 {
+                state.set_light_bounces(bounces);
+            }
+            switch_rays(state, Rays::Paths, bounces > 0);
+        }
+        FRAME_GENERATION => state.set_frame_generation(is_on),
+        AUTO_QUALITY => state.set_auto_quality(frame_rate()?),
+        WORLD_SCALE => state
+            .set_world_scale(percent_of(value)?.clamp(*WORLD_SCALES.start(), *WORLD_SCALES.end())),
+        POTATO => state.set_least_graphics(is_on),
+        SHADOW_EVERY => state.set_shadow_every(number_in(REDRAWN_EVERY)?),
+        REFLECTION_EVERY => state.set_reflection_every(number_in(REDRAWN_EVERY)?),
+        MOTION_BLUR => state.set_motion_blur(strength()?),
+        SHADOW_SHARPNESS => state.set_shadow_sharpness(strength()?),
+        CLOUD_DETAIL => state.set_cloud_detail(number_in(CLOUD_DETAILS)?),
+        HDR if value == "0" => state.set_hdr_peak(0u32),
+        HDR => state.set_hdr_peak(number_in(HDR_PEAKS)?),
+        MATERIALS => state.set_materials_directory(value),
+        PHOTO => state.set_photo_directory(value),
+        DLSS5 => state.set_dlss5_directory(value),
+        STEREO if is_eye_distance(value) => state.set_stereo(value),
+        GPU_OVERLAY => state.set_gpu_overlay(is_on),
         _ => return None,
     }
     Some(())
+}
+
+fn switch_rays(state: &AppState, kind: Rays, is_on: bool) {
+    if is_on {
+        state.set_rays(state.rays().max(kind));
+    } else if state.rays() == kind {
+        state.set_rays(Rays::Off);
+    }
 }
 
 fn percent_of(fraction: &str) -> Option<u32> {
@@ -412,6 +536,22 @@ mod tests {
             (AUDIO_INPUT, "Yeti"),
             (KEY_MAP, "8:9,mouse4:44"),
             (HEALTH_LOG, "1"),
+            (PATH_TRACING, "3"),
+            (FRAME_GENERATION, "1"),
+            (AUTO_QUALITY, "144"),
+            (WORLD_SCALE, "0.65"),
+            (POTATO, "1"),
+            (SHADOW_EVERY, "4"),
+            (REFLECTION_EVERY, "60"),
+            (MOTION_BLUR, "0.5"),
+            (SHADOW_SHARPNESS, "1"),
+            (CLOUD_DETAIL, "8"),
+            (HDR, "1000"),
+            (MATERIALS, "/opt/materials"),
+            (PHOTO, "/home/me/photos"),
+            (DLSS5, "/opt/dlss5"),
+            (STEREO, "0.2"),
+            (GPU_OVERLAY, "1"),
         ];
         let state = untouched();
         with_variables(&state, &variables);
@@ -439,6 +579,35 @@ mod tests {
     }
 
     #[test]
+    fn the_strongest_ray_variable_decides_and_only_it_is_sent_afterwards() {
+        for (variables, rays, sent) in [
+            (vec![(RAY_TRACING, "1")], Rays::Shadows, (RAY_TRACING, "1")),
+            (
+                vec![(RAY_TRACING, "1"), (OVERDRIVE, "0.6")],
+                Rays::Light,
+                (OVERDRIVE, "0.6"),
+            ),
+            (
+                vec![(PATH_TRACING, "20"), (OVERDRIVE, "0"), (RAY_TRACING, "1")],
+                Rays::Paths,
+                (PATH_TRACING, "8"),
+            ),
+        ] {
+            let state = untouched();
+            with_variables(&state, &variables);
+            assert_eq!(as_the_game_gets_them(&state).rays(), rays);
+            move_variables_into_settings(&state);
+            assert_eq!(state.rays(), rays);
+            assert_eq!(environment(&state), [(sent.0, sent.1.to_owned())]);
+        }
+
+        let state = untouched();
+        state.set_rays(Rays::Shadows);
+        with_variables(&state, &[(RAY_TRACING, "0")]);
+        assert_eq!(as_the_game_gets_them(&state).rays(), Rays::Off);
+    }
+
+    #[test]
     fn a_reflex_cap_is_sent_when_a_variable_turns_reflex_on() {
         let state = untouched();
         state.set_reflex(Reflex::Off);
@@ -458,12 +627,16 @@ mod tests {
                 (BACKGROUND_FPS, "5.5"),
                 (KEY_MAP, "e:f"),
                 (SPARE_CPUS, "15-8"),
+                (HDR, "100"),
+                (STEREO, "9"),
+                (OVERDRIVE, "0.05"),
+                (SHADOW_EVERY, "61"),
                 ("ROSEMARY_CONTROL_SOCKET", "1"),
             ],
         );
         assert!(!has_movable_variables(&state.environment_variables()));
         move_variables_into_settings(&state);
-        assert_eq!(state.environment_variables().enabled().count(), 6);
+        assert_eq!(state.environment_variables().enabled().count(), 10);
         assert_eq!(environment(&state), []);
     }
 
@@ -475,9 +648,27 @@ mod tests {
         state.set_spare_cpus("8-15");
         state.set_memory_scout(true);
         state.set_tick_on_server(false);
+        state.set_dlss5_directory("/opt/dlss5");
+        state.set_stereo("0.2");
+        state.set_hdr_peak(100u32);
         state.set_reflex(Reflex::Off);
         state.set_reflex_fps(120u32);
         assert_eq!(environment(&state), [(REFLEX, "0".to_owned())]);
+    }
+
+    #[test]
+    fn filled_in_frames_use_the_mouse_but_not_what_needs_a_limit() {
+        let state = untouched();
+        state.set_frame_generation(true);
+        state.set_tick_on_input(false);
+        state.set_tick_on_server(false);
+        assert_eq!(
+            environment(&state),
+            [
+                (MOUSE_SMOOTH, "3".to_owned()),
+                (FRAME_GENERATION, "1".to_owned())
+            ]
+        );
     }
 
     #[test]

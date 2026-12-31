@@ -140,6 +140,21 @@ impl Tab {
                 "upscaler",
                 "smooth_motion",
                 "dlss_directory",
+                "rays",
+                "ray_light",
+                "light_bounces",
+                "auto_quality",
+                "world_scale",
+                "least_graphics",
+                "shadow_every",
+                "reflection_every",
+                "motion_blur",
+                "shadow_sharpness",
+                "cloud_detail",
+                "hdr_peak",
+                "materials_directory",
+                "photo_directory",
+                "dlss5_directory",
                 "renderer",
                 "gpu",
                 "presentation_mode",
@@ -159,6 +174,7 @@ impl Tab {
                 "mouse_smooth",
                 "tick_on_input",
                 "tick_on_server",
+                "frame_generation",
                 "main_thread_core",
                 "spare_cpus",
                 "lock_spins",
@@ -812,13 +828,22 @@ impl Settings {
                     whole(loadout_group(self, state, look)),
                     halves(
                         vec![tuning::effects_group(state, look)],
-                        vec![tuning::picture_group(state, look)],
+                        vec![
+                            tuning::picture_group(state, look),
+                            tuning::rays_group(state, look),
+                        ],
                     ),
                 ];
                 parts.extend(self.fold(look, GRAPHICS_FOLD, || {
                     vec![halves(
-                        vec![rosemary_options::graphics_group(self, state, look)],
-                        vec![tuning::nvidia_group(state, look)],
+                        vec![
+                            rosemary_options::graphics_group(self, state, look),
+                            tuning::nvidia_group(state, look),
+                        ],
+                        vec![
+                            tuning::more_frames_group(state, look),
+                            tuning::look_group(state, look),
+                        ],
                     )]
                 }));
                 parts

@@ -36,8 +36,10 @@ pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingVal
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
 pub use rosemary_packages::{PreferredPackage, RosemaryPackage};
 pub use rosemary_tuning::{
-    DEFAULT_LOCK_SPINS, DEFAULT_MOUSE_SMOOTHING, EFFECT_STRENGTHS, FULL_RENDER_SCALE,
-    LATE_WARP_AHEADS, MOUSE_SMOOTHINGS, MainThreadCore, RENDER_SCALES, Reflex, Upscaler,
+    CLOUD_DETAILS, DEFAULT_LIGHT_BOUNCES, DEFAULT_LOCK_SPINS, DEFAULT_MOUSE_SMOOTHING,
+    EFFECT_STRENGTHS, FULL_RENDER_SCALE, HDR_PEAKS, LATE_WARP_AHEADS, LIGHT_BOUNCES,
+    MOUSE_SMOOTHINGS, MainThreadCore, RAY_LIGHTS, REDRAWN_EVERY, RENDER_SCALES, Rays, Reflex,
+    Upscaler, WORLD_SCALES,
 };
 pub use rosemary_versions::{RosemaryVersion, RosemaryVersions};
 pub use server_history::{Game, JoinedServer, ServerHistory};
@@ -542,6 +544,28 @@ app_state_properties! {
         #[serde(skip_serializing_if = "String::is_empty")]
         key_map set_key_map: String,
         health_log set_health_log: bool,
+        rays set_rays: Rays,
+        ray_light set_ray_light: u32 = *RAY_LIGHTS.end(),
+        light_bounces set_light_bounces: u32 = DEFAULT_LIGHT_BOUNCES,
+        frame_generation set_frame_generation: bool,
+        auto_quality set_auto_quality: u32,
+        world_scale set_world_scale: u32 = *WORLD_SCALES.end(),
+        least_graphics set_least_graphics: bool,
+        shadow_every set_shadow_every: u32 = *REDRAWN_EVERY.start(),
+        reflection_every set_reflection_every: u32 = *REDRAWN_EVERY.start(),
+        motion_blur set_motion_blur: u32,
+        shadow_sharpness set_shadow_sharpness: u32,
+        cloud_detail set_cloud_detail: u32 = *CLOUD_DETAILS.start(),
+        hdr_peak set_hdr_peak: u32,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        materials_directory set_materials_directory: String,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        photo_directory set_photo_directory: String,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        dlss5_directory set_dlss5_directory: String,
+        #[serde(skip_serializing_if = "String::is_empty")]
+        stereo set_stereo: String,
+        gpu_overlay set_gpu_overlay: bool,
         advanced_settings_visible set_advanced_settings_visible: bool,
         system_title_bar set_system_title_bar: bool,
         theme set_theme: Theme,
@@ -739,9 +763,17 @@ impl AppState {
             &mut settings.sun_shadows,
             &mut settings.shine,
             &mut settings.lamp_glow,
+            &mut settings.motion_blur,
+            &mut settings.shadow_sharpness,
         ] {
             *strength = clamped(*strength, &EFFECT_STRENGTHS);
         }
+        settings.ray_light = clamped(settings.ray_light, &RAY_LIGHTS);
+        settings.light_bounces = clamped(settings.light_bounces, &LIGHT_BOUNCES);
+        settings.world_scale = clamped(settings.world_scale, &WORLD_SCALES);
+        settings.shadow_every = clamped(settings.shadow_every, &REDRAWN_EVERY);
+        settings.reflection_every = clamped(settings.reflection_every, &REDRAWN_EVERY);
+        settings.cloud_detail = clamped(settings.cloud_detail, &CLOUD_DETAILS);
         settings.background_dimming = clamped(settings.background_dimming, &BACKGROUND_DIMMINGS);
         settings.tui_animation_speed = clamped(settings.tui_animation_speed, &TUI_ANIMATION_SPEEDS);
 

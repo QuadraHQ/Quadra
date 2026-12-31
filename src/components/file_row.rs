@@ -21,6 +21,9 @@ pub enum ChosenPath {
     Font,
     BackgroundPicture,
     DlssDirectory,
+    Dlss5Directory,
+    MaterialsDirectory,
+    PhotoDirectory,
 }
 
 impl ChosenPath {
@@ -31,6 +34,9 @@ impl ChosenPath {
             Self::Font => state.custom_font(),
             Self::BackgroundPicture => state.background_picture(),
             Self::DlssDirectory => state.dlss_directory(),
+            Self::Dlss5Directory => state.dlss5_directory(),
+            Self::MaterialsDirectory => state.materials_directory(),
+            Self::PhotoDirectory => state.photo_directory(),
         }
     }
 
@@ -41,6 +47,9 @@ impl ChosenPath {
             Self::Font => state.set_custom_font(path),
             Self::BackgroundPicture => state.set_background_picture(path),
             Self::DlssDirectory => state.set_dlss_directory(path),
+            Self::Dlss5Directory => state.set_dlss5_directory(path),
+            Self::MaterialsDirectory => state.set_materials_directory(path),
+            Self::PhotoDirectory => state.set_photo_directory(path),
         }
     }
 }

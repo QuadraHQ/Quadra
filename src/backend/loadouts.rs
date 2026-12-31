@@ -1,7 +1,7 @@
 use super::rosemary_tuning::{HIGHEST_FRAME_RATE, adopt, as_the_game_gets_them};
 use crate::state::{
-    AppState, EFFECT_STRENGTHS, EditedNumber, LATE_WARP_AHEADS, Loadout, Loadouts,
-    MOUSE_SMOOTHINGS, RENDER_SCALES,
+    AppState, CLOUD_DETAILS, EFFECT_STRENGTHS, EditedNumber, LATE_WARP_AHEADS, LIGHT_BOUNCES,
+    Loadout, Loadouts, MOUSE_SMOOTHINGS, RAY_LIGHTS, REDRAWN_EVERY, RENDER_SCALES, WORLD_SCALES,
 };
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
@@ -15,7 +15,7 @@ const EFFECTS: [&str; 6] = [
     "shine",
     "lamp_glow",
 ];
-const OTHER_PROPERTIES: [&str; 19] = [
+const OTHER_PROPERTIES: [&str; 31] = [
     "render_scale",
     "upscaler",
     "smooth_motion",
@@ -35,9 +35,22 @@ const OTHER_PROPERTIES: [&str; 19] = [
     "tick_on_input",
     "tick_on_server",
     "background_fps",
+    "rays",
+    "ray_light",
+    "light_bounces",
+    "frame_generation",
+    "auto_quality",
+    "world_scale",
+    "least_graphics",
+    "shadow_every",
+    "reflection_every",
+    "motion_blur",
+    "shadow_sharpness",
+    "cloud_detail",
 ];
+const WITHOUT_EXTRAS: &str = "Competitive";
 const BUILT_IN: [(&str, [i64; 6]); 3] = [
-    ("Competitive", [0; 6]),
+    (WITHOUT_EXTRAS, [0; 6]),
     ("Balanced", [100, 60, 0, 50, 0, 0]),
     ("Pretty", [100, 100, 100, 100, 60, 100]),
 ];
@@ -57,6 +70,7 @@ pub fn all(state: &AppState) -> Vec<Loadout> {
             .iter()
             .zip(strengths)
             .map(|(property, strength)| ((*property).to_owned(), Value::Integer(*strength)))
+            .chain((*name == WITHOUT_EXTRAS).then(|| ("rays".to_owned(), "off".into())))
             .collect(),
     });
     built_in.chain(state.loadouts().0).collect()
@@ -299,7 +313,15 @@ fn range_of(property: &str) -> Option<RangeInclusive<u32>> {
         "render_scale" => Some(RENDER_SCALES),
         "late_warp_ahead" => Some(LATE_WARP_AHEADS),
         "mouse_smooth" => Some(MOUSE_SMOOTHINGS),
-        "reflex_fps" | "tick_fps" | "background_fps" => Some(0..=HIGHEST_FRAME_RATE),
+        "ray_light" => Some(RAY_LIGHTS),
+        "light_bounces" => Some(LIGHT_BOUNCES),
+        "world_scale" => Some(WORLD_SCALES),
+        "shadow_every" | "reflection_every" => Some(REDRAWN_EVERY),
+        "cloud_detail" => Some(CLOUD_DETAILS),
+        "motion_blur" | "shadow_sharpness" => Some(EFFECT_STRENGTHS),
+        "reflex_fps" | "tick_fps" | "background_fps" | "auto_quality" => {
+            Some(0..=HIGHEST_FRAME_RATE)
+        }
         effect if EFFECTS.contains(&effect) => Some(EFFECT_STRENGTHS),
         _ => None,
     }
@@ -310,7 +332,7 @@ mod tests {
     use super::*;
     use crate::backend::rosemary_tuning::{self, move_variables_into_settings};
     use crate::state::{
-        EnvironmentVariable, EnvironmentVariables, JoinedServer, Reflex, ServerHistory,
+        EnvironmentVariable, EnvironmentVariables, JoinedServer, Rays, Reflex, ServerHistory,
     };
 
     const PLACE: u64 = 5;
@@ -367,6 +389,16 @@ mod tests {
     }
 
     #[test]
+    fn competitive_turns_rays_off_and_other_loadouts_keep_them() {
+        let state = tuned_state();
+        state.set_rays(Rays::Paths);
+        apply(&state, "Pretty");
+        assert_eq!(state.rays(), Rays::Paths);
+        apply(&state, "Competitive");
+        assert_eq!(state.rays(), Rays::Off);
+    }
+
+    #[test]
     fn a_changed_loadout_says_so_until_it_is_saved() {
         let state = tuned_state();
         save_as_new(&state, " Evening ").unwrap();
@@ -403,6 +435,8 @@ mod tests {
             "main_thread_core",
             "lock_spins",
             "huge_pages",
+            "hdr_peak",
+            "photo_directory",
             "gpu",
         ] {
             assert!(!values.contains_key(property), "{property}");

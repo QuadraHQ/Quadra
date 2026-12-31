@@ -15,8 +15,9 @@ use crate::pages::settings::bound_rows::{
 };
 use crate::quadra::{Message, act};
 use crate::state::{
-    AppState, Choice, EFFECT_STRENGTHS, EnvironmentVariables, LATE_WARP_AHEADS, MOUSE_SMOOTHINGS,
-    MainThreadCore, RENDER_SCALES, Reflex,
+    AppState, CLOUD_DETAILS, Choice, EFFECT_STRENGTHS, EnvironmentVariables, HDR_PEAKS,
+    LATE_WARP_AHEADS, LIGHT_BOUNCES, MOUSE_SMOOTHINGS, MainThreadCore, RAY_LIGHTS, REDRAWN_EVERY,
+    RENDER_SCALES, Rays, Reflex, WORLD_SCALES,
 };
 use iced::Element;
 
@@ -24,6 +25,7 @@ const FIRST_CUSTOM_FRAME_RATE: u32 = 90;
 const MOST_LOCK_SPINS: u32 = 100_000;
 
 const EFFECT_ICON: f32 = 20.0;
+const NEEDS_REDRAWING: &str = "Needs a limit or Fill in frames";
 
 struct Overrides(EnvironmentVariables);
 
@@ -186,27 +188,211 @@ pub fn picture_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
                 "Sharpens the picture below 100%",
             ),
         )
+        .push(overrides.explain(slider_row(
+                state,
+                look,
+                "3D scene scale",
+                applied.world_scale(),
+                SpinRange { values: WORLD_SCALES, step: 5, unit: "%" },
+                |state, value| state.set_world_scale(value),
+                overrides.leave_free(tuning::WORLD_SCALE),
+            )
+            .details("Draws the 3D scene smaller and enlarges it with FSR 1, or with DLSS if its folder is chosen. Helps when the graphics card limits your FPS"), tuning::WORLD_SCALE, "Lower means more FPS. Menus and text stay sharp"))
         .into()
+}
+
+pub fn rays_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
+    let overrides = &Overrides(state.environment_variables());
+    let applied = &tuning::as_the_game_gets_them(state);
+    let rays = applied.rays();
+    let fixed_by = tuning::RAY_VARIABLES
+        .into_iter()
+        .find(|name| !overrides.leave_free(name));
+    let is_free = fixed_by.is_none();
+    let has_shadows = applied.lamp_shadows() > 0 || applied.sun_shadows() > 0;
+    let explanation = match rays {
+        Rays::Shadows if !has_shadows => "Turn on Lamp shadows or Sun shadows for this",
+        _ => "Real light and shadows, for a lot of FPS",
+    };
+    preference_group(look)
+        .title("Ray tracing")
+        .push(overrides.explain(
+            choice_row_when(look, "Rays", rays, |state, rays| state.set_rays(rays), is_free)
+                .details("Needs a graphics card with ray tracing. Shadows cost the least. Ray traced light can halve your FPS or worse, and path tracing costs more still"),
+            fixed_by.unwrap_or(tuning::RAY_TRACING),
+            explanation,
+        ))
+        .push_maybe((rays == Rays::Light).then(|| {
+            slider_row(
+                state,
+                look,
+                "Ray light strength",
+                applied.ray_light(),
+                SpinRange { values: RAY_LIGHTS, step: 10, unit: "%" },
+                |state, percent| state.set_ray_light(percent),
+                is_free,
+            )
+            .subtitle("How strongly surfaces light each other")
+        }))
+        .push_maybe((rays == Rays::Paths).then(|| {
+            slider_row(
+                state,
+                look,
+                "Light bounces",
+                applied.light_bounces(),
+                SpinRange { values: LIGHT_BOUNCES, step: 1, unit: "" },
+                |state, bounces| state.set_light_bounces(bounces),
+                is_free,
+            )
+            .subtitle("More light rooms better and cost FPS. 3 does for most")
+        }))
+        .into()
+}
+
+pub fn more_frames_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
+    let overrides = &Overrides(state.environment_variables());
+    let applied = &tuning::as_the_game_gets_them(state);
+    preference_group(look)
+        .title("For more FPS")
+        .push(overrides.explain(switch_row_when(
+                look,
+                "Least graphics",
+                applied.least_graphics(),
+                |state, on| state.set_least_graphics(on),
+                overrides.leave_free(tuning::POTATO),
+            )
+            .details("The least that still shows a game: also no clouds, bloom, blur or lamp shadows, blurry textures and a 3D scene at half size. Turns the graphics extras and ray tracing off. Seeing through fog may count as cheating in some games"), tuning::POTATO, "No fog, sky or shadows. Some games may call it cheating"))
+        .push(overrides.explain(number_row(
+                look,
+                "Drop effects below",
+                applied.auto_quality(),
+                HIGHEST_FRAME_RATE,
+                |state, number| state.set_auto_quality(number),
+                overrides.leave_free(tuning::AUTO_QUALITY),
+            )
+            .details("While the graphics card is too slow for this frame rate, ray traced light goes first, then shadows, then corner shadows, then the size of the 3D scene. They come back once there is time"), tuning::AUTO_QUALITY, "Does without effects while FPS is lower. 0 is never"))
+        .push(overrides.explain(slider_row(
+                state,
+                look,
+                "Redraw shadows every",
+                applied.shadow_every(),
+                SpinRange { values: REDRAWN_EVERY, step: 1, unit: "" },
+                |state, value| state.set_shadow_every(value),
+                overrides.leave_free(tuning::SHADOW_EVERY),
+            ), tuning::SHADOW_EVERY, "Frames apart. Above 1, moving shadows lag behind"))
+        .push(overrides.explain(slider_row(
+                state,
+                look,
+                "Redraw reflections every",
+                applied.reflection_every(),
+                SpinRange { values: REDRAWN_EVERY, step: 1, unit: "" },
+                |state, value| state.set_reflection_every(value),
+                overrides.leave_free(tuning::REFLECTION_EVERY),
+            ), tuning::REFLECTION_EVERY, "Frames apart. Above 1 saves a little time"))
+        .into()
+}
+
+pub fn look_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
+    let overrides = &Overrides(state.environment_variables());
+    let applied = &tuning::as_the_game_gets_them(state);
+    preference_group(look)
+        .title("Look")
+        .push(overrides.explain(slider_row(
+                state,
+                look,
+                "Motion blur",
+                applied.motion_blur(),
+                SpinRange { values: EFFECT_STRENGTHS, step: 10, unit: "%" },
+                |state, value| state.set_motion_blur(value),
+                overrides.leave_free(tuning::MOTION_BLUR),
+            ), tuning::MOTION_BLUR, "Blurs what moves, not what you turn past"))
+        .push(overrides.explain(slider_row(
+                state,
+                look,
+                "Shadow sharpness",
+                applied.shadow_sharpness(),
+                SpinRange { values: EFFECT_STRENGTHS, step: 10, unit: "%" },
+                |state, value| state.set_shadow_sharpness(value),
+                overrides.leave_free(tuning::SHADOW_SHARPNESS),
+            ), tuning::SHADOW_SHARPNESS, "Sharper Roblox shadows. 100% shows their squares"))
+        .push(overrides.explain(slider_row(
+                state,
+                look,
+                "Cloud detail",
+                applied.cloud_detail(),
+                SpinRange { values: CLOUD_DETAILS, step: 1, unit: "×" },
+                |state, value| state.set_cloud_detail(value),
+                overrides.leave_free(tuning::CLOUD_DETAIL),
+            ), tuning::CLOUD_DETAIL, "Finer edges on Roblox's clouds"))
+        .push(overrides.explain(number_row(
+                look,
+                "HDR brightness",
+                applied.hdr_peak(),
+                *HDR_PEAKS.end(),
+                |state, number| state.set_hdr_peak(number),
+                overrides.leave_free(tuning::HDR),
+            )
+            .details("In cd/m². Shows Roblox in HDR where your desktop takes it. Off while a frame generation layer is active"), tuning::HDR, "Your display's peak, 203 to 10000. 0 is off"))
+        .push(folder_row(
+            state,
+            look,
+            overrides,
+            "Replacement textures",
+            ChosenPath::MaterialsDirectory,
+            tuning::MATERIALS,
+            "A folder of .pam pictures shown in place of the game's textures",
+        ))
+        .push(folder_row(
+            state,
+            look,
+            overrides,
+            "Photo folder",
+            ChosenPath::PhotoDirectory,
+            tuning::PHOTO,
+            "Ctrl+F12 saves the 3D scene here without the HUD. Hold the camera still for smoother edges",
+        ))
+        .into()
+}
+
+fn folder_row<'a>(
+    state: &AppState,
+    look: Look,
+    overrides: &Overrides,
+    title: &'static str,
+    folder: ChosenPath,
+    variable: &str,
+    details: &'static str,
+) -> PreferenceRow<'a> {
+    if overrides.leave_free(variable) {
+        file_row(state, look, folder, title, &[Pick::Folder]).details(details)
+    } else {
+        overrides.explain(preference_row(look, title), variable, "")
+    }
 }
 
 pub fn nvidia_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
     let overrides = &Overrides(state.environment_variables());
     let applied = &tuning::as_the_game_gets_them(state);
-    let dlss_row: PreferenceRow<'a> = if overrides.leave_free(tuning::DLSS) {
-        file_row(
-            state,
-            look,
-            ChosenPath::DlssDirectory,
-            "DLSS antialiasing",
-            &[Pick::Folder],
-        )
-    } else {
-        overrides.explain(preference_row(look, "DLSS antialiasing"), tuning::DLSS, "")
-    };
-
     preference_group(look)
         .title("NVIDIA")
-        .push(dlss_row)
+        .push(folder_row(
+            state,
+            look,
+            overrides,
+            "DLSS antialiasing",
+            ChosenPath::DlssDirectory,
+            tuning::DLSS,
+            "The folder with libnvidia-ngx-dlss. Smooths edges, or enlarges the 3D scene when its scale is below 100%. With libnvidia-ngx-dlssd beside it, path tracing uses Ray Reconstruction, which costs far more FPS",
+        ))
+        .push(folder_row(
+            state,
+            look,
+            overrides,
+            "DLSS 5 (experimental)",
+            ChosenPath::Dlss5Directory,
+            tuning::DLSS5,
+            "The folder Rosemary's DLSS 5 installer made. Repaints the 3D scene, names and signs in it too, and lowers FPS. Needs DLSS antialiasing and an RTX 50 card",
+        ))
         .push(overrides.explain(switch_row_when(
                 look,
                 "NVIDIA Smooth Motion",
@@ -328,7 +514,8 @@ impl FrameRate {
 pub fn frame_rate_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
     let overrides = &Overrides(state.environment_variables());
     let applied = &tuning::as_the_game_gets_them(state);
-    let redraws = applied.tick_fps() > 0 || !overrides.leave_free(tuning::TICK_FPS);
+    let has_limit = applied.tick_fps() > 0 || !overrides.leave_free(tuning::TICK_FPS);
+    let redraws = has_limit || applied.frame_generation();
     let is_free = overrides.leave_free(tuning::TICK_FPS);
     preference_group(look)
         .title("Game frame rate")
@@ -356,6 +543,14 @@ pub fn frame_rate_group<'a>(state: &AppState, look: Look) -> Element<'a, Message
                 is_free,
             )
         }))
+        .push(overrides.explain(switch_row_when(
+                look,
+                "Fill in frames",
+                applied.frame_generation(),
+                |state, on| state.set_frame_generation(on),
+                !has_limit && overrides.leave_free(tuning::FRAME_GENERATION),
+            )
+            .details("Draws frames between Roblox's own, up to your refresh rate, from where the mouse and camera are. Helps when the processor limits your FPS"), tuning::FRAME_GENERATION, if has_limit { "Already on with a limit" } else { "Smoother while Roblox runs as fast as it can" }))
         .push(overrides.explain(slider_row(
                 state,
                 look,
@@ -368,23 +563,23 @@ pub fn frame_rate_group<'a>(state: &AppState, look: Look) -> Element<'a, Message
                 |state, milliseconds| state.set_mouse_smooth(milliseconds),
                 redraws && overrides.leave_free(tuning::MOUSE_SMOOTH),
             )
-                .details("Only with a game frame rate. Steadier turns, for a delay of half of this"), tuning::MOUSE_SMOOTH, if redraws { "Evens out aiming between frames" } else { "Needs a limit" }))
+                .details("Only with a game frame rate. Steadier turns, for a delay of half of this"), tuning::MOUSE_SMOOTH, if redraws { "Evens out aiming between frames" } else { NEEDS_REDRAWING }))
         .push(overrides.explain(switch_row_when(
                 look,
                 "Answer clicks early",
                 applied.tick_on_input(),
                 |state, on| state.set_tick_on_input(on),
-                redraws && overrides.leave_free(tuning::TICK_ON_INPUT),
+                has_limit && overrides.leave_free(tuning::TICK_ON_INPUT),
             )
-                .details("Only with a game frame rate. Clicks and keys don't wait for the next frame"), tuning::TICK_ON_INPUT, if redraws { "Clicks don't wait for the next frame" } else { "Needs a limit" }))
+                .details("Only with a game frame rate. Clicks and keys don't wait for the next frame"), tuning::TICK_ON_INPUT, if has_limit { "Clicks don't wait for the next frame" } else { "Needs a limit" }))
         .push(overrides.explain(switch_row_when(
                 look,
                 "Follow the server",
                 applied.tick_on_server(),
                 |state, on| state.set_tick_on_server(on),
-                redraws && overrides.leave_free(tuning::TICK_ON_SERVER),
+                has_limit && overrides.leave_free(tuning::TICK_ON_SERVER),
             )
-                .details("Only with a game frame rate. Frames start just after news from the server, for a lower ping"), tuning::TICK_ON_SERVER, if redraws { "Frames start right after news from the server" } else { "Needs a limit" }))
+                .details("Only with a game frame rate. Frames start just after news from the server, for a lower ping"), tuning::TICK_ON_SERVER, if has_limit { "Frames start right after news from the server" } else { "Needs a limit" }))
         .into()
 }
 
@@ -471,6 +666,10 @@ pub fn experts_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
     let reserves_a_core = applied.main_thread_core() != MainThreadCore::Shared
         || !overrides.leave_free(tuning::MAIN_THREAD_CORE);
     let key_map = applied.key_map();
+    let stereo = applied.stereo();
+    let redraws = applied.tick_fps() > 0
+        || applied.frame_generation()
+        || !overrides.leave_free(tuning::TICK_FPS);
     preference_group(look)
         .title("Rosemary extras")
         .description("Start with your next game.")
@@ -491,6 +690,23 @@ pub fn experts_group<'a>(state: &AppState, look: Look) -> Element<'a, Message> {
                 |state, name| state.set_audio_input(name),
                 overrides.leave_free(tuning::AUDIO_INPUT),
             ), tuning::AUDIO_INPUT, "Part of its name. Empty uses your system's default"))
+        .push(overrides.explain(switch_row_when(
+                look,
+                "GPU overlay",
+                applied.gpu_overlay(),
+                |state, on| state.set_gpu_overlay(on),
+                overrides.leave_free(tuning::GPU_OVERLAY),
+            )
+            .details("Milliseconds for each kind of pass, at the bottom left. Not shown with HDR"), tuning::GPU_OVERLAY, "Shows what takes the graphics card's time"))
+        .push(overrides.explain(text_row(
+                look,
+                "3D side by side",
+                &stereo,
+                stereo.is_empty() || tuning::is_eye_distance(&stereo),
+                |state, distance| state.set_stereo(distance),
+                redraws && overrides.leave_free(tuning::STEREO),
+            )
+                .details("Experimental. A picture for each eye, for 3D displays and headsets. Studs between the eyes, 0.01 to 5, such as 0.2. Needs a game frame rate or Fill in frames"), tuning::STEREO, if redraws { "Studs between the eyes, such as 0.2" } else { NEEDS_REDRAWING }))
         .push(overrides.explain(switch_row_when(
                 look,
                 "Health log",

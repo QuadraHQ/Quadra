@@ -6,8 +6,9 @@ use crate::pages::settings::rosemary::version_status::{
     appimage_status, install_label, version_status,
 };
 use crate::state::{
-    AppState, EFFECT_STRENGTHS, GameLoadouts, LATE_WARP_AHEADS, MOUSE_SMOOTHINGS, MainThreadCore,
-    PreferredPackage, QUADRA_RUNNER, RENDER_SCALES, Reflex, RosemaryVersion, Upscaler,
+    AppState, CLOUD_DETAILS, EFFECT_STRENGTHS, GameLoadouts, HDR_PEAKS, LATE_WARP_AHEADS,
+    LIGHT_BOUNCES, MOUSE_SMOOTHINGS, MainThreadCore, PreferredPackage, QUADRA_RUNNER, RAY_LIGHTS,
+    REDRAWN_EVERY, RENDER_SCALES, Rays, Reflex, RosemaryVersion, Upscaler, WORLD_SCALES,
 };
 use std::path::Path;
 
@@ -179,6 +180,16 @@ fn tuning_rows(state: &AppState) -> Vec<Row> {
         number(label, property, variable, EFFECT_STRENGTHS, 10, "off", "%")
     };
 
+    let rays = |row: Row| {
+        let is_fixed = tuning::count_fixed_by_variables(&variables, &tuning::RAY_VARIABLES) > 0;
+        if is_fixed {
+            row.hint("set by your environment variables")
+                .disabled_when(true)
+        } else {
+            row
+        }
+    };
+
     let mut rows = vec![Row::header("late warp and latency")];
     if tuning::has_movable_variables(&variables) {
         rows.push(
@@ -240,6 +251,15 @@ fn tuning_rows(state: &AppState) -> Vec<Row> {
             "tick-on-server",
             tuning::TICK_ON_SERVER,
         ),
+        toggle(
+            "fill in frames",
+            "frame-generation",
+            tuning::FRAME_GENERATION,
+        ),
+        unless_overridden(
+            tuning::DLSS5,
+            rows::path(state, "dlss 5 folder", "dlss5-directory"),
+        ),
         unless_overridden(
             tuning::DLSS,
             rows::path(state, "dlss folder", "dlss-directory"),
@@ -256,7 +276,105 @@ fn tuning_rows(state: &AppState) -> Vec<Row> {
         strength("sun shadows", "sun-shadows", tuning::SUN_SHADOWS),
         strength("shine", "shine", tuning::SHINE),
         strength("lamp glow", "lamp-glow", tuning::LAMP_GLOW),
+        strength("motion blur", "motion-blur", tuning::MOTION_BLUR),
+        strength(
+            "shadow sharpness",
+            "shadow-sharpness",
+            tuning::SHADOW_SHARPNESS,
+        ),
+        number(
+            "cloud detail",
+            "cloud-detail",
+            tuning::CLOUD_DETAIL,
+            CLOUD_DETAILS,
+            1,
+            "",
+            "x",
+        ),
+        number(
+            "hdr brightness",
+            "hdr-peak",
+            tuning::HDR,
+            0..=*HDR_PEAKS.end(),
+            100,
+            "off",
+            " cd/m2",
+        )
+        .hint("your display's peak, 203 to 10000"),
+        unless_overridden(
+            tuning::MATERIALS,
+            rows::path(state, "replacement textures", "materials-directory"),
+        ),
+        unless_overridden(
+            tuning::PHOTO,
+            rows::path(state, "photo folder", "photo-directory"),
+        ),
+        Row::header("ray tracing"),
+        rays(
+            rows::choice::<Rays>(state, "rays", "rays")
+                .hint("needs a graphics card with ray tracing, and costs a lot of fps"),
+        ),
+        rays(rows::number(
+            state,
+            "ray light strength",
+            "ray-light",
+            Count {
+                range: RAY_LIGHTS,
+                step: 10,
+                zero_means: "",
+                suffix: "%",
+            },
+        )),
+        rays(rows::number(
+            state,
+            "light bounces",
+            "light-bounces",
+            Count {
+                range: LIGHT_BOUNCES,
+                step: 1,
+                zero_means: "",
+                suffix: "",
+            },
+        )),
         Row::header("rosemary performance"),
+        toggle("least graphics", "least-graphics", tuning::POTATO)
+            .hint("no fog, sky or shadows. some games may call seeing through fog cheating"),
+        number(
+            "drop effects below",
+            "auto-quality",
+            tuning::AUTO_QUALITY,
+            0..=1000,
+            10,
+            "never",
+            " fps",
+        ),
+        number(
+            "3d scene scale",
+            "world-scale",
+            tuning::WORLD_SCALE,
+            WORLD_SCALES,
+            5,
+            "",
+            "%",
+        ),
+        number(
+            "redraw shadows every",
+            "shadow-every",
+            tuning::SHADOW_EVERY,
+            REDRAWN_EVERY,
+            1,
+            "",
+            " frames",
+        ),
+        number(
+            "redraw reflections every",
+            "reflection-every",
+            tuning::REFLECTION_EVERY,
+            REDRAWN_EVERY,
+            1,
+            "",
+            " frames",
+        ),
         number(
             "render scale",
             "render-scale",
@@ -310,6 +428,8 @@ fn tuning_rows(state: &AppState) -> Vec<Row> {
         unless_overridden(tuning::KEY_MAP, key_map(state)),
         unless_overridden(tuning::AUDIO_INPUT, microphone(state)),
         toggle("health log", "health-log", tuning::HEALTH_LOG),
+        toggle("gpu overlay", "gpu-overlay", tuning::GPU_OVERLAY),
+        unless_overridden(tuning::STEREO, stereo(state)),
     ]);
     rows
 }
@@ -334,6 +454,25 @@ fn key_map(state: &AppState) -> Row {
             Ok(())
         },
     )
+}
+
+fn stereo(state: &AppState) -> Row {
+    let current = state.stereo();
+    Row::editable(
+        "3d side by side",
+        if current.is_empty() { "off" } else { &current }.to_owned(),
+        "studs between the eyes, 0.01 to 5, empty for off",
+        current.clone(),
+        |state, _, text| {
+            let text = text.trim();
+            if !text.is_empty() && !tuning::is_eye_distance(text) {
+                return Err("write studs from 0.01 to 5, like 0.2".to_owned());
+            }
+            state.set_stereo(text);
+            Ok(())
+        },
+    )
+    .hint("experimental, needs a game frame rate or fill in frames")
 }
 
 fn microphone(state: &AppState) -> Row {

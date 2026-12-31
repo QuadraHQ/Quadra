@@ -9,6 +9,36 @@ pub const EFFECT_STRENGTHS: RangeInclusive<u32> = 0..=100;
 pub const RENDER_SCALES: RangeInclusive<u32> = 30..=100;
 pub const FULL_RENDER_SCALE: u32 = 100;
 pub const DEFAULT_LOCK_SPINS: u32 = 128;
+pub const RAY_LIGHTS: RangeInclusive<u32> = 10..=100;
+pub const LIGHT_BOUNCES: RangeInclusive<u32> = 1..=8;
+pub const DEFAULT_LIGHT_BOUNCES: u32 = 3;
+pub const WORLD_SCALES: RangeInclusive<u32> = 50..=100;
+pub const REDRAWN_EVERY: RangeInclusive<u32> = 1..=60;
+pub const CLOUD_DETAILS: RangeInclusive<u32> = 1..=8;
+pub const HDR_PEAKS: RangeInclusive<u32> = 203..=10_000;
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Rays {
+    #[default]
+    Off,
+    Shadows,
+    Light,
+    Paths,
+}
+
+impl Choice for Rays {
+    const ALL: &'static [Self] = &[Self::Off, Self::Shadows, Self::Light, Self::Paths];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::Shadows => "Ray traced shadows",
+            Self::Light => "Ray traced light",
+            Self::Paths => "Path tracing",
+        }
+    }
+}
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

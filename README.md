@@ -177,7 +177,7 @@ A loadout is a named set of the graphics and speed settings in Tune, such as Com
 
 ## Late warp and Rosemary tuning
 
-Tune has controls for the late warp build of Rosemary ([redybcs/rosemary](https://github.com/redybcs/rosemary)): late warp and its prediction, NVIDIA Reflex, DLSS antialiasing, Smooth Motion and a separate game frame rate, along with extra shadows, glow and edge smoothing, render scale, CPU options, a key map and the microphone. They apply to Roblox, not Studio, the next time it starts, and builds without a feature ignore its setting. An environment variable for the same thing wins over the setting; Move here turns such variables into settings.
+Tune has controls for the late warp build of Rosemary ([redybcs/rosemary](https://github.com/redybcs/rosemary)): late warp and its prediction, NVIDIA Reflex, DLSS antialiasing, Smooth Motion, filled-in frames and a separate game frame rate, ray and path tracing, along with extra shadows, glow and edge smoothing, HDR, photos, render and 3D scene scale, CPU options, a key map and the microphone. They apply to Roblox, not Studio, the next time it starts, and builds without a feature ignore its setting. An environment variable for the same thing wins over the setting; Move here turns such variables into settings.
 
 ## Terminal interface
 
