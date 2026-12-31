@@ -2300,7 +2300,11 @@ msgid "Input &amp; windows"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "Rosemary options for the keyboard, mouse and window."
+msgid "Rosemary options for Roblox's keyboard, mouse and window. Studio has its own in the Studio tab."
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Rosemary options for Roblox Studio's keyboard, mouse and window."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -3384,38 +3388,6 @@ msgid "mangohud overlay"
 msgstr ""
 
 #: src/tui/sections.rs
-msgid "input and windows"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "title bar"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "show roblox's menus"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "command key"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "ctrl for editing shortcuts"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "plain ctrl+click"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "open web pages in a separate window"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "force web page compositing"
-msgstr ""
-
-#: src/tui/sections.rs
 msgid "while playing"
 msgstr ""
 
@@ -3545,6 +3517,38 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "sign out of roblox? quadra deletes the saved session."
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "input and windows"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "title bar"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "show roblox's menus"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "command key"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "ctrl for editing shortcuts"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "plain ctrl+click"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "open web pages in a separate window"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "force web page compositing"
 msgstr ""
 
 #: src/tui/sections.rs

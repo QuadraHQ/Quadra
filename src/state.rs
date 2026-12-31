@@ -2,6 +2,7 @@ mod choice;
 mod client;
 mod environment_variables;
 mod fast_flags;
+mod input_properties;
 mod interface;
 mod launch_mode;
 mod mods;
@@ -19,6 +20,7 @@ pub use choice::Choice;
 pub use client::Client;
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
+pub use input_properties::InputProperties;
 pub use interface::Interface;
 pub use launch_mode::LaunchMode;
 pub use mods::{CursorStyle, DeathSound, FontStyle};
@@ -184,6 +186,8 @@ mod imp {
             title_bar: TitleBar,
             rosemary_package: PreferredPackage,
             command_key: CommandKey,
+            studio_title_bar: TitleBar,
+            studio_command_key: CommandKey,
             death_sound: DeathSound,
             cursor_style: CursorStyle,
             font_style: FontStyle,
@@ -215,6 +219,10 @@ mod imp {
             studio_environment_variables: EnvironmentVariables,
             studio_launch_wrapper: String,
             studio_fast_flags: FastFlags,
+            studio_show_menu_bar: bool = true,
+            studio_ctrl_for_edit_shortcuts: bool = true,
+            studio_plain_ctrl_click: bool = true,
+            studio_web_compositing: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             preferred_region: String,
             #[serde(skip_serializing_if = "String::is_empty")]
@@ -591,7 +599,7 @@ fn parse_settings(contents: &str) -> (SavedSettings, Option<SettingsProblem>) {
     };
     let table = hidden_title_bar_as_hidden_menu_bar(table);
     let table = forced_opengl_as_renderer(table);
-    let table = studio_copies_players_launch_options(table);
+    let table = studio_copies_players_options(table);
     if let Ok(settings) = table.clone().try_into::<SavedSettings>() {
         return (settings, None);
     }
@@ -627,10 +635,16 @@ fn forced_opengl_as_renderer(mut table: toml::Table) -> toml::Table {
     table
 }
 
-fn studio_copies_players_launch_options(mut table: toml::Table) -> toml::Table {
+fn studio_copies_players_options(mut table: toml::Table) -> toml::Table {
     let studio_and_player_options = [
         ("studio_environment_variables", "environment_variables"),
         ("studio_launch_wrapper", "launch_wrapper"),
+        ("studio_title_bar", "title_bar"),
+        ("studio_show_menu_bar", "show_menu_bar"),
+        ("studio_command_key", "command_key"),
+        ("studio_ctrl_for_edit_shortcuts", "ctrl_edit_shortcuts"),
+        ("studio_plain_ctrl_click", "plain_ctrl_click"),
+        ("studio_web_compositing", "web_compositing"),
     ];
     for (studio_option, player_option) in studio_and_player_options {
         if !table.contains_key(studio_option)
@@ -838,6 +852,51 @@ mod tests {
         assert_eq!(settings.studio_runner, QUADRA_RUNNER);
         assert_eq!(settings.studio_launch_wrapper, "");
         assert!(settings.studio_environment_variables.0.is_empty());
+    }
+
+    #[test]
+    fn studio_starts_with_the_players_input_and_window_settings() {
+        let (settings, problem) = parse_settings(
+            "title_bar = \"system\"\nshow_menu_bar = false\ncommand_key = \"alt\"\n\
+             ctrl_edit_shortcuts = false\nplain_ctrl_click = false\nweb_compositing = true\n",
+        );
+        assert!(problem.is_none());
+        assert_eq!(settings.studio_title_bar, TitleBar::System);
+        assert!(!settings.studio_show_menu_bar);
+        assert_eq!(settings.studio_command_key, CommandKey::Alt);
+        assert!(!settings.studio_ctrl_for_edit_shortcuts);
+        assert!(!settings.studio_plain_ctrl_click);
+        assert!(settings.studio_web_compositing);
+    }
+
+    #[test]
+    fn studio_keeps_its_own_input_and_window_settings_once_saved() {
+        let settings = SavedSettings {
+            title_bar: TitleBar::System,
+            show_menu_bar: false,
+            command_key: CommandKey::Alt,
+            ctrl_for_edit_shortcuts: false,
+            plain_ctrl_click: false,
+            web_compositing: true,
+            ..SavedSettings::default()
+        };
+        let (loaded, problem) = parse_settings(&toml::to_string_pretty(&settings).unwrap());
+        assert!(problem.is_none());
+        assert_eq!(loaded.title_bar, TitleBar::System);
+        assert_eq!(loaded.studio_title_bar, TitleBar::MacStyle);
+        assert!(loaded.studio_show_menu_bar);
+        assert_eq!(loaded.studio_command_key, CommandKey::Super);
+        assert!(loaded.studio_ctrl_for_edit_shortcuts);
+        assert!(loaded.studio_plain_ctrl_click);
+        assert!(!loaded.studio_web_compositing);
+    }
+
+    #[test]
+    fn a_hidden_title_bar_also_hides_studios_menus() {
+        let (settings, problem) = parse_settings("title_bar = \"hidden\"\n");
+        assert!(problem.is_none());
+        assert_eq!(settings.studio_title_bar, TitleBar::System);
+        assert!(!settings.studio_show_menu_bar);
     }
 
     #[test]

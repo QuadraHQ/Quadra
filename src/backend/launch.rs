@@ -6,12 +6,13 @@ use super::{
 };
 use crate::i18n::tr;
 use crate::state::{
-    AppState, Client, CommandKey, PresentationMode, Renderer, Session, SwapInterval, TitleBar,
-    USE_MONITOR_REFRESH_RATE,
+    AppState, Client, CommandKey, InputProperties, PresentationMode, Renderer, Session,
+    SwapInterval, TitleBar, USE_MONITOR_REFRESH_RATE,
 };
 use crate::utils::{find_in_path, is_executable_file};
 use anyhow::Context;
 use gtk::glib;
+use gtk::prelude::ObjectExt;
 use nix::sys::prctl::set_pdeathsig;
 use nix::sys::signal::{Signal, killpg, raise};
 use nix::unistd::{Pid, getppid};
@@ -397,22 +398,26 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
         environment.push((telemetry::BLOCK_HOST_VARIABLE, telemetry::blocked_hosts()));
     }
 
+    let input = InputProperties::of(client);
     environment.push((
         "ROSEMARY_DECORATIONS",
-        decorations_value(state.title_bar()).to_owned(),
+        decorations_value(state.property(input.title_bar)).to_owned(),
     ));
-    if let Some(menu) = menu_value(state.show_menu_bar()) {
+    if let Some(menu) = menu_value(state.property(input.show_menu_bar)) {
         environment.push(("ROSEMARY_MENU", menu.to_owned()));
     }
     environment.push((
         "ROSEMARY_COMMAND_KEY",
-        command_key_value(state.command_key(), state.ctrl_for_edit_shortcuts()),
+        command_key_value(
+            state.property(input.command_key),
+            state.property(input.ctrl_for_edit_shortcuts),
+        ),
     ));
     environment.push((
         "ROSEMARY_PLAIN_CTRL_CLICK",
-        switch_value(state.plain_ctrl_click()).to_owned(),
+        switch_value(state.property(input.plain_ctrl_click)).to_owned(),
     ));
-    if state.web_compositing() {
+    if state.property(input.web_compositing) {
         environment.push(("WEBKIT_FORCE_COMPOSITING_MODE", "1".to_owned()));
     }
 
@@ -525,6 +530,63 @@ mod tests {
             .rev()
             .find(|(sent_name, _)| sent_name == name)
             .map(|(_, value)| value)
+    }
+
+    fn input_sent_to_rosemary(state: &AppState, client: Client) -> Vec<(String, String)> {
+        const INPUT_VARIABLES: [&str; 5] = [
+            "ROSEMARY_DECORATIONS",
+            "ROSEMARY_MENU",
+            "ROSEMARY_COMMAND_KEY",
+            "ROSEMARY_PLAIN_CTRL_CLICK",
+            "WEBKIT_FORCE_COMPOSITING_MODE",
+        ];
+        rosemary_environment(state, client)
+            .into_iter()
+            .filter(|(name, _)| INPUT_VARIABLES.contains(&name.as_str()))
+            .collect()
+    }
+
+    fn owned(variables: &[(&str, &str)]) -> Vec<(String, String)> {
+        variables
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
+            .collect()
+    }
+
+    #[test]
+    fn player_and_studio_send_their_own_input_and_window_settings() {
+        let state: AppState = gtk::glib::Object::new();
+        state.set_title_bar(TitleBar::System);
+        state.set_show_menu_bar(false);
+        state.set_command_key(CommandKey::Alt);
+        state.set_ctrl_for_edit_shortcuts(true);
+        state.set_plain_ctrl_click(false);
+        state.set_web_compositing(true);
+        state.set_studio_title_bar(TitleBar::MacStyle);
+        state.set_studio_show_menu_bar(true);
+        state.set_studio_command_key(CommandKey::Super);
+        state.set_studio_ctrl_for_edit_shortcuts(false);
+        state.set_studio_plain_ctrl_click(true);
+        state.set_studio_web_compositing(false);
+
+        assert_eq!(
+            input_sent_to_rosemary(&state, Client::Player),
+            owned(&[
+                ("ROSEMARY_DECORATIONS", "server"),
+                ("ROSEMARY_MENU", "none"),
+                ("ROSEMARY_COMMAND_KEY", "alt+ctrl:edit"),
+                ("ROSEMARY_PLAIN_CTRL_CLICK", "0"),
+                ("WEBKIT_FORCE_COMPOSITING_MODE", "1"),
+            ])
+        );
+        assert_eq!(
+            input_sent_to_rosemary(&state, Client::Studio),
+            owned(&[
+                ("ROSEMARY_DECORATIONS", "client"),
+                ("ROSEMARY_COMMAND_KEY", "super"),
+                ("ROSEMARY_PLAIN_CTRL_CLICK", "1"),
+            ])
+        );
     }
 
     #[test]

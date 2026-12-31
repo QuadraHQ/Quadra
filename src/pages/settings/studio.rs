@@ -2,8 +2,9 @@ use super::bound_rows::named_choice_row;
 use super::custom_flags::{FlagsFor, custom_flags_group};
 use super::environment_variables::environment_variables_group;
 use super::launch_wrapper::launch_wrapper_group;
+use super::rosemary_options::input_group;
 use crate::i18n::tr;
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use adw::prelude::*;
 
 pub fn studio_section(state: &AppState) -> gtk::Box {
@@ -26,6 +27,7 @@ pub fn studio_section(state: &AppState) -> gtk::Box {
 
     let section = gtk::Box::new(gtk::Orientation::Vertical, 12);
     section.append(&runner_group);
+    section.append(&input_group(state, Client::Studio));
     section.append(&launch_wrapper_group(state, "studio-launch-wrapper"));
     section.append(&environment_variables_group(
         state,

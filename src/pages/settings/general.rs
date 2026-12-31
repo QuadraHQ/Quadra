@@ -8,7 +8,7 @@ use super::session::session_group;
 use super::support::support_group;
 use super::updates::launcher_version_row;
 use crate::i18n::tr;
-use crate::state::{AppState, LaunchMode};
+use crate::state::{AppState, Client, LaunchMode};
 use adw::prelude::*;
 
 pub fn general_section(state: &AppState) -> gtk::Box {
@@ -54,7 +54,7 @@ pub fn general_section(state: &AppState) -> gtk::Box {
     section.append(&appearance_group(state));
     section.append(&discord_group);
     section.append(&graphics_group(state));
-    section.append(&input_group(state));
+    section.append(&input_group(state, Client::Player));
 
     section.append(&session_group(state));
     section.append(&account_group(state));

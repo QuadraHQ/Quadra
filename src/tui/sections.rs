@@ -5,8 +5,8 @@ use crate::backend::{self, Handler, Shortcut};
 use crate::i18n::{tr, tr_noop};
 use crate::pages::settings::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKind};
 use crate::state::{
-    AppState, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags, FontStyle, Interface,
-    LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar,
+    AppState, Client, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags, FontStyle,
+    InputProperties, Interface, LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar,
 };
 use crate::utils::is_running_in_flatpak;
 use gtk::prelude::*;
@@ -166,48 +166,7 @@ fn general(state: &AppState) -> Vec<Row> {
     rows.push(refresh_rate(state));
     rows.push(rows::toggle(state, tr!("mangohud overlay"), "mangohud"));
 
-    rows.push(Row::header(tr!("input and windows")));
-    rows.push(rows::choice::<TitleBar>(
-        state,
-        tr!("title bar"),
-        "title-bar",
-    ));
-    rows.push(rows::toggle(
-        state,
-        tr!("show roblox's menus"),
-        "show-menu-bar",
-    ));
-    rows.push(rows::choice::<CommandKey>(
-        state,
-        tr!("command key"),
-        "command-key",
-    ));
-    rows.push(
-        rows::toggle(
-            state,
-            tr!("ctrl for editing shortcuts"),
-            "ctrl-for-edit-shortcuts",
-        )
-        .disabled_when(state.command_key() == CommandKey::Ctrl),
-    );
-    rows.push(rows::toggle(
-        state,
-        tr!("plain ctrl+click"),
-        "plain-ctrl-click",
-    ));
-    rows.push(
-        rows::toggle(
-            state,
-            tr!("open web pages in a separate window"),
-            "web-window",
-        )
-        .disabled_when(!backend::web_window_is_installed()),
-    );
-    rows.push(rows::toggle(
-        state,
-        tr!("force web page compositing"),
-        "web-compositing",
-    ));
+    rows.extend(input_and_windows(state, Client::Player));
 
     rows.push(Row::header(tr!("while playing")));
     rows.push(rows::toggle(
@@ -378,6 +337,39 @@ fn account(state: &AppState) -> Row {
     .disabled_when(!state.signed_in() || state.running())
 }
 
+fn input_and_windows(state: &AppState, client: Client) -> Vec<Row> {
+    let input = InputProperties::of(client);
+    let mut rows = vec![
+        Row::header(tr!("input and windows")),
+        rows::choice::<TitleBar>(state, tr!("title bar"), input.title_bar),
+        rows::toggle(state, tr!("show roblox's menus"), input.show_menu_bar),
+        rows::choice::<CommandKey>(state, tr!("command key"), input.command_key),
+        rows::toggle(
+            state,
+            tr!("ctrl for editing shortcuts"),
+            input.ctrl_for_edit_shortcuts,
+        )
+        .disabled_when(state.property::<CommandKey>(input.command_key) == CommandKey::Ctrl),
+        rows::toggle(state, tr!("plain ctrl+click"), input.plain_ctrl_click),
+    ];
+    if client == Client::Player {
+        rows.push(
+            rows::toggle(
+                state,
+                tr!("open web pages in a separate window"),
+                "web-window",
+            )
+            .disabled_when(!backend::web_window_is_installed()),
+        );
+    }
+    rows.push(rows::toggle(
+        state,
+        tr!("force web page compositing"),
+        input.web_compositing,
+    ));
+    rows
+}
+
 fn mods(state: &AppState) -> Vec<Row> {
     let mut rows = vec![Row::header(tr!("sounds"))];
     rows.push(rows::choice::<DeathSound>(
@@ -461,7 +453,7 @@ fn mods(state: &AppState) -> Vec<Row> {
 }
 
 fn studio(state: &AppState) -> Vec<Row> {
-    vec![
+    let mut rows = vec![
         Row::header(tr!("roblox studio")),
         rows::pick(
             state,
@@ -469,6 +461,9 @@ fn studio(state: &AppState) -> Vec<Row> {
             "studio-runner",
             "available-studio-runners",
         ),
+    ];
+    rows.extend(input_and_windows(state, Client::Studio));
+    rows.extend([
         Row::header(tr!("launch wrapper")),
         launch_wrapper(state, "studio-launch-wrapper"),
         Row::header(tr!("environment variables")),
@@ -483,7 +478,8 @@ fn studio(state: &AppState) -> Vec<Row> {
             flag_count(state, "studio-fast-flags", false),
             Page::StudioFlags,
         ),
-    ]
+    ]);
+    rows
 }
 
 fn count_text(state: &AppState, property: &str) -> String {
@@ -818,6 +814,27 @@ mod tests {
                 .any(|row| row.open == Some(Page::StudioEnvironment))
         );
         assert!(rows.iter().any(|row| row.open == Some(Page::StudioFlags)));
+    }
+
+    #[test]
+    fn input_rows_change_only_their_own_client() {
+        let state = state();
+        let toggle_menus = |category: Category| {
+            let row = rows(&state, category)
+                .into_iter()
+                .find(|row| row.label == "show roblox's menus")
+                .unwrap();
+            (row.adjust.unwrap())(&state, 1);
+        };
+
+        toggle_menus(Category::Studio);
+        assert!(state.studio_show_menu_bar());
+        assert!(!state.show_menu_bar());
+
+        toggle_menus(Category::General);
+        toggle_menus(Category::Studio);
+        assert!(!state.studio_show_menu_bar());
+        assert!(state.show_menu_bar());
     }
 
     #[test]

@@ -4,8 +4,8 @@ use super::mangohud::mangohud_row;
 use crate::backend;
 use crate::i18n::tr;
 use crate::state::{
-    AppState, CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar,
-    USE_MONITOR_REFRESH_RATE,
+    AppState, Client, CommandKey, InputProperties, PresentationMode, Renderer, SwapInterval,
+    TitleBar, USE_MONITOR_REFRESH_RATE,
 };
 use adw::prelude::*;
 
@@ -87,50 +87,62 @@ pub fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
     group
 }
 
-pub fn input_group(state: &AppState) -> adw::PreferencesGroup {
-    let title_bar_row = choice_row::<TitleBar>(state, "title-bar", tr!("Title bar"));
+pub fn input_group(state: &AppState, client: Client) -> adw::PreferencesGroup {
+    let input = InputProperties::of(client);
+
+    let title_bar_row = choice_row::<TitleBar>(state, input.title_bar, tr!("Title bar"));
     title_bar_row.set_subtitle(tr!("Mac-style shows Roblox's menus inside the title bar."));
 
-    let menu_bar_row = switch_row(state, "show-menu-bar", tr!("Show Roblox's menus"));
+    let menu_bar_row = switch_row(state, input.show_menu_bar, tr!("Show Roblox's menus"));
     menu_bar_row.set_subtitle(tr!(
         "The Roblox, Edit and Window menus. Their shortcuts keep working when hidden."
     ));
 
-    let command_key_row = choice_row::<CommandKey>(state, "command-key", tr!("Command key"));
+    let command_key_row = choice_row::<CommandKey>(state, input.command_key, tr!("Command key"));
     command_key_row.set_subtitle(tr!("The key Roblox sees as ⌘ Command."));
 
     let ctrl_for_edit_shortcuts_row = switch_row(
         state,
-        "ctrl-for-edit-shortcuts",
+        input.ctrl_for_edit_shortcuts,
         tr!("Ctrl for editing shortcuts"),
     );
     ctrl_for_edit_shortcuts_row.set_subtitle(tr!(
         "Ctrl+A, C, V, X, Y and Z act as their ⌘ Command versions."
     ));
 
-    let plain_ctrl_click_row = switch_row(state, "plain-ctrl-click", tr!("Plain Ctrl+click"));
+    let plain_ctrl_click_row = switch_row(state, input.plain_ctrl_click, tr!("Plain Ctrl+click"));
     plain_ctrl_click_row.set_subtitle(tr!(
         "Treat Ctrl+left click as a left click instead of a right click."
     ));
 
     state
-        .bind_property("command-key", &ctrl_for_edit_shortcuts_row, "sensitive")
+        .bind_property(input.command_key, &ctrl_for_edit_shortcuts_row, "sensitive")
         .transform_to(|_, command_key: CommandKey| Some(command_key != CommandKey::Ctrl))
         .sync_create()
         .build();
 
     let group = adw::PreferencesGroup::builder()
         .title(tr!("Input &amp; windows"))
-        .description(tr!("Rosemary options for the keyboard, mouse and window."))
+        .description(match client {
+            Client::Player => tr!("Rosemary options for Roblox's keyboard, mouse and window. \
+                 Studio has its own in the Studio tab."),
+            Client::Studio => {
+                tr!("Rosemary options for Roblox Studio's keyboard, mouse and window.")
+            }
+        })
         .build();
     group.add(&title_bar_row);
     group.add(&menu_bar_row);
     group.add(&command_key_row);
     group.add(&ctrl_for_edit_shortcuts_row);
     group.add(&plain_ctrl_click_row);
-    group.add(&web_window_row(state));
-    group.add(&web_compositing_row(state));
-    if let Some(controller_access_row) = controller_access_row() {
+    if client == Client::Player {
+        group.add(&web_window_row(state));
+    }
+    group.add(&web_compositing_row(state, input.web_compositing));
+    if client == Client::Player
+        && let Some(controller_access_row) = controller_access_row()
+    {
         group.add(&controller_access_row);
     }
 
@@ -153,8 +165,8 @@ fn web_window_row(state: &AppState) -> adw::SwitchRow {
     row
 }
 
-fn web_compositing_row(state: &AppState) -> adw::SwitchRow {
-    let row = switch_row(state, "web-compositing", tr!("Force web page compositing"));
+fn web_compositing_row(state: &AppState, property: &str) -> adw::SwitchRow {
+    let row = switch_row(state, property, tr!("Force web page compositing"));
     row.set_subtitle(tr!("Try this if Roblox's web pages are blank or flicker."));
     row
 }
