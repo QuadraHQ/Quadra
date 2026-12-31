@@ -36,43 +36,6 @@ Options:
 - `--version TAG`: install a specific release, such as `v0.55.0`
 - `--uninstall`: remove Quadra but keep its data and your Roblox sign-in; add `--purge` to delete those too
 
-## Build instructions
-
-### Prerequisites:
-
-- Git
-- Rust 1.88+
-- GTK4 and libadwaita
-
-### Fetch source:
-
-```
-git clone https://github.com/QuadraHQ/quadra && cd quadra
-```
-
-### Build directly from source:
-
-```
-cargo build
-```
-
-### Build Flatpak:
-
-Requirements:
-- flatpak-builder
-
-```
-cd build/flatpak && flatpak-builder --force-clean --user --install-deps-from=flathub --repo=repo --install build-dir org.quadrahq.Quadra.yml
-```
-
-### Build AppImage:
-
-```
-./build/appimage/build.sh
-```
-
-The AppImage is written to `build/appimage/Quadra-<arch>.AppImage`, where `<arch>` is `x86_64` or `aarch64`.
-
 ### Nix:
 
 Try it without installing:
@@ -140,6 +103,44 @@ Add to packages:
 (packages (append (list
 	  quadra) %base-packages))
 ```
+
+## Build instructions
+
+### Prerequisites:
+
+- Git
+- Rust 1.88+
+- GTK4 and libadwaita
+
+### Fetch source:
+
+```
+git clone https://github.com/QuadraHQ/quadra && cd quadra
+```
+
+### Build directly from source:
+
+```
+cargo build
+```
+
+### Build Flatpak:
+
+Requirements:
+- flatpak-builder
+
+```
+cd build/flatpak && flatpak-builder --force-clean --user --install-deps-from=flathub --repo=repo --install build-dir org.quadrahq.Quadra.yml
+```
+
+### Build AppImage:
+
+```
+./build/appimage/build.sh
+```
+
+The AppImage is written to `build/appimage/Quadra-<arch>.AppImage`, where `<arch>` is `x86_64` or `aarch64`.
+
 
 ## Relevant directories
 
