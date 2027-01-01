@@ -18,6 +18,10 @@ msgid "Start Roblox Studio without opening Quadra, following a link or opening a
 msgstr "Uruchom Roblox Studio bez otwierania Quadry, korzystając z linku lub otwierając plik miejsca, jeśli został podany"
 
 #: src/command_line.rs
+msgid "Connect an MCP client to the open Roblox Studio over standard input and output"
+msgstr ""
+
+#: src/command_line.rs
 msgid "Print the hardware and driver details useful for bug reports, then exit"
 msgstr "Wyświetl informacje o sprzęcie i sterownikach przydatne do zgłaszania błędów, a następnie zamknij program"
 
@@ -582,6 +586,7 @@ msgid "Updating the Darwin base to {newer_release}"
 msgstr ""
 
 #: src/backend/prefix.rs
+#: src/backend.rs
 msgid "Couldn't start {rosemary}"
 msgstr ""
 
@@ -951,6 +956,10 @@ msgid "The runner chosen for Studio can't be found. Choose another one in Settin
 msgstr ""
 
 #: src/backend.rs
+msgid "Roblox Studio isn't installed, or is too old to have an MCP server. Open it in Quadra to install or update it."
+msgstr ""
+
+#: src/backend.rs
 msgid "{executable} isn't an executable file, so it can't be used as a runner."
 msgstr ""
 
@@ -1175,6 +1184,8 @@ msgid "None"
 msgstr ""
 
 #: src/pages/settings/butter_access.rs
+#: src/pages/settings/kernel_module_access.rs
+#: src/pages/settings/studio_mcp.rs
 msgid "Show how"
 msgstr ""
 
@@ -1280,6 +1291,7 @@ msgid "Save to file…"
 msgstr ""
 
 #: src/pages/settings/custom_flags/transfer.rs
+#: src/pages/settings/studio_mcp.rs
 msgid "Copy"
 msgstr ""
 
@@ -1528,6 +1540,22 @@ msgstr ""
 
 #: src/pages/settings/interface.rs
 msgid "Couldn't open the terminal interface: {error}"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Run Roblox without emulation"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Rosemary's kernel module is loaded, but Quadra runs as a Flatpak and can only use it once you allow it."
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Let Quadra use Rosemary's kernel module"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Run this in a terminal to let Quadra and Roblox use your devices, including the kernel module, then restart Quadra:"
 msgstr ""
 
 #: src/pages/settings/launch_wrapper.rs
@@ -2418,6 +2446,22 @@ msgstr ""
 
 #: src/pages/settings/studio.rs
 msgid "These settings apply to Roblox Studio only. Everything else is shared."
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "MCP server"
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "Lets AI tools such as Claude Code and Cursor work in your open Studio."
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "Connect an AI tool to Studio"
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "In Studio, open Assistant, choose Manage MCP Servers from its … menu and turn on Enable Studio as MCP server. Then add this to your AI tool's MCP configuration and restart it:"
 msgstr ""
 
 #: src/pages/settings/support.rs
@@ -3465,6 +3509,10 @@ msgid "roblox studio"
 msgstr ""
 
 #: src/tui/sections.rs
+msgid "mcp server command"
+msgstr ""
+
+#: src/tui/sections.rs
 msgid "launch wrapper"
 msgstr ""
 
@@ -3649,15 +3697,15 @@ msgid "Close Roblox"
 msgstr ""
 
 #: src/components/command_dialog.rs
+#: src/pages/settings/mangohud.rs
+msgid "Copy command"
+msgstr ""
+
+#: src/components/command_dialog.rs
 #: src/components/error_dialog.rs
 #: src/pages/settings/custom_flags/transfer.rs
 #: src/pages/settings/mangohud.rs
 msgid "Close"
-msgstr ""
-
-#: src/components/command_dialog.rs
-#: src/pages/settings/mangohud.rs
-msgid "Copy command"
 msgstr ""
 
 #: src/components/confirm_dialog.rs
