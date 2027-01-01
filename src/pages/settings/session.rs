@@ -51,7 +51,7 @@ pub fn playing_group(state: &AppState) -> adw::PreferencesGroup {
         tr!("Says which city your server is in, through ipinfo.io"),
         tr!(
             "Looks up where your server is through ipinfo.io and shows a notification. \
-             ipinfo.io is sent the server's address and sees your own"
+             ipinfo.io is sent the server's IP address and also sees yours"
         ),
     );
 
