@@ -28,7 +28,10 @@ pub fn sign_out(state: &AppState) {
         return;
     }
 
-    let failed = remove_sessions(files_used_by_roblox(state));
+    let failed = remove_sessions(files_of_every_runtime(
+        files_in_selected_prefix(state),
+        own_file_of_tetra(),
+    ));
     if !failed.is_empty() {
         state.report_error(&tr!(
             "Couldn't sign out:\n{value}",
@@ -76,10 +79,15 @@ fn files_used_by_roblox(state: &AppState) -> Vec<PathBuf> {
     )
 }
 
-fn files_used_with(runtime: Runtime, mut shared: Vec<PathBuf>, own: PathBuf) -> Vec<PathBuf> {
-    if runtime == Runtime::Tetra {
-        shared.push(own);
+fn files_used_with(runtime: Runtime, shared: Vec<PathBuf>, own: PathBuf) -> Vec<PathBuf> {
+    match runtime {
+        Runtime::Rosemary => shared,
+        Runtime::Tetra => files_of_every_runtime(shared, own),
     }
+}
+
+fn files_of_every_runtime(mut shared: Vec<PathBuf>, own: PathBuf) -> Vec<PathBuf> {
+    shared.push(own);
     shared
 }
 
@@ -178,7 +186,7 @@ mod tests {
     }
 
     #[test]
-    fn signing_out_of_tetra_leaves_no_session_it_could_use() {
+    fn signing_out_leaves_no_session_any_roblox_could_use() {
         let root = std::env::temp_dir().join(format!("quadra-sign-out-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).unwrap();
@@ -188,11 +196,16 @@ mod tests {
         }
         let shared = vec![first, second];
 
-        let with_rosemary = files_used_with(Runtime::Rosemary, shared.clone(), own.clone());
-        assert_eq!(with_rosemary, shared);
-        let with_tetra = files_used_with(Runtime::Tetra, shared, own);
-        assert!(remove_sessions(with_tetra).is_empty());
+        assert!(remove_sessions(files_of_every_runtime(shared, own)).is_empty());
         assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_sign_in_only_tetra_has_does_not_count_for_rosemary() {
+        let (shared, own) = (vec![PathBuf::from("shared")], PathBuf::from("own"));
+        let used = |runtime| files_used_with(runtime, shared.clone(), own.clone());
+        assert!(!used(Runtime::Rosemary).contains(&own));
+        assert!(used(Runtime::Tetra).contains(&own));
     }
 }
