@@ -1,4 +1,6 @@
-use super::{AppState, RobloxSetting, Runtime, SettingValue, USE_MONITOR_REFRESH_RATE};
+use super::{
+    AppState, RobloxSetting, RobloxSettings, Runtime, SettingValue, USE_MONITOR_REFRESH_RATE,
+};
 
 pub const ROBLOX_FRAME_RATE: RobloxSetting = RobloxSetting::integer("FramerateCap");
 const ROBLOX_DEFAULT_FRAME_RATE: i64 = -1;
@@ -67,14 +69,25 @@ impl AppState {
     }
 
     pub fn fps_limit_can_be_changed(&self) -> bool {
-        let is_known = self.runtime() == Runtime::Tetra || self.roblox_frame_rate().is_some();
-        is_known && !self.running()
+        let can_be_saved = self.runtime() == Runtime::Tetra
+            || self.roblox_settings() == RobloxSettings::NotCreated
+            || self.roblox_frame_rate().is_some();
+        can_be_saved && !self.running()
+    }
+
+    pub fn frame_rate_roblox_awaits(&self) -> Option<i64> {
+        let can_be_given =
+            self.roblox_awaits_fps_limit() && self.roblox_frame_rate().is_some() && !self.running();
+        FpsLimit::of(self.refresh_rate(), None)
+            .roblox_frame_rate()
+            .filter(|_| can_be_given)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
 
     #[test]
     fn reads_what_was_typed_and_takes_nothing_as_the_default() {
@@ -83,6 +96,24 @@ mod tests {
         for text in ["0", "-1", "+60", "fast", "60.5", "2147483648"] {
             assert_eq!(FpsLimit::from_text(text), None, "{text}");
         }
+    }
+
+    #[test]
+    fn a_limit_chosen_before_the_first_game_waits_for_roblox() {
+        let state = AppState::default();
+        assert!(state.fps_limit_can_be_changed());
+        state.set_refresh_rate(144_u32);
+        state.set_roblox_awaits_fps_limit(true);
+        assert_eq!(state.fps_limit(), FpsLimit::At(144));
+        assert_eq!(state.frame_rate_roblox_awaits(), None);
+
+        state.set_roblox_settings(RobloxSettings::Found(BTreeMap::from([(
+            (ROBLOX_FRAME_RATE.name.to_owned(), ROBLOX_FRAME_RATE.kind),
+            SettingValue::Integer(ROBLOX_DEFAULT_FRAME_RATE),
+        )])));
+        assert_eq!(state.frame_rate_roblox_awaits(), Some(144));
+        state.set_roblox_awaits_fps_limit(false);
+        assert_eq!(state.frame_rate_roblox_awaits(), None);
     }
 
     #[test]

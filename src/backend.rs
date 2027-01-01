@@ -86,8 +86,8 @@ pub const TETRA_SUPPORTS_VR: bool = cfg!(target_arch = "x86_64");
 
 use crate::state::{
     AppState, Client, FpsLimit, Interface, NextGame, PreferredPackage, QUADRA_PREFIX,
-    QUADRA_RUNNER, ROBLOX_FRAME_RATE, Regions, Runtime, SAME_RUNNER_AS_PLAYER, Session,
-    SettingValue,
+    QUADRA_RUNNER, ROBLOX_FRAME_RATE, Regions, RobloxSettings, Runtime, SAME_RUNNER_AS_PLAYER,
+    Session, SettingValue,
 };
 use crate::utils::{is_executable_file, is_running_in_flatpak};
 use anyhow::{Context, ensure};
@@ -836,6 +836,11 @@ pub fn set_fps_limit(state: &AppState, limit: FpsLimit) {
     };
     if state.runtime() == Runtime::Tetra {
         state.set_refresh_rate(refresh_rate);
+        return;
+    }
+    if state.roblox_settings() == RobloxSettings::NotCreated {
+        state.set_refresh_rate(refresh_rate);
+        state.set_roblox_awaits_fps_limit(limit != FpsLimit::Default);
         return;
     }
     change_roblox_setting(state, ROBLOX_FRAME_RATE, SettingValue::Integer(frame_rate));

@@ -1,5 +1,6 @@
 mod clients;
 mod footer;
+mod frame_rate;
 mod tour;
 mod welcome;
 
@@ -7,9 +8,10 @@ use crate::backend;
 use crate::components::place_bar::Place;
 use crate::components::window_buttons::{Side, window_buttons};
 use crate::i18n::tr;
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use clients::ClientsToInstall;
 use footer::Footer;
+use frame_rate::FrameRate;
 use gtk::glib;
 use gtk::prelude::*;
 use std::cell::Cell;
@@ -23,16 +25,18 @@ const PROPERTIES_THAT_DECIDE_NEXT: [&str; 3] = ["busy", "roblox-installed", "stu
 enum Step {
     Welcome,
     Clients,
+    FrameRate,
     Tour,
 }
 
 impl Step {
-    const ALL: [Self; 3] = [Self::Welcome, Self::Clients, Self::Tour];
+    const ALL: [Self; 4] = [Self::Welcome, Self::Clients, Self::FrameRate, Self::Tour];
 
     fn name(self) -> &'static str {
         match self {
             Self::Welcome => "welcome",
             Self::Clients => "clients",
+            Self::FrameRate => "frame-rate",
             Self::Tour => "tour",
         }
     }
@@ -58,6 +62,7 @@ struct Onboarding {
     step: Cell<Step>,
     pages: gtk::Stack,
     clients: ClientsToInstall,
+    frame_rate: FrameRate,
     footer: Footer,
 }
 
@@ -67,12 +72,14 @@ pub fn onboarding_page(
     places: &[Place],
 ) -> gtk::Box {
     let clients = ClientsToInstall::new(state);
+    let frame_rate = FrameRate::new(state);
     let pages = gtk::Stack::builder()
         .transition_type(gtk::StackTransitionType::SlideLeftRight)
         .vexpand(true)
         .build();
     pages.add_named(&step_page(&welcome::welcome()), Some(Step::Welcome.name()));
     pages.add_named(&step_page(&clients.widget), Some(Step::Clients.name()));
+    pages.add_named(&step_page(&frame_rate.widget), Some(Step::FrameRate.name()));
     pages.add_named(&step_page(&tour::tour(places)), Some(Step::Tour.name()));
 
     let onboarding = Rc::new(Onboarding {
@@ -80,6 +87,7 @@ pub fn onboarding_page(
         step: Cell::new(Step::Welcome),
         pages,
         clients,
+        frame_rate,
         footer: Footer::new(state),
     });
     onboarding.connect();
@@ -140,7 +148,7 @@ impl Onboarding {
             #[weak(rename_to = onboarding)]
             self,
             move |_| {
-                if let Some(previous) = onboarding.step.get().previous() {
+                if let Some(previous) = onboarding.previous_step() {
                     onboarding.show(previous);
                 }
             }
@@ -177,7 +185,7 @@ impl Onboarding {
         match step {
             Step::Welcome => tr!("Get started"),
             Step::Clients if self.will_install() => tr!("Install"),
-            Step::Clients => tr!("Continue"),
+            Step::Clients | Step::FrameRate => tr!("Continue"),
             Step::Tour => tr!("Done"),
         }
     }
@@ -186,14 +194,31 @@ impl Onboarding {
         !self.state.busy() && !self.clients.missing(&self.state).is_empty()
     }
 
+    fn is_needed(&self, step: Step) -> bool {
+        step != Step::FrameRate || self.clients.includes(Client::Player)
+    }
+
+    fn next_step(&self) -> Option<Step> {
+        std::iter::successors(self.step.get().next(), |step| step.next())
+            .find(|&step| self.is_needed(step))
+    }
+
+    fn previous_step(&self) -> Option<Step> {
+        std::iter::successors(self.step.get().previous(), |step| step.previous())
+            .find(|&step| self.is_needed(step))
+    }
+
     fn go_on(&self) {
         let step = self.step.get();
+        if step == Step::FrameRate && !self.frame_rate.is_valid() {
+            return;
+        }
         if step == Step::Clients && self.will_install() {
             let missing = self.clients.missing(&self.state);
             self.state.set_selected_client(missing[0]);
             backend::install_all(&self.state, missing);
         }
-        match step.next() {
+        match self.next_step() {
             Some(next) => self.show(next),
             None => self.state.set_onboarded(true),
         }
@@ -208,7 +233,8 @@ mod tests {
     fn the_steps_lead_from_the_welcome_to_the_tour_and_back() {
         assert_eq!(Step::Welcome.previous(), None);
         assert_eq!(Step::Welcome.next(), Some(Step::Clients));
-        assert_eq!(Step::Tour.previous(), Some(Step::Clients));
+        assert_eq!(Step::Clients.next(), Some(Step::FrameRate));
+        assert_eq!(Step::Tour.previous(), Some(Step::FrameRate));
         assert_eq!(Step::Tour.next(), None);
     }
 }

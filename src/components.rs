@@ -18,6 +18,7 @@ pub mod fast_flag_allowlist;
 pub mod field_row;
 pub mod file_row;
 pub mod finder;
+pub mod fps_limit_entry;
 pub mod game_names;
 pub mod grid_backdrop;
 pub mod icon;

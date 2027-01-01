@@ -2,7 +2,9 @@ mod document;
 
 use super::prefix;
 use crate::i18n::tr;
-use crate::state::{AppState, RobloxSetting, RobloxSettings, SettingKind, SettingValue};
+use crate::state::{
+    AppState, ROBLOX_FRAME_RATE, RobloxSetting, RobloxSettings, SettingKind, SettingValue,
+};
 use anyhow::{Context, bail};
 use document::Property;
 use std::collections::BTreeMap;
@@ -18,6 +20,14 @@ const FILE_NAME_END: &str = ".xml";
 const UNFINISHED_EXTENSION: &str = "xml.partial";
 
 pub fn refresh(state: &AppState) {
+    read_from_file(state);
+    if let Some(frame_rate) = state.frame_rate_roblox_awaits() {
+        state.set_roblox_awaits_fps_limit(false);
+        change(state, ROBLOX_FRAME_RATE, SettingValue::Integer(frame_rate));
+    }
+}
+
+fn read_from_file(state: &AppState) {
     let settings = prefix::location_of(&state.prefix())
         .and_then(|prefix_directory| settings_file(&prefix_directory))
         .map_or(RobloxSettings::NotCreated, |file| load(&file));
@@ -28,7 +38,7 @@ pub fn refresh(state: &AppState) {
 
 pub fn change(state: &AppState, setting: RobloxSetting, value: SettingValue) {
     let changed = try_change(state, setting, value);
-    refresh(state);
+    read_from_file(state);
     if let Err(error) = changed {
         state.notify_roblox_settings();
         state.report_error(&format!("{error:#}"));

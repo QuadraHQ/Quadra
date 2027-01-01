@@ -27,6 +27,12 @@ impl ClientsToInstall {
         Self { widget, rows }
     }
 
+    pub fn includes(&self, client: Client) -> bool {
+        self.rows
+            .iter()
+            .any(|(listed, row)| *listed == client && row.is_active())
+    }
+
     pub fn missing(&self, state: &AppState) -> Vec<Client> {
         self.rows
             .iter()

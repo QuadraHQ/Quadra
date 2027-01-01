@@ -18,7 +18,11 @@ impl Footer {
         let back = text_button(tr!("Back"));
         let skip = text_button(tr!("Skip setup"));
         let next = text_button(tr!("Get started"));
-        next.set_css_classes(&["main-action", "suggested-action"]);
+        next.add_css_class("suggested-action");
+        let same_size = gtk::SizeGroup::new(gtk::SizeGroupMode::Both);
+        for button in [&back, &skip, &next] {
+            same_size.add_widget(button);
+        }
 
         let buttons = gtk::Box::builder().spacing(10).build();
         buttons.append(&back);

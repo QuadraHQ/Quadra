@@ -1259,6 +1259,40 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
+#: src/components/fps_limit_entry.rs
+#: src/pages/onboarding/frame_rate.rs
+#: src/pages/settings/fps_limit.rs
+msgid "FPS limit"
+msgstr ""
+
+#: src/components/fps_limit_entry.rs
+msgid "Different"
+msgstr ""
+
+#: src/components/fps_limit_entry.rs
+#: src/pages/settings/fast_flags.rs
+#: src/pages/settings/roblox_settings/choices.rs
+#: src/state/mods.rs
+#: src/state/rosemary_options.rs
+msgid "Default"
+msgstr ""
+
+#: src/components/fps_limit_entry.rs
+msgid "Empty follows your monitor"
+msgstr ""
+
+#: src/components/fps_limit_entry.rs
+msgid "Close Roblox to change this"
+msgstr ""
+
+#: src/components/fps_limit_entry.rs
+msgid "Takes full effect after you play once"
+msgstr ""
+
+#: src/components/fps_limit_entry.rs
+msgid "Sets Roblox and Rosemary together"
+msgstr ""
+
 #: src/components/game_names.rs
 msgid "Place {id}"
 msgstr ""
@@ -1538,6 +1572,14 @@ msgstr ""
 msgid "Get started"
 msgstr ""
 
+#: src/pages/onboarding/frame_rate.rs
+msgid "Set an FPS limit"
+msgstr ""
+
+#: src/pages/onboarding/frame_rate.rs
+msgid "Choose how many frames per second Roblox may draw. Your monitor's refresh rate is a good choice. Leave it empty for the default. You can change it later in Settings."
+msgstr ""
+
 #: src/pages/onboarding/mod.rs
 #: src/pages/settings/rosemary/prefixes.rs
 #: src/pages/settings/rosemary/runtime.rs
@@ -1802,14 +1844,6 @@ msgid "{found} Run this in a terminal to allow it, then restart Quadra:"
 msgstr ""
 
 #: src/pages/settings/fast_flags.rs
-#: src/pages/settings/fps_limit.rs
-#: src/pages/settings/roblox_settings/choices.rs
-#: src/state/mods.rs
-#: src/state/rosemary_options.rs
-msgid "Default"
-msgstr ""
-
-#: src/pages/settings/fast_flags.rs
 msgid "On"
 msgstr ""
 
@@ -1827,30 +1861,6 @@ msgstr ""
 
 #: src/pages/settings/fast_flags.rs
 msgid "Enter a whole number, or leave it empty for the default"
-msgstr ""
-
-#: src/pages/settings/fps_limit.rs
-msgid "FPS limit"
-msgstr ""
-
-#: src/pages/settings/fps_limit.rs
-msgid "Different"
-msgstr ""
-
-#: src/pages/settings/fps_limit.rs
-msgid "Empty follows your monitor"
-msgstr ""
-
-#: src/pages/settings/fps_limit.rs
-msgid "Play once to set Roblox and Rosemary together"
-msgstr ""
-
-#: src/pages/settings/fps_limit.rs
-msgid "Close Roblox to change this"
-msgstr ""
-
-#: src/pages/settings/fps_limit.rs
-msgid "Sets Roblox and Rosemary together"
 msgstr ""
 
 #: src/pages/settings/game_tabs.rs

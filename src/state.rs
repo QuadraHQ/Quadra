@@ -226,6 +226,7 @@ mod imp {
         }
         saved {
             onboarded: bool = true,
+            roblox_awaits_fps_limit: bool,
             tetra_vr: bool,
             run_in_background: bool,
             discord_rich_presence: bool,
