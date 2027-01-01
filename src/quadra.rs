@@ -127,6 +127,16 @@ impl Quadra {
         }
     }
 
+    pub fn join_link(&self, link: String) {
+        if self.state.is_running(Client::Player) {
+            if let Err(error) = backend::hand_to_running_roblox(Client::Player, &link) {
+                self.state.report_error(&format!("{error:#}"));
+            }
+            return;
+        }
+        self.launch_directly(LaunchRequest::Roblox { link: Some(link) });
+    }
+
     pub fn launch_directly(&self, request: LaunchRequest) {
         if backend::finish_sign_in(&self.state, &request) {
             return;

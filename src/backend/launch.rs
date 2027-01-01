@@ -2,7 +2,8 @@ use super::launch_request::StudioTarget;
 use super::runners::Runner;
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    cpu_limit, fast_flags, gpus, live_log, mods, paths, prefix, release_channel, roblox, telemetry,
+    cpu_limit, fast_flags, gpus, live_log, mods, overlay, paths, prefix, release_channel, roblox,
+    telemetry,
 };
 use crate::i18n::tr;
 use crate::state::{
@@ -17,9 +18,12 @@ use nix::sys::signal::{Signal, killpg, raise};
 use nix::unistd::{Pid, getppid};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::env;
 use std::ffi::OsString;
 use std::fs::{self, File};
-use std::io::Write;
+use std::io::{self, Write};
+use std::os::unix::fs::MetadataExt;
+use std::os::unix::net::UnixDatagram;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -28,6 +32,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 const FORCE_STOP_DELAY: Duration = Duration::from_secs(10);
+const LINK_DELIVERY_TIMEOUT: Duration = Duration::from_secs(10);
 const PROTOCOL_STRING_ARGUMENT: &str = "-protocolString";
 const VULKAN_DRIVERS_VARIABLE: &str = "VK_DRIVER_FILES";
 const GIO_MODULES_VARIABLE: &str = "GIO_EXTRA_MODULES";
@@ -55,16 +60,20 @@ pub fn start_roblox(
 
     let mut command = rosemary_command(state, Client::Player, &runner.executable)?;
     command.arg(roblox::app_path(Client::Player));
-    if let Some(launch_uri) = launch_uri {
-        command.args([PROTOCOL_STRING_ARGUMENT, launch_uri]);
-    }
     command.envs(rosemary_environment(state, Client::Player));
     let web_window = state
         .web_window()
         .then(|| WebWindow::for_prefix(prefix::directory_for(&state.prefix()).as_deref()))
         .flatten();
 
-    run(state, Client::Player, runner, command, web_window)
+    run(
+        state,
+        Client::Player,
+        runner,
+        command,
+        web_window,
+        launch_uri.map(str::to_owned),
+    )
 }
 
 pub fn start_studio(
@@ -79,7 +88,7 @@ pub fn start_studio(
         .args(studio_arguments(state, target))
         .envs(rosemary_environment(state, Client::Studio));
 
-    run(state, Client::Studio, runner, command, None)
+    run(state, Client::Studio, runner, command, None, None)
 }
 
 pub fn studio_mcp_command(state: &AppState, rosemary: &Path) -> Command {
@@ -98,6 +107,7 @@ fn run(
     runner: &Runner,
     mut command: Command,
     web_window: Option<WebWindow>,
+    pending_link: Option<String>,
 ) -> anyhow::Result<()> {
     fs::create_dir_all(paths::logs_directory())?;
     let log_path = paths::log_file(client);
@@ -121,17 +131,43 @@ fn run(
             get_program = command.get_program().display()
         )
     })?;
+    let process_group = child.id() as i32;
+    let prefix_directory = prefix::directory_for(&state.prefix());
     RUNNING_ROBLOX.with_borrow_mut(|running_roblox| {
         running_roblox.insert(
             client,
             RunningRoblox {
-                process_group: child.id() as i32,
+                process_group,
                 rosemary: runner.executable.clone(),
-                prefix_directory: prefix::directory_for(&state.prefix()),
+                prefix_directory: prefix_directory.clone(),
             },
         )
     });
     state.set_session(client, Session::Opening);
+    if client == Client::Player
+        && let Err(error) = overlay::start(state)
+    {
+        state.report_error(&format!("Couldn't start the overlay: {error:#}"));
+    }
+    if let Some(link) = pending_link {
+        let (error_sender, error_receiver) = async_channel::bounded(1);
+        std::thread::spawn(move || {
+            if let Err(error) = send_link_to_process_group(
+                process_group,
+                prefix_directory.as_deref(),
+                &link,
+                LINK_DELIVERY_TIMEOUT,
+            ) {
+                let _ = error_sender.send_blocking(format!("{error:#}"));
+            }
+        });
+        let state = state.clone();
+        glib::spawn_future_local(async move {
+            if let Ok(error) = error_receiver.recv().await {
+                state.report_error(&format!("Couldn't pass the link to Roblox: {error}"));
+            }
+        });
+    }
 
     let roblox_exited = Arc::new(AtomicBool::new(false));
     live_log::follow(state, client, log_reader, roblox_exited.clone());
@@ -150,6 +186,7 @@ fn run(
         RUNNING_ROBLOX.with_borrow_mut(|running_roblox| running_roblox.remove(&client));
         let crashed = !exited_cleanly && state.session(client) != Session::Stopping;
         if client == Client::Player {
+            overlay::stop();
             state.set_playtime_seconds(state.playtime_seconds() + started_at.elapsed().as_secs());
             report_mods_set_aside(&state, crashed);
         }
@@ -202,38 +239,119 @@ pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> 
         let running_roblox = running_roblox
             .get(&client)
             .with_context(|| tr!("{name} isn't running.", name = client.name()))?;
-        let mut handover = second_launch(
-            &running_roblox.rosemary,
-            &roblox::app_path(client),
+        send_link_to_process_group(
+            running_roblox.process_group,
             running_roblox.prefix_directory.as_deref(),
             link,
-        );
-        let mut handover = handover
-            .spawn()
-            .context(tr!("Couldn't pass the sign-in to Roblox"))?;
-        std::thread::spawn(move || handover.wait());
-        Ok(())
+            Duration::ZERO,
+        )
+        .context("Couldn't pass the link to Roblox")
     })
 }
 
-fn second_launch(
-    rosemary: &Path,
-    app: &Path,
+fn send_link_to_process_group(
+    process_group: i32,
     prefix_directory: Option<&Path>,
     link: &str,
-) -> Command {
-    let mut command = Command::new(rosemary);
-    command
-        .arg(app)
-        .arg(link)
-        .env_remove(GIO_MODULES_VARIABLE)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    if let Some(prefix_directory) = prefix_directory {
-        command.env("ROSEMARY_PREFIX", prefix_directory);
+    timeout: Duration,
+) -> anyhow::Result<()> {
+    let prefix_directory = prefix_directory.context("Roblox has no prefix directory")?;
+    let runtime_directory = rosemary_runtime_directory(prefix_directory)?;
+    let message = mailbox_open_message(link);
+    let deadline = Instant::now() + timeout;
+    loop {
+        let mut last_error = None;
+        for pid in process_group_pids(process_group) {
+            let path = mailbox_path(&runtime_directory, prefix_directory, pid)?;
+            match send_mailbox_message(&path, &message) {
+                Ok(()) => return Ok(()),
+                Err(error) => last_error = Some(error),
+            }
+        }
+        if Instant::now() >= deadline {
+            return Err(last_error
+                .unwrap_or_else(|| io::Error::from(io::ErrorKind::NotFound))
+                .into());
+        }
+        std::thread::sleep(Duration::from_millis(50));
     }
-    command
+}
+
+fn rosemary_runtime_directory(prefix_directory: &Path) -> io::Result<PathBuf> {
+    if let Some(runtime_directory) = env::var_os("XDG_RUNTIME_DIR") {
+        return Ok(PathBuf::from(runtime_directory).join("rosemary"));
+    }
+    let uid = fs::metadata(prefix_directory)?.uid();
+    Ok(PathBuf::from(format!("/tmp/rosemary-{uid}")))
+}
+
+fn mailbox_path(
+    runtime_directory: &Path,
+    prefix_directory: &Path,
+    pid: i32,
+) -> io::Result<PathBuf> {
+    let metadata = fs::metadata(prefix_directory)?;
+    let server_directory =
+        runtime_directory.join(format!("server-{:x}-{:x}", metadata.dev(), metadata.ino()));
+    Ok(server_directory.join("applications").join(pid.to_string()))
+}
+
+fn send_mailbox_message(path: &Path, message: &[u8]) -> io::Result<()> {
+    let socket = UnixDatagram::unbound()?;
+    socket.set_write_timeout(Some(Duration::from_secs(2)))?;
+    socket.send_to(message, path).map(|_| ())
+}
+
+fn process_group_pids(process_group: i32) -> Vec<i32> {
+    let Ok(entries) = fs::read_dir("/proc") else {
+        return Vec::new();
+    };
+    entries
+        .flatten()
+        .filter_map(|entry| {
+            let pid = entry.file_name().to_str()?.parse::<i32>().ok()?;
+            let stat = fs::read_to_string(entry.path().join("stat")).ok()?;
+            let mut fields = stat.rsplit_once(')')?.1.split_whitespace();
+            fields.next()?;
+            fields.next()?;
+            let pgrp = fields.next()?.parse::<i32>().ok()?;
+            (pgrp == process_group).then_some(pid)
+        })
+        .collect()
+}
+
+fn mailbox_open_message(link: &str) -> Vec<u8> {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+         <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \
+         \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
+         <plist version=\"1.0\">\n\
+         <dict>\n\
+         \t<key>event</key>\n\
+         \t<string>open</string>\n\
+         \t<key>urls</key>\n\
+         \t<array>\n\
+         \t\t<string>{}</string>\n\
+         \t</array>\n\
+         </dict>\n\
+         </plist>\n",
+        xml_escape(link)
+    )
+    .into_bytes()
+}
+
+fn xml_escape(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            '&' => escaped.push_str("&amp;"),
+            character if (character as u32) < 0x20 && !matches!(character, '\t' | '\n' | '\r') => {}
+            character => escaped.push(character),
+        }
+    }
+    escaped
 }
 
 pub fn stop_roblox(state: &AppState, client: Client) {
@@ -559,21 +677,54 @@ mod tests {
     }
 
     #[test]
-    fn a_link_for_running_roblox_launches_its_app_again_in_the_same_prefix() {
-        let command = second_launch(
-            Path::new("/rosemary"),
-            Path::new("/RobloxPlayer.app"),
-            Some(Path::new("/prefix")),
-            "roblox://single-sign-on/login",
-        );
+    fn mailbox_open_message_escapes_the_private_server_link() {
+        let link = "roblox://experiences/start?placeId=1&accessCode=secret";
+        let message = String::from_utf8(mailbox_open_message(link)).unwrap();
+
+        assert!(message.contains("<key>event</key>"));
+        assert!(message.contains("<string>open</string>"));
+        assert!(message.contains(&format!(
+            "<string>roblox://experiences/start?placeId=1&amp;accessCode=secret</string>"
+        )));
+        assert!(!message.contains("placeId=1&accessCode=secret"));
+    }
+
+    #[test]
+    fn mailbox_path_uses_the_prefix_server_and_application_pid() {
+        let root = std::env::temp_dir().join(format!("quadra-mailbox-path-{}", std::process::id()));
+        let prefix = root.join("prefix");
+        let runtime = root.join("runtime");
+        fs::create_dir_all(&prefix).unwrap();
+        fs::create_dir_all(&runtime).unwrap();
+        let metadata = fs::metadata(&prefix).unwrap();
+
+        let path = mailbox_path(&runtime, &prefix, 4242).unwrap();
 
         assert_eq!(
-            command.get_args().collect::<Vec<_>>(),
-            ["/RobloxPlayer.app", "roblox://single-sign-on/login"]
+            path,
+            runtime
+                .join(format!("server-{:x}-{:x}", metadata.dev(), metadata.ino()))
+                .join("applications")
+                .join("4242")
         );
-        assert!(command.get_envs().any(|(name, value)| {
-            name == "ROSEMARY_PREFIX" && value == Some("/prefix".as_ref())
-        }));
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn links_are_sent_to_the_application_mailbox_socket() {
+        let root = std::env::temp_dir().join(format!("quadra-mailbox-send-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let socket_path = root.join("application");
+        let receiver = UnixDatagram::bind(&socket_path).unwrap();
+        let link = "roblox://experiences/start?placeId=1&accessCode=secret";
+
+        send_mailbox_message(&socket_path, &mailbox_open_message(link)).unwrap();
+
+        let mut buffer = [0u8; 4096];
+        let bytes = receiver.recv(&mut buffer).unwrap();
+        let message = String::from_utf8_lossy(&buffer[..bytes]);
+        assert!(message.contains("placeId=1&amp;accessCode=secret"));
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]

@@ -26,7 +26,8 @@ nix = { version = "0.32.0", features = ["process", "signal", "sched", "ioctl", "
 ash = { version = "0.38", default-features = false, features = ["loaded"] }
 glow = "0.18.0"
 libloading = "0.9.1"
+quadra-overlay = { path = "overlay" }
 ratatui = "0.30.2"
 
 [workspace]
-members = ["web-window"]
+members = ["web-window", "overlay", "overlay-config"]
