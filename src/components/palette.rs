@@ -354,25 +354,38 @@ pub fn code(colors: ThreeColors) -> String {
 }
 
 pub fn from_code(text: &str) -> Option<ThreeColors> {
-    let mut found = text
+    let words: Vec<&str> = text
         .split(|character: char| !(character.is_ascii_alphanumeric() || character == '#'))
-        .filter_map(|word| {
-            let digits = word.trim_start_matches('#');
-            let is_marked = digits.len() < word.len();
-            let is_color = match digits.len() {
-                3 => is_marked,
-                6 => is_marked || digits.bytes().any(|digit| digit.is_ascii_digit()),
-                _ => false,
-            };
-            is_color
-                .then(|| Color::parse(&format!("#{digits}")))
-                .flatten()
-        });
+        .collect();
+    let has_unmarked_color = words.iter().any(|word| is_surely_a_color(word));
+    let mut found = words.into_iter().filter_map(|word| {
+        let digits = word.trim_start_matches('#');
+        let is_marked = digits.len() < word.len();
+        let is_color = match digits.len() {
+            3 => is_marked,
+            6 => is_marked || is_surely_a_color(word) || (has_unmarked_color && is_number(word)),
+            _ => false,
+        };
+        is_color
+            .then(|| Color::parse(&format!("#{digits}")))
+            .flatten()
+    });
     Some(ThreeColors {
         background: found.next()?,
         panels: found.next()?,
         accent: found.next()?,
     })
+}
+
+fn is_surely_a_color(word: &str) -> bool {
+    word.len() == 6
+        && word.bytes().all(|digit| digit.is_ascii_hexdigit())
+        && word.bytes().any(|digit| digit.is_ascii_digit())
+        && !is_number(word)
+}
+
+fn is_number(word: &str) -> bool {
+    word.bytes().all(|digit| digit.is_ascii_digit())
 }
 
 pub fn shuffled_at_random() -> ThreeColors {
@@ -577,9 +590,19 @@ mod tests {
             "#fff",
             "#0f1117-#1b1e2a-#a78b",
             "a decade of facade effect accede",
+            "orders 202406, 123456 and 000000",
         ] {
             assert_eq!(from_code(text), None, "{text}");
         }
+    }
+
+    #[test]
+    fn a_pasted_palette_may_have_colors_made_of_numbers_only() {
+        assert_eq!(
+            from_code("https://coolors.co/264653-2a9d8f-e9c46a"),
+            from_code("#264653-#2a9d8f-#e9c46a")
+        );
+        assert!(from_code("#264653-#2a9d8f-#e9c46a").is_some());
     }
 
     #[test]
