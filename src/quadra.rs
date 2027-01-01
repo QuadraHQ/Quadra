@@ -16,6 +16,7 @@ use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
 use crate::i18n::tr;
 use crate::pages::games::games_page;
+use crate::pages::onboarding::onboarding_page;
 use crate::pages::play::{
     PROPERTIES_THAT_DECIDE_BACKDROP, covers_the_background, play_page, shown_art,
 };
@@ -68,10 +69,17 @@ impl Page {
             Self::Theme => (tr!("Theme"), "preferences-desktop-appearance-symbolic"),
             Self::Settings => (tr!("Settings"), "emblem-system-symbolic"),
         };
+        let purpose = match self {
+            Self::Play => tr!("Open Roblox or Studio, or go back to a recent game"),
+            Self::Games => tr!("Rejoin a server, join by link and choose a region"),
+            Self::Theme => tr!("Change the colors, fonts and background"),
+            Self::Settings => tr!("Change graphics, controls, mods and more"),
+        };
         Place {
             name: self.name(),
             title,
             icon,
+            purpose,
         }
     }
 }
@@ -285,6 +293,32 @@ impl Quadra {
     }
 }
 
+fn show_onboarding_first(
+    state: &AppState,
+    window: &ApplicationWindow,
+    places: &[Place],
+    layers: &gtk::Overlay,
+    content: &gtk::Box,
+) {
+    if state.onboarded() {
+        return;
+    }
+    let onboarding = onboarding_page(state, window, places);
+    layers.add_overlay(&onboarding);
+    layers.set_measure_overlay(&onboarding, true);
+    content.set_visible(false);
+    state.connect_onboarded_notify(glib::clone!(
+        #[weak]
+        layers,
+        #[weak]
+        content,
+        move |_| {
+            content.set_visible(true);
+            layers.remove_overlay(&onboarding);
+        }
+    ));
+}
+
 struct Shell {
     window: ApplicationWindow,
     pages: ViewStack,
@@ -356,6 +390,7 @@ fn shell(app: &Application, state: &AppState) -> Shell {
     let layers = gtk::Overlay::builder().child(&scenery).build();
     layers.add_overlay(&content);
     layers.set_measure_overlay(&content, true);
+    show_onboarding_first(state, &window, &all, &layers, &content);
     fade.set_child(Some(&layers));
     window.set_content(Some(&fade));
 
@@ -519,7 +554,7 @@ fn open_finder_from(
         #[strong]
         places,
         move || {
-            if window.visible_dialog().is_none() {
+            if state.onboarded() && window.visible_dialog().is_none() {
                 show_finder(&window, &state, &places);
             }
         }

@@ -7,6 +7,7 @@ pub struct Place {
     pub name: &'static str,
     pub title: &'static str,
     pub icon: &'static str,
+    pub purpose: &'static str,
 }
 
 pub fn side_bar(places: &[Place], stack: &adw::ViewStack) -> gtk::Box {

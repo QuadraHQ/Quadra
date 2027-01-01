@@ -1155,6 +1155,7 @@ msgstr ""
 
 #: src/components/finder/mod.rs
 #: src/components/title_bar.rs
+#: src/pages/onboarding/tour.rs
 msgid "Search"
 msgstr ""
 
@@ -1398,6 +1399,76 @@ msgstr ""
 
 #: src/pages/games/time_since.rs
 msgid "yesterday, {clock}"
+msgstr ""
+
+#: src/pages/onboarding/clients.rs
+msgid "What do you want to use?"
+msgstr ""
+
+#: src/pages/onboarding/clients.rs
+msgid "Quadra downloads what you choose, and Rosemary, which runs it on Linux. You can add more later from the Play page."
+msgstr ""
+
+#: src/pages/onboarding/clients.rs
+msgid "Installed"
+msgstr ""
+
+#: src/pages/onboarding/clients.rs
+msgid "Play games"
+msgstr ""
+
+#: src/pages/onboarding/clients.rs
+msgid "Make games"
+msgstr ""
+
+#: src/pages/onboarding/footer.rs
+msgid "Back"
+msgstr ""
+
+#: src/pages/onboarding/footer.rs
+msgid "Skip setup"
+msgstr ""
+
+#: src/pages/onboarding/footer.rs
+#: src/pages/onboarding/mod.rs
+msgid "Get started"
+msgstr ""
+
+#: src/pages/onboarding/mod.rs
+#: src/pages/settings/rosemary/prefixes.rs
+#: src/pages/settings/rosemary/runtime.rs
+#: src/pages/settings/rosemary/version_status.rs
+#: src/pages/settings/rosemary/versions.rs
+msgid "Install"
+msgstr ""
+
+#: src/pages/onboarding/mod.rs
+msgid "Continue"
+msgstr ""
+
+#: src/pages/onboarding/mod.rs
+#: src/pages/theme/colors_group.rs
+msgid "Done"
+msgstr ""
+
+#: src/pages/onboarding/tour.rs
+msgid "Press Ctrl+K to find any game or setting"
+msgstr ""
+
+#: src/pages/onboarding/tour.rs
+msgid "Where to find things"
+msgstr ""
+
+#: src/pages/onboarding/tour.rs
+msgid "Quadra has four pages, and one search for all of them."
+msgstr ""
+
+#: src/pages/onboarding/welcome.rs
+msgid "Welcome to Quadra"
+msgstr ""
+
+#: src/pages/onboarding/welcome.rs
+msgid "Quadra runs Roblox and Roblox Studio on Linux. Setting it up takes a few clicks."
 msgstr ""
 
 #: src/pages/play/hero_buttons.rs
@@ -2320,13 +2391,6 @@ msgid "Create"
 msgstr ""
 
 #: src/pages/settings/rosemary/prefixes.rs
-#: src/pages/settings/rosemary/runtime.rs
-#: src/pages/settings/rosemary/version_status.rs
-#: src/pages/settings/rosemary/versions.rs
-msgid "Install"
-msgstr ""
-
-#: src/pages/settings/rosemary/prefixes.rs
 msgid "Repair"
 msgstr ""
 
@@ -2889,10 +2953,6 @@ msgid "Click a colour to change it. Quadra keeps the text easy to read."
 msgstr ""
 
 #: src/pages/theme/colors_group.rs
-msgid "Done"
-msgstr ""
-
-#: src/pages/theme/colors_group.rs
 msgid "Colour picker"
 msgstr ""
 
@@ -2999,6 +3059,22 @@ msgstr ""
 
 #: src/pages/theme/themes_group.rs
 msgid "Couldn't remove the theme: {error}"
+msgstr ""
+
+#: src/quadra.rs
+msgid "Open Roblox or Studio, or go back to a recent game"
+msgstr ""
+
+#: src/quadra.rs
+msgid "Rejoin a server, join by link and choose a region"
+msgstr ""
+
+#: src/quadra.rs
+msgid "Change the colors, fonts and background"
+msgstr ""
+
+#: src/quadra.rs
+msgid "Change graphics, controls, mods and more"
 msgstr ""
 
 #: src/state/client.rs

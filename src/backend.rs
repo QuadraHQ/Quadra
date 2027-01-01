@@ -235,6 +235,10 @@ fn update_darwin_base_before_launch(
 }
 
 pub fn install(state: &AppState, client: Client) {
+    install_all(state, vec![client]);
+}
+
+pub fn install_all(state: &AppState, clients: Vec<Client>) {
     let runner = selected_runner(state);
     let should_install_quadra_rosemary = runner
         .as_ref()
@@ -244,7 +248,10 @@ pub fn install(state: &AppState, client: Client) {
         .map(|runner| runner.executable);
     let prefix_without_darwin_base =
         prefix::directory_for(&state.prefix()).filter(|_| !state.darwin_base_installed());
-    let client_is_missing = !state.is_installed(client);
+    let missing_clients: Vec<Client> = clients
+        .into_iter()
+        .filter(|&client| !state.is_installed(client))
+        .collect();
     let package = state.rosemary_package();
 
     run_task(
@@ -263,7 +270,7 @@ pub fn install(state: &AppState, client: Client) {
                 prefix::install_darwin_base(&rosemary, &prefix_directory)?;
             }
 
-            if client_is_missing {
+            for client in missing_clients {
                 progress.step(tr!(
                     "Finding the latest {name} version",
                     name = client.name()

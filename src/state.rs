@@ -220,6 +220,7 @@ mod imp {
             interface: Interface,
         }
         saved {
+            onboarded: bool = true,
             run_in_background: bool,
             discord_rich_presence: bool,
             runner: String = QUADRA_RUNNER.to_owned(),
@@ -883,7 +884,7 @@ fn read_saved_settings() -> LoadedSettings {
         Ok(contents) => contents,
         Err(error) if error.kind() == ErrorKind::NotFound => {
             return LoadedSettings {
-                settings: SavedSettings::default(),
+                settings: SavedSettings::of_a_new_user(),
                 file_existed: false,
                 problem: None,
                 save_repaired_settings: false,
@@ -913,6 +914,15 @@ fn read_saved_settings() -> LoadedSettings {
         file_existed: true,
         problem,
         save_repaired_settings: kept_copy.is_some(),
+    }
+}
+
+impl SavedSettings {
+    fn of_a_new_user() -> Self {
+        Self {
+            onboarded: false,
+            ..Self::default()
+        }
     }
 }
 
@@ -1066,6 +1076,15 @@ mod tests {
         assert!(!state.mangohud());
         assert_eq!(state.refresh_rate(), USE_MONITOR_REFRESH_RATE);
         assert!(!state.show_menu_bar());
+    }
+
+    #[test]
+    fn only_someone_without_settings_is_shown_around() {
+        assert!(!SavedSettings::of_a_new_user().onboarded);
+        let (settings, _) = parse_settings("mangohud = true\n");
+        assert!(settings.onboarded);
+        let saved = toml::to_string_pretty(&SavedSettings::of_a_new_user()).unwrap();
+        assert!(!parse_settings(&saved).0.onboarded);
     }
 
     #[test]
