@@ -33,8 +33,27 @@ Options:
 - `--flatpak`: install the Flatpak bundle from GitHub Actions
 - `--native`: build Quadra on this computer instead
 - `--tarball`: same as native, but with pre-compiled binaries
+- `--kernel-module`: install only Rosemary's kernel module, for [ARM64](#arm64) computers
 - `--version TAG`: install a specific release, such as `v0.55.0`
 - `--uninstall`: remove Quadra but keep its data and your Roblox sign-in; add `--purge` to delete those too
+
+### ARM64
+
+Roblox works without extra setup, but Rosemary has to translate it. For more speed, install Rosemary's kernel module, then restart Quadra:
+
+```sh
+curl -fsSL https://quadrahq.org/install.sh | bash -s -- --kernel-module
+```
+
+It needs DKMS, make, a C compiler and your kernel's headers. Add `--uninstall` to remove it.
+
+With the Flatpak, also run `flatpak override --user --device=all org.quadrahq.Quadra`.
+
+On NixOS, add the [flake input](#nix) and this import instead, then run `sudo nixos-rebuild boot` and restart the computer:
+
+```Nix
+imports = [ inputs.quadra.nixosModules.rosemary-kernel-module ];
+```
 
 ### Nix:
 

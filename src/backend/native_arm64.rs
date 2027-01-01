@@ -1,9 +1,12 @@
+pub const DEVICE: &str = "/dev/rosemary";
+
 #[cfg(target_arch = "aarch64")]
 mod rosemary_module {
+    use nix::sched::{CpuSet, sched_getaffinity, sched_getcpu, sched_setaffinity};
+    use nix::unistd::Pid;
     use std::fs::File;
     use std::os::fd::{AsRawFd, RawFd};
 
-    const DEVICE: &str = "/dev/rosemary";
     const SUPPORTED_VERSION: u32 = 1;
     const KERNEL_USES_KPTI: u64 = 1;
     const SENTINEL: u64 = 0x0051_5541_4452_4100;
@@ -13,7 +16,7 @@ mod rosemary_module {
     nix::ioctl_write_ptr!(set_thread_register, 0xD7, 2, u64);
 
     pub fn keeps_the_darwin_thread_register() -> bool {
-        let Ok(device) = File::open(DEVICE) else {
+        let Ok(device) = File::open(super::DEVICE) else {
             return false;
         };
         let fd = device.as_raw_fd();
@@ -42,7 +45,27 @@ mod rosemary_module {
             return false;
         }
         std::thread::yield_now();
-        read() == value
+        if read() != value {
+            return false;
+        }
+        !moved_to_another_cpu_and_back() || read() == value
+    }
+
+    fn moved_to_another_cpu_and_back() -> bool {
+        let this_thread = Pid::from_raw(0);
+        let (Ok(allowed), Ok(current)) = (sched_getaffinity(this_thread), sched_getcpu()) else {
+            return false;
+        };
+        let another = (0..CpuSet::count())
+            .find(|&cpu| cpu != current && allowed.is_set(cpu).unwrap_or(false));
+        let Some(another) = another else {
+            return false;
+        };
+        let mut only_another = CpuSet::new();
+        let moved = only_another.set(another).is_ok()
+            && sched_setaffinity(this_thread, &only_another).is_ok();
+        let _ = sched_setaffinity(this_thread, &allowed);
+        moved
     }
 
     fn read() -> u64 {

@@ -13,6 +13,7 @@ mod fast_flags;
 mod general;
 mod integration;
 mod interface;
+mod kernel_module_access;
 mod launch_wrapper;
 mod mangohud;
 mod mods;

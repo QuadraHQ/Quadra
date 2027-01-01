@@ -1163,6 +1163,7 @@ msgid "None"
 msgstr ""
 
 #: src/pages/settings/butter_access.rs
+#: src/pages/settings/kernel_module_access.rs
 #: src/pages/settings/studio_mcp.rs
 msgid "Show how"
 msgstr ""
@@ -1518,6 +1519,22 @@ msgstr ""
 
 #: src/pages/settings/interface.rs
 msgid "Couldn't open the terminal interface: {error}"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Run Roblox without emulation"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Rosemary's kernel module is loaded, but Quadra runs as a Flatpak and can only use it once you allow it."
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Let Quadra use Rosemary's kernel module"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Run this in a terminal to let Quadra and Roblox use your devices, including the kernel module, then restart Quadra:"
 msgstr ""
 
 #: src/pages/settings/launch_wrapper.rs

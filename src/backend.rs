@@ -22,6 +22,7 @@ mod game_activity;
 mod game_details;
 mod gpus;
 mod handlers;
+mod kernel_module_access;
 mod launch;
 mod launch_request;
 mod live_log;
@@ -62,6 +63,7 @@ pub use fast_flag_allowlist::is_ignored as flag_is_ignored;
 pub use gpus::refresh as list_gpus;
 pub use handlers::Handler;
 pub use handlers::is_enabled as handler_is_enabled;
+pub use kernel_module_access::missing as missing_kernel_module_access;
 pub use launch::launch_wrapper_problem;
 pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mangohud::is_installed as mangohud_is_installed;
@@ -92,6 +94,7 @@ use anyhow::{Context, ensure};
 use background::{Progress, run_quietly, run_task};
 use destination::Destination;
 use gtk::glib;
+use roblox::Build;
 use runners::Runner;
 use std::convert::Infallible;
 use std::os::unix::process::CommandExt;
@@ -248,10 +251,11 @@ pub fn install(state: &AppState, client: Client) {
                 installed_rosemary
             };
 
-            if let (Some(rosemary), Some(prefix_directory)) = (rosemary, prefix_without_darwin_base)
+            if let (Some(rosemary), Some(prefix_directory)) =
+                (&rosemary, prefix_without_darwin_base)
             {
                 progress.step(tr!("Setting up the prefix"));
-                prefix::install_darwin_base(&rosemary, &prefix_directory)?;
+                prefix::install_darwin_base(rosemary, &prefix_directory)?;
             }
 
             if client_is_missing {
@@ -260,7 +264,8 @@ pub fn install(state: &AppState, client: Client) {
                     name = client.name()
                 ));
                 let latest = roblox::latest_release(client)?;
-                roblox::install(client, &latest, progress)?;
+                let build = Build::best_with(rosemary.as_deref());
+                roblox::install(client, &latest, build, progress)?;
             }
 
             Ok(())
@@ -594,7 +599,6 @@ fn start_playing(state: &AppState, destination: Destination) {
         ));
         return;
     };
-    let installed = roblox::installed_release(Client::Player);
     let mod_settings = mods::ModSettings::of(state);
     let runner_upkeep = runner_upkeep(state);
     let package = state.rosemary_package();
@@ -603,7 +607,8 @@ fn start_playing(state: &AppState, destination: Destination) {
         state,
         move |progress| {
             let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
-            roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
+            let build = Build::best_with(Some(&runner.executable));
+            roblox::install_or_update(Client::Player, build, progress)?;
             progress.step(tr!("Applying mods"));
             mods::prepare(&mod_settings)?;
             Ok((destination.resolve(progress), runner))
@@ -630,7 +635,6 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         ));
         return;
     };
-    let installed = roblox::installed_release(Client::Studio);
     let runner_upkeep = runner_upkeep(state);
     let package = state.rosemary_package();
 
@@ -638,7 +642,8 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         state,
         move |progress| {
             let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
-            roblox::install_or_update(Client::Studio, installed.as_ref(), progress)?;
+            let build = Build::best_with(Some(&runner.executable));
+            roblox::install_or_update(Client::Studio, build, progress)?;
             Ok(runner)
         },
         move |state, runner| {
