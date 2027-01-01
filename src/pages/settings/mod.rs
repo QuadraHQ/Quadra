@@ -19,6 +19,7 @@ pub mod rosemary;
 mod rosemary_options;
 mod session;
 mod support;
+mod tetra;
 mod updates;
 
 use crate::components::tabs::{Tab, TabbedPage, tabbed_page};
@@ -29,6 +30,7 @@ pub use client_tabs::{can_be_shown, client_of_tab};
 use client_tabs::{client_tabs, show_tabs_of_chosen_client};
 use general::general_tab;
 use rosemary::rosemary_tab;
+use tetra::tetra_tab;
 
 pub fn settings_page(state: &AppState) -> TabbedPage {
     let mut tabs = vec![
@@ -43,6 +45,12 @@ pub fn settings_page(state: &AppState) -> TabbedPage {
             "Rosemary",
             gtk::Image::from_icon_name("package-x-generic-symbolic"),
             &rosemary_tab(state),
+        ),
+        Tab::new(
+            "tetra",
+            "Tetra",
+            gtk::Image::from_icon_name("phone-symbolic"),
+            &tetra_tab(state),
         ),
     ];
     tabs.extend(client_tabs(state));

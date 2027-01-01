@@ -15,6 +15,7 @@ mod roblox_settings;
 mod rosemary_options;
 mod rosemary_packages;
 mod rosemary_versions;
+mod runtime;
 mod server_history;
 mod session;
 mod shape;
@@ -38,6 +39,7 @@ pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingVal
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
 pub use rosemary_packages::{PreferredPackage, RosemaryPackage};
 pub use rosemary_versions::{RosemaryVersion, RosemaryVersions};
+pub use runtime::{AndroidStore, Runtime};
 pub use server_history::{Game, JoinedServer, PlayedGame, ServerHistory};
 pub use session::Session;
 pub use shape::{BarPlace, Corners, Depth, PlayBackdrop, Spacing};
@@ -73,11 +75,12 @@ pub const NIGHT_THEME: &str = "Grid Dark";
 const MONOCHROME_THEME: &str = "Monochrome";
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
-const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
+const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 5] = [
     "roblox-installed",
     "studio-installed",
     "rosemary-installed",
     "runner",
+    "runtime",
 ];
 const PROPERTIES_THAT_DECIDE_RUNNING: [&str; 2] = ["player-session", "studio-session"];
 
@@ -197,6 +200,8 @@ mod imp {
     app_state_properties! {
         saved_choices {
             launch_mode: LaunchMode,
+            runtime: Runtime,
+            android_store: AndroidStore,
             renderer: Renderer,
             presentation_mode: PresentationMode,
             opengl_swap_interval: SwapInterval,
@@ -221,6 +226,7 @@ mod imp {
         }
         saved {
             onboarded: bool = true,
+            tetra_vr: bool,
             run_in_background: bool,
             discord_rich_presence: bool,
             runner: String = QUADRA_RUNNER.to_owned(),
@@ -331,6 +337,7 @@ mod imp {
             color_history: ColorHistory,
             system_prefers_dark: bool,
             signed_in: bool,
+            signed_in_to_meta: bool,
             available_update: String,
             update_status: String,
             first_launch: bool,
@@ -689,7 +696,8 @@ impl AppState {
         let runner_will_be_installed_on_play = self.runner() == QUADRA_RUNNER;
         let runner_is_ready = self.rosemary_installed() || runner_will_be_installed_on_play;
 
-        let can_play = self.roblox_installed() && runner_is_ready;
+        let roblox_needs_runner = self.runtime() == Runtime::Rosemary;
+        let can_play = self.roblox_installed() && (runner_is_ready || !roblox_needs_runner);
         let could_play = self.imp().can_play.replace(can_play);
         if could_play != can_play {
             self.notify_can_play();

@@ -1,12 +1,14 @@
 use super::roblox_rows;
 use super::rosemary_rows;
 use super::rows::{self, Count, Notices, Page, Row};
+use super::tetra_rows;
 use crate::backend::{self, Handler, Shortcut};
 use crate::components::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKind};
 use crate::i18n::{tr, tr_noop};
 use crate::state::{
     AppState, Client, ClientOptions, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags,
-    FontStyle, FpsLimit, Interface, LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar,
+    FontStyle, FpsLimit, Interface, LaunchMode, PresentationMode, Renderer, Runtime, SwapInterval,
+    TitleBar,
 };
 use crate::utils::is_running_in_flatpak;
 use gtk::prelude::*;
@@ -20,6 +22,7 @@ const BYTES_PER_MEGABYTE: u64 = 1_000_000;
 pub enum Category {
     General,
     Rosemary,
+    Tetra,
     Roblox,
     Mods,
     Studio,
@@ -28,9 +31,10 @@ pub enum Category {
 }
 
 impl Category {
-    pub const ALL: [Category; 7] = [
+    pub const ALL: [Category; 8] = [
         Self::General,
         Self::Rosemary,
+        Self::Tetra,
         Self::Roblox,
         Self::Mods,
         Self::Studio,
@@ -42,6 +46,7 @@ impl Category {
         match self {
             Self::General => tr_noop!("general"),
             Self::Rosemary => tr_noop!("rosemary"),
+            Self::Tetra => tr_noop!("tetra"),
             Self::Roblox => tr_noop!("roblox"),
             Self::Mods => tr_noop!("mods"),
             Self::Studio => tr_noop!("studio"),
@@ -64,6 +69,7 @@ pub fn visible(state: &AppState) -> Vec<Category> {
         .into_iter()
         .filter(|category| match category {
             Category::Advanced => advanced,
+            Category::Roblox | Category::Mods => state.runtime() == Runtime::Rosemary,
             Category::Integration => !is_running_in_flatpak(),
             _ => true,
         })
@@ -74,6 +80,7 @@ pub fn rows(state: &AppState, category: Category) -> Vec<Row> {
     match category {
         Category::General => general(state),
         Category::Rosemary => rosemary_rows::rows(state),
+        Category::Tetra => tetra_rows::rows(state),
         Category::Roblox => roblox_rows::rows(state),
         Category::Mods => mods(state),
         Category::Studio => studio(state),
@@ -131,8 +138,10 @@ fn general(state: &AppState) -> Vec<Row> {
 
     rows.push(Row::header(tr!("graphics")));
     rows.extend(graphics(state, Client::Player));
-    rows.push(Row::header(tr!("input and windows")));
-    rows.extend(input(state, Client::Player));
+    if state.runtime() == Runtime::Rosemary {
+        rows.push(Row::header(tr!("input and windows")));
+        rows.extend(input(state, Client::Player));
+    }
 
     rows.push(Row::header(tr!("while playing")));
     rows.push(rows::toggle(
@@ -156,12 +165,14 @@ fn general(state: &AppState) -> Vec<Row> {
         tr!("notify of server location"),
         "notify-server-location",
     ));
-    rows.push(Row::header(tr!("privacy")));
-    rows.push(rows::toggle(
-        state,
-        tr!("block roblox telemetry"),
-        "block-telemetry",
-    ));
+    if state.runtime() == Runtime::Rosemary {
+        rows.push(Row::header(tr!("privacy")));
+        rows.push(rows::toggle(
+            state,
+            tr!("block roblox telemetry"),
+            "block-telemetry",
+        ));
+    }
 
     rows.push(Row::header(tr!("account")));
     rows.push(account(state));
@@ -198,6 +209,14 @@ fn general(state: &AppState) -> Vec<Row> {
 }
 
 fn graphics(state: &AppState, client: Client) -> Vec<Row> {
+    if state.runtime_of(client) == Runtime::Tetra {
+        return vec![
+            rows::pick(state, tr!("gpu"), "gpu", "available-gpus"),
+            fps_limit(state),
+            rows::toggle(state, tr!("mangohud overlay"), "mangohud"),
+            cpu_core_limit(state, client),
+        ];
+    }
     let mut rows = Vec::new();
     let metal = state.property::<Renderer>(client.option("renderer")) == Renderer::Metal;
     rows.push(rows::choice::<Renderer>(
@@ -255,18 +274,7 @@ fn graphics(state: &AppState, client: Client) -> Vec<Row> {
         tr!("mangohud overlay"),
         client.option("mangohud"),
     ));
-    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u32);
-    rows.push(rows::number(
-        state,
-        tr!("limit cpu cores"),
-        client.option("cpu-core-limit"),
-        Count {
-            range: 0..=cores,
-            step: 1,
-            zero_means: tr!("off"),
-            suffix: "",
-        },
-    ));
+    rows.push(cpu_core_limit(state, client));
     rows.push(rows::number(
         state,
         tr!("video memory"),
@@ -279,6 +287,21 @@ fn graphics(state: &AppState, client: Client) -> Vec<Row> {
         },
     ));
     rows
+}
+
+fn cpu_core_limit(state: &AppState, client: Client) -> Row {
+    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u32);
+    rows::number(
+        state,
+        tr!("limit cpu cores"),
+        client.option("cpu-core-limit"),
+        Count {
+            range: 0..=cores,
+            step: 1,
+            zero_means: tr!("off"),
+            suffix: "",
+        },
+    )
 }
 
 fn input(state: &AppState, client: Client) -> Vec<Row> {
@@ -388,9 +411,12 @@ fn fps_limit(state: &AppState) -> Row {
             Ok(())
         },
     )
-    .hint(tr!(
-        "sets the refresh rate below and roblox's frame rate limit together"
-    ))
+    .hint(match state.runtime() {
+        Runtime::Rosemary => {
+            tr!("sets the refresh rate below and roblox's frame rate limit together")
+        }
+        Runtime::Tetra => tr!("empty follows your monitor"),
+    })
     .disabled_when(!state.fps_limit_can_be_changed())
 }
 
@@ -617,7 +643,7 @@ fn launch_wrapper(state: &AppState, property: &'static str) -> Row {
             Ok(())
         },
     )
-    .hint(tr!("programs that start rosemary, they can be chained"))
+    .hint(tr!("programs that start roblox, they can be chained"))
 }
 
 fn integration(_state: &AppState) -> Vec<Row> {
@@ -678,6 +704,9 @@ fn advanced(state: &AppState) -> Vec<Row> {
             Page::PlayerEnvironment,
         ),
     ];
+    if state.runtime() == Runtime::Tetra {
+        return rows;
+    }
     for category in ALLOWLIST {
         rows.push(Row::header(&format!(
             "fastflags: {}",

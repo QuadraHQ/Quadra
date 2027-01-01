@@ -2,6 +2,7 @@ use adw::prelude::*;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
+use std::process::{Command, Stdio};
 use std::rc::Rc;
 
 pub const APP_ICON_PNG: &[u8] =
@@ -165,6 +166,16 @@ pub fn find_in_path(program: &str) -> Option<PathBuf> {
 pub fn is_executable_file(path: &std::path::Path) -> bool {
     path.metadata()
         .is_ok_and(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0)
+}
+
+pub fn program_starts(program: &std::path::Path) -> bool {
+    Command::new(program)
+        .arg("--version")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success())
 }
 
 pub fn path_for_display(path: &std::path::Path) -> String {

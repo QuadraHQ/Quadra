@@ -1,5 +1,6 @@
 use crate::components::bound_rows::{explain, number_row, switch_row};
 use crate::i18n::tr;
+use crate::pages::settings::tetra::only_with_rosemary;
 use crate::state::{AppState, Client};
 use adw::prelude::*;
 
@@ -68,7 +69,11 @@ pub fn performance_group(state: &AppState, client: Client) -> adw::PreferencesGr
         .title(tr!("Performance"))
         .build();
     group.add(&cpu_core_limit_row(state, client));
-    group.add(&video_memory_row(state, client));
+    let video_memory_row = video_memory_row(state, client);
+    if client == Client::Player {
+        only_with_rosemary(&video_memory_row, state);
+    }
+    group.add(&video_memory_row);
     group
 }
 

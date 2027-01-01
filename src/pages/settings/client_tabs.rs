@@ -3,12 +3,17 @@ use super::game_tabs::{graphics_tab, in_game_tab, input_tab, mods_tab};
 use crate::components::client_switch::client_switch;
 use crate::components::tabs::Tab;
 use crate::i18n::tr;
-use crate::state::{AppState, Client};
+use crate::state::{AppState, Client, Runtime};
 use gtk::glib;
 use gtk::prelude::*;
 
 const GRAPHICS: &str = "graphics";
 const ADVANCED: &str = "advanced";
+const INPUT: &str = "input";
+const MODS: &str = "mods";
+const ONLY_WITH_ROSEMARY: [&str; 2] = [INPUT, MODS];
+const PROPERTIES_THAT_DECIDE_TABS: [&str; 3] =
+    ["settings-client", "advanced-settings-visible", "runtime"];
 
 fn tab_name(client: Client, tab: &str) -> String {
     format!("{}-{tab}", client.page_name())
@@ -24,7 +29,14 @@ pub fn client_of_tab(name: &str) -> Option<Client> {
 }
 
 pub fn can_be_shown(state: &AppState, name: &str) -> bool {
-    client_and_tab(name).is_none_or(|(_, tab)| tab != ADVANCED || state.advanced_settings_visible())
+    let Some((client, tab)) = client_and_tab(name) else {
+        return true;
+    };
+    match tab {
+        ADVANCED => state.advanced_settings_visible(),
+        tab if ONLY_WITH_ROSEMARY.contains(&tab) => state.runtime_of(client) == Runtime::Rosemary,
+        _ => true,
+    }
 }
 
 pub fn client_tabs(state: &AppState) -> Vec<Tab> {
@@ -55,7 +67,7 @@ fn tabs_of(state: &AppState, client: Client) -> Vec<Tab> {
             graphics_tab(state, client),
         ),
         tab(
-            "input",
+            INPUT,
             tr!("Input"),
             "input-keyboard-symbolic",
             input_tab(state, client),
@@ -63,7 +75,7 @@ fn tabs_of(state: &AppState, client: Client) -> Vec<Tab> {
     ];
     if client == Client::Player {
         tabs.push(tab(
-            "mods",
+            MODS,
             tr!("Mods"),
             "application-x-addon-symbolic",
             mods_tab(state),
@@ -86,7 +98,7 @@ fn tabs_of(state: &AppState, client: Client) -> Vec<Tab> {
 
 pub fn show_tabs_of_chosen_client(state: &AppState, stack: &adw::ViewStack) {
     state.follow_properties(
-        &["settings-client", "advanced-settings-visible"],
+        &PROPERTIES_THAT_DECIDE_TABS,
         glib::clone!(
             #[weak]
             stack,
@@ -151,5 +163,19 @@ mod tests {
         assert!(!can_be_shown(&state, "studio-advanced"));
         state.set_advanced_settings_visible(true);
         assert!(can_be_shown(&state, "studio-advanced"));
+    }
+
+    #[test]
+    fn tetra_hides_only_the_roblox_tabs_it_cannot_use() {
+        let state = AppState::default();
+        state.set_runtime(Runtime::Tetra);
+
+        for hidden in ["roblox-input", "roblox-mods"] {
+            assert!(client_of_tab(hidden).is_some(), "{hidden}");
+            assert!(!can_be_shown(&state, hidden), "{hidden}");
+        }
+        for shown in ["roblox-graphics", "roblox-in-game", "studio-input"] {
+            assert!(can_be_shown(&state, shown), "{shown}");
+        }
     }
 }

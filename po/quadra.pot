@@ -7,10 +7,6 @@ msgid "Close Roblox before signing out, or it would save the session again."
 msgstr ""
 
 #: src/backend/account.rs
-msgid "Quadra can only sign out of its own prefix."
-msgstr ""
-
-#: src/backend/account.rs
 msgid "Couldn't sign out:\n{value}"
 msgstr ""
 
@@ -304,6 +300,10 @@ msgid "{name} isn't running."
 msgstr ""
 
 #: src/backend/launch.rs
+msgid "Tetra can't take a sign-in from the browser. Sign in inside Roblox instead."
+msgstr ""
+
+#: src/backend/launch.rs
 msgid "Couldn't pass the sign-in to Roblox"
 msgstr ""
 
@@ -562,6 +562,102 @@ msgstr ""
 msgid "Your server is located in {location}"
 msgstr ""
 
+#: src/backend/tetra/joining.rs
+msgid "Tetra can't open this link yet. To use it, run Roblox with Rosemary in Settings."
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "Waiting for you to sign in to Meta"
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "Sign in to Meta"
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "This build of Quadra doesn't include the web page window, so it can't sign in to Meta. Use Roblox from Google Play instead."
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "Couldn't open the Meta sign-in"
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "Couldn't open the Meta sign-in. It needs WebKitGTK 6.0"
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "Roblox for Meta Quest needs your Meta account, and the sign-in was closed."
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "The Meta sign-in stopped unexpectedly."
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Getting Roblox from Google Play"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Checking for a newer Roblox for Meta Quest"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Installing Roblox for Meta Quest"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Meta refused the download (error {status}). Your Meta account needs Roblox, which is free at {store}"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Downloading Roblox for Meta Quest"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Couldn't download Roblox from Meta"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "The download from Meta was interrupted"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Couldn't start Tetra"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Tetra couldn't install Roblox. {problem}"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Tetra finished, but Roblox isn't there. Try again."
+msgstr ""
+
+#: src/backend/tetra.rs
+msgid "Checking for a newer Tetra"
+msgstr ""
+
+#: src/backend/tetra.rs
+msgid "The newest Tetra has no checksum."
+msgstr ""
+
+#: src/backend/tetra.rs
+msgid "Downloading Tetra"
+msgstr ""
+
+#: src/backend/tetra.rs
+msgid "The downloaded Tetra is damaged. Try again."
+msgstr ""
+
+#: src/backend/tetra.rs
+msgid "Tetra can't start on this system. It needs SDL3. Install it and try again."
+msgstr ""
+
+#: src/backend/tetra.rs
+msgid "There is no Tetra for {arch} computers."
+msgstr ""
+
 #: src/backend/themes.rs
 msgid "The theme file has no name"
 msgstr ""
@@ -771,6 +867,10 @@ msgid "Couldn't save the theme: {error}"
 msgstr ""
 
 #: src/backend.rs
+msgid "Couldn't open Tetra: {error}"
+msgstr ""
+
+#: src/backend.rs
 msgid "{executable} isn't an executable file, so it can't be used as a runner."
 msgstr ""
 
@@ -963,7 +1063,7 @@ msgid "Environment variables"
 msgstr ""
 
 #: src/components/environment_variables.rs
-msgid "For Rosemary at launch, like NAME=value."
+msgid "For Roblox at launch, like NAME=value."
 msgstr ""
 
 #: src/components/environment_variables.rs
@@ -1338,6 +1438,10 @@ msgid "Quadra asks for a server here first, through RoValra"
 msgstr ""
 
 #: src/pages/games/mod.rs
+msgid "Roblox chooses the server when it runs with Tetra"
+msgstr ""
+
+#: src/pages/games/mod.rs
 msgid "Games started from Quadra join a server there, picked from RoValra's server list (apis.rovalra.com). RoValra sees the game and the region, not your account."
 msgstr ""
 
@@ -1569,6 +1673,7 @@ msgid "A bootstrapper for the macOS Roblox Player and Studio, running on Linux t
 msgstr ""
 
 #: src/pages/settings/account.rs
+#: src/pages/settings/tetra.rs
 msgid "Sign out"
 msgstr ""
 
@@ -1730,6 +1835,10 @@ msgstr ""
 
 #: src/pages/settings/fps_limit.rs
 msgid "Different"
+msgstr ""
+
+#: src/pages/settings/fps_limit.rs
+msgid "Empty follows your monitor"
 msgstr ""
 
 #: src/pages/settings/fps_limit.rs
@@ -1896,6 +2005,7 @@ msgid "Overlays its files onto the Roblox client when it starts"
 msgstr ""
 
 #: src/pages/settings/mods/folder.rs
+#: src/pages/settings/tetra.rs
 msgid "Open"
 msgstr ""
 
@@ -1973,11 +2083,15 @@ msgid "Block Roblox telemetry"
 msgstr ""
 
 #: src/pages/settings/privacy.rs
+msgid "Makes Roblox's telemetry and crash-upload hosts unreachable. Applies the next time Roblox starts"
+msgstr ""
+
+#: src/pages/settings/privacy.rs
 msgid "Roblox can't send usage and crash reports"
 msgstr ""
 
 #: src/pages/settings/privacy.rs
-msgid "Makes Roblox's telemetry and crash-upload hosts unreachable. Applies the next time Roblox starts"
+msgid "Tetra has its own switch for this. Open Tetra's own settings to change it"
 msgstr ""
 
 #: src/pages/settings/privacy.rs
@@ -2603,6 +2717,10 @@ msgid "Rosemary options for how {app} draws to the screen."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
+msgid "How Roblox draws to the screen. Tetra's own settings have more."
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
 msgid "Title bar"
 msgstr ""
 
@@ -2816,6 +2934,58 @@ msgstr ""
 
 #: src/pages/settings/support.rs
 msgid "See what went wrong"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Run Roblox with"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Roblox for macOS"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Roblox for Android"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Tetra runs Roblox for Android instead of Roblox for macOS. Studio always uses Rosemary."
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Get Roblox from"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Play in VR"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Experimental. Needs a headset connected through WiVRn, SteamVR or ALVR"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "No account needed to download it"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Needs a Meta account that has Roblox, which is free"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Meta account"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Signed in. Only used to download Roblox, and stored only on this computer"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Tetra's own settings"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Graphics, mods, fast flags and in-game settings for Tetra"
 msgstr ""
 
 #: src/pages/settings/updates.rs
@@ -3209,6 +3379,14 @@ msgstr ""
 msgid "Bundles the same libraries as the Steam tool. Doesn't need FUSE."
 msgstr ""
 
+#: src/state/runtime.rs
+msgid "Google Play"
+msgstr ""
+
+#: src/state/runtime.rs
+msgid "Meta Quest"
+msgstr ""
+
 #: src/state/shape.rs
 msgid "Square"
 msgstr ""
@@ -3363,6 +3541,10 @@ msgstr ""
 #: src/tui/rosemary_rows.rs
 #: src/tui/sections.rs
 msgid "runner"
+msgstr ""
+
+#: src/tui/app.rs
+msgid "runtime"
 msgstr ""
 
 #: src/tui/app.rs
@@ -3965,6 +4147,11 @@ msgid "general"
 msgstr ""
 
 #: src/tui/sections.rs
+#: src/tui/tetra_rows.rs
+msgid "tetra"
+msgstr ""
+
+#: src/tui/sections.rs
 msgid "mods"
 msgstr ""
 
@@ -4085,11 +4272,15 @@ msgid "your sign-in is kept, the next launch downloads the assets again"
 msgstr ""
 
 #: src/tui/sections.rs
-msgid "renderer"
+msgid "gpu"
 msgstr ""
 
 #: src/tui/sections.rs
-msgid "gpu"
+msgid "mangohud overlay"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "renderer"
 msgstr ""
 
 #: src/tui/sections.rs
@@ -4117,19 +4308,15 @@ msgid "opengl swap interval"
 msgstr ""
 
 #: src/tui/sections.rs
-msgid "mangohud overlay"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "limit cpu cores"
-msgstr ""
-
-#: src/tui/sections.rs
 msgid "video memory"
 msgstr ""
 
 #: src/tui/sections.rs
 msgid "detect"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "limit cpu cores"
 msgstr ""
 
 #: src/tui/sections.rs
@@ -4209,6 +4396,10 @@ msgid "sets the refresh rate below and roblox's frame rate limit together"
 msgstr ""
 
 #: src/tui/sections.rs
+msgid "empty follows your monitor"
+msgstr ""
+
+#: src/tui/sections.rs
 msgid "the monitor's"
 msgstr ""
 
@@ -4229,6 +4420,7 @@ msgid "the refresh rate roblox is told the display has"
 msgstr ""
 
 #: src/tui/sections.rs
+#: src/tui/tetra_rows.rs
 msgid "signed in"
 msgstr ""
 
@@ -4333,7 +4525,7 @@ msgid "launch wrapper, like gamemoderun or gamescope -f --"
 msgstr ""
 
 #: src/tui/sections.rs
-msgid "programs that start rosemary, they can be chained"
+msgid "programs that start roblox, they can be chained"
 msgstr ""
 
 #: src/tui/sections.rs
@@ -4426,6 +4618,50 @@ msgstr ""
 
 #: src/tui/targets.rs
 msgid "that file doesn't exist"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "run roblox with"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "tetra runs roblox for android, rosemary runs roblox for macos"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "roblox for android"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "get roblox from"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "meta quest needs a meta account that has roblox, which is free"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "sign out of meta"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "sign out of meta? you'll sign in again to download roblox."
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "play in vr"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "experimental. needs a connected headset"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "open tetra's own settings"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "graphics, mods, fast flags and in-game settings for tetra"
 msgstr ""
 
 #: src/tui/ui.rs

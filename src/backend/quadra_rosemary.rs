@@ -13,6 +13,7 @@ use crate::i18n::tr;
 use crate::state::{
     AppState, Choice, PreferredPackage, RosemaryPackage, RosemaryVersion, RosemaryVersions,
 };
+use crate::utils::program_starts;
 use anyhow::{Context, bail, ensure};
 use flate2::read::GzDecoder;
 use release::{Archive, RosemaryRelease};
@@ -20,7 +21,6 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 const EXECUTABLE_INSIDE_ARCHIVE: &str = "Rosemary/bin/rosemary";
 const ROSEMARY_DIRECTORY: &str = "Rosemary";
@@ -294,7 +294,7 @@ fn unpack_working_build(
             continue;
         }
         unpack(package, archive)?;
-        if !needs_system_libraries || starts(&unpacking.join(EXECUTABLE_INSIDE_ARCHIVE)) {
+        if !needs_system_libraries || program_starts(&unpacking.join(EXECUTABLE_INSIDE_ARCHIVE)) {
             return Ok(());
         }
         remove_directory_if_present(unpacking)?;
@@ -313,16 +313,6 @@ fn web_views_can_open() -> bool {
     unsafe { libloading::Library::new(WEB_VIEW_LIBRARY) }
         .map(std::mem::forget)
         .is_ok()
-}
-
-fn starts(rosemary: &Path) -> bool {
-    Command::new(rosemary)
-        .arg("--version")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|status| status.success())
 }
 
 fn download_and_unpack(

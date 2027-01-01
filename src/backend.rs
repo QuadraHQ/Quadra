@@ -45,6 +45,7 @@ pub use runners::SYSTEM_RUNNER;
 mod server_history;
 mod server_location;
 mod telemetry;
+mod tetra;
 pub mod themes;
 mod updater;
 mod web_window;
@@ -76,14 +77,17 @@ pub use quadra_rosemary::{
 };
 pub use roblox_settings::{change as change_roblox_setting, refresh as reload_roblox_settings};
 pub use server_history::forget_all as forget_server_history;
+pub use tetra::is_installed as tetra_is_installed;
 pub use updater::{can_update_itself, check as check_for_updates, install as install_update};
 pub use web_window::is_installed as web_window_is_installed;
 
 pub const ROVALRA_IS_ENABLED: bool = true;
+pub const TETRA_SUPPORTS_VR: bool = cfg!(target_arch = "x86_64");
 
 use crate::state::{
     AppState, Client, FpsLimit, Interface, NextGame, PreferredPackage, QUADRA_PREFIX,
-    QUADRA_RUNNER, ROBLOX_FRAME_RATE, Regions, SAME_RUNNER_AS_PLAYER, Session, SettingValue,
+    QUADRA_RUNNER, ROBLOX_FRAME_RATE, Regions, Runtime, SAME_RUNNER_AS_PLAYER, Session,
+    SettingValue,
 };
 use crate::utils::{is_executable_file, is_running_in_flatpak};
 use anyhow::{Context, ensure};
@@ -125,6 +129,7 @@ fn start_services(state: &AppState) {
         account::refresh(state);
         roblox_settings::refresh(state);
     });
+    state.connect_properties_notify(&["runtime", "android-store"], refresh);
     updater::initialize(state);
     quadra_rosemary::look_for_update(state);
     fast_flag_allowlist::initialize();
@@ -159,13 +164,9 @@ pub fn refresh(state: &AppState) {
     quadra_rosemary::forget_installed_update(state);
     refresh_selected_runner_status(state);
 
-    let installed_roblox = roblox::installed_release(Client::Player);
-    state.set_roblox_installed(installed_roblox.is_some());
-    state.set_roblox_version(
-        installed_roblox
-            .map(|release| release.version)
-            .unwrap_or_default(),
-    );
+    let roblox_version = installed_roblox_version(state);
+    state.set_roblox_installed(roblox_version.is_some());
+    state.set_roblox_version(roblox_version.unwrap_or_default());
 
     let installed_studio = roblox::installed_release(Client::Studio);
     state.set_studio_installed(installed_studio.is_some());
@@ -177,6 +178,17 @@ pub fn refresh(state: &AppState) {
 
     account::refresh(state);
     roblox_settings::refresh(state);
+}
+
+fn installed_roblox_version(state: &AppState) -> Option<String> {
+    match state.runtime() {
+        Runtime::Rosemary => {
+            roblox::installed_release(Client::Player).map(|release| release.version)
+        }
+        Runtime::Tetra => {
+            tetra::roblox::installed(state.android_store()).map(|roblox| roblox.version)
+        }
+    }
 }
 
 fn refresh_available_prefixes(state: &AppState) {
@@ -239,7 +251,12 @@ pub fn install(state: &AppState, client: Client) {
 }
 
 pub fn install_all(state: &AppState, clients: Vec<Client>) {
-    let runner = selected_runner(state);
+    let (for_tetra, clients): (Vec<Client>, Vec<Client>) = clients
+        .into_iter()
+        .partition(|&client| state.runtime_of(client) == Runtime::Tetra);
+    let android_store = (!for_tetra.is_empty()).then(|| state.android_store());
+    let uses_rosemary = !clients.is_empty();
+    let runner = selected_runner(state).filter(|_| uses_rosemary);
     let should_install_quadra_rosemary = runner
         .as_ref()
         .is_some_and(|runner| runner.is_quadra() && !runner.is_installed());
@@ -268,6 +285,11 @@ pub fn install_all(state: &AppState, clients: Vec<Client>) {
             {
                 progress.step(tr!("Setting up the prefix"));
                 prefix::install_darwin_base(&rosemary, &prefix_directory)?;
+            }
+
+            if let Some(android_store) = android_store {
+                tetra::install_or_update(progress)?;
+                tetra::roblox::install_or_update(android_store, progress)?;
             }
 
             for client in missing_clients {
@@ -604,6 +626,30 @@ fn start_playing(state: &AppState, destination: Destination) {
     if state.busy() || state.is_running(Client::Player) {
         return;
     }
+    match state.runtime() {
+        Runtime::Rosemary => start_playing_with_rosemary(state, destination),
+        Runtime::Tetra => start_playing_with_tetra(state, &destination),
+    }
+}
+
+fn start_playing_with_tetra(state: &AppState, destination: &Destination) {
+    let place_id = match tetra::joining::place_to_join(destination) {
+        Ok(place_id) => place_id,
+        Err(error) => return state.report_error(&error.to_string()),
+    };
+    let android_store = state.android_store();
+    prepare_then_start(
+        state,
+        place_id,
+        move |progress| {
+            tetra::install_or_update(progress)?;
+            tetra::roblox::install_or_update(android_store, progress)
+        },
+        move |state, roblox| launch::start_android_roblox(state, &roblox, place_id),
+    );
+}
+
+fn start_playing_with_rosemary(state: &AppState, destination: Destination) {
     let Some(runner) = selected_runner(state) else {
         state.report_error(tr!(
             "The selected runner can't be found. Choose another one in Settings."
@@ -614,34 +660,44 @@ fn start_playing(state: &AppState, destination: Destination) {
     let mod_settings = mods::ModSettings::of(state);
     let runner_upkeep = runner_upkeep(state);
     let package = state.rosemary_package();
-    let place_id = destination.place_id();
-    playing::start_began(state, place_id);
+    prepare_then_start(
+        state,
+        destination.place_id(),
+        move |progress| {
+            let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
+            roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
+            progress.step(tr!("Applying mods"));
+            mods::prepare(&mod_settings)?;
+            Ok((destination.resolve(progress), runner))
+        },
+        |state, (launch, runner)| {
+            if let Some(picked_server) = launch.picked_server {
+                server_history::expect_join_to(picked_server);
+            }
+            launch::start_roblox(state, &runner, launch.uri.as_deref())
+        },
+    );
+}
 
+fn prepare_then_start<T: Send + 'static>(
+    state: &AppState,
+    place_id: Option<u64>,
+    prepare: impl FnOnce(&Progress) -> anyhow::Result<T> + Send + 'static,
+    start: impl FnOnce(&AppState, T) -> anyhow::Result<()> + 'static,
+) {
+    playing::start_began(state, place_id);
     run_task(
         state,
-        move |progress| {
-            let prepare = || {
-                let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
-                roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
-                progress.step(tr!("Applying mods"));
-                mods::prepare(&mod_settings)?;
-                Ok((destination.resolve(progress), runner))
-            };
-            Ok(prepare())
-        },
-        move |state, prepared: anyhow::Result<_>| {
+        move |progress| Ok(prepare(progress)),
+        move |state, prepared: anyhow::Result<T>| {
             let was_cancelled = !state.starting_player();
-            let (launch, runner) = match prepared {
+            let prepared = match prepared {
                 _ if was_cancelled => return,
                 Ok(prepared) => prepared,
                 Err(error) => return playing::start_failed(state, &error),
             };
             refresh(state);
-            if let Some(picked_server) = launch.picked_server {
-                server_history::expect_join_to(picked_server);
-            }
-            let started = launch::start_roblox(state, &runner, launch.uri.as_deref());
-            if let Err(error) = started {
+            if let Err(error) = start(state, prepared) {
                 playing::start_failed(state, &error);
             }
         },
@@ -757,11 +813,31 @@ pub fn stop(state: &AppState, client: Client) {
     }
 }
 
+pub fn sign_out_of_meta(state: &AppState) {
+    if let Err(error) = tetra::sign_out_of_meta() {
+        state.report_error(&format!("{error:#}"));
+    }
+    account::refresh(state);
+}
+
+pub fn open_tetras_own_settings(state: &AppState) {
+    match tetra::own_launcher().spawn() {
+        Ok(mut launcher) => {
+            std::thread::spawn(move || launcher.wait());
+        }
+        Err(error) => state.report_error(&tr!("Couldn't open Tetra: {error}", error = error)),
+    }
+}
+
 pub fn set_fps_limit(state: &AppState, limit: FpsLimit) {
     let (Some(frame_rate), Some(refresh_rate)) = (limit.roblox_frame_rate(), limit.refresh_rate())
     else {
         return;
     };
+    if state.runtime() == Runtime::Tetra {
+        state.set_refresh_rate(refresh_rate);
+        return;
+    }
     change_roblox_setting(state, ROBLOX_FRAME_RATE, SettingValue::Integer(frame_rate));
     if state.roblox_frame_rate() == Some(frame_rate) {
         state.set_refresh_rate(refresh_rate);

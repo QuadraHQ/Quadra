@@ -1,4 +1,4 @@
-use crate::backend::{self, roblox};
+use crate::backend::{self, roblox, tetra};
 use crate::state::{AppState, Client, Renderer};
 use std::fmt::Write;
 use std::fs;
@@ -27,6 +27,15 @@ pub fn quadra_section(state: &AppState) -> String {
         "Quadra's Rosemary: {}",
         backend::installed_quadra_rosemary_version().unwrap_or_else(|| "not installed".to_owned())
     );
+    let _ = writeln!(report, "Runtime: {:?}", state.runtime());
+    if let Some(android_roblox) = tetra::roblox::installed(state.android_store()) {
+        let _ = writeln!(
+            report,
+            "Roblox for Android: {} ({:?})",
+            android_roblox.version,
+            state.android_store()
+        );
+    }
     let _ = writeln!(report, "Runner: {}", state.runner());
     let _ = writeln!(report, "Prefix: {}", state.prefix());
     let _ = writeln!(report, "Flatpak: {}", crate::utils::is_running_in_flatpak());

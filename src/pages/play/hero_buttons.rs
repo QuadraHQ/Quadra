@@ -198,7 +198,7 @@ impl Buttons<'_> {
     }
 
     fn rejoin(&self) -> Option<gtk::Button> {
-        let (label, next) = rejoin(self.game)?;
+        let (label, next) = rejoin(self.game).filter(|_| self.state.can_choose_server())?;
         let button = on_picture(symbol_button("view-refresh-symbolic", &label));
         button.set_sensitive(self.can_join);
         when_clicked(&button, self.state, move |state, _| {

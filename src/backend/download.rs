@@ -1,12 +1,15 @@
 use super::background::Progress;
 use super::req_agent::download_agent;
 use crate::i18n::tr;
+use crate::utils::create_parent_directory;
 use anyhow::Context;
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
+use ureq::Body;
+use ureq::http::Response;
 
 // Larger chunk size for better download throughput (1MB)
 const CHUNK_SIZE: usize = 1024 * 1024;
@@ -14,14 +17,20 @@ const CHUNK_SIZE: usize = 1024 * 1024;
 const HASH_CHUNK_SIZE: usize = 64 * 1024;
 
 pub fn download_file(url: &str, destination: &Path, progress: &Progress) -> anyhow::Result<()> {
-    if let Some(directory) = destination.parent() {
-        fs::create_dir_all(directory)?;
-    }
-
-    let mut response = download_agent()
+    let response = download_agent()
         .get(url)
         .call()
         .with_context(|| tr!("Couldn't download {url}", url = url))?;
+    save_response(response, destination, progress)
+        .with_context(|| tr!("The download of {url} was interrupted", url = url))
+}
+
+pub fn save_response(
+    mut response: Response<Body>,
+    destination: &Path,
+    progress: &Progress,
+) -> anyhow::Result<()> {
+    create_parent_directory(destination)?;
     let total_size = response
         .headers()
         .get("content-length")
@@ -36,9 +45,7 @@ pub fn download_file(url: &str, destination: &Path, progress: &Progress) -> anyh
     let mut downloaded_size: u64 = 0;
 
     loop {
-        let read_size = body
-            .read(&mut chunk)
-            .with_context(|| tr!("The download of {url} was interrupted", url = url))?;
+        let read_size = body.read(&mut chunk)?;
         if read_size == 0 {
             break;
         }

@@ -78,6 +78,14 @@ pub fn fast_flags_file() -> PathBuf {
         .join("ClientAppSettings.json")
 }
 
+pub fn tetra_directory() -> PathBuf {
+    quadra_data_directory().join("tetra")
+}
+
+pub fn android_roblox_directory() -> PathBuf {
+    glib::user_data_dir().join("tetra").join("roblox")
+}
+
 pub fn web_window_directory() -> PathBuf {
     quadra_data_directory().join("web-window")
 }

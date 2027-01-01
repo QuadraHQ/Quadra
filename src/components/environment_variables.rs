@@ -23,7 +23,7 @@ pub fn environment_variables_group(
 
     let group = adw::PreferencesGroup::builder()
         .title(tr!("Environment variables"))
-        .description(tr!("For Rosemary at launch, like NAME=value."))
+        .description(tr!("For Roblox at launch, like NAME=value."))
         .header_suffix(&add_button)
         .build();
 

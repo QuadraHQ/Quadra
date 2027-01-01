@@ -44,7 +44,8 @@ pub fn rows(state: &AppState, expanded: &ExpandedGames) -> Vec<Row> {
             rows.extend(
                 game.servers
                     .iter()
-                    .map(|server| server_row(game.place_id, server)),
+                    .map(|server| server_row(game.place_id, server))
+                    .map(|row| row.disabled_when(!state.can_choose_server())),
             );
         }
     }

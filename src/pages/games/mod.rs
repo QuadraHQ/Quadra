@@ -88,7 +88,22 @@ pub fn games_page(state: &AppState) -> PageParts {
 fn region_row(state: &AppState) -> adw::ComboRow {
     let row = preferred_region_row(state);
     if backend::ROVALRA_IS_ENABLED {
-        row.set_subtitle(tr!("Quadra asks for a server here first, through RoValra"));
+        state.follow_properties(
+            &["runtime"],
+            glib::clone!(
+                #[weak]
+                row,
+                move |state| {
+                    let can_choose = state.can_choose_server();
+                    row.set_sensitive(can_choose);
+                    row.set_subtitle(if can_choose {
+                        tr!("Quadra asks for a server here first, through RoValra")
+                    } else {
+                        tr!("Roblox chooses the server when it runs with Tetra")
+                    });
+                }
+            ),
+        );
         row.set_tooltip_text(Some(tr!(
             "Games started from Quadra join a server there, picked from RoValra's server list \
              (apis.rovalra.com). RoValra sees the game and the region, not your account."

@@ -14,6 +14,7 @@
 
 <p align="center">
   A bootstrapper for the macOS Roblox Player & Studio client, running on Linux through <a href="https://github.com/microlift/rosemary">Rosemary</a>.
+  It can also run Roblox for Android through <a href="https://github.com/QuadraHQ/Tetra">Tetra</a>.
 </p>
 
 ## Install
@@ -159,6 +160,9 @@ Add to packages:
 - `~/.local/share/quadra/rosemary/<version>`: Installed Rosemary versions, each as the package chosen in the Rosemary settings
 - `~/.local/share/quadra/appimage-runners/<name>`: Unpacked Rosemary AppImages you added as runners
 - `~/.local/share/quadra/roblox`: The Roblox Player installation
+- `~/.local/share/quadra/tetra`: Tetra, which Quadra keeps up to date
+- `~/.local/share/quadra/web-window/meta`: Your Meta sign-in, if you get Roblox from Meta Quest
+- `~/.local/share/tetra/roblox`: Roblox for Android, installed by Tetra
 - `~/.local/share/quadra/logs`: Quadra and Roblox logs
 - `~/.local/share/quadra/modifications`: Your own files that Quadra overlays onto the Roblox client (see the Mods settings)
 - `~/.local/share/quadra/mods-backup`: The original Roblox files that mods replaced, so they can be put back

@@ -1,14 +1,16 @@
+use super::TETRA_SUPPORTS_VR;
 use super::launch_request::StudioTarget;
 use super::runners::Runner;
+use super::tetra::roblox::AndroidRoblox;
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    cpu_limit, fast_flags, gpus, live_log, mods, paths, playing, prefix, release_channel, roblox,
-    telemetry,
+    account, cpu_limit, fast_flags, gpus, live_log, mods, paths, playing, prefix, release_channel,
+    roblox, telemetry, tetra,
 };
 use crate::i18n::tr;
 use crate::state::{
-    AppState, Client, CommandKey, PresentationMode, Renderer, Session, SwapInterval, TitleBar,
-    USE_MONITOR_REFRESH_RATE,
+    AppState, Client, CommandKey, EnvironmentVariables, PresentationMode, Renderer, Session,
+    SwapInterval, TitleBar, USE_MONITOR_REFRESH_RATE,
 };
 use crate::utils::{find_in_path, is_executable_file};
 use anyhow::Context;
@@ -32,11 +34,28 @@ const FORCE_STOP_DELAY: Duration = Duration::from_secs(10);
 const PROTOCOL_STRING_ARGUMENT: &str = "-protocolString";
 const VULKAN_DRIVERS_VARIABLE: &str = "VK_DRIVER_FILES";
 const GIO_MODULES_VARIABLE: &str = "GIO_EXTRA_MODULES";
+const MANGOHUD_VARIABLE: &str = "MANGOHUD";
+const TETRA_COOKIES_VARIABLE: &str = "TETRA_COOKIES_FILE";
+const LOWEST_TETRA_FRAME_RATE: u32 = 15;
 
 struct RunningRoblox {
     process_group: i32,
-    rosemary: PathBuf,
+    rosemary: Option<UsedRosemary>,
+}
+
+#[derive(PartialEq, Eq)]
+struct UsedRosemary {
+    executable: PathBuf,
     prefix_directory: Option<PathBuf>,
+}
+
+impl UsedRosemary {
+    fn of(state: &AppState, runner: &Runner) -> Self {
+        Self {
+            executable: runner.executable.clone(),
+            prefix_directory: prefix::directory_for(&state.prefix()),
+        }
+    }
 }
 
 thread_local! {
@@ -64,7 +83,8 @@ pub fn start_roblox(
         .then(|| WebWindow::for_prefix(prefix::directory_for(&state.prefix()).as_deref()))
         .flatten();
 
-    run(state, Client::Player, runner, command, web_window)
+    let rosemary = UsedRosemary::of(state, runner);
+    run(state, Client::Player, Some(rosemary), command, web_window)
 }
 
 pub fn start_studio(
@@ -79,13 +99,55 @@ pub fn start_studio(
         .args(studio_arguments(state, target))
         .envs(rosemary_environment(state, Client::Studio));
 
-    run(state, Client::Studio, runner, command, None)
+    let rosemary = UsedRosemary::of(state, runner);
+    run(state, Client::Studio, Some(rosemary), command, None)
+}
+
+pub fn start_android_roblox(
+    state: &AppState,
+    roblox: &AndroidRoblox,
+    place_id: Option<u64>,
+) -> anyhow::Result<()> {
+    let wrapper = launch_wrapper_for(state, Client::Player);
+    let mut command = wrapped_command(&wrapper, &tetra::executable())?;
+    command
+        .arg("run")
+        .arg(&roblox.library)
+        .args(tetra_options(state, place_id))
+        .env(TETRA_COOKIES_VARIABLE, account::file_used_by_tetra(state))
+        .envs(tetra_environment(state));
+    tetra::never_update_itself(&mut command);
+
+    run(state, Client::Player, None, command, None)
+}
+
+fn tetra_options(state: &AppState, place_id: Option<u64>) -> Vec<String> {
+    let mut options = Vec::new();
+    if state.refresh_rate() != USE_MONITOR_REFRESH_RATE {
+        let frame_rate = state.refresh_rate().max(LOWEST_TETRA_FRAME_RATE);
+        options.extend(["--fps".to_owned(), frame_rate.to_string()]);
+    }
+    if state.tetra_vr() && TETRA_SUPPORTS_VR {
+        options.push("--vr".to_owned());
+    }
+    if let Some(place_id) = place_id {
+        options.extend(["--place".to_owned(), place_id.to_string()]);
+    }
+    options
+}
+
+fn tetra_environment(state: &AppState) -> Vec<(String, String)> {
+    let mut environment = gpu_environment(&state.gpu());
+    if state.mangohud() {
+        environment.push((MANGOHUD_VARIABLE, "1".to_owned()));
+    }
+    with_users_variables(environment, &state.environment_variables())
 }
 
 fn run(
     state: &AppState,
     client: Client,
-    runner: &Runner,
+    rosemary: Option<UsedRosemary>,
     mut command: Command,
     web_window: Option<WebWindow>,
 ) -> anyhow::Result<()> {
@@ -111,16 +173,17 @@ fn run(
             get_program = command.get_program().display()
         )
     })?;
+    let rosemary_is_used = rosemary.is_some();
     RUNNING_ROBLOX.with_borrow_mut(|running_roblox| {
         running_roblox.insert(
             client,
             RunningRoblox {
                 process_group: child.id() as i32,
-                rosemary: runner.executable.clone(),
-                prefix_directory: prefix::directory_for(&state.prefix()),
+                rosemary,
             },
         )
     });
+    let uses_mods = client == Client::Player && rosemary_is_used;
     state.set_session(client, Session::Opening);
 
     let roblox_exited = Arc::new(AtomicBool::new(false));
@@ -141,7 +204,9 @@ fn run(
         let crashed = !exited_cleanly && state.session(client) != Session::Stopping;
         if client == Client::Player {
             state.set_playtime_seconds(state.playtime_seconds() + started_at.elapsed().as_secs());
-            report_mods_set_aside(&state, crashed);
+            if uses_mods {
+                report_mods_set_aside(&state, crashed);
+            }
             if crashed {
                 playing::crashed(&state);
             }
@@ -195,12 +260,10 @@ pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> 
         let running_roblox = running_roblox
             .get(&client)
             .with_context(|| tr!("{name} isn't running.", name = client.name()))?;
-        let mut handover = second_launch(
-            &running_roblox.rosemary,
-            &roblox::app_path(client),
-            running_roblox.prefix_directory.as_deref(),
-            link,
-        );
+        let rosemary = running_roblox.rosemary.as_ref().context(tr!(
+            "Tetra can't take a sign-in from the browser. Sign in inside Roblox instead."
+        ))?;
+        let mut handover = second_launch(rosemary, &roblox::app_path(client), link);
         let mut handover = handover
             .spawn()
             .context(tr!("Couldn't pass the sign-in to Roblox"))?;
@@ -209,13 +272,8 @@ pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> 
     })
 }
 
-fn second_launch(
-    rosemary: &Path,
-    app: &Path,
-    prefix_directory: Option<&Path>,
-    link: &str,
-) -> Command {
-    let mut command = Command::new(rosemary);
+fn second_launch(rosemary: &UsedRosemary, app: &Path, link: &str) -> Command {
+    let mut command = Command::new(&rosemary.executable);
     command
         .arg(app)
         .arg(link)
@@ -223,7 +281,7 @@ fn second_launch(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    if let Some(prefix_directory) = prefix_directory {
+    if let Some(prefix_directory) = &rosemary.prefix_directory {
         command.env("ROSEMARY_PREFIX", prefix_directory);
     }
     command
@@ -243,26 +301,32 @@ pub fn stop_roblox(state: &AppState, client: Client) {
             }
         });
 
+        let Some(rosemary) = &stopped_roblox.rosemary else {
+            return;
+        };
         let another_client_keeps_using_the_prefix =
             running_roblox.iter().any(|(&other_client, other_roblox)| {
                 other_client != client
                     && state.session(other_client) != Session::Stopping
-                    && other_roblox.prefix_directory == stopped_roblox.prefix_directory
+                    && other_roblox
+                        .rosemary
+                        .as_ref()
+                        .is_some_and(|other| other.prefix_directory == rosemary.prefix_directory)
             });
         if !another_client_keeps_using_the_prefix {
-            stop_prefix_server(stopped_roblox);
+            stop_prefix_server(rosemary);
         }
     });
 }
 
-fn stop_prefix_server(running_roblox: &RunningRoblox) {
-    let mut stop_prefix_server = Command::new(&running_roblox.rosemary);
+fn stop_prefix_server(rosemary: &UsedRosemary) {
+    let mut stop_prefix_server = Command::new(&rosemary.executable);
     stop_prefix_server
         .args(["server", "--stop"])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    if let Some(prefix_directory) = &running_roblox.prefix_directory {
+    if let Some(prefix_directory) = &rosemary.prefix_directory {
         stop_prefix_server.env("ROSEMARY_PREFIX", prefix_directory);
     }
     if let Ok(mut stopping) = stop_prefix_server.spawn() {
@@ -329,7 +393,7 @@ fn launch_wrapper_words(wrapper: &str) -> anyhow::Result<Vec<String>> {
     shlex::split(wrapper).context(tr!("The launch wrapper has a quote that's never closed."))
 }
 
-fn end_when_quadra_ends(command: &mut Command) {
+pub fn end_when_quadra_ends(command: &mut Command) {
     let quadra = Pid::from_raw(std::process::id() as i32);
 
     unsafe {
@@ -381,12 +445,9 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
             "ROSEMARY_METAL_MAP_MIX_TO_FMIX",
             switch_value(state.option_used_by(client, "fast-color-blending")).to_owned(),
         ));
-        if let Some(device) =
-            gpus::device_select_value(&state.option_used_by::<String>(client, "gpu"))
-        {
-            environment.push(("MESA_VK_DEVICE_SELECT", device.to_owned()));
-            environment.push(("MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE", "1".to_owned()));
-        }
+        environment.extend(gpu_environment(
+            &state.option_used_by::<String>(client, "gpu"),
+        ));
     }
 
     if let Some(megabytes) = video_memory_value(state.option_used_by(client, "video-memory-mb")) {
@@ -394,7 +455,7 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
     }
 
     if state.option_used_by(client, "mangohud") {
-        environment.push(("MANGOHUD", "1".to_owned()));
+        environment.push((MANGOHUD_VARIABLE, "1".to_owned()));
     }
 
     let refresh_rate: u32 = state.option_used_by(client, "refresh-rate");
@@ -428,22 +489,35 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
         environment.push(("WEBKIT_FORCE_COMPOSITING_MODE", "1".to_owned()));
     }
 
-    let mut environment: Vec<(String, String)> = environment
-        .into_iter()
-        .map(|(name, value)| (name.to_owned(), value))
-        .collect();
-
-    let user_variables = match client {
+    let users_variables = match client {
         Client::Player => state.environment_variables(),
         Client::Studio => state.studio_environment_variables(),
     };
-    environment.extend(
-        user_variables
-            .enabled()
-            .map(|variable| (variable.name.clone(), variable.value.clone())),
-    );
+    with_users_variables(environment, &users_variables)
+}
 
+fn gpu_environment(gpu: &str) -> Vec<(&'static str, String)> {
+    let Some(device) = gpus::device_select_value(gpu) else {
+        return Vec::new();
+    };
+    vec![
+        ("MESA_VK_DEVICE_SELECT", device.to_owned()),
+        ("MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE", "1".to_owned()),
+    ]
+}
+
+fn with_users_variables(
+    environment: Vec<(&str, String)>,
+    users_variables: &EnvironmentVariables,
+) -> Vec<(String, String)> {
+    let users_variables = users_variables
+        .enabled()
+        .map(|variable| (variable.name.clone(), variable.value.clone()));
     environment
+        .into_iter()
+        .map(|(name, value)| (name.to_owned(), value))
+        .chain(users_variables)
+        .collect()
 }
 
 fn studio_arguments(state: &AppState, target: &StudioTarget) -> Vec<OsString> {
@@ -518,6 +592,7 @@ fn command_key_value(command_key: CommandKey, ctrl_for_edit_shortcuts: bool) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::state::EnvironmentVariable;
 
     #[test]
     fn only_a_hidden_menu_bar_sets_the_rosemary_menu() {
@@ -576,6 +651,36 @@ mod tests {
     }
 
     #[test]
+    fn tetra_gets_the_game_and_the_limits_it_understands() {
+        let state: AppState = gtk::glib::Object::new();
+        assert!(tetra_options(&state, None).is_empty());
+
+        state.set_refresh_rate(144);
+        assert_eq!(
+            tetra_options(&state, Some(1818)),
+            ["--fps", "144", "--place", "1818"]
+        );
+        state.set_refresh_rate(5);
+        assert_eq!(tetra_options(&state, None), ["--fps", "15"]);
+    }
+
+    #[test]
+    fn tetra_gets_the_users_variables_and_nothing_meant_for_rosemary() {
+        let state: AppState = gtk::glib::Object::new();
+        state.set_mangohud(true);
+        state.set_renderer(Renderer::OpenGl);
+        state.set_environment_variables(EnvironmentVariables(vec![EnvironmentVariable {
+            name: "MINE".to_owned(),
+            value: "yes".to_owned(),
+            enabled: true,
+        }]));
+
+        let sent = tetra_environment(&state);
+        let names: Vec<&str> = sent.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names, ["MANGOHUD", "MINE"]);
+    }
+
+    #[test]
     fn only_a_chosen_video_memory_is_sent_to_rosemary() {
         assert_eq!(video_memory_value(0), None);
         assert_eq!(video_memory_value(2048).as_deref(), Some("2048"));
@@ -583,10 +688,13 @@ mod tests {
 
     #[test]
     fn a_link_for_running_roblox_launches_its_app_again_in_the_same_prefix() {
+        let rosemary = UsedRosemary {
+            executable: PathBuf::from("/rosemary"),
+            prefix_directory: Some(PathBuf::from("/prefix")),
+        };
         let command = second_launch(
-            Path::new("/rosemary"),
+            &rosemary,
             Path::new("/RobloxPlayer.app"),
-            Some(Path::new("/prefix")),
             "roblox://single-sign-on/login",
         );
 

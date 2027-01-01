@@ -1,4 +1,5 @@
 use super::fast_flags::fast_flags_groups;
+use super::tetra::only_with_rosemary;
 use crate::components::boxes::boxes_page;
 use crate::components::custom_flags::{FlagsFor, custom_flags_group};
 use crate::components::environment_variables::environment_variables_group;
@@ -18,7 +19,13 @@ pub fn advanced_tab(state: &AppState, client: Client) -> gtk::ScrolledWindow {
         environment_variables_group(state, environment_variables),
     ];
     match client {
-        Client::Player => groups.extend(fast_flags_groups(state)),
+        Client::Player => {
+            let fast_flags = fast_flags_groups(state);
+            for group in &fast_flags {
+                only_with_rosemary(group, state);
+            }
+            groups.extend(fast_flags);
+        }
         Client::Studio => groups.push(custom_flags_group(state, FlagsFor::Studio)),
     }
     boxes_page(&groups)

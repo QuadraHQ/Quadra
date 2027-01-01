@@ -12,7 +12,8 @@ use crate::backend::{self, LaunchRequest};
 use crate::components::play_action::PlayAction;
 use crate::i18n::tr;
 use crate::state::{
-    AppState, Client, NextGame, Session, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
+    AppState, Choice, Client, NextGame, Runtime, Session, TUI_ANIMATION_SPEED_STEP,
+    TUI_ANIMATION_SPEEDS, TuiAccent,
 };
 use crate::utils::format_playtime;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -282,7 +283,10 @@ impl App {
         };
         let mut facts = vec![
             (tr!("status").to_owned(), self.status()),
-            (tr!("runner").to_owned(), self.state.runner()),
+            match self.state.runtime() {
+                Runtime::Rosemary => (tr!("runner").to_owned(), self.state.runner()),
+                Runtime::Tetra => (tr!("runtime").to_owned(), Runtime::Tetra.label().to_owned()),
+            },
             (
                 tr!("prefix").to_owned(),
                 crate::i18n::built_in(&self.state.prefix()).to_owned(),

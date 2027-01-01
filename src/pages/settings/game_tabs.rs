@@ -2,6 +2,7 @@ use super::mods::mods_groups;
 use super::roblox_settings::{roblox_settings_groups, status_group};
 use super::rosemary_options::{graphics_group, input_group};
 use super::session::{performance_group, playing_group};
+use super::tetra::only_with_rosemary;
 use crate::backend;
 use crate::components::bound_rows::{show_when, switch_row};
 use crate::components::boxes::{boxes_page, column};
@@ -75,9 +76,13 @@ pub fn mods_tab(state: &AppState) -> gtk::ScrolledWindow {
 }
 
 pub fn in_game_tab(state: &AppState) -> gtk::ScrolledWindow {
+    let status = status_group(state);
+    let roblox_settings = column(&roblox_settings_groups(state));
+    only_with_rosemary(&roblox_settings, state);
+    only_with_rosemary(&status, state);
     boxes_page(&[
         playing_group(state).upcast::<gtk::Widget>(),
-        status_group(state).upcast(),
-        column(&roblox_settings_groups(state)).upcast(),
+        status.upcast(),
+        roblox_settings.upcast(),
     ])
 }

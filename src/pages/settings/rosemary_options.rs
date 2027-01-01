@@ -1,16 +1,18 @@
 use super::controller_access::controller_access_row;
 use super::fps_limit::fps_limit_row;
 use super::mangohud::mangohud_row;
+use super::tetra::only_with_rosemary;
 use crate::backend;
 use crate::components::bound_rows::{
     FIELD_WIDTH, choice_row, explain, named_choice_row, switch_row,
 };
 use crate::i18n::tr;
 use crate::state::{
-    AppState, Client, CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar,
+    AppState, Client, CommandKey, PresentationMode, Renderer, Runtime, SwapInterval, TitleBar,
     USE_MONITOR_REFRESH_RATE,
 };
 use adw::prelude::*;
+use gtk::glib;
 
 pub fn graphics_group(state: &AppState, client: Client) -> adw::PreferencesGroup {
     let renderer_row = choice_row::<Renderer>(state, client.option("renderer"), tr!("Renderer"));
@@ -79,11 +81,19 @@ pub fn graphics_group(state: &AppState, client: Client) -> adw::PreferencesGroup
         tr!("Used instead of the presentation mode with the OpenGL renderer."),
     );
 
-    state
-        .bind_property(client.option("renderer"), &gpu_row, "sensitive")
-        .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::Metal))
-        .sync_create()
-        .build();
+    state.follow_properties(
+        &[client.option("renderer"), "runtime"],
+        glib::clone!(
+            #[weak]
+            gpu_row,
+            move |state| {
+                let renderer: Renderer = state.property(client.option("renderer"));
+                gpu_row.set_sensitive(
+                    renderer == Renderer::Metal || state.runtime_of(client) == Runtime::Tetra,
+                );
+            }
+        ),
+    );
 
     state
         .bind_property(
@@ -119,11 +129,27 @@ pub fn graphics_group(state: &AppState, client: Client) -> adw::PreferencesGroup
 
     let group = adw::PreferencesGroup::builder()
         .title(tr!("Graphics"))
-        .description(tr!(
-            "Rosemary options for how {app} draws to the screen.",
-            app = client.short_name()
-        ))
         .build();
+    state.follow_properties(
+        &["runtime"],
+        glib::clone!(
+            #[weak]
+            group,
+            move |state| group.set_description(Some(&graphics_description(state, client)))
+        ),
+    );
+    if client == Client::Player {
+        let used_only_by_rosemary: [&gtk::Widget; 5] = [
+            renderer_row.upcast_ref(),
+            presentation_mode_row.upcast_ref(),
+            display_sync_row.upcast_ref(),
+            fast_color_blending_row.upcast_ref(),
+            swap_interval_row.upcast_ref(),
+        ];
+        for row in used_only_by_rosemary {
+            only_with_rosemary(row, state);
+        }
+    }
     group.add(&renderer_row);
     group.add(&gpu_row);
     group.add(&presentation_mode_row);
@@ -137,6 +163,18 @@ pub fn graphics_group(state: &AppState, client: Client) -> adw::PreferencesGroup
     group.add(&mangohud_row(state, client));
 
     group
+}
+
+fn graphics_description(state: &AppState, client: Client) -> String {
+    match state.runtime_of(client) {
+        Runtime::Rosemary => tr!(
+            "Rosemary options for how {app} draws to the screen.",
+            app = client.short_name()
+        ),
+        Runtime::Tetra => {
+            tr!("How Roblox draws to the screen. Tetra's own settings have more.").to_owned()
+        }
+    }
 }
 
 pub fn input_group(state: &AppState, client: Client) -> adw::PreferencesGroup {

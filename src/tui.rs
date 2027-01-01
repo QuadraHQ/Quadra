@@ -11,6 +11,7 @@ mod rows;
 mod sections;
 mod servers;
 mod targets;
+mod tetra_rows;
 mod ui;
 
 use crate::backend;

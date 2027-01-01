@@ -3,11 +3,12 @@ use super::rosemary_options::refresh_rate_row;
 use crate::backend;
 use crate::components::bound_rows::FIELD_WIDTH;
 use crate::i18n::tr;
-use crate::state::{AppState, Client, FpsLimit};
+use crate::state::{AppState, Client, FpsLimit, Runtime};
 use adw::prelude::*;
 use gtk::glib;
 
-const PROPERTIES_THAT_DECIDE_LIMIT: [&str; 3] = ["refresh-rate", "roblox-settings", "running"];
+const PROPERTIES_THAT_DECIDE_LIMIT: [&str; 4] =
+    ["refresh-rate", "roblox-settings", "running", "runtime"];
 
 #[derive(Clone, glib::Downgrade)]
 pub struct Widgets {
@@ -95,6 +96,8 @@ fn show(state: &AppState, widgets: &Widgets) {
     widgets
         .entry
         .set_sensitive(state.fps_limit_can_be_changed());
+    let has_separate_limits = state.runtime() == Runtime::Rosemary;
+    widgets.row.set_enable_expansion(has_separate_limits);
     widgets.row.set_subtitle(explanation(state));
 }
 
@@ -114,7 +117,9 @@ fn apply(state: &AppState, widgets: &Widgets) {
 }
 
 fn explanation(state: &AppState) -> &'static str {
-    if state.roblox_frame_rate().is_none() {
+    if state.runtime() == Runtime::Tetra {
+        tr!("Empty follows your monitor")
+    } else if state.roblox_frame_rate().is_none() {
         tr!("Play once to set Roblox and Rosemary together")
     } else if state.running() {
         tr!("Close Roblox to change this")

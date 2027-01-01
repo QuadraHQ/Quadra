@@ -155,7 +155,7 @@ fn server_row(
         None => row.set_title(&when),
     }
     let rejoin = text_button(tr!("Rejoin"));
-    rejoin.set_sensitive(can_join && !server.job_id.is_empty());
+    rejoin.set_sensitive(can_join && state.can_choose_server() && !server.job_id.is_empty());
     let job_id = server.job_id.clone();
     rejoin.connect_clicked(glib::clone!(
         #[strong]

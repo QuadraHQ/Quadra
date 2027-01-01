@@ -1,4 +1,4 @@
-use super::{AppState, RobloxSetting, SettingValue, USE_MONITOR_REFRESH_RATE};
+use super::{AppState, RobloxSetting, Runtime, SettingValue, USE_MONITOR_REFRESH_RATE};
 
 pub const ROBLOX_FRAME_RATE: RobloxSetting = RobloxSetting::integer("FramerateCap");
 const ROBLOX_DEFAULT_FRAME_RATE: i64 = -1;
@@ -59,11 +59,16 @@ impl AppState {
     }
 
     pub fn fps_limit(&self) -> FpsLimit {
-        FpsLimit::of(self.refresh_rate(), self.roblox_frame_rate())
+        let roblox_frame_rate = match self.runtime() {
+            Runtime::Rosemary => self.roblox_frame_rate(),
+            Runtime::Tetra => None,
+        };
+        FpsLimit::of(self.refresh_rate(), roblox_frame_rate)
     }
 
     pub fn fps_limit_can_be_changed(&self) -> bool {
-        self.roblox_frame_rate().is_some() && !self.running()
+        let is_known = self.runtime() == Runtime::Tetra || self.roblox_frame_rate().is_some();
+        is_known && !self.running()
     }
 }
 
