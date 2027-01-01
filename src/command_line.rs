@@ -1,5 +1,6 @@
 use crate::backend::{self, LaunchRequest, StudioTarget};
 use crate::i18n::tr;
+use crate::state::AppState;
 use adw::prelude::*;
 use gtk::{gio, glib};
 
@@ -22,6 +23,11 @@ pub fn add_options(app: &adw::Application) {
         tr!(
             "Start Roblox Studio without opening Quadra, following a link or opening a place file if given"
         ),
+    );
+    add_flag(
+        app,
+        backend::STUDIO_MCP_OPTION,
+        tr!("Connect an MCP client to the open Roblox Studio over standard input and output"),
     );
     add_flag(
         app,
@@ -61,6 +67,12 @@ pub fn run_without_window_if_requested() -> Option<glib::ExitCode> {
         .is_some_and(|first| first == TERMINAL_OPTION);
     if terminal_subcommand || is_requested(TERMINAL_OPTION).is_some() {
         return Some(crate::tui::run());
+    }
+
+    if is_requested(backend::STUDIO_MCP_OPTION).is_some() {
+        let Err(error) = backend::become_studio_mcp_server(&AppState::load_without_saving());
+        eprintln!("Couldn't start the Studio MCP server: {error:#}");
+        return Some(glib::ExitCode::FAILURE);
     }
 
     if is_requested(HARDWARE_REPORT_OPTION).is_some() {
