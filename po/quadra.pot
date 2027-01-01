@@ -831,7 +831,7 @@ msgid "Close Roblox"
 msgstr ""
 
 #: src/components/color_choice.rs
-#: src/pages/theme/appearance.rs
+#: src/pages/theme/animations_group.rs
 #: src/pages/theme/mod.rs
 msgid "Background"
 msgstr ""
@@ -2729,6 +2729,23 @@ msgstr ""
 msgid "Launcher version"
 msgstr ""
 
+#: src/pages/theme/animations_group.rs
+msgid "Animated backgrounds"
+msgstr ""
+
+#: src/pages/theme/animations_group.rs
+msgid "Off saves power"
+msgstr ""
+
+#: src/pages/theme/animations_group.rs
+msgid "Plays the animation behind the window. Restart Quadra after turning it on"
+msgstr ""
+
+#: src/pages/theme/animations_group.rs
+msgid "Background animation"
+msgstr ""
+
+#: src/pages/theme/animations_group.rs
 #: src/pages/theme/appearance.rs
 #: src/state/shape.rs
 msgid "Theme's own"
@@ -2795,31 +2812,11 @@ msgid "Backdrop"
 msgstr ""
 
 #: src/pages/theme/appearance.rs
-msgid "Animated backgrounds"
-msgstr ""
-
-#: src/pages/theme/appearance.rs
-msgid "Off saves power"
-msgstr ""
-
-#: src/pages/theme/appearance.rs
-msgid "Plays the animation behind the window. Restart Quadra after turning it on"
-msgstr ""
-
-#: src/pages/theme/appearance.rs
 msgid "Picture"
 msgstr ""
 
 #: src/pages/theme/appearance.rs
 msgid "Background picture"
-msgstr ""
-
-#: src/pages/theme/appearance.rs
-msgid "Background animation"
-msgstr ""
-
-#: src/pages/theme/appearance.rs
-msgid "Pick any animation for any theme"
 msgstr ""
 
 #: src/pages/theme/appearance.rs

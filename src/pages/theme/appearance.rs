@@ -1,7 +1,5 @@
-use crate::backend::{animations, fonts};
-use crate::components::bound_rows::{
-    Steps, explain, segments_row, show_when, slider_row, switch_row,
-};
+use crate::backend::fonts;
+use crate::components::bound_rows::{Steps, segments_row, show_when, slider_row, switch_row};
 use crate::components::buttons::{TRASH_ICON, icon_button};
 use crate::components::choice_width::fit_to_widest_choice;
 use crate::components::file_row::{Pick, file_row};
@@ -80,22 +78,6 @@ pub fn play_page_group(state: &AppState) -> adw::PreferencesGroup {
     group
 }
 
-pub fn animation_group(state: &AppState) -> adw::PreferencesGroup {
-    let animated_row = switch_row(state, "animated-backgrounds", tr!("Animated backgrounds"));
-    explain(
-        &animated_row,
-        tr!("Off saves power"),
-        tr!("Plays the animation behind the window. Restart Quadra after turning it on"),
-    );
-    let group = adw::PreferencesGroup::builder()
-        .title(tr!("Background"))
-        .css_classes(["filled"])
-        .build();
-    group.add(&animation_row(state));
-    group.add(&animated_row);
-    group
-}
-
 pub fn picture_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title(tr!("Picture"))
@@ -107,44 +89,6 @@ pub fn picture_group(state: &AppState) -> adw::PreferencesGroup {
         &[Pick::File(&["png", "jpg", "jpeg"])],
     ));
     group
-}
-
-fn animation_row(state: &AppState) -> adw::ComboRow {
-    let names: Vec<&str> = std::iter::once("")
-        .chain(animations::bundled_names())
-        .collect();
-    let labels: Vec<String> = names.iter().map(|name| animation_label(name)).collect();
-    let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-    let row = adw::ComboRow::builder()
-        .title(tr!("Background animation"))
-        .subtitle(tr!("Pick any animation for any theme"))
-        .model(&gtk::StringList::new(&labels))
-        .build();
-    fit_to_widest_choice(&row);
-    let position_of = {
-        let names = names.clone();
-        move |chosen: &str| names.iter().position(|name| *name == chosen)
-    };
-    state
-        .bind_property("background-animation", &row, "selected")
-        .transform_to(move |_, chosen: String| {
-            Some(position_of(&chosen).map_or(gtk::INVALID_LIST_POSITION, |at| at as u32))
-        })
-        .transform_from(move |_, position: u32| {
-            names.get(position as usize).map(|name| (*name).to_owned())
-        })
-        .bidirectional()
-        .sync_create()
-        .build();
-    row
-}
-
-fn animation_label(name: &str) -> String {
-    let mut letters = name.chars();
-    match letters.next() {
-        Some(first) => first.to_uppercase().chain(letters).collect(),
-        None => tr!("Theme's own").to_owned(),
-    }
 }
 
 fn font_row(state: &AppState) -> adw::ComboRow {

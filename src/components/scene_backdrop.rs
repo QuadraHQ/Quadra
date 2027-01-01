@@ -9,10 +9,13 @@ use gtk::{gdk, glib};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::Rc;
+use std::sync::OnceLock;
 
 const FRAME_INTERVAL_MICROS: i64 = 33_000;
 const TIME_WRAP_SECONDS: f64 = 3600.0;
 const PALETTE_SIZE: usize = 3;
+const PREVIEW_ZOOMED_OUT: f32 = 2.0;
+const PREVIEW_STARTS_AT_SECONDS: f64 = 20.0;
 
 const DESKTOP_HEADER: &str = "#version 330 core\nprecision highp float;\n";
 const GLES_HEADER: &str = "#version 300 es\nprecision highp float;\n";
@@ -89,22 +92,127 @@ struct Gl {
     motes: Option<(Program, i32)>,
 }
 
-#[derive(Default)]
 struct Inner {
     gl: RefCell<Option<Gl>>,
     wanted: RefCell<Option<Wanted>>,
     needs_compile: Cell<bool>,
     seconds: Cell<f64>,
     last_frame: Cell<i64>,
+    zoomed_out: f32,
     tick: RefCell<Option<gtk::TickCallbackId>>,
 }
 
-fn loader() -> Option<libloading::Library> {
-    // SAFETY: loading a shared library GTK itself depends on.
-    unsafe { libloading::Library::new("libepoxy.so.0").ok() }
+impl Inner {
+    fn new(seconds: f64, zoomed_out: f32) -> Self {
+        Self {
+            gl: RefCell::default(),
+            wanted: RefCell::default(),
+            needs_compile: Cell::default(),
+            seconds: Cell::new(seconds),
+            last_frame: Cell::default(),
+            zoomed_out,
+            tick: RefCell::default(),
+        }
+    }
+}
+
+fn loader() -> Option<&'static libloading::Library> {
+    static LIBRARY: OnceLock<Option<libloading::Library>> = OnceLock::new();
+    LIBRARY
+        // SAFETY: loading a shared library GTK itself depends on.
+        .get_or_init(|| unsafe { libloading::Library::new("libepoxy.so.0").ok() })
+        .as_ref()
+}
+
+pub struct ScenePreview {
+    area: gtk::GLArea,
+    inner: Rc<Inner>,
+    is_playing: Rc<Cell<bool>>,
+    wanted: Rc<dyn Fn() -> Option<Wanted>>,
+}
+
+impl ScenePreview {
+    pub fn area(&self) -> &gtk::GLArea {
+        &self.area
+    }
+
+    pub fn play(&self, is_playing: bool) {
+        if self.is_playing.replace(is_playing) != is_playing {
+            show(&self.area, &self.inner, (self.wanted)());
+        }
+    }
+}
+
+pub fn scene_preview(state: &AppState, animation: &'static str) -> ScenePreview {
+    let inner = Rc::new(Inner::new(PREVIEW_STARTS_AT_SECONDS, PREVIEW_ZOOMED_OUT));
+    let area = scene_area(&inner);
+    let is_playing = Rc::new(Cell::new(false));
+    let wanted: Rc<dyn Fn() -> Option<Wanted>> = Rc::new(glib::clone!(
+        #[strong]
+        state,
+        #[strong]
+        is_playing,
+        move || {
+            let name = scene_called(&state, animation)?;
+            let scene = scene_in_look(&state, name);
+            Some(Wanted {
+                is_over_picture: false,
+                is_still: scene.is_still || !is_playing.get() || !state.animated_backgrounds(),
+                ..scene
+            })
+        }
+    ));
+    let decided_by: Vec<&str> = PROPERTIES_THAT_DECIDE_LOOK
+        .into_iter()
+        .chain(["animated-backgrounds", "running"])
+        .collect();
+    state.follow_properties(
+        &decided_by,
+        glib::clone!(
+            #[weak]
+            area,
+            #[strong]
+            inner,
+            #[strong]
+            wanted,
+            move |_| show(&area, &inner, wanted())
+        ),
+    );
+    ScenePreview {
+        area,
+        inner,
+        is_playing,
+        wanted,
+    }
 }
 
 pub fn scene_backdrop(state: &AppState) -> gtk::GLArea {
+    let seconds = (glib::monotonic_time() as f64 / 1_000_000.0) % TIME_WRAP_SECONDS;
+    let inner = Rc::new(Inner::new(seconds, 1.0));
+    let area = scene_area(&inner);
+    let decided_by: Vec<&str> = PROPERTIES_THAT_DECIDE_LOOK
+        .into_iter()
+        .chain([
+            "animated-backgrounds",
+            "background-animation",
+            "background-picture",
+            "running",
+        ])
+        .collect();
+    state.follow_properties(
+        &decided_by,
+        glib::clone!(
+            #[weak]
+            area,
+            #[strong]
+            inner,
+            move |state| show(&area, &inner, wanted_animation(state))
+        ),
+    );
+    area
+}
+
+fn scene_area(inner: &Rc<Inner>) -> gtk::GLArea {
     let area = gtk::GLArea::builder()
         .has_depth_buffer(false)
         .auto_render(false)
@@ -113,8 +221,6 @@ pub fn scene_backdrop(state: &AppState) -> gtk::GLArea {
         .can_target(false)
         .visible(false)
         .build();
-    let inner = Rc::new(Inner::default());
-
     area.connect_realize(glib::clone!(
         #[strong]
         inner,
@@ -149,25 +255,6 @@ pub fn scene_backdrop(state: &AppState) -> gtk::GLArea {
         move |_| stop(&inner)
     ));
 
-    let decided_by: Vec<&str> = PROPERTIES_THAT_DECIDE_LOOK
-        .into_iter()
-        .chain([
-            "animated-backgrounds",
-            "background-animation",
-            "background-picture",
-            "running",
-        ])
-        .collect();
-    state.follow_properties(
-        &decided_by,
-        glib::clone!(
-            #[weak]
-            area,
-            #[strong]
-            inner,
-            move |state| show(&area, &inner, wanted_animation(state))
-        ),
-    );
     area
 }
 
@@ -184,9 +271,8 @@ fn realize(area: &gtk::GLArea, inner: &Rc<Inner>) {
         return;
     };
     // SAFETY: the loader returns addresses of GL functions in the context
-    // GTK just made current; the library is leaked so they stay valid.
+    // GTK just made current; the library is never unloaded so they stay valid.
     let context = unsafe {
-        let library: &'static libloading::Library = Box::leak(Box::new(library));
         glow::Context::from_loader_function(|name| {
             // libepoxy exports each GL function as a pointer variable called
             // `epoxy_<name>`; the variable holds the function to call.
@@ -353,7 +439,10 @@ fn render(area: &gtk::GLArea, inner: &Rc<Inner>) {
     };
 
     let scale = area.scale_factor();
-    let size = (area.width() as f32, area.height() as f32);
+    let size = (
+        area.width() as f32 * inner.zoomed_out,
+        area.height() as f32 * inner.zoomed_out,
+    );
     let seconds = inner.seconds.get() as f32;
     // SAFETY: the GL context is current while the area renders.
     unsafe {
@@ -424,11 +513,14 @@ fn start(area: &gtk::GLArea, inner: &Rc<Inner>) {
         inner,
         move |area, clock| {
             let now = clock.frame_time();
-            if now - inner.last_frame.get() >= FRAME_INTERVAL_MICROS {
+            let last_frame = inner.last_frame.get();
+            let passed = now - last_frame;
+            if passed >= FRAME_INTERVAL_MICROS {
                 inner.last_frame.set(now);
-                inner
-                    .seconds
-                    .set((now as f64 / 1_000_000.0) % TIME_WRAP_SECONDS);
+                if last_frame != 0 {
+                    let seconds = inner.seconds.get() + passed as f64 / 1_000_000.0;
+                    inner.seconds.set(seconds % TIME_WRAP_SECONDS);
+                }
                 area.queue_render();
             }
             glib::ControlFlow::Continue
@@ -467,20 +559,23 @@ fn show(area: &gtk::GLArea, inner: &Rc<Inner>, wanted: Option<Wanted>) {
     }
 }
 
-pub fn scene_of(state: &AppState) -> Option<String> {
-    let chosen = state.background_animation();
+fn scene_called(state: &AppState, chosen: &str) -> Option<String> {
     if chosen.is_empty() {
         return themes::shown(state).animation;
     }
-    animations::source(&chosen).map(|_| chosen)
+    animations::source(chosen).map(|_| chosen.to_owned())
 }
 
 fn wanted_animation(state: &AppState) -> Option<Wanted> {
-    let animations_on = gtk::Settings::default().is_none_or(|s| s.is_gtk_enable_animations());
     if !state.animated_backgrounds() {
         return None;
     }
-    let name = scene_of(state)?;
+    let name = scene_called(state, &state.background_animation())?;
+    Some(scene_in_look(state, name))
+}
+
+fn scene_in_look(state: &AppState, name: String) -> Wanted {
+    let animations_on = gtk::Settings::default().is_none_or(|s| s.is_gtk_enable_animations());
     let theme = themes::shown(state);
     let look = Look::of(state);
     let own_colors = theme.animation_colors;
@@ -489,11 +584,11 @@ fn wanted_animation(state: &AppState) -> Option<Wanted> {
     if is_themes_own && !background_is_replaced(state) && !own_colors.is_empty() {
         palette = std::array::from_fn(|slot| own_colors[slot % own_colors.len()]);
     }
-    Some(Wanted {
+    Wanted {
         name,
         palette,
         base: look.window,
         is_over_picture: !state.background_picture().is_empty(),
         is_still: state.running() || !animations_on,
-    })
+    }
 }

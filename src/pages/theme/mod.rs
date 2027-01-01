@@ -1,3 +1,4 @@
+mod animations_group;
 mod appearance;
 mod colors_group;
 mod day_and_night_group;
@@ -11,7 +12,8 @@ use crate::i18n::tr;
 use crate::state::AppState;
 use crate::utils::unfocus_on_outside_click;
 use adw::prelude::*;
-use appearance::{animation_group, picture_group, play_page_group, shape_group, window_group};
+use animations_group::animations_group;
+use appearance::{picture_group, play_page_group, shape_group, window_group};
 use colors_group::colors_group;
 use day_and_night_group::day_and_night_group;
 use themes_group::themes_group;
@@ -98,7 +100,7 @@ fn layout_tab(state: &AppState) -> gtk::ScrolledWindow {
 
 fn background_tab(state: &AppState) -> gtk::ScrolledWindow {
     boxes_page(&[
-        animation_group(state).upcast::<gtk::Widget>(),
+        animations_group(state).upcast::<gtk::Widget>(),
         picture_group(state).upcast(),
         reset_tab_button(state, tr!("Background"), |state| {
             state.put_back(&BACKGROUND_PROPERTIES)

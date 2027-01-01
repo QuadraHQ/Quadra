@@ -4,26 +4,21 @@ use crate::components::color_choice;
 use crate::components::color_picker::use_color;
 use crate::components::confirm_dialog::confirm_destruction;
 use crate::components::palette::uses_high_contrast;
+use crate::components::preview_cards::{
+    NARROWEST_CARD, PreviewCard, card_gallery, gallery_row, mark_chosen, show_cards,
+};
 use crate::i18n::tr;
 use crate::state::AppState;
 use crate::utils::choose_file;
 use adw::prelude::*;
-use gtk::{cairo, glib, pango};
+use gtk::{cairo, glib};
 use std::cell::RefCell;
 use std::f64::consts::TAU;
 use std::rc::Rc;
 
-const NARROWEST_CARD: i32 = 118;
-const CARD_GAP: u32 = 8;
-const MOST_ACROSS: u32 = 24;
 const PREVIEW_HEIGHT: i32 = 54;
 const PANEL_SHARE: f64 = 0.2;
 const ACCENT_MARK: f64 = 5.0;
-
-struct Card {
-    theme: String,
-    button: gtk::Button,
-}
 
 pub fn themes_group(state: &AppState) -> adw::PreferencesGroup {
     let import = text_button(tr!("Import CSS theme"));
@@ -49,15 +44,7 @@ pub fn themes_group(state: &AppState) -> adw::PreferencesGroup {
         .header_suffix(&import)
         .build();
     group.add(&adaptive_row(state));
-    group.add(
-        &adw::PreferencesRow::builder()
-            .title(tr!("Theme gallery"))
-            .activatable(false)
-            .focusable(false)
-            .css_classes(["note"])
-            .child(&gallery(state))
-            .build(),
-    );
+    group.add(&gallery_row(tr!("Theme gallery"), &gallery(state)));
     group.add(&own_theme_row(state));
     group
 }
@@ -98,17 +85,8 @@ fn adaptive_row(state: &AppState) -> adw::SwitchRow {
 }
 
 fn gallery(state: &AppState) -> gtk::FlowBox {
-    let gallery = gtk::FlowBox::builder()
-        .selection_mode(gtk::SelectionMode::None)
-        .homogeneous(true)
-        .min_children_per_line(1)
-        .max_children_per_line(MOST_ACROSS)
-        .column_spacing(CARD_GAP)
-        .row_spacing(CARD_GAP)
-        .margin_bottom(8)
-        .css_classes(["theme-gallery"])
-        .build();
-    let cards: Rc<RefCell<Vec<Card>>> = Rc::default();
+    let gallery = card_gallery();
+    let cards: Rc<RefCell<Vec<PreviewCard>>> = Rc::default();
     state.follow_properties(
         &["imported-themes"],
         glib::clone!(
@@ -117,41 +95,24 @@ fn gallery(state: &AppState) -> gtk::FlowBox {
             #[strong]
             cards,
             move |state| {
-                gallery.remove_all();
                 let shown = themes::gallery()
                     .iter()
                     .cloned()
                     .map(|theme| theme_card(state, theme))
                     .collect::<Vec<_>>();
-                for card in &shown {
-                    gallery.append(&card.button);
-                    if let Some(child) = card.button.parent() {
-                        child.set_focusable(false);
-                    }
-                }
+                show_cards(&gallery, &shown);
+                mark_chosen(&shown, &state.theme());
                 cards.replace(shown);
-                mark_chosen(&cards.borrow(), state);
             }
         ),
     );
     state.connect_properties_notify(&["theme"], move |state| {
-        mark_chosen(&cards.borrow(), state);
+        mark_chosen(&cards.borrow(), &state.theme());
     });
     gallery
 }
 
-fn mark_chosen(cards: &[Card], state: &AppState) {
-    let chosen = state.theme();
-    for card in cards {
-        if card.theme == chosen {
-            card.button.add_css_class("chosen");
-        } else {
-            card.button.remove_css_class("chosen");
-        }
-    }
-}
-
-fn theme_card(state: &AppState, theme: Theme) -> Card {
+fn theme_card(state: &AppState, theme: Theme) -> PreviewCard {
     let preview = gtk::DrawingArea::builder()
         .content_height(PREVIEW_HEIGHT)
         .content_width(NARROWEST_CARD)
@@ -162,34 +123,13 @@ fn theme_card(state: &AppState, theme: Theme) -> Card {
         draw_theme(canvas, &theme, f64::from(width), f64::from(height))
             .unwrap_or_else(|error| eprintln!("Couldn't draw a theme's preview: {error}"));
     });
-    let label = gtk::Label::builder()
-        .label(&name)
-        .ellipsize(pango::EllipsizeMode::End)
-        .xalign(0.0)
-        .margin_start(9)
-        .margin_end(9)
-        .margin_top(6)
-        .margin_bottom(6)
-        .build();
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    content.append(&preview);
-    content.append(&label);
-    let button = gtk::Button::builder()
-        .child(&content)
-        .css_classes(["theme-card"])
-        .overflow(gtk::Overflow::Hidden)
-        .build();
-    button.connect_clicked(glib::clone!(
+    let card = PreviewCard::new(&name, &name, &preview);
+    card.button.connect_clicked(glib::clone!(
         #[strong]
         state,
-        #[strong]
-        name,
         move |_| color_choice::choose_theme(&state, &name)
     ));
-    Card {
-        theme: name,
-        button,
-    }
+    card
 }
 
 fn draw_theme(
