@@ -13,6 +13,7 @@ use crate::i18n::{language_can_be_chosen, tr};
 use crate::state::{AppState, Client};
 use clients::ClientsToInstall;
 use footer::Footer;
+use frame_rate::FrameRate;
 use gtk::glib;
 use gtk::prelude::*;
 use std::cell::Cell;
@@ -74,6 +75,7 @@ struct Onboarding {
     step: Cell<Step>,
     pages: gtk::Stack,
     clients: ClientsToInstall,
+    frame_rate: FrameRate,
     footer: Footer,
 }
 
@@ -83,6 +85,7 @@ pub fn onboarding_page(
     places: &[Place],
 ) -> gtk::Box {
     let clients = ClientsToInstall::new(state);
+    let frame_rate = FrameRate::new(state);
     let pages = gtk::Stack::builder()
         .transition_type(gtk::StackTransitionType::SlideLeftRight)
         .vexpand(true)
@@ -93,10 +96,7 @@ pub fn onboarding_page(
     );
     pages.add_named(&step_page(&welcome::welcome()), Some(Step::Welcome.name()));
     pages.add_named(&step_page(&clients.widget), Some(Step::Clients.name()));
-    pages.add_named(
-        &step_page(&frame_rate::frame_rate(state)),
-        Some(Step::FrameRate.name()),
-    );
+    pages.add_named(&step_page(&frame_rate.widget), Some(Step::FrameRate.name()));
     pages.add_named(&step_page(&theme::theme(state)), Some(Step::Theme.name()));
     pages.add_named(&step_page(&tour::tour(places)), Some(Step::Tour.name()));
 
@@ -109,6 +109,7 @@ pub fn onboarding_page(
         }),
         pages,
         clients,
+        frame_rate,
         footer: Footer::new(state),
     });
     onboarding.connect();
@@ -236,6 +237,9 @@ impl Onboarding {
 
     fn go_on(&self) {
         let step = self.step.get();
+        if step == Step::FrameRate && !self.frame_rate.is_valid() {
+            return;
+        }
         if step == Step::Clients && self.will_install() {
             let missing = self.clients.missing(&self.state);
             self.state.set_selected_client(missing[0]);

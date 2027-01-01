@@ -1266,7 +1266,6 @@ msgid "FPS limit"
 msgstr ""
 
 #: src/components/fps_limit_entry.rs
-#: src/pages/onboarding/frame_rate.rs
 msgid "Different"
 msgstr ""
 
@@ -1583,6 +1582,16 @@ msgid "Get started"
 msgstr ""
 
 #: src/pages/onboarding/frame_rate.rs
+msgid "Unlimited"
+msgstr ""
+
+#: src/pages/onboarding/frame_rate.rs
+#: src/pages/settings/roblox_settings/choices.rs
+#: src/pages/settings/roblox_settings/frame_rate.rs
+msgid "Custom"
+msgstr ""
+
+#: src/pages/onboarding/frame_rate.rs
 msgid "Set an FPS limit"
 msgstr ""
 
@@ -1591,7 +1600,7 @@ msgid "Choose how many frames per second Roblox may draw. Your monitor's refresh
 msgstr ""
 
 #: src/pages/onboarding/frame_rate.rs
-msgid "Unlimited"
+msgid "Custom FPS limit"
 msgstr ""
 
 #: src/pages/onboarding/language.rs
@@ -2219,11 +2228,6 @@ msgstr ""
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Expert"
-msgstr ""
-
-#: src/pages/settings/roblox_settings/choices.rs
-#: src/pages/settings/roblox_settings/frame_rate.rs
-msgid "Custom"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/frame_rate.rs
