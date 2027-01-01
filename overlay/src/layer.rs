@@ -147,17 +147,22 @@ pub fn set_input_region(
     let Some(surface) = window.surface() else {
         return;
     };
-    let region = if interactive {
+    if interactive {
         let rectangles: Vec<gtk::cairo::RectangleInt> = rectangles
             .iter()
             .filter(|(_, _, width, height)| *width > 0 && *height > 0)
             .map(|(x, y, width, height)| gtk::cairo::RectangleInt::new(*x, *y, *width, *height))
             .collect();
-        gtk::cairo::Region::create_rectangles(&rectangles)
+        if rectangles.is_empty() {
+            surface.set_input_region(None);
+        } else {
+            let region = gtk::cairo::Region::create_rectangles(&rectangles);
+            surface.set_input_region(Some(&region));
+        }
     } else {
-        gtk::cairo::Region::create()
-    };
-    surface.set_input_region(Some(&region));
+        let region = gtk::cairo::Region::create();
+        surface.set_input_region(Some(&region));
+    }
 }
 
 pub fn monitor_for(window: &gtk::Window, name: &str) -> Option<gtk::gdk::Monitor> {
