@@ -1,3 +1,4 @@
+use super::animations;
 use crate::components::look::Look;
 use crate::components::palette::{Color, background_is_replaced, mix, pole_of};
 use crate::i18n::tr;
@@ -127,13 +128,25 @@ pub fn load(state: &AppState) {
 
 pub fn import(state: &AppState, file: &Path) -> anyhow::Result<String> {
     let theme = read_theme(file)?;
-    let file_name = file
-        .file_name()
-        .context(tr!("The theme file has no name"))?;
+    let file_name = name_once_imported(file).context(tr!("The theme file has no name"))?;
     fs::create_dir_all(folder()).context(tr!("Couldn't make Quadra's themes folder"))?;
     fs::copy(file, folder().join(file_name)).context(tr!("Couldn't copy the theme"))?;
     load(state);
     Ok(theme.name)
+}
+
+fn name_once_imported(file: &Path) -> Option<PathBuf> {
+    let name = Path::new(file.file_name()?);
+    Some(if is_theme_file(name) {
+        name.to_owned()
+    } else {
+        name.with_extension(THEME_EXTENSION)
+    })
+}
+
+fn is_theme_file(file: &Path) -> bool {
+    file.extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case(THEME_EXTENSION))
 }
 
 pub fn save(state: &AppState, typed_name: &str) -> anyhow::Result<String> {
@@ -197,7 +210,12 @@ fn free_name(name: &str, is_taken: impl Fn(&str) -> bool) -> String {
     (1..)
         .map(|number| match number {
             1 => name.to_owned(),
-            number => format!("{name} {number}"),
+            number => {
+                let suffix = format!(" {number}");
+                let room = LONGEST_NAME.saturating_sub(suffix.len());
+                let start: String = name.chars().take(room).collect();
+                format!("{}{suffix}", start.trim_end())
+            }
         })
         .find(|name| !is_taken(name))
         .unwrap_or_default()
@@ -293,10 +311,7 @@ fn theme_files() -> Vec<PathBuf> {
     };
     let mut files: Vec<PathBuf> = entries
         .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-        .filter(|path| {
-            path.extension()
-                .is_some_and(|extension| extension.eq_ignore_ascii_case(THEME_EXTENSION))
-        })
+        .filter(|path| is_theme_file(path))
         .collect();
     files.sort();
     files
@@ -487,18 +502,25 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<Theme, String> {
             }
             "animation" => {
                 let value = unquoted(&value).to_ascii_lowercase();
-                if value != "none" {
-                    animation = Some(value);
+                if animations::is_plain_name(&value) {
+                    animation = Some(value).filter(|name| name != "none");
+                    understood += 1;
+                } else {
+                    problems.push(problem(tr!("needs the name of an animation")));
                 }
-                understood += 1;
             }
             "animation-colors" => {
-                animation_colors = split_top_level(&value)
-                    .iter()
-                    .filter_map(|part| Color::parse(part))
-                    .take(MOST_ANIMATION_COLORS)
-                    .collect();
-                understood += 1;
+                let parts = split_top_level(&value);
+                let parsed: Vec<Color> =
+                    parts.iter().filter_map(|part| Color::parse(part)).collect();
+                if parsed.len() < parts.len() {
+                    problems.push(problem(tr!("isn't a colour Quadra understands")));
+                }
+                if !parsed.is_empty() {
+                    animation_colors = parsed;
+                    animation_colors.truncate(MOST_ANIMATION_COLORS);
+                    understood += 1;
+                }
             }
             "pattern" => {
                 pattern = match unquoted(&value).to_ascii_lowercase().as_str() {
@@ -508,10 +530,13 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<Theme, String> {
                 };
                 understood += 1;
             }
-            "pattern-color" => {
-                pattern_color = Color::parse(&value);
-                understood += 1;
-            }
+            "pattern-color" => match Color::parse(&value) {
+                Some(parsed) => {
+                    pattern_color = Some(parsed);
+                    understood += 1;
+                }
+                None => problems.push(problem(tr!("isn't a colour Quadra understands"))),
+            },
             other if COLOR_PROPERTIES.contains(&other) => match Color::parse(&value) {
                 Some(parsed) => {
                     colors.push((other.to_owned(), parsed));
@@ -750,5 +775,48 @@ mod tests {
     fn a_name_cannot_break_out_of_the_theme_file() {
         assert_eq!(cleaned(" My \"theme\"; } * { "), "My theme");
         assert_eq!(file_name_for("../Night Sky"), "---night sky");
+    }
+
+    #[test]
+    fn a_numbered_name_is_never_too_long_to_read_back() {
+        let longest = "é".repeat(LONGEST_NAME);
+        let free = free_name(&longest, |name| name == longest || name.ends_with(" 2"));
+        assert_eq!(free.chars().count(), LONGEST_NAME);
+        assert!(free.ends_with(" 3"));
+        let look = Look::fallback(true);
+        assert_eq!(parsed(&css_of(&free, &look, &[])).unwrap().name, free);
+    }
+
+    #[test]
+    fn an_imported_file_always_gets_listed_as_a_theme() {
+        for (file, imported) in [
+            ("/a/night.css", "night.css"),
+            ("/a/night.CSS", "night.CSS"),
+            ("/a/night.txt", "night.css"),
+            ("/a/night", "night.css"),
+        ] {
+            let name = name_once_imported(Path::new(file)).unwrap();
+            assert_eq!(name, Path::new(imported));
+            assert!(is_theme_file(&name));
+        }
+    }
+
+    #[test]
+    fn an_animation_name_cannot_break_out_of_the_theme_file() {
+        let theme =
+            parsed(":root { --window: #000; --animation: \"x; } * { color: red\"; }").unwrap();
+        assert_eq!(theme.animation, None);
+        assert_eq!(theme.problems.len(), 1);
+    }
+
+    #[test]
+    fn scenery_colors_that_are_no_colors_are_reported() {
+        let theme = parsed(
+            ":root { --window: #000; --pattern-color: #fff; --pattern-color: nope; --animation-colors: #f00, nope; }",
+        )
+        .unwrap();
+        assert_eq!(theme.problems.len(), 2);
+        assert_eq!(theme.pattern_color, Color::WHITE);
+        assert_eq!(theme.animation_colors.len(), 1);
     }
 }

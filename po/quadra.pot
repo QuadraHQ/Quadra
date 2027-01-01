@@ -703,6 +703,10 @@ msgid "needs a colour or a gradient"
 msgstr ""
 
 #: src/backend/themes.rs
+msgid "needs the name of an animation"
+msgstr ""
+
+#: src/backend/themes.rs
 msgid "isn't a colour Quadra understands"
 msgstr ""
 
@@ -2905,7 +2909,7 @@ msgid "Says which city your server is in, through ipinfo.io"
 msgstr ""
 
 #: src/pages/settings/session.rs
-msgid "Looks up where your server is through ipinfo.io and shows a notification. ipinfo.io is sent the server's address and sees your own"
+msgid "Looks up where your server is through ipinfo.io and shows a notification. ipinfo.io is sent the server's IP address and also sees yours"
 msgstr ""
 
 #: src/pages/settings/session.rs
