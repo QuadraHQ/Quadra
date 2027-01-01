@@ -4,6 +4,7 @@ mod client_options;
 mod color_history;
 mod environment_variables;
 mod fast_flags;
+mod fps_limit;
 mod game_art;
 mod interface;
 mod launch_mode;
@@ -26,6 +27,7 @@ pub use client_options::ClientOptions;
 pub use color_history::{ColorChoice, ColorHistory};
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
+pub use fps_limit::{FpsLimit, ROBLOX_FRAME_RATE};
 pub use game_art::{Art, GameArt, Pixels, ShownArt};
 pub use interface::Interface;
 pub use launch_mode::LaunchMode;
@@ -266,6 +268,7 @@ mod imp {
             custom_mods: bool = true,
             hide_launcher_while_playing: bool,
             open_after_exit: bool,
+            close_after_leaving: bool,
             show_playtime: bool = true,
             playtime_seconds: u64,
             notify_server_location: bool,

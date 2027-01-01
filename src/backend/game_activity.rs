@@ -6,13 +6,13 @@ const WORD_BEFORE_SERVER_ADDRESS: &str = "at";
 const CONNECTION_ACCEPTED: &str = "Connection accepted from ";
 const JOIN_REPORT: &str = "[FLog::GameJoinLoadTime] Report game_join_loadtime:";
 const UNIVERSE_ID_FIELD: &str = "universeid:";
-const LEFT_GAME_MARKERS: [&str; 2] = [
-    "[FLog::Network] Time to disconnect replication data:",
-    "[FLog::SingleSurfaceApp] leaveUGCGameInternal",
-];
+const ENTERING_GAME: &str = "[FLog::SingleSurfaceApp] launchUGCGameInternal";
+const DISCONNECTED: &str = "[FLog::Network] Time to disconnect replication data:";
+const RETURNED_TO_APP: &str = "[FLog::SingleSurfaceApp] leaveUGCGameInternal";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GameEvent {
+    Entering,
     Joining {
         place_id: u64,
         job_id: String,
@@ -24,7 +24,8 @@ pub enum GameEvent {
     JoinReported {
         universe_id: u64,
     },
-    Left,
+    Disconnected,
+    ReturnedToApp,
     PresenceUpdated(PresenceUpdate),
 }
 
@@ -70,10 +71,13 @@ fn event_in_line(line: &str) -> Option<GameEvent> {
         });
     }
 
-    LEFT_GAME_MARKERS
-        .iter()
-        .any(|marker| line.contains(marker))
-        .then_some(GameEvent::Left)
+    [
+        (ENTERING_GAME, GameEvent::Entering),
+        (DISCONNECTED, GameEvent::Disconnected),
+        (RETURNED_TO_APP, GameEvent::ReturnedToApp),
+    ]
+    .into_iter()
+    .find_map(|(marker, event)| line.contains(marker).then_some(event))
 }
 
 #[cfg(test)]
@@ -110,6 +114,23 @@ mod tests {
         assert_eq!(
             events_in(line).collect::<Vec<_>>(),
             [GameEvent::JoinReported { universe_id: 13058 }]
+        );
+    }
+
+    #[test]
+    fn tells_returning_to_the_app_from_losing_the_connection() {
+        let output = "\
+2026-12-30T12:11:46.460Z,100.460000,5c3d0000,6,Info [FLog::SingleSurfaceApp] returnToLuaApp: (stage:UGCGame).
+2026-12-30T12:11:46.460Z,100.460000,5c3d0000,6,Info [FLog::SingleSurfaceApp] leaveUGCGameInternal
+2026-12-30T12:11:46.490Z,100.490000,5c3d0000,6,Info [FLog::Network] Time to disconnect replication data: 0.01
+2026-12-30T12:11:49.350Z,103.350000,5c3d0000,6,Info [FLog::SingleSurfaceApp] launchUGCGameInternal";
+        assert_eq!(
+            events_in(output).collect::<Vec<_>>(),
+            [
+                GameEvent::ReturnedToApp,
+                GameEvent::Disconnected,
+                GameEvent::Entering
+            ]
         );
     }
 

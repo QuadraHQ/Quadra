@@ -31,7 +31,9 @@ pub fn initialize(state: &AppState) {
                 }
                 GameEvent::Connected { .. }
                 | GameEvent::JoinReported { .. }
-                | GameEvent::Left
+                | GameEvent::Entering
+                | GameEvent::Disconnected
+                | GameEvent::ReturnedToApp
                 | GameEvent::PresenceUpdated(_) => {}
             }
         }

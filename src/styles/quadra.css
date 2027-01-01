@@ -238,7 +238,8 @@ row label.title { font-size: calc(14px * var(--look-scale)); line-height: calc(2
 row label.subtitle { font-size: calc(12.5px * var(--look-scale)); line-height: calc(18px * var(--look-scale)); }
 row:disabled label.title { color: var(--look-dimmed); }
 row:disabled, row:disabled > box.header, row:disabled label { filter: none; opacity: 1; }
-row.expander list.nested > row { background: none; border: 0; }
+row.expander list > row { padding: 0; border: 0; border-radius: 0; background: none; }
+row.expander list.nested { padding-left: 18px; background: none; }
 .small { font-size: calc(12.5px * var(--look-scale)); }
 
 entry, spinbutton, dropdown.field > button {

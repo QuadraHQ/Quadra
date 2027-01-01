@@ -82,8 +82,8 @@ pub use web_window::is_installed as web_window_is_installed;
 pub const ROVALRA_IS_ENABLED: bool = true;
 
 use crate::state::{
-    AppState, Client, Interface, NextGame, PreferredPackage, QUADRA_PREFIX, QUADRA_RUNNER, Regions,
-    SAME_RUNNER_AS_PLAYER, Session,
+    AppState, Client, FpsLimit, Interface, NextGame, PreferredPackage, QUADRA_PREFIX,
+    QUADRA_RUNNER, ROBLOX_FRAME_RATE, Regions, SAME_RUNNER_AS_PLAYER, Session, SettingValue,
 };
 use crate::utils::{is_executable_file, is_running_in_flatpak};
 use anyhow::{Context, ensure};
@@ -747,6 +747,17 @@ pub fn stop(state: &AppState, client: Client) {
     if matches!(state.session(client), Session::Opening | Session::Open) {
         state.set_session(client, Session::Stopping);
         launch::stop_roblox(state, client);
+    }
+}
+
+pub fn set_fps_limit(state: &AppState, limit: FpsLimit) {
+    let (Some(frame_rate), Some(refresh_rate)) = (limit.roblox_frame_rate(), limit.refresh_rate())
+    else {
+        return;
+    };
+    change_roblox_setting(state, ROBLOX_FRAME_RATE, SettingValue::Integer(frame_rate));
+    if state.roblox_frame_rate() == Some(frame_rate) {
+        state.set_refresh_rate(refresh_rate);
     }
 }
 

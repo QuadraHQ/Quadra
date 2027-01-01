@@ -1626,6 +1626,7 @@ msgid "{found} Run this in a terminal to allow it, then restart Quadra:"
 msgstr ""
 
 #: src/pages/settings/fast_flags.rs
+#: src/pages/settings/fps_limit.rs
 #: src/pages/settings/roblox_settings/choices.rs
 #: src/state/mods.rs
 #: src/state/rosemary_options.rs
@@ -1650,6 +1651,26 @@ msgstr ""
 
 #: src/pages/settings/fast_flags.rs
 msgid "Enter a whole number, or leave it empty for the default"
+msgstr ""
+
+#: src/pages/settings/fps_limit.rs
+msgid "FPS limit"
+msgstr ""
+
+#: src/pages/settings/fps_limit.rs
+msgid "Different"
+msgstr ""
+
+#: src/pages/settings/fps_limit.rs
+msgid "Play once to set Roblox and Rosemary together"
+msgstr ""
+
+#: src/pages/settings/fps_limit.rs
+msgid "Close Roblox to change this"
+msgstr ""
+
+#: src/pages/settings/fps_limit.rs
+msgid "Sets Roblox and Rosemary together"
 msgstr ""
 
 #: src/pages/settings/game_tabs.rs
@@ -1993,7 +2014,7 @@ msgid "Frame rate limit"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/frame_rate.rs
-msgid "Frames per second"
+msgid "Roblox's own limit, in frames per second"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/frame_rate.rs
@@ -2627,6 +2648,14 @@ msgstr ""
 
 #: src/pages/settings/session.rs
 msgid "Open Quadra after Roblox exits"
+msgstr ""
+
+#: src/pages/settings/session.rs
+msgid "Close Roblox after leaving a game"
+msgstr ""
+
+#: src/pages/settings/session.rs
+msgid "Instead of going back to Roblox's home page"
 msgstr ""
 
 #: src/pages/settings/session.rs
@@ -3493,6 +3522,7 @@ msgid "frame rate limit (frames per second)"
 msgstr ""
 
 #: src/tui/roblox_rows.rs
+#: src/tui/sections.rs
 msgid "enter a whole number from 1 to 2147483647"
 msgstr ""
 
@@ -3923,6 +3953,10 @@ msgid "while playing"
 msgstr ""
 
 #: src/tui/sections.rs
+msgid "close roblox after leaving a game"
+msgstr ""
+
+#: src/tui/sections.rs
 msgid "hide quadra while playing"
 msgstr ""
 
@@ -4079,6 +4113,26 @@ msgid "not available in the flatpak"
 msgstr ""
 
 #: src/tui/sections.rs
+msgid "default"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "different"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "fps limit"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "fps limit (empty for the default)"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "sets the refresh rate below and roblox's frame rate limit together"
+msgstr ""
+
+#: src/tui/sections.rs
 msgid "the monitor's"
 msgstr ""
 
@@ -4228,10 +4282,6 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "these can break quadra or roblox if misconfigured"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "default"
 msgstr ""
 
 #: src/tui/sections.rs

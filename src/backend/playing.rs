@@ -6,10 +6,12 @@ use std::cell::Cell;
 use std::time::Duration;
 
 const DEAD_AFTER_ASKING: Duration = Duration::from_millis(500);
+const CLOSE_AFTER_LEAVING_DELAY: Duration = Duration::from_secs(2);
 const MINUTE: Duration = Duration::from_secs(60);
 
 thread_local! {
     static COUNTED_GAME: Cell<u64> = const { Cell::new(0) };
+    static PENDING_CLOSE: Cell<Option<glib::SourceId>> = const { Cell::new(None) };
 }
 
 pub fn initialize(state: &AppState) {
@@ -26,6 +28,7 @@ fn session_changed(state: &AppState) {
     match state.player_session() {
         Session::Open => start_counting(state),
         Session::Closed => {
+            cancel_pending_close();
             left_game(state);
             state.set_leaving_question(None::<LeavingQuestion>);
             start_the_next_game(state);
@@ -48,6 +51,7 @@ fn start_the_next_game(state: &AppState) {
 }
 
 pub fn joined_game(state: &AppState, place_id: u64) {
+    cancel_pending_close();
     let was_in_it = state.running_place().is_some_and(|running| {
         let history = state.server_history();
         let is_same_game = running.place_id == place_id
@@ -67,6 +71,32 @@ pub fn joined_game(state: &AppState, place_id: u64) {
 
 pub fn left_game(state: &AppState) {
     state.set_running_place(None::<RunningPlace>);
+}
+
+pub fn returned_to_app(state: &AppState) {
+    left_game(state);
+    cancel_pending_close();
+    if !state.close_after_leaving() {
+        return;
+    }
+    let state = state.clone();
+    let close = glib::timeout_add_local_once(CLOSE_AFTER_LEAVING_DELAY, move || {
+        PENDING_CLOSE.take();
+        if state.close_after_leaving() {
+            super::stop(&state, Client::Player);
+        }
+    });
+    PENDING_CLOSE.set(Some(close));
+}
+
+pub fn entering_game() {
+    cancel_pending_close();
+}
+
+fn cancel_pending_close() {
+    if let Some(close) = PENDING_CLOSE.take() {
+        close.remove();
+    }
 }
 
 fn start_counting(state: &AppState) {
@@ -321,6 +351,44 @@ mod tests {
             (state.running_place(), state.minutes_played()),
             (Some(running), 0)
         );
+    }
+
+    fn will_close() -> bool {
+        let pending = PENDING_CLOSE.take();
+        let is_pending = pending.is_some();
+        PENDING_CLOSE.set(pending);
+        is_pending
+    }
+
+    #[test]
+    fn leaving_a_game_closes_roblox_only_when_asked_to() {
+        let _main_context = own_main_context();
+        let state = playing(1);
+        returned_to_app(&state);
+        assert!(!will_close());
+
+        state.set_close_after_leaving(true);
+        returned_to_app(&state);
+        assert!(will_close());
+        assert_eq!(state.player_session(), Session::Open);
+        cancel_pending_close();
+    }
+
+    #[test]
+    fn going_to_another_game_keeps_roblox_open() {
+        let _main_context = own_main_context();
+        let state = playing(1);
+        state.set_close_after_leaving(true);
+        left_game(&state);
+        assert!(!will_close());
+
+        returned_to_app(&state);
+        entering_game();
+        assert!(!will_close());
+
+        returned_to_app(&state);
+        joined_game(&state, 2);
+        assert!(!will_close());
     }
 
     #[test]

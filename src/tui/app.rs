@@ -561,7 +561,7 @@ impl App {
 
     fn refresh_category(&mut self) {
         match self.category {
-            Category::Roblox => backend::reload_roblox_settings(&self.state),
+            Category::General | Category::Roblox => backend::reload_roblox_settings(&self.state),
             Category::Rosemary => backend::load_rosemary_releases(&self.state),
             _ => {}
         }

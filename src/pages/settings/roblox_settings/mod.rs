@@ -1,5 +1,5 @@
 pub mod choices;
-mod frame_rate;
+pub mod frame_rate;
 mod rows;
 
 use crate::backend;
@@ -10,7 +10,6 @@ use choices::{
     CAMERA_MOVEMENT_MODES, CONTROL_MODES, CUSTOM_CAMERA_MODES, MOVEMENT_MODES, OPTIMIZATION_MODES,
     PEOPLE_PAGE_LAYOUTS, SAVED_QUALITY_LEVELS, TEXT_SIZES, VR_COMFORT_PRESETS,
 };
-use frame_rate::frame_rate_rows;
 use gtk::glib;
 use rows::{Choices, NumberRange, ShownAs, choice_row, number_row, toggle_row};
 
@@ -106,9 +105,6 @@ fn status_description(state: &AppState) -> String {
 
 fn graphics_group(state: &AppState) -> adw::PreferencesGroup {
     let group = group(tr!("Graphics and display"));
-    let (frame_rate_row, custom_frame_rate_row) = frame_rate_rows(state);
-    group.add(&frame_rate_row);
-    group.add(&custom_frame_rate_row);
     group.add(&token_row(
         state,
         "SavedQualityLevel",

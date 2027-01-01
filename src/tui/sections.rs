@@ -6,7 +6,7 @@ use crate::components::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKin
 use crate::i18n::{tr, tr_noop};
 use crate::state::{
     AppState, Client, ClientOptions, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags,
-    FontStyle, Interface, LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar,
+    FontStyle, FpsLimit, Interface, LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar,
 };
 use crate::utils::is_running_in_flatpak;
 use gtk::prelude::*;
@@ -137,6 +137,11 @@ fn general(state: &AppState) -> Vec<Row> {
     rows.push(Row::header(tr!("while playing")));
     rows.push(rows::toggle(
         state,
+        tr!("close roblox after leaving a game"),
+        "close-after-leaving",
+    ));
+    rows.push(rows::toggle(
+        state,
         tr!("hide quadra while playing"),
         "hide-launcher-while-playing",
     ));
@@ -241,6 +246,9 @@ fn graphics(state: &AppState, client: Client) -> Vec<Row> {
         )
         .disabled_when(metal),
     );
+    if client == Client::Player {
+        rows.push(fps_limit(state));
+    }
     rows.push(refresh_rate(state, client));
     rows.push(rows::toggle(
         state,
@@ -360,6 +368,30 @@ fn launcher_version(state: &AppState) -> String {
     } else {
         format!("v{VERSION}  {status}")
     }
+}
+
+fn fps_limit(state: &AppState) -> Row {
+    let (value, initial) = match state.fps_limit() {
+        FpsLimit::Default => (tr!("default").to_owned(), String::new()),
+        FpsLimit::At(rate) => (rate.to_string(), rate.to_string()),
+        FpsLimit::Different => (tr!("different").to_owned(), String::new()),
+    };
+    Row::editable(
+        tr!("fps limit"),
+        value,
+        tr!("fps limit (empty for the default)"),
+        initial,
+        |state, _, text| {
+            let limit = FpsLimit::from_text(text)
+                .ok_or_else(|| tr!("enter a whole number from 1 to 2147483647").to_owned())?;
+            backend::set_fps_limit(state, limit);
+            Ok(())
+        },
+    )
+    .hint(tr!(
+        "sets the refresh rate below and roblox's frame rate limit together"
+    ))
+    .disabled_when(!state.fps_limit_can_be_changed())
 }
 
 fn refresh_rate(state: &AppState, client: Client) -> Row {
@@ -826,6 +858,7 @@ mod tests {
             "vulkan presentation mode",
             "limit fps to the refresh rate",
             "opengl swap interval",
+            "fps limit",
             "refresh rate",
             "mangohud overlay",
             "title bar",
@@ -835,6 +868,7 @@ mod tests {
             "plain ctrl+click",
             "open web pages in a separate window",
             "force web page compositing",
+            "close roblox after leaving a game",
             "hide quadra while playing",
             "open quadra after roblox exits",
             "show playtime",

@@ -35,7 +35,9 @@ pub fn initialize(state: &AppState) {
                     }
                     remember_join(state, place_id, job_id, server_address);
                 }
-                GameEvent::Left if is_roblox => playing::left_game(state),
+                GameEvent::Entering if is_roblox => playing::entering_game(),
+                GameEvent::Disconnected if is_roblox => playing::left_game(state),
+                GameEvent::ReturnedToApp if is_roblox => playing::returned_to_app(state),
                 _ => {}
             }
         }

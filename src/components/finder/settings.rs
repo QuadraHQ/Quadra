@@ -75,6 +75,7 @@ fn setting_entry(
                 state.set_settings_client(client);
             }
             stack.set_visible_child(&tab.child());
+            expand_around(&row);
             scroll_into_view_once_shown(&row);
             row.child_focus(gtk::DirectionType::TabForward);
         }
@@ -106,6 +107,16 @@ fn find_rows(widget: &gtk::Widget, group_title: &str, found: &mut Vec<FoundRow>)
     while let Some(current) = child {
         find_rows(&current, &group_title, found);
         child = current.next_sibling();
+    }
+}
+
+fn expand_around(row: &adw::PreferencesRow) {
+    let expander = row
+        .parent()
+        .and_then(|parent| parent.ancestor(adw::ExpanderRow::static_type()))
+        .and_downcast::<adw::ExpanderRow>();
+    if let Some(expander) = expander {
+        expander.set_expanded(true);
     }
 }
 

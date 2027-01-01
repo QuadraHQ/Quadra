@@ -1,4 +1,5 @@
 use super::controller_access::controller_access_row;
+use super::fps_limit::fps_limit_row;
 use super::mangohud::mangohud_row;
 use crate::backend;
 use crate::components::bound_rows::{
@@ -129,7 +130,10 @@ pub fn graphics_group(state: &AppState, client: Client) -> adw::PreferencesGroup
     group.add(&display_sync_row);
     group.add(&fast_color_blending_row);
     group.add(&swap_interval_row);
-    group.add(&refresh_rate_row(state, client));
+    match client {
+        Client::Player => group.add(&fps_limit_row(state)),
+        Client::Studio => group.add(&refresh_rate_row(state, client)),
+    }
     group.add(&mangohud_row(state, client));
 
     group
@@ -241,7 +245,7 @@ fn web_compositing_row(state: &AppState, client: Client) -> adw::SwitchRow {
     row
 }
 
-fn refresh_rate_row(state: &AppState, client: Client) -> adw::ActionRow {
+pub fn refresh_rate_row(state: &AppState, client: Client) -> adw::ActionRow {
     let refresh_rate_input = gtk::Entry::builder()
         .placeholder_text(tr!("The monitor's"))
         .width_chars(1)

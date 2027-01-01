@@ -21,9 +21,17 @@ pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
         tr!("Open Quadra after Roblox exits"),
     );
 
+    let close_row = switch_row(
+        state,
+        "close-after-leaving",
+        tr!("Close Roblox after leaving a game"),
+    );
+    close_row.set_subtitle(tr!("Instead of going back to Roblox's home page"));
+
     let group = adw::PreferencesGroup::builder()
         .title(tr!("While playing"))
         .build();
+    group.add(&close_row);
     group.add(&hide_row);
     group.add(&reopen_row);
     group

@@ -6,6 +6,7 @@ mod client_tabs;
 mod controller_access;
 mod discord_access;
 mod fast_flags;
+mod fps_limit;
 mod game_tabs;
 mod general;
 mod integration;

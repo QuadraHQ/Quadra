@@ -1,18 +1,17 @@
 use super::choices::FRAME_RATES;
-use super::rows::{PROPERTIES_THAT_DECIDE_ROWS, change, saved_number};
+use super::rows::{PROPERTIES_THAT_DECIDE_ROWS, change};
 use crate::components::choice_width::fit_to_widest_choice;
 use crate::i18n::{tr, tr_noop};
-use crate::state::{AppState, RobloxSetting, SettingValue};
+use crate::state::{AppState, ROBLOX_FRAME_RATE, SettingValue};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::Cell;
 use std::rc::Rc;
 
-const SETTING: RobloxSetting = RobloxSetting::integer("FramerateCap");
 const CUSTOM_LABEL: &str = tr_noop!("Custom");
 const CUSTOM_HINT: &str = tr_noop!("Press Enter to apply");
-const INVALID_HINT: &str = tr_noop!("Enter a whole number from 1 to 2147483647");
-const INVALID_STYLE: &str = "error";
+pub const INVALID_HINT: &str = tr_noop!("Enter a whole number from 1 to 2147483647");
+pub const INVALID_STYLE: &str = "error";
 
 #[derive(Clone, glib::Downgrade)]
 pub struct Widgets {
@@ -43,7 +42,7 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
         .collect();
     let preset_row = adw::ComboRow::builder()
         .title(tr!("Frame rate limit"))
-        .subtitle(tr!("Frames per second"))
+        .subtitle(tr!("Roblox's own limit, in frames per second"))
         .model(&gtk::StringList::new(&labels))
         .build();
     fit_to_widest_choice(&preset_row);
@@ -94,7 +93,7 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
             let preset = FRAME_RATES.get(row.selected() as usize);
             progress.custom_was_picked.set(preset.is_none());
             if let Some(&(frame_rate, _)) = preset {
-                change(&state, SETTING, SettingValue::Integer(frame_rate));
+                change(&state, ROBLOX_FRAME_RATE, SettingValue::Integer(frame_rate));
             }
             show(&state, &widgets, &progress);
         }
@@ -130,7 +129,7 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
 }
 
 fn show(state: &AppState, widgets: &Widgets, progress: &Progress) {
-    let saved = saved_number(state, SETTING);
+    let saved = state.roblox_frame_rate();
     let is_editable = saved.is_some() && !state.running();
     widgets.preset_row.set_sensitive(is_editable);
     widgets.custom_row.set_sensitive(is_editable);
@@ -160,7 +159,7 @@ fn commit(state: &AppState, widgets: &Widgets, progress: &Progress) {
     if state.running() {
         return;
     }
-    let saved = saved_number(state, SETTING);
+    let saved = state.roblox_frame_rate();
     let text = widgets.entry.text();
     match commit_of(&text, saved) {
         Commit::Nothing => {
@@ -171,7 +170,7 @@ fn commit(state: &AppState, widgets: &Widgets, progress: &Progress) {
         Commit::Reject => show_validity(widgets, false),
         Commit::Apply(frame_rate) => {
             progress.custom_was_picked.set(false);
-            change(state, SETTING, SettingValue::Integer(frame_rate));
+            change(state, ROBLOX_FRAME_RATE, SettingValue::Integer(frame_rate));
             show(state, widgets, progress);
         }
     }

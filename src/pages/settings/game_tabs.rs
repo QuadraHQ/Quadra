@@ -2,11 +2,12 @@ use super::mods::mods_groups;
 use super::roblox_settings::{roblox_settings_groups, status_group};
 use super::rosemary_options::{graphics_group, input_group};
 use super::session::{performance_group, playing_group};
+use crate::backend;
 use crate::components::bound_rows::{show_when, switch_row};
 use crate::components::boxes::{boxes_page, column};
 use crate::components::reset_tab_button::reset_tab_button;
 use crate::i18n::tr;
-use crate::state::{AppState, Client, ClientOptions};
+use crate::state::{AppState, Client, ClientOptions, FpsLimit};
 use adw::prelude::*;
 
 const MODS_PROPERTIES: [&str; 8] = [
@@ -26,6 +27,9 @@ pub fn graphics_tab(state: &AppState, client: Client) -> gtk::ScrolledWindow {
         performance_group(state, client),
     ];
     let reset = reset_tab_button(state, tr!("Graphics"), move |state| {
+        if client == Client::Player && state.fps_limit_can_be_changed() {
+            backend::set_fps_limit(state, FpsLimit::Default);
+        }
         state.put_back(&ClientOptions::Graphics.properties_of(client));
     });
     options_page(state, client, ClientOptions::Graphics, &groups, &reset)
