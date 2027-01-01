@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Quadra\n"
-"PO-Revision-Date: 2026-12-29 01:54+0000\n"
+"PO-Revision-Date: 2027-01-01 20:14+0000\n"
 "Last-Translator: biotest052 <186378188+biotest052@users.noreply.github.com>\n"
 "Language-Team: Polish\n"
 "Language: pl\n"
@@ -31,7 +31,7 @@ msgstr "Zapisz archiwum diagnostyczne (w podanym folderze lub w folderze Dokumen
 
 #: src/command_line.rs
 msgid "Open Quadra in the terminal instead of a window (also: quadra tui)"
-msgstr "Otwórz Quadra w konsoli zamiast w oknie (też: Quadra tui)"
+msgstr "Otwórz Quadrę w konsoli zamiast w oknie (też: quadra tui)"
 
 #: src/quadra.rs
 msgid "Home"
@@ -103,713 +103,713 @@ msgstr "Własny plik lub folder"
 
 #: src/state/rosemary_options.rs
 msgid "Metal (via Vulkan)"
-msgstr ""
+msgstr "Metal (przez Vulkan)"
 
 #: src/state/rosemary_options.rs
 msgid "Immediate (no V-Sync)"
-msgstr ""
+msgstr "Natychmiastowe (bez V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "FIFO (V-Sync)"
-msgstr ""
+msgstr "FIFO (V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "FIFO relaxed (adaptive V-Sync)"
-msgstr ""
+msgstr "FIFO relaxed (adaptacyjny V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "Mailbox"
-msgstr ""
+msgstr "Mailbox"
 
 #: src/state/rosemary_options.rs
 msgid "Adaptive V-Sync"
-msgstr ""
+msgstr "Adaptacyjny V-Sync"
 
 #: src/state/rosemary_options.rs
 msgid "Mac-style"
-msgstr ""
+msgstr "W stylu Maca"
 
 #: src/state/rosemary_options.rs
 msgid "Super"
-msgstr ""
+msgstr "Super"
 
 #: src/state/rosemary_packages.rs
 msgid "System libraries"
-msgstr ""
+msgstr "Biblioteki systemowe"
 
 #: src/state/rosemary_packages.rs
 msgid "Steam tool"
-msgstr ""
+msgstr "Narzędzie Steam"
 
 #: src/state/rosemary_packages.rs
 msgid "Uses your system's libraries when they work, or a package that bundles them."
-msgstr ""
+msgstr "Korzysta z bibliotek systemowych, jeśli są dostępne, lub z pakietu zawierającego własne biblioteki."
 
 #: src/state/rosemary_packages.rs
 msgid "The smallest. Needs WebKitGTK 6.0 and other libraries on your system."
-msgstr ""
+msgstr "Najmniejszy pakiet. Wymaga WebKitGTK 6.0 i innych bibliotek systemowych."
 
 #: src/state/rosemary_packages.rs
 msgid "Bundles WebKitGTK and the other libraries it needs."
-msgstr ""
+msgstr "Zawiera WebKitGTK i pozostałe wymagane biblioteki."
 
 #: src/state/rosemary_packages.rs
 msgid "Bundles the same libraries as the Steam tool. Doesn't need FUSE."
-msgstr ""
+msgstr "Zawiera te same biblioteki co narzędzie Steam. Nie wymaga FUSE."
 
 #: src/state/tui.rs
 msgid "ocean"
-msgstr ""
+msgstr "Oceaniczny"
 
 #: src/state/tui.rs
 msgid "forest"
-msgstr ""
+msgstr "Leśny"
 
 #: src/state/tui.rs
 msgid "sunset"
-msgstr ""
+msgstr "Zachód słońca"
 
 #: src/state/tui.rs
 msgid "mono"
-msgstr ""
+msgstr "Monochromatyczny"
 
 #: src/state.rs
 msgid "Rosemary default"
-msgstr ""
+msgstr "Domyślny Rosemary"
 
 #: src/state.rs
 msgid "Same as Player"
-msgstr ""
+msgstr "Tak jak w Roblox Player"
 
 #: src/state.rs
 msgid "Imported theme"
-msgstr ""
+msgstr "Zaimportowany motyw"
 
 #: src/state.rs
 msgid "Quadra couldn't read your settings file, so every setting is back to its default."
-msgstr ""
+msgstr "Quadra nie mogła przeczytać pliku ustawień, więc ustawienia zostały przywrócone do wartości domyślnych."
 
 #: src/state.rs
 msgid "Some of your settings had values Quadra doesn't understand, so they're back to their defaults: {value}."
-msgstr ""
+msgstr "Niektóre Twoje ustawienia miały wartości, których Quadra nie rozumie, więc były one przywrócone do wartości domyślnych: {value}."
 
 #: src/state.rs
 msgid "{what_happened} A copy of the old file is at {copy}."
-msgstr ""
+msgstr "{what_happened} Kopia starego pliku jest w {copy}."
 
 #: src/state.rs
 msgid "Quadra couldn't open your settings file at {path} ({error}), so it's using the default settings for now."
-msgstr ""
+msgstr "Quadra nie mogła otworzyć Twojego pliku ustawień w {path} ({error}), więc na razie używa ustawień domyślnych"
 
 #: src/backend/account.rs
 msgid "Close Roblox before signing out, or it would save the session again."
-msgstr ""
+msgstr "Wyłącz Roblox przed wylogowaniem się, lub ponownie zapisało by to sesję."
 
 #: src/backend/account.rs
 msgid "Quadra can only sign out of its own prefix."
-msgstr ""
+msgstr "Quadra może wylogować się tylko z własnego prefiksu."
 
 #: src/backend/account.rs
 msgid "Couldn't sign out:\n{value}"
-msgstr ""
+msgstr "Nie udało się wylogować: {value}"
 
 #: src/backend/appimage_runners.rs
 msgid "Unpacking {name}"
-msgstr ""
+msgstr "Odpakowywanie {name}"
 
 #: src/backend/appimage_runners.rs
 msgid "{name} isn't a Rosemary AppImage, so it can't be used as a runner."
-msgstr ""
+msgstr "{name} nie jest plikiem AppImage Rosemary, więc nie może służyć jako środowisko uruchomieniowe."
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't read {appimage}"
-msgstr ""
+msgstr "Nie można było przeczytać {appimage}"
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't unpack {appimage}. Check that it was made for {arch} computers"
-msgstr ""
+msgstr "Nie udało się odpakować {appimage}. Sprawdź, czy było one stworzone na komputery {arch}"
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't unpack {appimage} ({status}):\n{output}"
-msgstr ""
+msgstr "Nie udało się odpakować {appimage} ({status}): {output}"
 
 #: src/backend/appimage_runners.rs
 msgid "{runner_name} isn't installed."
-msgstr ""
+msgstr "{runner_name} nie jest zainstalowany."
 
 #: src/backend/appimage_runners.rs
 msgid "The AppImage needs a file name."
-msgstr ""
+msgstr "AppImage potrzebuje nazwy pliku."
 
 #: src/backend/background.rs
 msgid "The background task stopped unexpectedly."
-msgstr ""
+msgstr "Zadanie w tle zostało nieoczekiwanie zatrzymane."
 
 #: src/backend/cache.rs
 msgid "Close Roblox before clearing its cache."
-msgstr ""
+msgstr "Zamknij Roblox przed wyczyszczeniem pamięci podręcznej."
 
 #: src/backend/cache.rs
 msgid "Quadra can only clear the cache of its own prefix."
-msgstr ""
+msgstr "Quadra może czyścić pamięć podręczną tylko we własnym prefiksie."
 
 #: src/backend/cache.rs
 msgid "Clearing the Roblox cache"
-msgstr ""
+msgstr "Czyszczenie pamięci podręcznej Roblox"
 
 #: src/backend/cache.rs
 msgid "Couldn't clear the cache:\n{value}"
-msgstr ""
+msgstr "Nie udało się wyczyścić pamięci podręcznej:\n{value}"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't find Quadra's Flatpak ID"
-msgstr ""
+msgstr "Nie udało się znaleźć identyfikatora Flatpak Quadry"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't find Quadra's executable"
-msgstr ""
+msgstr "Nie udało się znaleźć pliku wykonywalnego Quadry"
 
 #: src/backend/desktop_entries.rs
 msgid "couldn't run gio to open the shortcut"
-msgstr ""
+msgstr "Nie udało się uruchomić gio, aby otworzyć skrót"
 
 #: src/backend/desktop_entries.rs
 msgid "gio couldn't open the shortcut ({status})"
-msgstr ""
+msgstr "gio nie mógł otworzyć skrótu ({status})"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't save the icon to {icon}"
-msgstr ""
+msgstr "Nie udało się zapisać ikony w {icon}"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't add {path}"
-msgstr ""
+msgstr "Nie udało się dodać {path}"
 
 #: src/backend/desktop_entries.rs
 #: src/backend/handlers.rs
 msgid "Couldn't remove {path}"
-msgstr ""
+msgstr "Nie udało się usunąć {path}"
 
 #: src/backend/desktop_entries.rs
 msgid "Open Quadra's TUI"
-msgstr ""
+msgstr "Otwórz interfejs tekstowy Quadry (TUI)"
 
 #: src/backend/desktop_entries.rs
 msgid "Opens Quadra"
-msgstr ""
+msgstr "Otwiera Quadrę"
 
 #: src/backend/desktop_entries.rs
 msgid "Starts Roblox without opening Quadra"
-msgstr ""
+msgstr "Uruchamia Roblox bez otwierania Quadry"
 
 #: src/backend/desktop_entries.rs
 #: src/backend/handlers.rs
 #: src/pages/settings/studio.rs
 #: src/state/client.rs
 msgid "Roblox Studio"
-msgstr ""
+msgstr "Roblox Studio"
 
 #: src/backend/desktop_entries.rs
 msgid "Starts Roblox Studio without opening Quadra"
-msgstr ""
+msgstr "Uruchamia Roblox Studio bez otwierania Quadry"
 
 #: src/backend/destination.rs
 msgid "Looking for a server in {region_label}"
-msgstr ""
+msgstr "Szukanie serwera w regionie {region_label}"
 
 #: src/backend/discord_ipc.rs
 msgid "unknown error"
-msgstr ""
+msgstr "nieznany błąd"
 
 #: src/backend/discord_ipc.rs
 msgid "Discord refused it: {message}"
-msgstr ""
+msgstr "Discord odrzucił żądanie: {message}"
 
 #: src/backend/discord_presence.rs
 msgid "Idle"
-msgstr ""
+msgstr "Bezczynność"
 
 #: src/backend/discord_presence.rs
 msgid "See game page"
-msgstr ""
+msgstr "Zobacz stronę gry"
 
 #: src/backend/discord_presence.rs
 msgid "Playing a game"
-msgstr ""
+msgstr "Gra w grę"
 
 #: src/backend/download.rs
 msgid "Couldn't download {url}"
-msgstr ""
+msgstr "Nie udało się pobrać {url}"
 
 #: src/backend/download.rs
 msgid "The download of {url} was interrupted"
-msgstr ""
+msgstr "Pobieranie {url} zostało przerwane"
 
 #: src/backend/download.rs
 msgid "Couldn't remove {destination}"
-msgstr ""
+msgstr "Nie udało się usunąć {destination}"
 
 #: src/backend/download.rs
 msgid "Couldn't move files into {destination}"
-msgstr ""
+msgstr "Nie udało się przenieść plików do {destination}"
 
 #: src/backend/download.rs
 msgid "Couldn't remove {directory}"
-msgstr ""
+msgstr "Nie udało się usunąć {directory}"
 
 #: src/backend/fast_flag_allowlist.rs
 msgid "Couldn't download Roblox's FastFlag allowlist"
-msgstr ""
+msgstr "Nie udało się pobrać listy dozwolonych FastFlag Robloxa"
 
 #: src/backend/fast_flag_allowlist.rs
 msgid "Roblox's settings have no FastFlag allowlist"
-msgstr ""
+msgstr "Ustawienia Robloxa nie zawierają listy dozwolonych FastFlag"
 
 #: src/backend/fast_flag_allowlist.rs
 msgid "The FastFlag allowlist isn't base64"
-msgstr ""
+msgstr "Lista dozwolonych FastFlag nie jest w formacie base64"
 
 #: src/backend/fast_flag_allowlist.rs
 msgid "Roblox's FastFlag allowlist is empty"
-msgstr ""
+msgstr "Lista dozwolonych FastFlag Robloxa jest pusta"
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't put the FastFlags back into {destination}"
-msgstr ""
+msgstr "Nie udało się przywrócić FastFlag w {destination}"
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't write the FastFlags to {path}"
-msgstr ""
+msgstr "Nie udało się zapisać FastFlag w {path}"
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't write the FastFlags hash to {hash_path}"
-msgstr ""
+msgstr "Nie udało się zapisać sumy kontrolnej FastFlag w {hash_path}"
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't create {directory}"
-msgstr ""
+msgstr "Nie udało się utworzyć {directory}"
 
 #: src/backend/fonts.rs
 msgid "The font file has no name"
-msgstr ""
+msgstr "Plik czcionki nie ma nazwy"
 
 #: src/backend/fonts.rs
 msgid "Couldn't make Quadra's fonts folder"
-msgstr ""
+msgstr "Nie udało się utworzyć folderu czcionek Quadry"
 
 #: src/backend/fonts.rs
 msgid "Couldn't copy the font"
-msgstr ""
+msgstr "Nie udało się skopiować czcionki"
 
 #: src/backend/fonts.rs
 msgid "Couldn't find the file for the font {family}"
-msgstr ""
+msgstr "Nie udało się znaleźć pliku czcionki {family}"
 
 #: src/backend/fonts.rs
 #: src/backend/themes.rs
 msgid "Couldn't remove {file}"
-msgstr ""
+msgstr "Nie udało się usunąć {file}"
 
 #: src/backend/fonts.rs
 msgid "Pango couldn't load {file}"
-msgstr ""
+msgstr "Pango nie mogło wczytać {file}"
 
 #: src/backend/fonts.rs
 #: src/backend/themes.rs
 msgid "Couldn't read {file}"
-msgstr ""
+msgstr "Nie udało się odczytać {file}"
 
 #: src/backend/fonts.rs
 msgid "The font file is too big"
-msgstr ""
+msgstr "Plik czcionki jest za duży"
 
 #: src/backend/fonts.rs
 msgid "It isn't a font Quadra can read"
-msgstr ""
+msgstr "Quadra nie potrafi odczytać tej czcionki"
 
 #: src/backend/fonts.rs
 msgid "The font has no family name"
-msgstr ""
+msgstr "Czcionka nie ma nazwy rodziny"
 
 #: src/backend/game_details.rs
 msgid "Place {place_id} doesn't belong to a game"
-msgstr ""
+msgstr "Miejsce {place_id} nie należy do żadnej gry"
 
 #: src/backend/game_details.rs
 msgid "Roblox has no details for game {universe_id}"
-msgstr ""
+msgstr "Roblox nie ma informacji o grze {universe_id}"
 
 #: src/backend/gpus.rs
 msgid "Vulkan isn't installed"
-msgstr ""
+msgstr "Vulkan nie jest zainstalowany"
 
 #: src/backend/gpus.rs
 msgid "Unknown GPU"
-msgstr ""
+msgstr "Nieznana karta graficzna"
 
 #: src/backend/handlers.rs
 msgid "Open Roblox links with Quadra"
-msgstr ""
+msgstr "Otwieraj linki Roblox w Quadrze"
 
 #: src/backend/handlers.rs
 msgid "Open Roblox Studio links with Quadra"
-msgstr ""
+msgstr "Otwieraj linki Roblox Studio w Quadrze"
 
 #: src/backend/handlers.rs
 msgid "Open place files with Quadra"
-msgstr ""
+msgstr "Otwieraj pliki miejsc w Quadrze"
 
 #: src/backend/handlers.rs
 msgid "roblox:// and roblox-player: links, like Play buttons on the website"
-msgstr ""
+msgstr "Linki roblox:// i roblox-player:, np. przyciski Graj na stronie"
 
 #: src/backend/handlers.rs
 msgid "roblox-studio: and roblox-studio-auth: links, like Edit in Studio and signing in"
-msgstr ""
+msgstr "Linki roblox-studio: i roblox-studio-auth:, np. edytowanie w Studio i logowanie"
 
 #: src/backend/handlers.rs
 msgid "Opens Roblox links with Quadra"
-msgstr ""
+msgstr "Otwiera linki Roblox w Quadrze"
 
 #: src/backend/handlers.rs
 msgid "Opens Roblox Studio links with Quadra"
-msgstr ""
+msgstr "Otwiera linki Roblox Studio w Quadrze"
 
 #: src/backend/handlers.rs
 msgid "Opens Roblox places in Roblox Studio with Quadra"
-msgstr ""
+msgstr "Otwiera miejsca Roblox w Roblox Studio za pomocą Quadry"
 
 #: src/backend/handlers.rs
 msgid "Couldn't add the place file types to {path}"
-msgstr ""
+msgstr "Nie udało się dodać typów plików miejsc do {path}"
 
 #: src/backend/handlers.rs
 msgid "Couldn't run update-mime-database to register place files"
-msgstr ""
+msgstr "Nie udało się uruchomić update-mime-database, aby zarejestrować pliki miejsc"
 
 #: src/backend/handlers.rs
 msgid "update-mime-database couldn't register place files"
-msgstr ""
+msgstr "update-mime-database nie mogło zarejestrować plików miejsc"
 
 #: src/backend/launch.rs
 msgid "Couldn't start {get_program}"
-msgstr ""
+msgstr "Nie udało się uruchomić {get_program}"
 
 #: src/backend/launch.rs
 msgid "Roblox crashed soon after starting with new mods, so Quadra set them aside: {value}. You can turn them back on in Settings."
-msgstr ""
+msgstr "Roblox uległ awarii wkrótce po uruchomieniu z nowymi modami, więc Quadra je wyłączyła: {value}. Możesz włączyć je ponownie w Ustawieniach."
 
 #: src/backend/launch.rs
 msgid "{name} isn't running."
-msgstr ""
+msgstr "{name} nie jest uruchomiony."
 
 #: src/backend/launch.rs
 msgid "Couldn't pass the sign-in to Roblox"
-msgstr ""
+msgstr "Nie udało się przekazać logowania do Robloxa"
 
 #: src/backend/launch.rs
 msgid "{program} isn't installed, or isn't in PATH."
-msgstr ""
+msgstr "{program} nie jest zainstalowany lub nie ma go w PATH."
 
 #: src/backend/launch.rs
 msgid "The launch wrapper has a quote that's never closed."
-msgstr ""
+msgstr "Polecenie opakowujące ma niezamknięty cudzysłów."
 
 #: src/backend/mime_defaults.rs
 msgid "Couldn't read {path}"
-msgstr ""
+msgstr "Nie udało się odczytać {path}"
 
 #: src/backend/mime_defaults.rs
 msgid "Couldn't understand {path}"
-msgstr ""
+msgstr "Nie udało się zinterpretować {path}"
 
 #: src/backend/mime_defaults.rs
 msgid "Couldn't save {path}"
-msgstr ""
+msgstr "Nie udało się zapisać {path}"
 
 #: src/backend/mods/crash_guard.rs
 msgid "{unit} already exists in the modifications folder."
-msgstr ""
+msgstr "{unit} już istnieje w folderze modyfikacji."
 
 #: src/backend/mods/folder_overlay.rs
 msgid "Place custom files here to override Roblox content.\nFor example: textures/Cursors/KeyboardMouse/ArrowCursor.png\nor sounds/ouch.ogg\nName a file like ouch_Delete.ogg to remove the original sounds/ouch.ogg.\n"
-msgstr ""
+msgstr "Umieść tutaj własne pliki, aby zastąpić zawartość Robloxa.\nNa przykład: textures/Cursors/KeyboardMouse/ArrowCursor.png\nlub sounds/ouch.ogg\nNazwij plik np. ouch_Delete.ogg, aby usunąć oryginalny sounds/ouch.ogg.\n"
 
 #: src/backend/mods.rs
 msgid "Couldn't undo the previous mods"
-msgstr ""
+msgstr "Nie udało się cofnąć poprzednich modów"
 
 #: src/backend/mods.rs
 #: src/tui/sections.rs
 msgid "death sound"
-msgstr ""
+msgstr "dźwięk śmierci"
 
 #: src/backend/mods.rs
 #: src/tui/sections.rs
 msgid "classic movement sounds"
-msgstr ""
+msgstr "klasyczne dźwięki ruchu"
 
 #: src/backend/mods.rs
 msgid "modifications folder"
-msgstr ""
+msgstr "folder modyfikacji"
 
 #: src/backend/mods.rs
 msgid "Couldn't record the applied mods"
-msgstr ""
+msgstr "Nie udało się zapisać listy zastosowanych modów"
 
 #: src/backend/prefix.rs
 msgid "`rosemary prefix update` installs it"
-msgstr ""
+msgstr "`rosemary prefix update` go zainstaluje"
 
 #: src/backend/prefix.rs
 msgid "There's already a prefix called {taken}."
-msgstr ""
+msgstr "Prefiks o nazwie {taken} już istnieje."
 
 #: src/backend/prefix.rs
 msgid "A prefix needs a name."
-msgstr ""
+msgstr "Prefiks musi mieć nazwę."
 
 #: src/backend/prefix.rs
 msgid "A prefix name can have at most {max} characters."
-msgstr ""
+msgstr "Maksymalna liczba znaków w nazwie prefiksu: {max}."
 
 #: src/backend/prefix.rs
 msgid "A prefix name can't contain slashes or control characters."
-msgstr ""
+msgstr "Nazwa prefiksu nie może zawierać ukośników ani znaków sterujących."
 
 #: src/backend/prefix.rs
 msgid "A prefix name can't start with a dot."
-msgstr ""
+msgstr "Nazwa prefiksu nie może zaczynać się od kropki."
 
 #: src/backend/prefix.rs
 msgid "Updating the Darwin base to {newer_release}"
-msgstr ""
+msgstr "Aktualizowanie bazy Darwin do {newer_release}"
 
 #: src/backend/prefix.rs
 #: src/backend.rs
 msgid "Couldn't start {rosemary}"
-msgstr ""
+msgstr "Nie udało się uruchomić {rosemary}"
 
 #: src/backend/prefix.rs
 msgid "`rosemary prefix info` failed ({status}):\n{trim}"
-msgstr ""
+msgstr "Polecenie `rosemary prefix info` nie powiodło się ({status}):\n{trim}"
 
 #: src/backend/prefix.rs
 msgid "`rosemary prefix {action}` failed ({status}):\n{value}"
-msgstr ""
+msgstr "Polecenie `rosemary prefix {action}` nie powiodło się ({status}):\n{value}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "Finding the latest Rosemary"
-msgstr ""
+msgstr "Wyszukiwanie najnowszej wersji Rosemary"
 
 #: src/backend/quadra_rosemary.rs
 msgid "No Quadra build of Rosemary has been released for {arch} computers yet. Install Rosemary yourself or with Butter instead."
-msgstr ""
+msgstr "Nie wydano jeszcze kompilacji Rosemary od Quadry dla komputerów {arch}. Zainstaluj Rosemary samodzielnie lub za pomocą Butter."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Rosemary {version} isn't installed."
-msgstr ""
+msgstr "Rosemary {version} nie jest zainstalowane."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Finding the checksum of Rosemary {version}"
-msgstr ""
+msgstr "Wyszukiwanie sumy kontrolnej Rosemary {version}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "Rosemary {version} has no \"{package}\" package. Choose another package in Settings."
-msgstr ""
+msgstr "Rosemary {version} nie ma pakietu „{package}”. Wybierz inny pakiet w Ustawieniach."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Rosemary {version} can't use this system's libraries. It needs WebKitGTK 6.0, libcurl, libxkbcommon, zlib and glibc 2.39 or newer. Install them, or choose a package that bundles its libraries."
-msgstr ""
+msgstr "Rosemary {version} nie może użyć bibliotek tego systemu. Wymaga WebKitGTK 6.0, libcurl, libxkbcommon, zlib i glibc 2.39 lub nowszych. Zainstaluj je albo wybierz pakiet, który zawiera własne biblioteki."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Rosemary {version}'s checksums don't list {name}, so it wasn't installed."
-msgstr ""
+msgstr "Na liście sum kontrolnych Rosemary {version} nie ma {name}, więc instalacja została przerwana."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Downloading Rosemary {version}"
-msgstr ""
+msgstr "Pobieranie Rosemary {version}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "Verifying Rosemary"
-msgstr ""
+msgstr "Weryfikowanie Rosemary"
 
 #: src/backend/quadra_rosemary.rs
 msgid "The Rosemary download is damaged: its SHA-256 is {checksum}, but {expected_checksum} was expected."
-msgstr ""
+msgstr "Pobrany plik Rosemary jest uszkodzony: jego SHA-256 to {checksum}, a oczekiwano {expected_checksum}."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Unpacking Rosemary {version}"
-msgstr ""
+msgstr "Rozpakowywanie Rosemary {version}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "The Rosemary AppImage is empty."
-msgstr ""
+msgstr "Plik AppImage Rosemary jest pusty."
 
 #: src/backend/quadra_rosemary.rs
 msgid "The Rosemary download has no {file}."
-msgstr ""
+msgstr "W pobranym pakiecie Rosemary brakuje {file}."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Couldn't unpack {path}"
-msgstr ""
+msgstr "Nie udało się rozpakować {path}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "Refused to unpack {path}: it points outside the archive."
-msgstr ""
+msgstr "Odmówiono rozpakowania {path}: ścieżka prowadzi poza archiwum."
 
 #: src/backend/regions.rs
 msgid "Couldn't ask RoValra for servers in the region"
-msgstr ""
+msgstr "Nie udało się pobrać z RoValra listy serwerów w regionie"
 
 #: src/backend/req_agent.rs
 msgid "Couldn't get {url}"
-msgstr ""
+msgstr "Nie udało się pobrać {url}"
 
 #: src/backend/roblox.rs
 msgid "Couldn't check for the latest {name} version"
-msgstr ""
+msgstr "Nie udało się sprawdzić najnowszej wersji {name}"
 
 #: src/backend/roblox.rs
 msgid "Downloading the {name} {version} update"
-msgstr ""
+msgstr "Pobieranie aktualizacji {name} {version}"
 
 #: src/backend/roblox.rs
 msgid "Downloading {name} {version}"
-msgstr ""
+msgstr "Pobieranie {name} {version}"
 
 #: src/backend/roblox.rs
 msgid "Updating {name} to {version}"
-msgstr ""
+msgstr "Aktualizowanie {name} do {version}"
 
 #: src/backend/roblox.rs
 msgid "Installing {name} {version}"
-msgstr ""
+msgstr "Instalowanie {name} {version}"
 
 #: src/backend/roblox.rs
 msgid "Couldn't unpack the {name} download"
-msgstr ""
+msgstr "Nie udało się rozpakować pobranego pakietu {name}"
 
 #: src/backend/roblox.rs
 msgid "The {name} download has no {file}."
-msgstr ""
+msgstr "W pobranym pakiecie {name} brakuje {file}."
 
 #: src/backend/roblox.rs
 msgid "Checking for {name} updates"
-msgstr ""
+msgstr "Sprawdzanie aktualizacji {name}"
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file ends in the middle of a section."
-msgstr ""
+msgstr "Plik kończy się w środku sekcji."
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file ends in the middle of a tag."
-msgstr ""
+msgstr "Plik kończy się w środku znacznika."
 
 #: src/backend/roblox_settings/document.rs
 msgid "A tag is closed but was never opened."
-msgstr ""
+msgstr "Znacznik jest zamknięty, ale nie został otwarty."
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file is incomplete."
-msgstr ""
+msgstr "Plik jest niekompletny."
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file has no {SETTINGS_ITEM_CLASS}."
-msgstr ""
+msgstr "W pliku brakuje {SETTINGS_ITEM_CLASS}."
 
 #: src/backend/roblox_settings.rs
 msgid "Close Roblox before changing its settings, or it would overwrite them."
-msgstr ""
+msgstr "Zamknij Roblox przed zmianą jego ustawień, w przeciwnym razie je nadpisze."
 
 #: src/backend/roblox_settings.rs
 msgid "Roblox hasn't created its settings file in this prefix yet."
-msgstr ""
+msgstr "Roblox nie utworzył jeszcze pliku ustawień w tym prefiksie."
 
 #: src/backend/roblox_settings.rs
 msgid "Couldn't change Roblox's settings in {file}"
-msgstr ""
+msgstr "Nie udało się zmienić ustawień Robloxa w {file}"
 
 #: src/backend/roblox_settings.rs
 msgid "The file has no {name} setting."
-msgstr ""
+msgstr "W pliku brakuje ustawienia {name}."
 
 #: src/backend/roblox_settings.rs
 msgid "{value} isn't a valid value for {name}."
-msgstr ""
+msgstr "{value} nie jest prawidłową wartością dla {name}."
 
 #: src/backend/runners.rs
 #: src/state/rosemary_options.rs
 msgid "System"
-msgstr ""
+msgstr "Systemowy"
 
 #: src/backend/runners.rs
 msgid "Custom ({path_for_display})"
-msgstr ""
+msgstr "Własny ({path_for_display})"
 
 #: src/backend/server_location.rs
 msgid "The location lookup failed"
-msgstr ""
+msgstr "Nie udało się ustalić lokalizacji"
 
 #: src/backend/server_location.rs
 msgid "ipinfo.io doesn't know where {address} is"
-msgstr ""
+msgstr "ipinfo.io nie zna lokalizacji {address}"
 
 #: src/backend/server_location.rs
 msgid "Server joined"
-msgstr ""
+msgstr "Dołączono do serwera"
 
 #: src/backend/server_location.rs
 msgid "Your server is located in {location}"
-msgstr ""
+msgstr "Lokalizacja Twojego serwera: {location}"
 
 #: src/backend/themes.rs
 msgid "The theme file has no name"
-msgstr ""
+msgstr "Plik motywu nie ma nazwy"
 
 #: src/backend/themes.rs
 msgid "Couldn't make Quadra's themes folder"
-msgstr ""
+msgstr "Nie udało się utworzyć folderu motywów Quadry"
 
 #: src/backend/themes.rs
 msgid "Couldn't copy the theme"
-msgstr ""
+msgstr "Nie udało się skopiować motywu"
 
 #: src/backend/themes.rs
 msgid "Couldn't find the file for the theme {name}"
-msgstr ""
+msgstr "Nie udało się znaleźć pliku motywu {name}"
 
 #: src/backend/themes.rs
 msgid "The file is too big to be a theme"
-msgstr ""
+msgstr "Plik jest za duży jak na motyw"
 
 #: src/backend/themes.rs
 msgid "needs a name up to 60 characters long"
-msgstr ""
+msgstr "wymaga nazwy o długości do 60 znaków"
 
 #: src/backend/themes.rs
 msgid "needs a size in pixels, like 12px"
-msgstr ""
+msgstr "wymaga rozmiaru w pikselach, np. 12px"
 
 #: src/backend/themes.rs
 msgid "needs a plain font family name"
-msgstr ""
+msgstr "wymaga zwykłej nazwy rodziny czcionek"
 
 #: src/backend/themes.rs
 msgid "needs a colour or a gradient"
-msgstr ""
+msgstr "wymaga koloru lub gradientu"
 
 #: src/backend/themes.rs
 msgid "isn't a colour Quadra understands"
-msgstr ""
+msgstr "nie jest kolorem, który Quadra rozumie"
 
 #: src/backend/themes.rs
 msgid "The file doesn't set any theme properties, like --window or --accent."
-msgstr ""
+msgstr "Plik nie ustawia żadnych właściwości motywu, takich jak --window czy --accent."
 
 #: src/backend/themes.rs
 msgid "None of its properties could be used: {value}"
-msgstr ""
+msgstr "Nie można było użyć żadnej z jego właściwości: {value}"
 
 #: src/backend/updater/appimage.rs
 msgid "The AppImage has no folder"
