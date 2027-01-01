@@ -917,6 +917,15 @@ mod tests {
             .collect()
     }
 
+    fn is_lowercase_outside_the_mcp_command(screen: &str, width: u16) -> bool {
+        let characters: Vec<char> = screen.chars().collect();
+        characters
+            .chunks(usize::from(width))
+            .map(String::from_iter)
+            .filter(|line| !line.contains("mcp server command"))
+            .all(|line| !line.chars().any(char::is_uppercase))
+    }
+
     fn selected_label(app: &App) -> String {
         let rows = app.current_rows();
         rows[app.selection(&rows)].label.clone()
@@ -1374,7 +1383,7 @@ mod tests {
                     let text = drawn(&app, size.0, size.1);
                     let allowed = category == Category::Advanced && screen == Screen::Settings;
                     assert!(
-                        allowed || !text.chars().any(char::is_uppercase),
+                        allowed || is_lowercase_outside_the_mcp_command(&text, size.0),
                         "{screen:?} {category:?} {size:?}: {text}"
                     );
                 }

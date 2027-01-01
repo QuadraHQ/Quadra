@@ -469,6 +469,10 @@ fn studio(state: &AppState) -> Vec<Row> {
             "studio-runner",
             "available-studio-runners",
         ),
+        Row::info(
+            tr!("mcp server command"),
+            backend::studio_mcp_command_line().unwrap_or_else(|error| error.to_string()),
+        ),
         Row::header(tr!("launch wrapper")),
         launch_wrapper(state, "studio-launch-wrapper"),
         Row::header(tr!("environment variables")),

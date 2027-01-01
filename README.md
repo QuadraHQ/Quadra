@@ -104,6 +104,21 @@ Add to packages:
 	  quadra) %base-packages))
 ```
 
+## Studio MCP server
+
+To let AI tools work in your open Studio:
+
+1. Open Studio from Quadra and sign in. In Assistant, choose **… > Manage MCP Servers** and turn on **Enable Studio as MCP server**.
+2. In Quadra, open **Settings > Studio > MCP server**, copy the configuration into your MCP client and restart it.
+
+For Claude Code, run this instead of copying the configuration:
+
+```
+claude mcp add Roblox_Studio -- quadra --studio-mcp
+```
+
+With the Flatpak, replace `quadra` with `flatpak run org.quadrahq.Quadra`.
+
 ## Build instructions
 
 ### Prerequisites:
