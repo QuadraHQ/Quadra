@@ -330,7 +330,7 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
                     background = Some(value.trim().to_owned());
                     understood += 1;
                 } else {
-                    problems.push(problem(tr!("needs a colour or a gradient")));
+                    problems.push(problem(tr!("needs a color or a gradient")));
                 }
             }
             "animation" => {
@@ -354,7 +354,7 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
                     colors.push((other.to_owned(), parsed));
                     understood += 1;
                 }
-                None => problems.push(problem(tr!("isn't a colour Quadra understands"))),
+                None => problems.push(problem(tr!("isn't a color Quadra understands"))),
             },
             _ => {}
         }

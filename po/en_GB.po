@@ -1,0 +1,32 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Quadra\n"
+"Language-Team: English (United Kingdom)\n"
+"Language: en_GB\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Gray sky"
+msgstr "Grey sky"
+
+#: src/pages/settings/fast_flag_allowlist.rs
+msgid "Pause the voxelizer"
+msgstr "Pause the voxeliser"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Fast color blending"
+msgstr "Fast colour blending"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Faster shaders, but fog and colors can look slightly different."
+msgstr "Faster shaders, but fog and colours can look slightly different."
+
+#: src/tui/sections.rs
+msgid "fast color blending"
+msgstr "fast colour blending"
+
+#: src/tui/sections.rs
+msgid "faster shaders, but fog and colors can look slightly different"
+msgstr "faster shaders, but fog and colours can look slightly different"

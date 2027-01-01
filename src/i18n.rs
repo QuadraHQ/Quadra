@@ -99,11 +99,13 @@ fn wanted_languages(locale: &str, preferred: Option<&str>) -> Vec<String> {
     for name in preferred.unwrap_or(locale).split(':') {
         let name = without_encoding(name);
         let (language, region) = name.split_once('_').unwrap_or((&name, ""));
-        if language == "en" || is_untranslated(language) {
+        let is_american = language == "en" && matches!(region, "" | "US" | "PH");
+        if is_american || is_untranslated(language) {
             break;
         }
         wanted.push(name.clone());
         let fallback = match (language, region) {
+            ("en", _) => "en_GB",
             ("es", "" | "ES") => "es",
             ("es", _) => "es_419",
             ("pt", "BR" | "") => "pt_BR",
@@ -139,6 +141,7 @@ mod tests {
             "zh_TW"
         );
         assert!(wanted_languages("C.UTF-8", Some("fr")).is_empty());
-        assert!(wanted_languages("en_GB.UTF-8", None).is_empty());
+        assert_eq!(wanted_languages("en_AU.UTF-8", None), ["en_AU", "en_GB"]);
+        assert!(wanted_languages("en_US.UTF-8", Some("en_US:fr")).is_empty());
     }
 }
