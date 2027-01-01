@@ -422,6 +422,13 @@ impl AppState {
         self.set_shown_place_id(place_id);
     }
 
+    pub fn pick_or_unpick_game(&self, place_id: u64) {
+        let is_picked = self
+            .picked_game()
+            .is_some_and(|game| game.places.contains(&place_id));
+        self.pick_game(if is_picked { 0 } else { place_id });
+    }
+
     pub fn open_recent_games(&self, open: bool) {
         self.set_recent_games_open(open);
         self.set_shown_place_id(0u64);

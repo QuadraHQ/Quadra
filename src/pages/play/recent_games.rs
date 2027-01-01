@@ -46,7 +46,7 @@ impl RecentGames {
         let state_to_change = state.clone();
         self.covers
             .show(state, &games, picked.map(Game::id), move |_, place_id| {
-                state_to_change.pick_game(place_id);
+                state_to_change.pick_or_unpick_game(place_id);
             });
     }
 }
@@ -111,6 +111,24 @@ mod tests {
         assert_eq!(state.picked_game(), None);
         state.pick_game(5);
         assert_eq!(state.picked_game().unwrap().latest_place(), 5);
+    }
+
+    #[test]
+    fn choosing_the_picked_game_again_unpicks_it_and_keeps_the_games_open() {
+        let server = JoinedServer {
+            job_id: "a".to_owned(),
+            address: None,
+            location: None,
+            joined_at: 1,
+        };
+        let state = AppState::default();
+        state.set_server_history(ServerHistory::default().with_join(5, server));
+        state.open_recent_games(true);
+        state.pick_or_unpick_game(5);
+        assert_eq!(state.picked_game().unwrap().latest_place(), 5);
+        state.pick_or_unpick_game(5);
+        assert_eq!(state.picked_game(), None);
+        assert!(state.recent_games_open());
     }
 
     #[test]
