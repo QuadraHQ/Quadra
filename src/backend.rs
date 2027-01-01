@@ -82,7 +82,6 @@ pub use updater::{can_update_itself, check as check_for_updates, install as inst
 pub use web_window::is_installed as web_window_is_installed;
 
 pub const ROVALRA_IS_ENABLED: bool = true;
-pub const TETRA_SUPPORTS_VR: bool = cfg!(target_arch = "x86_64");
 
 use crate::state::{
     AppState, Client, FpsLimit, Interface, NextGame, PreferredPackage, QUADRA_PREFIX,

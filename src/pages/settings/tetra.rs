@@ -3,7 +3,7 @@ use crate::components::bound_rows::{segments_row, show_when, switch_row};
 use crate::components::boxes::boxes_page;
 use crate::components::buttons::text_button;
 use crate::i18n::tr;
-use crate::state::{AndroidStore, AppState, Runtime};
+use crate::state::{AndroidStore, AppState, Runtime, TETRA_SUPPORTS_VR};
 use adw::prelude::*;
 use gtk::glib;
 
@@ -64,7 +64,7 @@ fn android_group(state: &AppState) -> adw::PreferencesGroup {
         .build();
     group.add(&store_row);
     group.add(&meta_account_row(state));
-    if backend::TETRA_SUPPORTS_VR {
+    if TETRA_SUPPORTS_VR {
         let vr_row = switch_row(state, "tetra-vr", tr!("Play in VR"));
         vr_row.set_subtitle(tr!(
             "Experimental. Needs a headset connected through WiVRn, SteamVR or ALVR"

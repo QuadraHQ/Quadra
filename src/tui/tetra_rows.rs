@@ -1,7 +1,7 @@
 use super::rows::{self, Row};
 use crate::backend;
 use crate::i18n::tr;
-use crate::state::{AndroidStore, AppState, Runtime};
+use crate::state::{AndroidStore, AppState, Runtime, TETRA_SUPPORTS_VR};
 
 pub fn rows(state: &AppState) -> Vec<Row> {
     let mut rows = vec![
@@ -33,7 +33,7 @@ pub fn rows(state: &AppState) -> Vec<Row> {
             .disabled_when(state.busy()),
         );
     }
-    if backend::TETRA_SUPPORTS_VR {
+    if TETRA_SUPPORTS_VR {
         rows.push(
             rows::toggle(state, tr!("play in vr"), "tetra-vr")
                 .hint(tr!("experimental. needs a connected headset")),

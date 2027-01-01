@@ -166,7 +166,7 @@ impl Play {
         said.append(&warning);
         said.append(&line);
 
-        let buttons = HeroButtons::new();
+        let buttons = HeroButtons::new(state);
         let recent_games = RecentGames::new(state);
         let hero = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)

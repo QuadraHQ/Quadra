@@ -4,8 +4,9 @@ use crate::components::buttons::{symbol_button, text_button};
 use crate::components::game_names::{city_of, running_game, shown_name};
 use crate::components::logs_dialog::logs_dialog;
 use crate::components::play_action::{PlayAction, can_join};
+use crate::components::roblox_edition_choice::roblox_edition_choice;
 use crate::i18n::tr;
-use crate::state::{AppState, Client, Game, NextGame, StartFailure};
+use crate::state::{AppState, Client, Game, NextGame, Session, StartFailure};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::RefCell;
@@ -24,6 +25,7 @@ enum Situation {
         can_join: bool,
         can_start: bool,
         can_cancel: bool,
+        can_choose_server: bool,
     },
     WithoutGame {
         client: Client,
@@ -36,18 +38,23 @@ enum Situation {
 #[derive(Clone)]
 pub struct HeroButtons {
     pub widget: adw::WrapBox,
+    edition: gtk::DropDown,
     progress: gtk::ProgressBar,
     shown: Rc<RefCell<Option<Situation>>>,
 }
 
 impl HeroButtons {
-    pub fn new() -> Self {
+    pub fn new(state: &AppState) -> Self {
+        let widget = adw::WrapBox::builder()
+            .child_spacing(10)
+            .line_spacing(10)
+            .align(0.0)
+            .build();
+        let edition = roblox_edition_choice(state);
+        widget.append(&edition);
         Self {
-            widget: adw::WrapBox::builder()
-                .child_spacing(10)
-                .line_spacing(10)
-                .align(0.0)
-                .build(),
+            widget,
+            edition,
             progress: gtk::ProgressBar::builder()
                 .show_text(true)
                 .width_request(PROGRESS_WIDTH)
@@ -60,21 +67,22 @@ impl HeroButtons {
     pub fn show(&self, state: &AppState, game: Option<&Game>) {
         let situation = situation_of(state, game);
         self.progress.set_fraction(state.task_progress());
+        self.show_edition(state, &situation);
         if self.shown.borrow().as_ref() == Some(&situation) {
             return;
         }
-        while let Some(button) = self.widget.first_child() {
+        for button in self.buttons_around_edition() {
             self.widget.remove(&button);
         }
         match &situation {
-            Situation::Downloading => self.widget.append(&self.progress),
+            Situation::Downloading => self.widget.prepend(&self.progress),
             Situation::WithoutGame { action, .. } => {
                 let label = match action {
                     PlayAction::Play(Client::Player) => tr!("Open Roblox"),
                     _ => action.label(),
                 };
                 self.widget
-                    .append(&play_action_button(state, *action, label));
+                    .prepend(&play_action_button(state, *action, label));
             }
             Situation::WithGame {
                 game,
@@ -82,18 +90,47 @@ impl HeroButtons {
                 can_join,
                 can_start,
                 can_cancel,
+                ..
             } => {
                 let buttons = Buttons {
                     state,
                     game,
                     can_join: *can_join,
                 };
-                for button in buttons.for_moment(moment, *can_start, *can_cancel) {
+                let mut buttons = buttons
+                    .for_moment(moment, *can_start, *can_cancel)
+                    .into_iter();
+                if let Some(main) = buttons.next() {
+                    self.widget.prepend(&main);
+                }
+                for button in buttons {
                     self.widget.append(&button);
                 }
             }
         }
         self.shown.replace(Some(situation));
+    }
+
+    fn buttons_around_edition(&self) -> Vec<gtk::Widget> {
+        std::iter::successors(self.widget.first_child(), WidgetExt::next_sibling)
+            .filter(|child| child != self.edition.upcast_ref::<gtk::Widget>())
+            .collect()
+    }
+
+    fn show_edition(&self, state: &AppState, situation: &Situation) {
+        let starts_roblox = match situation {
+            Situation::WithGame { .. } => true,
+            Situation::WithoutGame { client, .. } => *client == Client::Player,
+            Situation::Downloading => false,
+        };
+        self.edition
+            .set_visible(starts_roblox && state.session(Client::Player) == Session::Closed);
+        self.edition.set_sensitive(!state.busy());
+        if matches!(situation, Situation::WithGame { .. }) {
+            self.edition.add_css_class("on-picture-button");
+        } else {
+            self.edition.remove_css_class("on-picture-button");
+        }
     }
 }
 
@@ -111,6 +148,7 @@ fn situation_of(state: &AppState, game: Option<&Game>) -> Situation {
             can_join: can_join(state),
             can_start: state.can_start(Client::Player),
             can_cancel: state.can_cancel_start(),
+            can_choose_server: state.can_choose_server(),
         },
         None => Situation::WithoutGame {
             client,

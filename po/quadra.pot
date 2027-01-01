@@ -1386,6 +1386,10 @@ msgstr ""
 msgid "Reset"
 msgstr ""
 
+#: src/components/roblox_edition_choice.rs
+msgid "Which Roblox to play"
+msgstr ""
+
 #: src/components/roblox_status.rs
 msgid "Starting…"
 msgstr ""
@@ -3429,6 +3433,10 @@ msgstr ""
 
 #: src/state/runtime.rs
 msgid "Meta Quest"
+msgstr ""
+
+#: src/state/runtime.rs
+msgid "VR (Meta Quest)"
 msgstr ""
 
 #: src/state/shape.rs

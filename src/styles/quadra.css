@@ -141,6 +141,7 @@ button.main-action {
   font-size: calc(17px * var(--look-scale));
   font-weight: 700;
 }
+dropdown.beside-main-action > button { min-height: 51px; }
 button.main-action:not(.suggested-action) {
   background-color: var(--look-raised);
   background-image: linear-gradient(to bottom, var(--look-raised-light), transparent 60%);
@@ -330,7 +331,7 @@ scrollbar slider { min-width: 8px; background-color: var(--look-pressed); }
 .hero-name { font-weight: 800; }
 .on-picture { text-shadow: 0 1px 5px alpha(var(--look-window), 0.9), 0 0 14px alpha(var(--look-window), 0.6); }
 .problem-on-picture { padding: 7px 13px; border-radius: var(--look-radius); background-color: var(--look-over-art); }
-.on-picture-button { background-color: var(--look-over-art); }
+.on-picture-button, dropdown.on-picture-button > button { background-color: var(--look-over-art); }
 .opener image { transition: -gtk-icon-transform 200ms ease-out; }
 .opener:checked image { -gtk-icon-transform: rotate(90deg); }
 .recent-covers { margin: 0 -4px -4px; padding: 4px; }

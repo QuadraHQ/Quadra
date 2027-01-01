@@ -1,4 +1,3 @@
-use super::TETRA_SUPPORTS_VR;
 use super::launch_request::StudioTarget;
 use super::runners::Runner;
 use super::tetra::roblox::AndroidRoblox;
@@ -8,6 +7,7 @@ use super::{
     roblox, telemetry, tetra,
 };
 use crate::i18n::tr;
+use crate::state::TETRA_SUPPORTS_VR;
 use crate::state::{
     AppState, Client, CommandKey, EnvironmentVariables, PresentationMode, Renderer, Session,
     SwapInterval, TitleBar, USE_MONITOR_REFRESH_RATE,

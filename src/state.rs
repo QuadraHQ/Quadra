@@ -39,7 +39,7 @@ pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingVal
 pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
 pub use rosemary_packages::{PreferredPackage, RosemaryPackage};
 pub use rosemary_versions::{RosemaryVersion, RosemaryVersions};
-pub use runtime::{AndroidStore, Runtime};
+pub use runtime::{AndroidStore, RobloxEdition, Runtime, TETRA_SUPPORTS_VR};
 pub use server_history::{Game, JoinedServer, PlayedGame, ServerHistory};
 pub use session::Session;
 pub use shape::{BarPlace, Corners, Depth, PlayBackdrop, Spacing};

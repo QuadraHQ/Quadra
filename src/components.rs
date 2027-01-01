@@ -39,6 +39,7 @@ pub mod place_bar;
 pub mod play_action;
 pub mod preview_cards;
 pub mod reset_tab_button;
+pub mod roblox_edition_choice;
 pub mod roblox_status;
 pub mod scene_backdrop;
 pub mod square;
