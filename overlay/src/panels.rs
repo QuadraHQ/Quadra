@@ -1,5 +1,7 @@
 use gtk::prelude::*;
-use overlay_config::{DockPosition, OverlayPosition, PanelId, ThemePreset};
+use overlay_config::{
+    DockPosition, KeyDevice, KeyPreset, KeyStyle, MouseParts, OverlayPosition, PanelId, ThemePreset,
+};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -115,16 +117,46 @@ pub fn build(overlay: &Rc<Overlay>, id: PanelId) -> PanelView {
     view
 }
 
+fn display_choice(index: u32, displays: &[String]) -> String {
+    if index == 0 {
+        String::new()
+    } else {
+        displays
+            .get((index - 1) as usize)
+            .cloned()
+            .unwrap_or_default()
+    }
+}
+
+fn dragged_value(start: f32, offset: f64, scale: f32, min: f32, max: f32) -> f32 {
+    (start + offset as f32 / scale).clamp(min, max)
+}
+
 fn wire_header(overlay: &Rc<Overlay>, id: PanelId, title: &gtk::Label) {
     let gesture = gtk::GestureDrag::new();
+    let origin = Rc::new(Cell::new((0.0_f32, 0.0_f32)));
+    gesture.connect_drag_begin(gtk::glib::clone!(
+        #[strong]
+        overlay,
+        #[strong]
+        origin,
+        move |_, _, _| {
+            if let Some(panel) = overlay.settings.borrow_mut().panel_mut(id) {
+                origin.set((panel.x, panel.y));
+            }
+        }
+    ));
     gesture.connect_drag_update(gtk::glib::clone!(
         #[strong]
         overlay,
+        #[strong]
+        origin,
         move |_, dx, dy| {
             let scale = overlay.scale();
+            let (start_x, start_y) = origin.get();
             if let Some(panel) = overlay.settings.borrow_mut().panel_mut(id) {
-                panel.x = (panel.x + dx as f32 / scale).clamp(-400.0, crate::app::DESIGN_WIDTH);
-                panel.y = (panel.y + dy as f32 / scale).clamp(-200.0, crate::app::DESIGN_HEIGHT);
+                panel.x = dragged_value(start_x, dx, scale, -400.0, crate::app::DESIGN_WIDTH);
+                panel.y = dragged_value(start_y, dy, scale, -200.0, crate::app::DESIGN_HEIGHT);
             }
             overlay.relayout();
         }
@@ -139,24 +171,31 @@ fn wire_header(overlay: &Rc<Overlay>, id: PanelId, title: &gtk::Label) {
 
 fn wire_resize(overlay: &Rc<Overlay>, id: PanelId, grip: &gtk::DrawingArea) {
     let gesture = gtk::GestureDrag::new();
-    let start = Rc::new(Cell::new((0.0, 0.0)));
+    let origin = Rc::new(Cell::new((0.0_f32, 0.0_f32)));
     gesture.connect_drag_begin(gtk::glib::clone!(
-        #[strong] overlay,
-        #[strong] start,
+        #[strong]
+        overlay,
+        #[strong]
+        origin,
         move |_, _, _| {
             if let Some(panel) = overlay.settings.borrow_mut().panel_mut(id) {
-                start.set((panel.width, panel.height));
+                origin.set((panel.width, panel.height));
             }
         }
     ));
     gesture.connect_drag_update(gtk::glib::clone!(
-        #[strong] overlay,
-        #[strong] start,
+        #[strong]
+        overlay,
+        #[strong]
+        origin,
         move |_, dx, dy| {
             let scale = overlay.scale();
+            let (start_width, start_height) = origin.get();
             if let Some(panel) = overlay.settings.borrow_mut().panel_mut(id) {
-                panel.width = (start.get().0 + dx as f32 / scale).clamp(160.0, crate::app::DESIGN_WIDTH);
-                panel.height = (start.get().1 + dy as f32 / scale).clamp(90.0, crate::app::DESIGN_HEIGHT);
+                panel.width =
+                    dragged_value(start_width, dx, scale, 160.0, crate::app::DESIGN_WIDTH);
+                panel.height =
+                    dragged_value(start_height, dy, scale, 90.0, crate::app::DESIGN_HEIGHT);
             }
             overlay.relayout();
         }
@@ -847,10 +886,8 @@ fn refresh_settings(overlay: &Rc<Overlay>, view: &PanelView) {
                 #[strong]
                 overlay,
                 move |index| {
-                    let display = crate::layer::display_names(&overlay.window)
-                        .get(index.saturating_sub(1) as usize)
-                        .cloned()
-                        .unwrap_or_default();
+                    let display =
+                        display_choice(index, &crate::layer::display_names(&overlay.window));
                     overlay.update_settings(|settings| settings.display = display);
                 }
             ),
@@ -927,6 +964,111 @@ fn refresh_settings(overlay: &Rc<Overlay>, view: &PanelView) {
         },
     );
     view.dynamic.append(&note);
+    view.dynamic.append(&separator());
+    view.dynamic
+        .append(&label("Keys and mouse", "overlay-title"));
+    view.dynamic.append(&switch_row(
+        "Show keys and mouse",
+        settings.keys.enabled,
+        gtk::glib::clone!(
+            #[strong]
+            overlay,
+            move |active| {
+                overlay.update_settings(|settings| settings.keys.enabled = active);
+            }
+        ),
+    ));
+    view.dynamic.append(&form_row(
+        "Style",
+        &dropdown(
+            KeyStyle::ALL.map(KeyStyle::label),
+            KeyStyle::ALL
+                .iter()
+                .position(|style| *style == settings.keys.style)
+                .unwrap_or(0) as u32,
+            gtk::glib::clone!(
+                #[strong]
+                overlay,
+                move |index| {
+                    let style = KeyStyle::ALL[index as usize];
+                    overlay.update_settings(|settings| settings.keys.style = style);
+                }
+            ),
+        ),
+    ));
+    view.dynamic.append(&form_row(
+        "Keys",
+        &dropdown(
+            KeyPreset::ALL.map(KeyPreset::label),
+            KeyPreset::ALL
+                .iter()
+                .position(|preset| *preset == settings.keys.preset)
+                .unwrap_or(1) as u32,
+            gtk::glib::clone!(
+                #[strong]
+                overlay,
+                move |index| {
+                    let preset = KeyPreset::ALL[index as usize];
+                    overlay.update_settings(|settings| settings.keys.preset = preset);
+                }
+            ),
+        ),
+    ));
+    view.dynamic.append(&form_row(
+        "Mouse",
+        &dropdown(
+            MouseParts::ALL.map(MouseParts::label),
+            MouseParts::ALL
+                .iter()
+                .position(|mouse| *mouse == settings.keys.mouse)
+                .unwrap_or(2) as u32,
+            gtk::glib::clone!(
+                #[strong]
+                overlay,
+                move |index| {
+                    let mouse = MouseParts::ALL[index as usize];
+                    overlay.update_settings(|settings| settings.keys.mouse = mouse);
+                }
+            ),
+        ),
+    ));
+    view.dynamic.append(&form_row(
+        "Device",
+        &dropdown(
+            KeyDevice::ALL.map(KeyDevice::label),
+            KeyDevice::ALL
+                .iter()
+                .position(|device| *device == settings.keys.device)
+                .unwrap_or(0) as u32,
+            gtk::glib::clone!(
+                #[strong]
+                overlay,
+                move |index| {
+                    let device = KeyDevice::ALL[index as usize];
+                    overlay.update_settings(|settings| settings.keys.device = device);
+                }
+            ),
+        ),
+    ));
+    let edit_keys = gtk::Button::with_label("Edit overlays");
+    edit_keys.add_css_class("overlay-button");
+    edit_keys.connect_clicked(gtk::glib::clone!(
+        #[strong]
+        overlay,
+        move |_| overlay.set_editing(true)
+    ));
+    view.dynamic.append(&edit_keys);
+    let input_devices = overlay
+        .input
+        .devices
+        .load(std::sync::atomic::Ordering::Relaxed);
+    view.dynamic.append(&muted(
+        if input_devices > 0 {
+            "Press F8 in game to move, resize and switch overlays. Hover the keys to change them."
+        } else {
+            "Press F8 in game to edit. Quadra needs read access to /dev/input to show keys while Roblox has focus."
+        },
+    ));
     let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     let restore = gtk::Button::with_label("Reset panels");
     restore.add_css_class("overlay-button");
@@ -1225,5 +1367,32 @@ fn time_ago(timestamp: i64) -> String {
         format!("{}h ago", seconds / 3_600)
     } else {
         format!("{}d ago", seconds / 86_400)
+    }
+}
+
+#[cfg(test)]
+mod drag_tests {
+    use super::dragged_value;
+
+    #[test]
+    fn primary_output_choice_selects_an_empty_display_name() {
+        let displays = vec!["DP-1".to_owned(), "HDMI-A-1".to_owned()];
+        assert_eq!(super::display_choice(0, &displays), "");
+        assert_eq!(super::display_choice(1, &displays), "DP-1");
+        assert_eq!(super::display_choice(2, &displays), "HDMI-A-1");
+        assert_eq!(super::display_choice(9, &displays), "");
+    }
+
+    #[test]
+    fn drag_updates_use_the_start_value() {
+        assert_eq!(dragged_value(100.0, 10.0, 1.0, -400.0, 1600.0), 110.0);
+        assert_eq!(dragged_value(100.0, 20.0, 1.0, -400.0, 1600.0), 120.0);
+    }
+
+    #[test]
+    fn drag_updates_follow_scale_and_clamp() {
+        assert_eq!(dragged_value(100.0, 20.0, 2.0, -400.0, 1600.0), 110.0);
+        assert_eq!(dragged_value(1590.0, 100.0, 1.0, -400.0, 1600.0), 1600.0);
+        assert_eq!(dragged_value(170.0, -100.0, 1.0, 160.0, 1600.0), 160.0);
     }
 }

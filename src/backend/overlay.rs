@@ -13,6 +13,11 @@ pub fn open(state: &AppState) -> anyhow::Result<()> {
     quadra_overlay::open().map_err(anyhow::Error::msg)
 }
 
+pub fn edit(state: &AppState) -> anyhow::Result<()> {
+    set_prefix(state);
+    quadra_overlay::edit().map_err(anyhow::Error::msg)
+}
+
 pub fn stop() {
     quadra_overlay::stop();
 }

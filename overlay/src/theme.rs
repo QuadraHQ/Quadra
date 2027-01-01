@@ -104,6 +104,36 @@ dropdown.overlay-entry button {{
 .overlay-separator {{ background-color: alpha(@overlay_border, 0.16); min-height: 1px; }}
 .overlay-title {{ font-weight: 700; }}
 .overlay-caption {{ font-size: 0.85em; color: @overlay_secondary; }}
+.overlay-keys-card {{
+  background-color: alpha(@overlay_panel, 0.94);
+  border: 1px solid alpha(@overlay_border, 0.35);
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 8px 28px alpha(@overlay_shadow, 0.5);
+}}
+.overlay-edit-toolbar {{
+  background-color: alpha(@overlay_panel, 0.92);
+  border: 1px solid alpha(@overlay_border, 0.35);
+  border-radius: 10px;
+  padding: 8px 12px;
+  box-shadow: 0 6px 20px alpha(@overlay_shadow, 0.45);
+}}
+.overlay-edit-hint {{ font-size: 0.82em; color: @overlay_secondary; }}
+.overlay-segmented button {{
+  background-color: alpha(@overlay_card, 0.55);
+  background-image: none;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  color: @overlay_secondary;
+  padding: 4px 6px;
+  min-height: 0;
+  font-weight: 600;
+}}
+.overlay-segmented button:hover {{ background-color: alpha(@overlay_card, 0.8); color: @overlay_text; }}
+.overlay-segmented button:checked {{ background-color: alpha(@overlay_text, 0.18); color: @overlay_text; }}
+.overlay-segmented button:first-child {{ border-top-left-radius: 6px; border-bottom-left-radius: 6px; }}
+.overlay-segmented button:last-child {{ border-top-right-radius: 6px; border-bottom-right-radius: 6px; }}
 "#,
         panel = css_color(&theme.panel),
         card = css_color(&theme.card),

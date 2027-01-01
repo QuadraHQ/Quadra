@@ -18,6 +18,7 @@ pub enum Command {
     Toggle,
     Show,
     Hide,
+    Edit,
     Reload,
     SetPassive(bool),
     Quit,
@@ -41,6 +42,10 @@ impl Service {
 
     fn hide(&self) {
         let _ = self.sender.try_send(Command::Hide);
+    }
+
+    fn edit(&self) {
+        let _ = self.sender.try_send(Command::Edit);
     }
 
     fn reload(&self) {
@@ -155,7 +160,7 @@ function isOverlay(client) {{
     }}
     const name = classOf(client);
     const caption = String(client.caption || "");
-    return caption === TITLE || name === WM_CLASS;
+    return name === WM_CLASS && caption === TITLE;
 }}
 
 function overlay() {{
@@ -217,6 +222,10 @@ function toggle() {{
     }}
 }}
 
+function edit() {{
+    notify("Edit");
+}}
+
 function apply(client) {{
     pin(client);
 }}
@@ -226,6 +235,7 @@ workspace.windowAdded.connect(apply);
 workspace.windowActivated.connect(apply);
 registerShortcut("QuadraOverlayToggle", "Quadra overlay", SHORTCUT, toggle);
 registerShortcut("QuadraOverlayShow", "Show Quadra overlay", "", show);
+registerShortcut("QuadraOverlayEdit", "Edit Quadra overlays", "F8", edit);
 "#
     )
 }
@@ -321,9 +331,10 @@ fn reload_script_in_kwin() -> Result<(), String> {
         wait_for_script_state(false, Duration::from_secs(2))?;
     }
     reconfigure_kwin();
-    if was_loaded || script_is_loaded().is_some() {
-        wait_for_script_state(true, Duration::from_secs(2))?;
+    if !was_loaded && script_is_loaded().is_none() {
+        return Err("KWin scripting interface is not available".to_owned());
     }
+    wait_for_script_state(true, Duration::from_secs(2))?;
     Ok(())
 }
 
@@ -407,6 +418,8 @@ mod tests {
         assert!(source.contains("const DISPLAY = \"\";"));
         assert!(source.contains("registerShortcut"));
         assert!(source.contains("QuadraOverlayShow"));
+        assert!(source.contains("QuadraOverlayEdit"));
+        assert!(source.contains("notify(\"Edit\")"));
         assert!(source.contains("client.keepAbove = true"));
         assert!(source.contains("client.minimized = false"));
         assert!(source.contains("workspace.activeWindow = client"));
@@ -416,7 +429,8 @@ mod tests {
         assert!(source.contains("const TITLE = \"Quadra Overlay\";"));
         assert!(source.contains("const WM_CLASS = \"quadra-overlay\";"));
         assert!(source.contains("caption === TITLE"));
-        assert!(source.contains("name === WM_CLASS"));
+        assert!(source.contains("name === WM_CLASS && caption === TITLE"));
+        assert!(!source.contains("caption === TITLE || name === WM_CLASS"));
         assert!(source.contains("if (!client) {"));
         assert!(!source.contains("PANEL_PREFIX"));
         assert!(!source.contains("PanelWindowState"));

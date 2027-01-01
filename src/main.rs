@@ -39,6 +39,12 @@ fn main() -> glib::ExitCode {
             backend::initialize(&state);
             follow_theme(&state);
             quadra_overlay::initialize(app);
+            let overlay_quadra = quadra.clone();
+            quadra_overlay::set_join_handler(move |uri| {
+                if let Some(quadra) = overlay_quadra.get() {
+                    quadra.join_link(uri);
+                }
+            });
             app.connect_shutdown(glib::clone!(
                 #[strong]
                 state,

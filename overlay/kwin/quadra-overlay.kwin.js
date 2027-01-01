@@ -38,7 +38,7 @@ function isOverlay(client) {
     }
     const name = classOf(client);
     const caption = String(client.caption || "");
-    return caption === TITLE || name === WM_CLASS;
+    return name === WM_CLASS && caption === TITLE;
 }
 
 function overlay() {
@@ -100,6 +100,10 @@ function toggle() {
     }
 }
 
+function edit() {
+    notify("Edit");
+}
+
 function apply(client) {
     pin(client);
 }
@@ -109,3 +113,4 @@ workspace.windowAdded.connect(apply);
 workspace.windowActivated.connect(apply);
 registerShortcut("QuadraOverlayToggle", "Quadra overlay", SHORTCUT, toggle);
 registerShortcut("QuadraOverlayShow", "Show Quadra overlay", "", show);
+registerShortcut("QuadraOverlayEdit", "Edit Quadra overlays", "F8", edit);

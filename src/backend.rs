@@ -65,7 +65,7 @@ pub use gpus::refresh as list_gpus;
 pub use handlers::Handler;
 pub use handlers::is_enabled as handler_is_enabled;
 pub use kernel_module_access::missing as missing_kernel_module_access;
-pub use launch::launch_wrapper_problem;
+pub use launch::{hand_to_running_roblox, launch_wrapper_problem};
 pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mangohud::is_installed as mangohud_is_installed;
 pub use mods::{disabled_units as disabled_mods, enable_unit as enable_mod, folder as mods_folder};

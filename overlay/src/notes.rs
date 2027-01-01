@@ -1,6 +1,7 @@
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
+use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use overlay_config::settings_directory;
@@ -55,11 +56,7 @@ impl Notes {
 
     pub fn save(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         let directory = settings_directory();
-        fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(&directory)?;
-        let _ = fs::set_permissions(&directory, fs::Permissions::from_mode(0o700));
+        ensure_directory(&directory)?;
         let path = directory.join(NOTES_FILE);
         let temporary = directory.join("overlay-notes.txt.partial");
         {
@@ -90,6 +87,13 @@ impl Notes {
     }
 }
 
+fn ensure_directory(directory: &Path) -> std::io::Result<()> {
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(directory)
+}
+
 fn clock_time(time: SystemTime) -> String {
     let seconds = time
         .duration_since(UNIX_EPOCH)
@@ -106,6 +110,28 @@ fn clock_time(time: SystemTime) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saving_creates_a_private_directory_but_keeps_an_existing_one() {
+        let fresh = std::env::temp_dir().join(format!("quadra-notes-fresh-{}", std::process::id()));
+        let existing =
+            std::env::temp_dir().join(format!("quadra-notes-existing-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&fresh);
+        let _ = fs::remove_dir_all(&existing);
+        fs::create_dir_all(&existing).unwrap();
+        fs::set_permissions(&existing, fs::Permissions::from_mode(0o755)).unwrap();
+
+        ensure_directory(&fresh).unwrap();
+        ensure_directory(&existing).unwrap();
+
+        let fresh_mode = fs::metadata(&fresh).unwrap().permissions().mode() & 0o777;
+        let existing_mode = fs::metadata(&existing).unwrap().permissions().mode() & 0o777;
+        assert_eq!(fresh_mode, 0o700);
+        assert_eq!(existing_mode, 0o755);
+
+        let _ = fs::remove_dir_all(&fresh);
+        let _ = fs::remove_dir_all(&existing);
+    }
 
     #[test]
     fn editing_advances_the_generation_and_clearing_empties_the_notes() {

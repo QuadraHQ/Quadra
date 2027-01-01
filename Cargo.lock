@@ -2249,6 +2249,8 @@ dependencies = [
  "gtk4",
  "gtk4-layer-shell",
  "overlay-config",
+ "pango",
+ "pangocairo",
  "serde",
  "serde_json",
  "toml",

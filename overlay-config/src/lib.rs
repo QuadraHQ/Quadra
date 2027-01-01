@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 pub const DESIGN_WIDTH: f32 = 1600.0;
 pub const DESIGN_HEIGHT: f32 = 900.0;
 pub const DEFAULT_SHORTCUT: &str = "Ctrl+Alt+L";
-pub const SCHEMA: u32 = 8;
+pub const SCHEMA: u32 = 9;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -676,6 +676,116 @@ impl OverlayPosition {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum KeyStyle {
+    Keycaps,
+    Outline,
+    Pill,
+}
+
+impl KeyStyle {
+    pub const ALL: [KeyStyle; 3] = [KeyStyle::Keycaps, KeyStyle::Outline, KeyStyle::Pill];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            KeyStyle::Keycaps => "Keycaps",
+            KeyStyle::Outline => "Outline",
+            KeyStyle::Pill => "Pill",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum KeyPreset {
+    Movement,
+    Action,
+    Full,
+}
+
+impl KeyPreset {
+    pub const ALL: [KeyPreset; 3] = [KeyPreset::Movement, KeyPreset::Action, KeyPreset::Full];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            KeyPreset::Movement => "Movement",
+            KeyPreset::Action => "Action",
+            KeyPreset::Full => "Full",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MouseParts {
+    Off,
+    Clicks,
+    Movement,
+}
+
+impl MouseParts {
+    pub const ALL: [MouseParts; 3] = [MouseParts::Off, MouseParts::Clicks, MouseParts::Movement];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            MouseParts::Off => "Off",
+            MouseParts::Clicks => "Clicks",
+            MouseParts::Movement => "Movement",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum KeyDevice {
+    Auto,
+    Keys,
+    Controller,
+}
+
+impl KeyDevice {
+    pub const ALL: [KeyDevice; 3] = [KeyDevice::Auto, KeyDevice::Keys, KeyDevice::Controller];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            KeyDevice::Auto => "Auto",
+            KeyDevice::Keys => "Keys",
+            KeyDevice::Controller => "Controller",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct KeysSettings {
+    pub enabled: bool,
+    pub style: KeyStyle,
+    pub preset: KeyPreset,
+    pub mouse: MouseParts,
+    pub device: KeyDevice,
+    pub x: f32,
+    pub bottom: f32,
+    pub size: f32,
+    pub opacity: f32,
+}
+
+impl Default for KeysSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            style: KeyStyle::Keycaps,
+            preset: KeyPreset::Action,
+            mouse: MouseParts::Movement,
+            device: KeyDevice::Auto,
+            x: 24.0,
+            bottom: 24.0,
+            size: 1.0,
+            opacity: 0.75,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OverlaySettings {
     pub schema: u32,
@@ -699,6 +809,8 @@ pub struct OverlaySettings {
     pub animation: AnimationSettings,
     #[serde(default)]
     pub dock: DockSettings,
+    #[serde(default)]
+    pub keys: KeysSettings,
     pub toast: ToastSettings,
     pub panels: Vec<PanelState>,
     pub dock_visible: bool,
@@ -719,6 +831,7 @@ impl Default for OverlaySettings {
             theme: ThemeSettings::default(),
             animation: AnimationSettings::default(),
             dock: DockSettings::default(),
+            keys: KeysSettings::default(),
             toast: ToastSettings::default(),
             panels: vec![
                 PanelState::new(PanelId::Servers, 32.0, 48.0, 524.0, 340.0),
@@ -859,6 +972,10 @@ impl OverlaySettings {
         self.dock.height = self.dock.height.clamp(0.0, 120.0);
         self.dock.icon_size = self.dock.icon_size.clamp(18.0, 40.0);
         self.dock.spacing = self.dock.spacing.clamp(2.0, 24.0);
+        self.keys.x = self.keys.x.clamp(0.0, DESIGN_WIDTH);
+        self.keys.bottom = self.keys.bottom.clamp(0.0, DESIGN_HEIGHT);
+        self.keys.size = self.keys.size.clamp(0.5, 2.0);
+        self.keys.opacity = self.keys.opacity.clamp(0.25, 1.0);
         self.toast.corner_radius = self.toast.corner_radius.clamp(0.0, 20.0);
         self.toast.opacity = self.toast.opacity.clamp(0.35, 1.0);
         self.toast.scale = self.toast.scale.clamp(0.8, 1.4);
@@ -1490,6 +1607,45 @@ dock_visible = true
         assert_eq!(read.dock.icon_size, 30.0);
         assert_eq!(read.dock.spacing, 9.0);
         assert_eq!(read.panel(PanelId::History).unwrap().x, 123.0);
+        let _ = fs::remove_file(path);
+    }
+
+    #[test]
+    fn keys_settings_round_trip_and_clamp() {
+        let path =
+            std::env::temp_dir().join(format!("quadra-overlay-keys-{}.toml", std::process::id()));
+        let mut settings = OverlaySettings::default();
+        settings.keys.enabled = true;
+        settings.keys.style = KeyStyle::Pill;
+        settings.keys.preset = KeyPreset::Full;
+        settings.keys.mouse = MouseParts::Clicks;
+        settings.keys.device = KeyDevice::Controller;
+        settings.keys.x = 140.0;
+        settings.keys.bottom = 210.0;
+        settings.keys.size = 1.25;
+        settings.keys.opacity = 0.6;
+        settings.save_to(&path).unwrap();
+        let read = OverlaySettings::load_from(&path).unwrap();
+        assert!(read.keys.enabled);
+        assert_eq!(read.keys.style, KeyStyle::Pill);
+        assert_eq!(read.keys.preset, KeyPreset::Full);
+        assert_eq!(read.keys.mouse, MouseParts::Clicks);
+        assert_eq!(read.keys.device, KeyDevice::Controller);
+        assert_eq!(read.keys.x, 140.0);
+        assert_eq!(read.keys.bottom, 210.0);
+        assert_eq!(read.keys.size, 1.25);
+        assert_eq!(read.keys.opacity, 0.6);
+
+        let mut wild = OverlaySettings::default();
+        wild.keys.size = 99.0;
+        wild.keys.opacity = 0.0;
+        wild.keys.x = -50.0;
+        wild.keys.bottom = 5000.0;
+        wild.clamp();
+        assert_eq!(wild.keys.size, 2.0);
+        assert_eq!(wild.keys.opacity, 0.25);
+        assert_eq!(wild.keys.x, 0.0);
+        assert_eq!(wild.keys.bottom, DESIGN_HEIGHT);
         let _ = fs::remove_file(path);
     }
 }

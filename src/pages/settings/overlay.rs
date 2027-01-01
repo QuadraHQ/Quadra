@@ -33,6 +33,22 @@ pub fn overlay_section(state: &AppState) -> gtk::Box {
     open_row.add_suffix(&open_button);
     group.add(&open_row);
 
+    let edit_row = adw::ActionRow::builder()
+        .title("Edit overlays")
+        .subtitle("Move, resize and change the keys and mouse display while Roblox runs")
+        .build();
+    let edit_button = gtk::Button::with_label("Edit");
+    edit_button.add_css_class("flat");
+    edit_button.set_valign(gtk::Align::Center);
+    let state_for_edit = state.clone();
+    edit_button.connect_clicked(move |_| {
+        if let Err(error) = backend::overlay::edit(&state_for_edit) {
+            state_for_edit.report_error(&format!("{error:#}"));
+        }
+    });
+    edit_row.add_suffix(&edit_button);
+    group.add(&edit_row);
+
     if !is_running_in_flatpak() {
         let shortcut_row = adw::ActionRow::builder()
             .title("KWin shortcut")

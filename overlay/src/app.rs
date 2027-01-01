@@ -7,6 +7,8 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use crate::data::{self, ArtworkBytes, Auth, Game, Load, Snapshot};
+use crate::input::Feed;
+use crate::keys::KeysView;
 use crate::layer::{self, LayerState};
 use crate::notes::Notes;
 use crate::panels;
@@ -94,11 +96,22 @@ pub struct Overlay {
     pub servers_more_error: RefCell<Option<String>>,
     pub toast: RefCell<Option<gtk::glib::SourceId>>,
     pub toast_widget: RefCell<Option<gtk::Box>>,
+    pub input: std::sync::Arc<Feed>,
+    pub keys: RefCell<Option<KeysView>>,
+    pub editing: Cell<bool>,
 }
+
+type JoinHandler = Box<dyn Fn(String)>;
 
 thread_local! {
     static APP: RefCell<Option<gtk::Application>> = const { RefCell::new(None) };
     static OVERLAY: RefCell<Option<Rc<Overlay>>> = const { RefCell::new(None) };
+    static PREVIEW: RefCell<Option<Rc<Overlay>>> = const { RefCell::new(None) };
+    static JOIN_HANDLER: RefCell<Option<JoinHandler>> = const { RefCell::new(None) };
+}
+
+pub fn set_join_handler(handler: impl Fn(String) + 'static) {
+    JOIN_HANDLER.with(|slot| *slot.borrow_mut() = Some(Box::new(handler)));
 }
 
 pub fn initialize(app: &impl IsA<gtk::Application>) {
@@ -118,16 +131,24 @@ pub fn set_prefix(path: Option<std::path::PathBuf>) {
 }
 
 pub fn open() -> Result<(), String> {
-    let overlay = ensure_overlay(false)
-        .ok_or_else(|| "Quadra isn't ready to show the overlay.".to_owned())?;
+    let overlay =
+        ensure_overlay().ok_or_else(|| "Quadra isn't ready to show the overlay.".to_owned())?;
     overlay.show();
     Ok(())
 }
 
 pub fn preview() -> Result<(), String> {
     let overlay =
-        ensure_overlay(true).ok_or_else(|| "Quadra isn't ready to show the overlay.".to_owned())?;
+        ensure_preview().ok_or_else(|| "Quadra isn't ready to show the overlay.".to_owned())?;
     overlay.show();
+    Ok(())
+}
+
+pub fn edit() -> Result<(), String> {
+    let overlay =
+        ensure_overlay().ok_or_else(|| "Quadra isn't ready to show the overlay.".to_owned())?;
+    overlay.show();
+    overlay.set_editing(true);
     Ok(())
 }
 
@@ -169,13 +190,23 @@ fn current_overlay() -> Option<Rc<Overlay>> {
     OVERLAY.with(|slot| slot.borrow().as_ref().cloned())
 }
 
-fn ensure_overlay(preview: bool) -> Option<Rc<Overlay>> {
+fn ensure_overlay() -> Option<Rc<Overlay>> {
     if let Some(overlay) = current_overlay() {
         return Some(overlay);
     }
     let app = APP.with(|slot| slot.borrow().clone())?;
-    let overlay = build(&app, preview);
+    let overlay = build(&app, false);
     OVERLAY.with(|slot| *slot.borrow_mut() = Some(overlay.clone()));
+    Some(overlay)
+}
+
+fn ensure_preview() -> Option<Rc<Overlay>> {
+    if let Some(overlay) = PREVIEW.with(|slot| slot.borrow().as_ref().cloned()) {
+        return Some(overlay);
+    }
+    let app = APP.with(|slot| slot.borrow().clone())?;
+    let overlay = build(&app, true);
+    PREVIEW.with(|slot| *slot.borrow_mut() = Some(overlay.clone()));
     Some(overlay)
 }
 
@@ -198,8 +229,20 @@ fn dispatch_commands() {
                     overlay.set_passive(passive);
                 }
             }
+            crate::kwin::Command::Edit => toggle_editing(),
             crate::kwin::Command::Quit => stop(),
         }
+    }
+}
+
+fn toggle_editing() {
+    if let Some(overlay) = current_overlay() {
+        let next = !overlay.editing.get();
+        overlay.set_editing(next);
+    } else if open().is_ok()
+        && let Some(overlay) = current_overlay()
+    {
+        overlay.set_editing(true);
     }
 }
 
@@ -275,10 +318,15 @@ fn build(app: &gtk::Application, preview: bool) -> Rc<Overlay> {
         servers_more_error: RefCell::new(None),
         toast: RefCell::new(None),
         toast_widget: RefCell::new(None),
+        input: Feed::start(),
+        keys: RefCell::new(None),
+        editing: Cell::new(false),
     });
 
     overlay.build_panels();
     overlay.build_dock();
+    let keys = crate::keys::build(&overlay);
+    *overlay.keys.borrow_mut() = Some(keys);
     overlay.wire_window();
     overlay.schedule_save();
     overlay.start_timers();
@@ -400,6 +448,9 @@ impl Overlay {
             }
         }
         drop(settings);
+        if let Some(view) = self.keys.borrow().as_ref() {
+            view.relayout(self, width, height, scale);
+        }
         self.relayout_dock(width, height, scale);
         self.schedule_input_region();
     }
@@ -450,11 +501,19 @@ impl Overlay {
         if self.layer_state != LayerState::LayerShell {
             return;
         }
-        if !self.shown.get() || self.passive.get() {
+        if !self.shown.get() {
             layer::set_input_region(&self.window, &[], false);
             return;
         }
         let (surface_width, surface_height) = self.surface_size();
+        if self.editing.get() {
+            layer::set_input_region(&self.window, &[(0, 0, surface_width, surface_height)], true);
+            return;
+        }
+        if self.passive.get() {
+            layer::set_input_region(&self.window, &[], false);
+            return;
+        }
         let mut rectangles = Vec::new();
         let mut add_rectangle = |bounds: Option<gtk::graphene::Rect>| {
             let Some(bounds) = bounds else {
@@ -510,10 +569,29 @@ impl Overlay {
     }
 
     pub fn hide(self: &Rc<Self>) {
+        if self.editing.get() {
+            self.set_editing(false);
+        }
+        self.input.release_all();
         layer::set_keyboard_interactive(&self.window, false);
         layer::set_input_region(&self.window, &[], false);
         self.window.set_visible(false);
         self.shown.set(false);
+    }
+
+    pub fn set_editing(self: &Rc<Self>, editing: bool) {
+        if self.editing.replace(editing) == editing {
+            return;
+        }
+        if let Some(view) = self.keys.borrow().as_ref() {
+            view.set_editing(editing);
+        }
+        if editing {
+            self.show();
+            layer::set_keyboard_interactive(&self.window, true);
+        }
+        self.relayout();
+        self.schedule_input_region();
     }
 
     pub fn toggle(self: &Rc<Self>) {
@@ -707,22 +785,13 @@ impl Overlay {
     }
 
     pub fn join(self: &Rc<Self>, place_id: u64, job_id: Option<&str>, access_code: Option<&str>) {
-        let mut uri = format!("roblox://experiences/start?placeId={place_id}");
-        if let Some(job_id) = job_id {
-            uri.push_str("&gameInstanceId=");
-            uri.push_str(job_id);
+        let uri = join_uri(place_id, job_id, access_code);
+        if self.preview {
+            self.toast("Joining Roblox…");
+            return;
         }
-        if let Some(access_code) = access_code {
-            uri.push_str("&accessCode=");
-            uri.push_str(access_code);
-        }
-        match std::process::Command::new("xdg-open").arg(&uri).spawn() {
-            Ok(mut child) => {
-                std::thread::spawn(move || {
-                    let _ = child.wait();
-                });
-                self.toast("Joining Roblox…")
-            }
+        match launch_join(uri) {
+            Ok(()) => self.toast("Joining Roblox…"),
             Err(error) => self.toast(&format!("Couldn't launch Roblox: {error}")),
         }
     }
@@ -876,6 +945,98 @@ impl Overlay {
     }
 
     fn wire_window(self: &Rc<Self>) {
+        let key_controller = gtk::EventControllerKey::new();
+        key_controller.connect_key_pressed(gtk::glib::clone!(
+            #[strong(rename_to = overlay)]
+            self,
+            move |_, key, _, _| {
+                if matches!(key, gtk::gdk::Key::Shift_L | gtk::gdk::Key::Shift_R)
+                    && let Some(view) = overlay.keys.borrow().as_ref()
+                {
+                    view.set_shift(true);
+                }
+                if key == gtk::gdk::Key::F8 {
+                    let next = !overlay.editing.get();
+                    overlay.set_editing(next);
+                    return gtk::glib::Propagation::Stop;
+                }
+                if key == gtk::gdk::Key::Escape && overlay.editing.get() {
+                    overlay.set_editing(false);
+                    return gtk::glib::Propagation::Stop;
+                }
+                if let Some(index) = crate::keys::key_index(key) {
+                    overlay.input.key(index, true);
+                    if overlay.editing.get() {
+                        return gtk::glib::Propagation::Stop;
+                    }
+                }
+                gtk::glib::Propagation::Proceed
+            }
+        ));
+        key_controller.connect_key_released(gtk::glib::clone!(
+            #[strong(rename_to = overlay)]
+            self,
+            move |_, key, _, _| {
+                if matches!(key, gtk::gdk::Key::Shift_L | gtk::gdk::Key::Shift_R)
+                    && let Some(view) = overlay.keys.borrow().as_ref()
+                {
+                    view.set_shift(false);
+                }
+                if let Some(index) = crate::keys::key_index(key) {
+                    overlay.input.key(index, false);
+                }
+            }
+        ));
+        self.window.add_controller(key_controller);
+        let last_position: Rc<RefCell<Option<(f64, f64)>>> = Rc::new(RefCell::new(None));
+        let motion = gtk::EventControllerMotion::new();
+        motion.connect_motion(gtk::glib::clone!(
+            #[strong(rename_to = overlay)]
+            self,
+            #[strong]
+            last_position,
+            move |_, x, y| {
+                let mut last = last_position.borrow_mut();
+                if let Some((previous_x, previous_y)) = *last {
+                    overlay
+                        .input
+                        .motion((x - previous_x) as f32, (y - previous_y) as f32);
+                }
+                *last = Some((x, y));
+            }
+        ));
+        motion.connect_enter(gtk::glib::clone!(
+            #[strong]
+            last_position,
+            move |_, x, y| *last_position.borrow_mut() = Some((x, y))
+        ));
+        motion.connect_leave(gtk::glib::clone!(
+            #[strong]
+            last_position,
+            move |_| *last_position.borrow_mut() = None
+        ));
+        self.window.add_controller(motion);
+        let click = gtk::GestureClick::new();
+        click.set_button(0);
+        click.connect_pressed(gtk::glib::clone!(
+            #[strong(rename_to = overlay)]
+            self,
+            move |gesture, _, _, _| {
+                if let Some(index) = crate::keys::mouse_button_index(gesture.current_button()) {
+                    overlay.input.key(index, true);
+                }
+            }
+        ));
+        click.connect_released(gtk::glib::clone!(
+            #[strong(rename_to = overlay)]
+            self,
+            move |gesture, _, _, _| {
+                if let Some(index) = crate::keys::mouse_button_index(gesture.current_button()) {
+                    overlay.input.key(index, false);
+                }
+            }
+        ));
+        self.window.add_controller(click);
         self.window.connect_close_request(gtk::glib::clone!(
             #[strong(rename_to = overlay)]
             self,
@@ -933,6 +1094,19 @@ impl Overlay {
 
     fn start_timers(self: &Rc<Self>) {
         let overlay = self.clone();
+        gtk::glib::timeout_add_local(Duration::from_millis(16), move || {
+            if overlay.shown.get() {
+                let active = {
+                    let settings = overlay.settings.borrow();
+                    settings.keys.enabled || overlay.editing.get()
+                };
+                if active {
+                    crate::keys::tick(&overlay);
+                }
+            }
+            gtk::glib::ControlFlow::Continue
+        });
+        let overlay = self.clone();
         gtk::glib::timeout_add_seconds_local(30, move || {
             if overlay.shown.get() {
                 overlay.refresh_data();
@@ -959,6 +1133,29 @@ fn install_css(window: &gtk::Window, provider: &gtk::CssProvider, settings: &Ove
         );
         window.queue_draw();
     }
+}
+
+fn join_uri(place_id: u64, job_id: Option<&str>, access_code: Option<&str>) -> String {
+    let mut uri = format!("roblox://experiences/start?placeId={place_id}");
+    if let Some(job_id) = job_id {
+        uri.push_str("&gameInstanceId=");
+        uri.push_str(job_id);
+    }
+    if let Some(access_code) = access_code {
+        uri.push_str("&accessCode=");
+        uri.push_str(access_code);
+    }
+    uri
+}
+
+fn launch_join(uri: String) -> Result<(), &'static str> {
+    JOIN_HANDLER.with(|slot| match slot.borrow().as_ref() {
+        Some(handler) => {
+            handler(uri);
+            Ok(())
+        }
+        None => Err("Quadra isn't ready to join a game."),
+    })
 }
 
 pub fn mock_snapshot() -> Snapshot {
@@ -1053,4 +1250,25 @@ pub fn preview_games() -> Vec<Game> {
                 .map(|value| value * 1_000),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn join_uri_reaches_the_in_process_handler() {
+        let received = Rc::new(RefCell::new(None));
+        let slot = received.clone();
+        set_join_handler(move |uri| *slot.borrow_mut() = Some(uri));
+
+        let uri = join_uri(42, Some("server-id"), Some("secret-code"));
+        assert_eq!(launch_join(uri), Ok(()));
+        assert_eq!(
+            received.borrow().as_deref(),
+            Some(
+                "roblox://experiences/start?placeId=42&gameInstanceId=server-id&accessCode=secret-code"
+            )
+        );
+    }
 }

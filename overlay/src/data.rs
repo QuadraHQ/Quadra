@@ -1072,6 +1072,7 @@ struct ServerOrderState {
     started: bool,
     done: bool,
     pages: usize,
+    first_page: Vec<String>,
 }
 
 impl ServerOrderState {
@@ -1239,30 +1240,17 @@ fn fetch_servers(place_id: u64) -> Result<ServerPage, ApiError> {
     }
 
     let mut error = None;
-    let mut refreshed = 0usize;
+    let mut refreshed = Vec::new();
     for order in ServerOrder::ALL {
         match fetch_server_page(place_id, order, None) {
-            Ok((servers, next)) => {
-                refreshed += 1;
-                merge_servers(&mut cache.servers, servers);
-                let state = cache.order_mut(order);
-                state.started = true;
-                if state.pages <= 1 {
-                    state.pages = state.pages.max(1);
-                    state.next_cursor = next;
-                    state.done =
-                        state.next_cursor.is_none() || state.pages >= SERVER_MAX_PAGES_PER_ORDER;
-                    if state.done {
-                        state.next_cursor = None;
-                    }
-                }
-            }
+            Ok((servers, next)) => refreshed.push((order, servers, next)),
             Err(failure) => {
                 error.get_or_insert(failure);
             }
         }
     }
-    if refreshed > 0 {
+    if !refreshed.is_empty() {
+        apply_refreshed_listings(&mut cache, refreshed);
         cache.refreshed_at = Some(Instant::now());
     }
     if cache.servers.is_empty()
@@ -1271,6 +1259,44 @@ fn fetch_servers(place_id: u64) -> Result<ServerPage, ApiError> {
         return Err(error);
     }
     Ok(cache.page())
+}
+
+fn apply_refreshed_listings(
+    cache: &mut ServerCache,
+    listings: Vec<(ServerOrder, Vec<Server>, Option<String>)>,
+) {
+    let mut refreshed = Vec::new();
+    for (order, page, next) in listings {
+        let mut servers = HashMap::new();
+        merge_servers(&mut servers, page);
+        refreshed.push((order, servers, next));
+    }
+    for (order, servers, _) in &refreshed {
+        let old_ids = std::mem::take(&mut cache.order_mut(*order).first_page);
+        for id in old_ids {
+            let appears_elsewhere = refreshed
+                .iter()
+                .any(|(other, page, _)| other != order && page.contains_key(&id))
+                || ServerOrder::ALL
+                    .into_iter()
+                    .filter(|other| other != order)
+                    .any(|other| cache.order(other).first_page.contains(&id));
+            if !appears_elsewhere && !servers.contains_key(&id) {
+                cache.servers.remove(&id);
+            }
+        }
+    }
+    for (order, servers, next) in refreshed {
+        for server in servers.values() {
+            cache.servers.insert(server.id.clone(), server.clone());
+        }
+        let state = cache.order_mut(order);
+        state.first_page = servers.into_keys().collect();
+        state.started = true;
+        state.pages = 1;
+        state.done = next.is_none();
+        state.next_cursor = next;
+    }
 }
 
 pub fn load_more_servers(place_id: u64, order: ServerOrder) -> Result<ServerPage, String> {
@@ -1759,12 +1785,10 @@ fn read_cookie() -> Option<String> {
 }
 
 fn prefix_directories() -> Vec<PathBuf> {
-    let mut prefixes = Vec::new();
-    if let Some(path) = PREFIX_OVERRIDE.lock().ok().and_then(|path| path.clone())
-        && path.is_dir()
-    {
-        prefixes.push(path);
+    if let Some(path) = PREFIX_OVERRIDE.lock().ok().and_then(|path| path.clone()) {
+        return vec![path];
     }
+    let mut prefixes = Vec::new();
     for variable in ["QUADRA_OVERLAY_PREFIX", "QUADRA_PREFIX"] {
         if let Some(path) = std::env::var_os(variable) {
             let path = PathBuf::from(path);
@@ -2333,6 +2357,88 @@ mod tests {
         };
         assert!(page.has_more(ServerOrder::Asc));
         assert!(!page.has_more(ServerOrder::Desc));
+    }
+
+    #[test]
+    fn selected_prefix_is_the_only_cookie_source() {
+        let root = std::env::temp_dir().join(format!("quadra-prefix-test-{}", std::process::id()));
+        let selected = root.join("selected");
+        let _ = fs::remove_dir_all(&root);
+        let cookies = selected.join("root/Users/user/Library/Cookies");
+        fs::create_dir_all(&cookies).unwrap();
+        let cookie_value = "selected-cookie-value";
+        fs::write(
+            cookies.join("com.roblox.player.cookies.tsv"),
+            format!(".ROBLOSECURITY\t{cookie_value}\troblox.com\t/\t1\t2\n"),
+        )
+        .unwrap();
+
+        set_prefix(Some(selected.clone()));
+        let prefixes = prefix_directories();
+        let cookie = read_cookie();
+        set_prefix(None);
+
+        assert_eq!(prefixes, vec![selected]);
+        assert_eq!(cookie.as_deref(), Some(cookie_value));
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn refresh_removes_old_first_page_servers_and_updates_the_cursor() {
+        let mut cache = ServerCache {
+            place_id: 42,
+            initialized: true,
+            ..ServerCache::default()
+        };
+        let server = |id: &str, playing: u32| Server {
+            id: id.to_owned(),
+            playing,
+            max_players: 10,
+            ping: 20,
+            fps: 60.0,
+        };
+        cache
+            .servers
+            .insert("closed".to_owned(), server("closed", 2));
+        cache.servers.insert("open".to_owned(), server("open", 1));
+        cache.servers.insert("later".to_owned(), server("later", 4));
+        cache.asc = ServerOrderState {
+            next_cursor: Some("old-asc".to_owned()),
+            started: true,
+            done: false,
+            pages: 3,
+            first_page: vec!["closed".to_owned(), "open".to_owned()],
+        };
+        cache.desc = ServerOrderState {
+            next_cursor: Some("old-desc".to_owned()),
+            started: true,
+            done: false,
+            pages: 3,
+            first_page: Vec::new(),
+        };
+
+        apply_refreshed_listings(
+            &mut cache,
+            vec![
+                (
+                    ServerOrder::Asc,
+                    vec![server("open", 5)],
+                    Some("new-asc".to_owned()),
+                ),
+                (ServerOrder::Desc, Vec::new(), None),
+            ],
+        );
+
+        assert!(!cache.servers.contains_key("closed"));
+        assert!(cache.servers.contains_key("later"));
+        assert_eq!(cache.servers["open"].playing, 5);
+        let page = cache.page();
+        assert!(page.has_more(ServerOrder::Asc));
+        assert_eq!(page.asc.next.as_deref(), Some("new-asc"));
+        assert!(!page.has_more(ServerOrder::Desc));
+        assert!(page.desc.done);
+        assert_eq!(cache.asc.pages, 1);
     }
 
     #[test]
