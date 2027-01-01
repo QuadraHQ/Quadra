@@ -339,7 +339,7 @@ install_kernel_module() {
     if command -v flatpak >/dev/null 2>&1 && flatpak info "$FLATPAK_ID" >/dev/null 2>&1; then
         say "Let the Flatpak use it with: flatpak override --user --device=all $FLATPAK_ID"
     fi
-    say "Restart Quadra to switch to Roblox's arm64 build."
+    say "Restart Quadra to run Roblox without emulation."
 }
 
 uninstall_kernel_module() {

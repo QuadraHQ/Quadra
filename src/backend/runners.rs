@@ -5,6 +5,7 @@ use crate::utils::{find_in_path, path_for_display};
 use serde::Deserialize;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 pub const SYSTEM_RUNNER: &str = tr_noop!("System");
 
@@ -41,6 +42,16 @@ impl Runner {
             self
         }
     }
+}
+
+pub fn emulates_arm64(rosemary: &Path) -> bool {
+    Command::new(rosemary)
+        .args(["run", "--emulated=arm64", "--help"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success())
 }
 
 pub fn discover(custom_runner_path: &str) -> Vec<Runner> {
@@ -125,4 +136,30 @@ fn butter_runner_at(runner_directory: &Path) -> Option<Runner> {
 fn is_hidden(path: &Path) -> bool {
     path.file_name()
         .is_some_and(|name| name.to_string_lossy().starts_with('.'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    fn rosemary_that_knows_modes(name: &str, modes: &str) -> PathBuf {
+        let executable =
+            std::env::temp_dir().join(format!("quadra-runner-{name}-{}", std::process::id()));
+        let script = format!("#!/bin/sh\ncase \"$2\" in {modes}) exit 0;; *) exit 2;; esac\n");
+        fs::write(&executable, script).unwrap();
+        fs::set_permissions(&executable, fs::Permissions::from_mode(0o755)).unwrap();
+        executable
+    }
+
+    #[test]
+    fn only_a_rosemary_with_the_arm64_mode_emulates_arm64() {
+        let older = rosemary_that_knows_modes("older", "--emulated=x86-64");
+        let newer = rosemary_that_knows_modes("newer", "--emulated=x86-64|--emulated=arm64");
+        assert!(!emulates_arm64(&older));
+        assert!(emulates_arm64(&newer));
+        assert!(!emulates_arm64(Path::new("/nonexistent/rosemary")));
+        fs::remove_file(older).unwrap();
+        fs::remove_file(newer).unwrap();
+    }
 }
