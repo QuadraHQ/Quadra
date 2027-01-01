@@ -321,7 +321,7 @@ fn input(state: &AppState, client: Client) -> Vec<Row> {
     rows.push(rows::choice::<CommandKey>(
         state,
         tr!("command key"),
-        "command-key",
+        client.option("command-key"),
     ));
     rows.push(
         rows::toggle(
@@ -978,6 +978,18 @@ mod tests {
         assert!(!has_renderer());
         state.set_studio_shares_graphics(false);
         assert!(has_renderer());
+    }
+
+    #[test]
+    fn studio_changes_its_own_command_key() {
+        let state = state();
+        state.set_studio_shares_input(false);
+        let before = (state.command_key(), state.studio_command_key());
+        let rows = rows(&state, Category::Studio);
+        let row = rows.iter().find(|row| row.label == "command key").unwrap();
+        row.adjust.as_ref().unwrap()(&state, 1);
+        assert_eq!(state.command_key(), before.0);
+        assert_ne!(state.studio_command_key(), before.1);
     }
 
     #[test]
