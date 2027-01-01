@@ -349,6 +349,7 @@ mod imp {
             studio_version: String,
             selected_client: Client = Client::default(),
             settings_client: Client = Client::default(),
+            settings_runtime: Runtime = Runtime::default(),
             player_session: Session = Session::default(),
             studio_session: Session = Session::default(),
             busy: bool,

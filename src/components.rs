@@ -41,6 +41,7 @@ pub mod preview_cards;
 pub mod reset_tab_button;
 pub mod roblox_edition_choice;
 pub mod roblox_status;
+pub mod runtime_switch;
 pub mod scene_backdrop;
 pub mod square;
 pub mod stylesheet;

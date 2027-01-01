@@ -1,14 +1,13 @@
 use super::mods::mods_groups;
 use super::roblox_settings::{roblox_settings_groups, status_group};
-use super::rosemary_options::{graphics_group, input_group};
-use super::session::{performance_group, playing_group};
-use super::tetra::only_with_rosemary;
+use super::rosemary_options::{graphics_group, input_group, tetra_graphics_group};
+use super::session::{performance_group, playing_group, tetra_performance_group};
 use crate::backend;
 use crate::components::bound_rows::{show_when, switch_row};
 use crate::components::boxes::{boxes_page, column};
 use crate::components::reset_tab_button::reset_tab_button;
 use crate::i18n::tr;
-use crate::state::{AppState, Client, ClientOptions, FpsLimit};
+use crate::state::{AppState, Client, ClientOptions, FpsLimit, Runtime};
 use adw::prelude::*;
 
 const MODS_PROPERTIES: [&str; 8] = [
@@ -22,18 +21,38 @@ const MODS_PROPERTIES: [&str; 8] = [
     "custom_mods",
 ];
 
+const TETRA_GRAPHICS_PROPERTIES: [&str; 4] = ["gpu", "mangohud", "refresh_rate", "cpu_core_limit"];
+
 pub fn graphics_tab(state: &AppState, client: Client) -> gtk::ScrolledWindow {
     let groups = [
         graphics_group(state, client),
         performance_group(state, client),
     ];
     let reset = reset_tab_button(state, tr!("Graphics"), move |state| {
-        if client == Client::Player && state.fps_limit_can_be_changed() {
-            backend::set_fps_limit(state, FpsLimit::Default);
+        if client == Client::Player {
+            put_fps_limit_back(state, Runtime::Rosemary);
         }
         state.put_back(&ClientOptions::Graphics.properties_of(client));
     });
     options_page(state, client, ClientOptions::Graphics, &groups, &reset)
+}
+
+pub fn tetra_graphics_tab(state: &AppState) -> gtk::ScrolledWindow {
+    boxes_page(&[
+        tetra_graphics_group(state).upcast::<gtk::Widget>(),
+        tetra_performance_group(state).upcast(),
+        reset_tab_button(state, tr!("Graphics"), |state| {
+            put_fps_limit_back(state, Runtime::Tetra);
+            state.put_back(&TETRA_GRAPHICS_PROPERTIES);
+        })
+        .upcast(),
+    ])
+}
+
+fn put_fps_limit_back(state: &AppState, runtime: Runtime) {
+    if state.fps_limit_can_be_changed(runtime) {
+        backend::set_fps_limit(state, runtime, FpsLimit::Default);
+    }
 }
 
 pub fn input_tab(state: &AppState, client: Client) -> gtk::ScrolledWindow {
@@ -76,13 +95,13 @@ pub fn mods_tab(state: &AppState) -> gtk::ScrolledWindow {
 }
 
 pub fn in_game_tab(state: &AppState) -> gtk::ScrolledWindow {
-    let status = status_group(state);
-    let roblox_settings = column(&roblox_settings_groups(state));
-    only_with_rosemary(&roblox_settings, state);
-    only_with_rosemary(&status, state);
     boxes_page(&[
         playing_group(state).upcast::<gtk::Widget>(),
-        status.upcast(),
-        roblox_settings.upcast(),
+        status_group(state).upcast(),
+        column(&roblox_settings_groups(state)).upcast(),
     ])
+}
+
+pub fn tetra_in_game_tab(state: &AppState) -> gtk::ScrolledWindow {
+    boxes_page(&[playing_group(state)])
 }

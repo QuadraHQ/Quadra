@@ -29,7 +29,7 @@ fn place_in_link(link: &str) -> anyhow::Result<Option<u64>> {
     {
         bail!(
             "{}",
-            tr!("Tetra can't open this link yet. To use it, run Roblox with Rosemary in Settings.")
+            tr!("Tetra can't open this link yet. To use it, play Roblox for macOS instead.")
         );
     }
     Ok(link.split_once(PLACE_ID).and_then(|(_, rest)| {

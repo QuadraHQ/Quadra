@@ -7,10 +7,11 @@ use crate::state::{AppState, Client, Runtime};
 use adw::prelude::*;
 use gtk::glib;
 
-pub fn fps_limit_row(state: &AppState) -> adw::ExpanderRow {
+pub fn rosemary_fps_limit_row(state: &AppState) -> adw::ExpanderRow {
     let row = adw::ExpanderRow::builder().title(tr!("FPS limit")).build();
     row.add_suffix(&fps_limit_entry(
         state,
+        Runtime::Rosemary,
         glib::clone!(
             #[weak]
             row,
@@ -27,16 +28,21 @@ pub fn fps_limit_row(state: &AppState) -> adw::ExpanderRow {
         state,
         move |_| backend::reload_roblox_settings(&state)
     ));
-    state.follow_properties(
-        &["runtime"],
+    row
+}
+
+pub fn tetra_fps_limit_row(state: &AppState) -> adw::ActionRow {
+    let row = adw::ActionRow::builder().title(tr!("FPS limit")).build();
+    let entry = fps_limit_entry(
+        state,
+        Runtime::Tetra,
         glib::clone!(
             #[weak]
             row,
-            move |state| {
-                let has_separate_limits = state.runtime() == Runtime::Rosemary;
-                row.set_enable_expansion(has_separate_limits);
-            }
+            move |hint| row.set_subtitle(hint)
         ),
     );
+    row.add_suffix(&entry);
+    row.set_activatable_widget(Some(&entry));
     row
 }

@@ -563,7 +563,7 @@ msgid "Your server is located in {location}"
 msgstr ""
 
 #: src/backend/tetra/joining.rs
-msgid "Tetra can't open this link yet. To use it, run Roblox with Rosemary in Settings."
+msgid "Tetra can't open this link yet. To use it, play Roblox for macOS instead."
 msgstr ""
 
 #: src/backend/tetra/meta_account.rs
@@ -1815,16 +1815,6 @@ msgid "Run this in a terminal to let Quadra read the runners Butter installed, t
 msgstr ""
 
 #: src/pages/settings/client_tabs.rs
-msgid "{tab} for {app}"
-msgstr ""
-
-#: src/pages/settings/client_tabs.rs
-#: src/pages/settings/game_tabs.rs
-#: src/pages/settings/rosemary_options.rs
-msgid "Graphics"
-msgstr ""
-
-#: src/pages/settings/client_tabs.rs
 #: src/pages/settings/game_tabs.rs
 msgid "Input"
 msgstr ""
@@ -1835,11 +1825,21 @@ msgid "Mods"
 msgstr ""
 
 #: src/pages/settings/client_tabs.rs
+#: src/pages/settings/game_tabs.rs
+#: src/pages/settings/rosemary_options.rs
+msgid "Graphics"
+msgstr ""
+
+#: src/pages/settings/client_tabs.rs
 msgid "In-game"
 msgstr ""
 
 #: src/pages/settings/client_tabs.rs
 msgid "Advanced"
+msgstr ""
+
+#: src/pages/settings/client_tabs.rs
+msgid "{tab} for {app}"
 msgstr ""
 
 #: src/pages/settings/controller_access.rs
@@ -2136,15 +2136,11 @@ msgid "Block Roblox telemetry"
 msgstr ""
 
 #: src/pages/settings/privacy.rs
+msgid "Roblox can't send usage and crash reports. Tetra has its own switch in its settings"
+msgstr ""
+
+#: src/pages/settings/privacy.rs
 msgid "Makes Roblox's telemetry and crash-upload hosts unreachable. Applies the next time Roblox starts"
-msgstr ""
-
-#: src/pages/settings/privacy.rs
-msgid "Roblox can't send usage and crash reports"
-msgstr ""
-
-#: src/pages/settings/privacy.rs
-msgid "Tetra has its own switch for this. Open Tetra's own settings to change it"
 msgstr ""
 
 #: src/pages/settings/privacy.rs
@@ -2701,18 +2697,6 @@ msgid "The graphics API used for Rosemary. Use OpenGL if you have older hardware
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "GPU"
-msgstr ""
-
-#: src/pages/settings/rosemary_options.rs
-msgid "Which graphics card is used"
-msgstr ""
-
-#: src/pages/settings/rosemary_options.rs
-msgid "The graphics card Metal runs on through Vulkan."
-msgstr ""
-
-#: src/pages/settings/rosemary_options.rs
 msgid "Vulkan presentation mode"
 msgstr ""
 
@@ -2766,6 +2750,18 @@ msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "How Roblox draws to the screen. Tetra's own settings have more."
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "GPU"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Which graphics card is used"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "The graphics card Metal runs on through Vulkan."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2985,39 +2981,7 @@ msgid "See what went wrong"
 msgstr ""
 
 #: src/pages/settings/tetra.rs
-msgid "Run Roblox with"
-msgstr ""
-
-#: src/pages/settings/tetra.rs
-msgid "Roblox for macOS"
-msgstr ""
-
-#: src/pages/settings/tetra.rs
-msgid "Roblox for Android"
-msgstr ""
-
-#: src/pages/settings/tetra.rs
-msgid "Tetra runs Roblox for Android instead of Roblox for macOS. Studio always uses Rosemary."
-msgstr ""
-
-#: src/pages/settings/tetra.rs
-msgid "Get Roblox from"
-msgstr ""
-
-#: src/pages/settings/tetra.rs
-msgid "Play in VR"
-msgstr ""
-
-#: src/pages/settings/tetra.rs
-msgid "Experimental. Needs a headset connected through WiVRn, SteamVR or ALVR"
-msgstr ""
-
-#: src/pages/settings/tetra.rs
-msgid "No account needed to download it"
-msgstr ""
-
-#: src/pages/settings/tetra.rs
-msgid "Needs a Meta account that has Roblox, which is free"
+msgid "Tetra runs Roblox for Android and VR. Choose which Roblox to play on the Play page."
 msgstr ""
 
 #: src/pages/settings/tetra.rs

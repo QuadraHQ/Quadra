@@ -828,12 +828,14 @@ pub fn open_tetras_own_settings(state: &AppState) {
     }
 }
 
-pub fn set_fps_limit(state: &AppState, limit: FpsLimit) {
+pub fn set_fps_limit(state: &AppState, runtime: Runtime, limit: FpsLimit) {
     let (Some(frame_rate), Some(refresh_rate)) = (limit.roblox_frame_rate(), limit.refresh_rate())
     else {
         return;
     };
-    if state.runtime() == Runtime::Tetra {
+    let rosemary_keeps_its_own_limit = !state.fps_limit_can_be_changed(Runtime::Rosemary)
+        || state.fps_limit(Runtime::Rosemary) == FpsLimit::Different;
+    if runtime == Runtime::Tetra && rosemary_keeps_its_own_limit {
         state.set_refresh_rate(refresh_rate);
         return;
     }

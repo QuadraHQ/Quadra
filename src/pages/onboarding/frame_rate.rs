@@ -84,6 +84,7 @@ fn custom_limit_row(state: &AppState) -> (adw::ActionRow, gtk::Entry) {
         .build();
     let entry = fps_limit_entry(
         state,
+        state.runtime(),
         glib::clone!(
             #[weak]
             row,
@@ -124,13 +125,13 @@ fn limit_row(state: &AppState, custom_row: &adw::ActionRow) -> adw::ComboRow {
                 let shown = if custom_was_picked.get() {
                     Offer::Custom
                 } else {
-                    Offer::of(state.fps_limit())
+                    Offer::of(state.fps_limit(state.runtime()))
                 };
                 let position = offers.iter().position(|offer| *offer == shown);
                 is_showing_saved_limit.set(true);
                 row.set_selected(position.map_or(gtk::INVALID_LIST_POSITION, |at| at as u32));
                 is_showing_saved_limit.set(false);
-                row.set_sensitive(state.fps_limit_can_be_changed());
+                row.set_sensitive(state.fps_limit_can_be_changed(state.runtime()));
                 show_custom_row(&row, &custom_row, shown, state);
             }
         ),
@@ -151,7 +152,7 @@ fn limit_row(state: &AppState, custom_row: &adw::ActionRow) -> adw::ComboRow {
             show_custom_row(row, &custom_row, offer, &state);
             match offer {
                 Offer::Limit(limit) => choose(&state, limit),
-                Offer::Custom if state.fps_limit() == FpsLimit::UNLIMITED => {
+                Offer::Custom if state.fps_limit(state.runtime()) == FpsLimit::UNLIMITED => {
                     choose(&state, FpsLimit::Default);
                 }
                 Offer::Custom => {}
@@ -169,12 +170,16 @@ fn show_custom_row(
 ) {
     let is_custom = offer == Offer::Custom;
     custom_row.set_visible(is_custom);
-    row.set_subtitle(if is_custom { "" } else { explanation(state) });
+    row.set_subtitle(if is_custom {
+        ""
+    } else {
+        explanation(state, state.runtime())
+    });
 }
 
 fn choose(state: &AppState, limit: FpsLimit) {
-    let was_unlimited = state.fps_limit() == FpsLimit::UNLIMITED;
-    backend::set_fps_limit(state, limit);
+    let was_unlimited = state.fps_limit(state.runtime()) == FpsLimit::UNLIMITED;
+    backend::set_fps_limit(state, state.runtime(), limit);
     if limit == FpsLimit::UNLIMITED {
         state.set_presentation_mode(PresentationMode::Immediate);
     } else if was_unlimited {

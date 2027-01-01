@@ -1,5 +1,4 @@
 use super::fast_flags::fast_flags_groups;
-use super::tetra::only_with_rosemary;
 use crate::components::boxes::boxes_page;
 use crate::components::custom_flags::{FlagsFor, custom_flags_group};
 use crate::components::environment_variables::environment_variables_group;
@@ -9,26 +8,30 @@ use crate::state::{AppState, Client};
 use adw::prelude::*;
 
 pub fn advanced_tab(state: &AppState, client: Client) -> gtk::ScrolledWindow {
-    let (launch_wrapper, environment_variables) = match client {
-        Client::Player => ("launch-wrapper", "environment-variables"),
-        Client::Studio => ("studio-launch-wrapper", "studio-environment-variables"),
-    };
-    let mut groups = vec![
-        warning_group(),
-        launch_wrapper_group(state, launch_wrapper),
-        environment_variables_group(state, environment_variables),
-    ];
+    let mut groups = launch_groups(state, client);
     match client {
         Client::Player => {
-            let fast_flags = fast_flags_groups(state);
-            for group in &fast_flags {
-                only_with_rosemary(group, state);
-            }
-            groups.extend(fast_flags);
+            groups.extend(fast_flags_groups(state));
         }
         Client::Studio => groups.push(custom_flags_group(state, FlagsFor::Studio)),
     }
     boxes_page(&groups)
+}
+
+pub fn tetra_advanced_tab(state: &AppState) -> gtk::ScrolledWindow {
+    boxes_page(&launch_groups(state, Client::Player))
+}
+
+fn launch_groups(state: &AppState, client: Client) -> Vec<adw::PreferencesGroup> {
+    let (launch_wrapper, environment_variables) = match client {
+        Client::Player => ("launch-wrapper", "environment-variables"),
+        Client::Studio => ("studio-launch-wrapper", "studio-environment-variables"),
+    };
+    vec![
+        warning_group(),
+        launch_wrapper_group(state, launch_wrapper),
+        environment_variables_group(state, environment_variables),
+    ]
 }
 
 fn warning_group() -> adw::PreferencesGroup {

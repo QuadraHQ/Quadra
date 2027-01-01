@@ -1,7 +1,7 @@
 use super::matches::{Entry, Group};
 use super::places::Places;
 use crate::components::place_bar::Place;
-use crate::pages::settings::{can_be_shown, client_of_tab};
+use crate::pages::settings::{can_be_shown, choose_section_of_tab};
 use crate::state::AppState;
 use crate::utils::scroll_into_view_once_shown;
 use adw::prelude::*;
@@ -38,6 +38,7 @@ fn settings_of(
         };
         let mut found = Vec::new();
         find_rows(&tab.child(), "", &mut found);
+        found.dedup_by(|inner, outer| is_header_of(&inner.row, &outer.row));
         let shown_in = format!("{}, {}", place.title, tab.title().unwrap_or_default());
         entries.extend(
             found
@@ -71,9 +72,7 @@ fn setting_entry(
         found.row,
         move || {
             pages.set_visible_child_name(place.name);
-            if let Some(client) = client_of_tab(&tab.name().unwrap_or_default()) {
-                state.set_settings_client(client);
-            }
+            choose_section_of_tab(&state, &tab.name().unwrap_or_default());
             stack.set_visible_child(&tab.child());
             expand_around(&row);
             scroll_into_view_once_shown(&row);
@@ -108,6 +107,10 @@ fn find_rows(widget: &gtk::Widget, group_title: &str, found: &mut Vec<FoundRow>)
         find_rows(&current, &group_title, found);
         child = current.next_sibling();
     }
+}
+
+fn is_header_of(row: &adw::PreferencesRow, expander: &adw::PreferencesRow) -> bool {
+    row.is_ancestor(expander) && row.title() == expander.title()
 }
 
 fn expand_around(row: &adw::PreferencesRow) {

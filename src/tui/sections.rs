@@ -417,7 +417,7 @@ fn launcher_version(state: &AppState) -> String {
 }
 
 fn fps_limit(state: &AppState) -> Row {
-    let (value, initial) = match state.fps_limit() {
+    let (value, initial) = match state.fps_limit(state.runtime()) {
         FpsLimit::Default => (tr!("default").to_owned(), String::new()),
         FpsLimit::At(rate) => (rate.to_string(), rate.to_string()),
         FpsLimit::Different => (tr!("different").to_owned(), String::new()),
@@ -430,7 +430,7 @@ fn fps_limit(state: &AppState) -> Row {
         |state, _, text| {
             let limit = FpsLimit::from_text(text)
                 .ok_or_else(|| tr!("enter a whole number from 1 to 2147483647").to_owned())?;
-            backend::set_fps_limit(state, limit);
+            backend::set_fps_limit(state, state.runtime(), limit);
             Ok(())
         },
     )
@@ -440,7 +440,7 @@ fn fps_limit(state: &AppState) -> Row {
         }
         Runtime::Tetra => tr!("empty follows your monitor"),
     })
-    .disabled_when(!state.fps_limit_can_be_changed())
+    .disabled_when(!state.fps_limit_can_be_changed(state.runtime()))
 }
 
 fn refresh_rate(state: &AppState, client: Client) -> Row {

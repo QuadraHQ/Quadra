@@ -26,11 +26,10 @@ use crate::components::tabs::{Tab, TabbedPage, tabbed_page};
 use crate::i18n::tr;
 use crate::state::AppState;
 use crate::utils::unfocus_on_outside_click;
-pub use client_tabs::{can_be_shown, client_of_tab};
-use client_tabs::{client_tabs, show_tabs_of_chosen_client};
+pub use client_tabs::{can_be_shown, choose_section_of_tab};
+use client_tabs::{client_tabs, show_tabs_of_chosen_section};
 use general::general_tab;
 use rosemary::rosemary_tab;
-use tetra::tetra_tab;
 
 pub fn settings_page(state: &AppState) -> TabbedPage {
     let mut tabs = vec![
@@ -46,16 +45,13 @@ pub fn settings_page(state: &AppState) -> TabbedPage {
             gtk::Image::from_icon_name("package-x-generic-symbolic"),
             &rosemary_tab(state),
         ),
-        Tab::new(
-            "tetra",
-            "Tetra",
-            gtk::Image::from_icon_name("phone-symbolic"),
-            &tetra_tab(state),
-        ),
     ];
     tabs.extend(client_tabs(state));
     let page = tabbed_page(tr!("Settings"), tabs);
-    show_tabs_of_chosen_client(state, &page.stack);
+    state.follow_properties(&["runtime"], |state| {
+        state.set_settings_runtime(state.runtime());
+    });
+    show_tabs_of_chosen_section(state, &page.stack);
     unfocus_on_outside_click(&page.stack);
     page
 }

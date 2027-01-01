@@ -62,16 +62,16 @@ impl AppState {
         }
     }
 
-    pub fn fps_limit(&self) -> FpsLimit {
-        let roblox_frame_rate = match self.runtime() {
+    pub fn fps_limit(&self, runtime: Runtime) -> FpsLimit {
+        let roblox_frame_rate = match runtime {
             Runtime::Rosemary => self.roblox_frame_rate(),
             Runtime::Tetra => None,
         };
         FpsLimit::of(self.refresh_rate(), roblox_frame_rate)
     }
 
-    pub fn fps_limit_can_be_changed(&self) -> bool {
-        let can_be_saved = self.runtime() == Runtime::Tetra
+    pub fn fps_limit_can_be_changed(&self, runtime: Runtime) -> bool {
+        let can_be_saved = runtime == Runtime::Tetra
             || self.roblox_settings() == RobloxSettings::NotCreated
             || self.roblox_frame_rate().is_some();
         can_be_saved && !self.running()
@@ -103,10 +103,10 @@ mod tests {
     #[test]
     fn a_limit_chosen_before_the_first_game_waits_for_roblox() {
         let state = AppState::default();
-        assert!(state.fps_limit_can_be_changed());
+        assert!(state.fps_limit_can_be_changed(Runtime::Rosemary));
         state.set_refresh_rate(144_u32);
         state.set_roblox_awaits_fps_limit(true);
-        assert_eq!(state.fps_limit(), FpsLimit::At(144));
+        assert_eq!(state.fps_limit(Runtime::Rosemary), FpsLimit::At(144));
         assert_eq!(state.frame_rate_roblox_awaits(), None);
 
         state.set_roblox_settings(RobloxSettings::Found(BTreeMap::from([(
