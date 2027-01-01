@@ -18,6 +18,10 @@ msgid "Start Roblox Studio without opening Quadra, following a link or opening a
 msgstr "Inicie o Roblox Studio sem abrir o Quadra, seguindo um link ou abrindo um arquivo de place, se inserido."
 
 #: src/command_line.rs
+msgid "Connect an MCP client to the open Roblox Studio over standard input and output"
+msgstr ""
+
+#: src/command_line.rs
 msgid "Print the hardware and driver details useful for bug reports, then exit"
 msgstr "Imprime os detalhes de hardware e drivers, útil para relatar bugs, e fecha."
 
@@ -582,6 +586,7 @@ msgid "Updating the Darwin base to {newer_release}"
 msgstr "Atualizando a base Darwin para {newer_release}"
 
 #: src/backend/prefix.rs
+#: src/backend.rs
 msgid "Couldn't start {rosemary}"
 msgstr "Não foi possível iniciar {rosemary}"
 
@@ -951,6 +956,10 @@ msgid "The runner chosen for Studio can't be found. Choose another one in Settin
 msgstr "O runner escolhido para o Studio não foi encontrado. Escolha outro nas Configurações."
 
 #: src/backend.rs
+msgid "Roblox Studio isn't installed, or is too old to have an MCP server. Open it in Quadra to install or update it."
+msgstr ""
+
+#: src/backend.rs
 msgid "{executable} isn't an executable file, so it can't be used as a runner."
 msgstr "{executable} não é um arquivo executável, logo, não pode ser usado como um runner."
 
@@ -1175,6 +1184,8 @@ msgid "None"
 msgstr "Nenhum"
 
 #: src/pages/settings/butter_access.rs
+#: src/pages/settings/kernel_module_access.rs
+#: src/pages/settings/studio_mcp.rs
 msgid "Show how"
 msgstr "Mostrar como"
 
@@ -1280,6 +1291,7 @@ msgid "Save to file…"
 msgstr "Salvar em um arquivo…"
 
 #: src/pages/settings/custom_flags/transfer.rs
+#: src/pages/settings/studio_mcp.rs
 msgid "Copy"
 msgstr "Copiar"
 
@@ -1529,6 +1541,22 @@ msgstr "O seu atalho do Quadra vai abrir a interface de terminal ao invés desta
 #: src/pages/settings/interface.rs
 msgid "Couldn't open the terminal interface: {error}"
 msgstr "Não foi possível abrir a interface de terminal: {error}"
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Run Roblox without emulation"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Rosemary's kernel module is loaded, but Quadra runs as a Flatpak and can only use it once you allow it."
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Let Quadra use Rosemary's kernel module"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Run this in a terminal to let Quadra and Roblox use your devices, including the kernel module, then restart Quadra:"
+msgstr ""
 
 #: src/pages/settings/launch_wrapper.rs
 msgid "Programs that start Rosemary, like gamemoderun or gamescope -f --. They can be chained."
@@ -2419,6 +2447,22 @@ msgstr "O Rosemary que roda o Roblox Studio."
 #: src/pages/settings/studio.rs
 msgid "These settings apply to Roblox Studio only. Everything else is shared."
 msgstr "Estas configurações se aplicam somente ao Roblox Studio. Todo o resto é compartilhado."
+
+#: src/pages/settings/studio_mcp.rs
+msgid "MCP server"
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "Lets AI tools such as Claude Code and Cursor work in your open Studio."
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "Connect an AI tool to Studio"
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "In Studio, open Assistant, choose Manage MCP Servers from its … menu and turn on Enable Studio as MCP server. Then add this to your AI tool's MCP configuration and restart it:"
+msgstr ""
 
 #: src/pages/settings/support.rs
 msgid "Deletes the downloaded interface updates and assets. Your sign-in is kept, and the next launch downloads them again"
@@ -3465,6 +3509,10 @@ msgid "roblox studio"
 msgstr "roblox studio"
 
 #: src/tui/sections.rs
+msgid "mcp server command"
+msgstr ""
+
+#: src/tui/sections.rs
 msgid "launch wrapper"
 msgstr "wrapper de inicialização"
 
@@ -3649,16 +3697,16 @@ msgid "Close Roblox"
 msgstr "Fechar o Roblox"
 
 #: src/components/command_dialog.rs
+#: src/pages/settings/mangohud.rs
+msgid "Copy command"
+msgstr "Copiar comando"
+
+#: src/components/command_dialog.rs
 #: src/components/error_dialog.rs
 #: src/pages/settings/custom_flags/transfer.rs
 #: src/pages/settings/mangohud.rs
 msgid "Close"
 msgstr "Fechar"
-
-#: src/components/command_dialog.rs
-#: src/pages/settings/mangohud.rs
-msgid "Copy command"
-msgstr "Copiar comando"
 
 #: src/components/confirm_dialog.rs
 #: src/pages/settings/account.rs
