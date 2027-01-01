@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Quadra\n"
-"PO-Revision-Date: 2026-12-29 20:19+0000\n"
+"PO-Revision-Date: 2027-01-01 20:13+0000\n"
 "Last-Translator: portanz <116716060+portanz@users.noreply.github.com>\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
@@ -355,7 +355,7 @@ msgstr "Не удалось переместить файлы в {destination}"
 
 #: src/backend/download.rs
 msgid "Couldn't remove {directory}"
-msgstr ""
+msgstr "Не удалось удалить  {directory}"
 
 #: src/backend/fast_flag_allowlist.rs
 msgid "Couldn't download Roblox's FastFlag allowlist"
@@ -672,284 +672,284 @@ msgstr "Не удалось проверить наличие новой вер�
 
 #: src/backend/roblox.rs
 msgid "Downloading the {name} {version} update"
-msgstr ""
+msgstr "Загрузка обновления {name} до версии {version}"
 
 #: src/backend/roblox.rs
 msgid "Downloading {name} {version}"
-msgstr ""
+msgstr "Загрузка {name} версии {version}"
 
 #: src/backend/roblox.rs
 msgid "Updating {name} to {version}"
-msgstr ""
+msgstr "Обновление {name} до версии {version}"
 
 #: src/backend/roblox.rs
 msgid "Installing {name} {version}"
-msgstr ""
+msgstr "Установка {name} версии {version}"
 
 #: src/backend/roblox.rs
 msgid "Couldn't unpack the {name} download"
-msgstr ""
+msgstr "Не удалось распаковать загруженный архив {name}"
 
 #: src/backend/roblox.rs
 msgid "The {name} download has no {file}."
-msgstr ""
+msgstr "В загруженном архиве {name} отсутствует файл {file}."
 
 #: src/backend/roblox.rs
 msgid "Checking for {name} updates"
-msgstr ""
+msgstr "Проверка обновлений {name}"
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file ends in the middle of a section."
-msgstr ""
+msgstr "Файл обрывается в середине раздела."
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file ends in the middle of a tag."
-msgstr ""
+msgstr "Файл обрывается в середине тега."
 
 #: src/backend/roblox_settings/document.rs
 msgid "A tag is closed but was never opened."
-msgstr ""
+msgstr "Обнаружен закрывающий тег без соответствующего открывающего тега."
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file is incomplete."
-msgstr ""
+msgstr "Файл неполный."
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file has no {SETTINGS_ITEM_CLASS}."
-msgstr ""
+msgstr "В файле отсутствует {SETTINGS_ITEM_CLASS}."
 
 #: src/backend/roblox_settings.rs
 msgid "Close Roblox before changing its settings, or it would overwrite them."
-msgstr ""
+msgstr "Закройте Roblox перед изменением его настроек, иначе он их перезапишет."
 
 #: src/backend/roblox_settings.rs
 msgid "Roblox hasn't created its settings file in this prefix yet."
-msgstr ""
+msgstr "Roblox ещё не создал файл настроек в этом префиксе."
 
 #: src/backend/roblox_settings.rs
 msgid "Couldn't change Roblox's settings in {file}"
-msgstr ""
+msgstr "Не удалось изменить настройки Roblox в файле {file}"
 
 #: src/backend/roblox_settings.rs
 msgid "The file has no {name} setting."
-msgstr ""
+msgstr "В файле отсутствует параметр {name}."
 
 #: src/backend/roblox_settings.rs
 msgid "{value} isn't a valid value for {name}."
-msgstr ""
+msgstr "{value} — недопустимое значение параметра {name}."
 
 #: src/backend/runners.rs
 #: src/state/rosemary_options.rs
 msgid "System"
-msgstr ""
+msgstr "Системный"
 
 #: src/backend/runners.rs
 msgid "Custom ({path_for_display})"
-msgstr ""
+msgstr "Пользовательский ({path_for_display})"
 
 #: src/backend/server_location.rs
 msgid "The location lookup failed"
-msgstr ""
+msgstr "Не удалось определить местоположение"
 
 #: src/backend/server_location.rs
 msgid "ipinfo.io doesn't know where {address} is"
-msgstr ""
+msgstr "Сервис ipinfo.io не смог определить местоположение адреса {address}"
 
 #: src/backend/server_location.rs
 msgid "Server joined"
-msgstr ""
+msgstr "Подключение к серверу выполнено"
 
 #: src/backend/server_location.rs
 msgid "Your server is located in {location}"
-msgstr ""
+msgstr "Ваш сервер находится в {location}"
 
 #: src/backend/themes.rs
 msgid "The theme file has no name"
-msgstr ""
+msgstr "У файла темы отсутствует имя"
 
 #: src/backend/themes.rs
 msgid "Couldn't make Quadra's themes folder"
-msgstr ""
+msgstr "Не удалось создать папку тем Quadra"
 
 #: src/backend/themes.rs
 msgid "Couldn't copy the theme"
-msgstr ""
+msgstr "Не удалось скопировать тему"
 
 #: src/backend/themes.rs
 msgid "Couldn't find the file for the theme {name}"
-msgstr ""
+msgstr "Не удалось найти файл темы {name}"
 
 #: src/backend/themes.rs
 msgid "The file is too big to be a theme"
-msgstr ""
+msgstr "Файл слишком большой для использования в качестве темы"
 
 #: src/backend/themes.rs
 msgid "needs a name up to 60 characters long"
-msgstr ""
+msgstr "требуется имя длиной не более 60 символов"
 
 #: src/backend/themes.rs
 msgid "needs a size in pixels, like 12px"
-msgstr ""
+msgstr "требуется размер в пикселях, например 12px"
 
 #: src/backend/themes.rs
 msgid "needs a plain font family name"
-msgstr ""
+msgstr "требуется название семейства шрифтов без дополнительных параметров"
 
 #: src/backend/themes.rs
 msgid "needs a colour or a gradient"
-msgstr ""
+msgstr "требуется цвет или градиент"
 
 #: src/backend/themes.rs
 msgid "isn't a colour Quadra understands"
-msgstr ""
+msgstr "не является цветом, поддерживаемым Quadra"
 
 #: src/backend/themes.rs
 msgid "The file doesn't set any theme properties, like --window or --accent."
-msgstr ""
+msgstr "В файле не заданы свойства темы, например --window или --accent."
 
 #: src/backend/themes.rs
 msgid "None of its properties could be used: {value}"
-msgstr ""
+msgstr "Ни одно из свойств не удалось применить: {value}"
 
 #: src/backend/updater/appimage.rs
 msgid "The AppImage has no folder"
-msgstr ""
+msgstr "У AppImage отсутствует папка"
 
 #: src/backend/updater/appimage.rs
 msgid "Quadra can't write to {folder}. Move the AppImage to a folder you own, or download the new one from the releases page."
-msgstr ""
+msgstr "Quadra не может записывать данные в {folder}. Переместите AppImage в папку, к которой у вас есть права на запись, или скачайте новую версию со страницы релизов."
 
 #: src/backend/updater/appimage.rs
 msgid "This release has no checksums, so Quadra won't install it."
-msgstr ""
+msgstr "Для этого релиза отсутствуют контрольные суммы, поэтому Quadra не будет его устанавливать."
 
 #: src/backend/updater/appimage.rs
 msgid "Downloading Quadra {version}"
-msgstr ""
+msgstr "Загрузка Quadra версии {version}"
 
 #: src/backend/updater/appimage.rs
 msgid "Checking the download"
-msgstr ""
+msgstr "Проверка загруженного файла"
 
 #: src/backend/updater/appimage.rs
 msgid "The release's checksums don't list {file_name}"
-msgstr ""
+msgstr "В списке контрольных сумм релиза отсутствует {file_name}"
 
 #: src/backend/updater/appimage.rs
 msgid "The downloaded {file_name} doesn't match its checksum, so it wasn't installed."
-msgstr ""
+msgstr "Контрольная сумма загруженного файла {file_name} не совпадает с ожидаемой, поэтому файл не был установлен."
 
 #: src/backend/updater/appimage.rs
 msgid "Couldn't replace {running_appimage}"
-msgstr ""
+msgstr "Не удалось заменить {running_appimage}"
 
 #: src/backend/updater/release.rs
 msgid "Couldn't check GitHub for new Quadra releases"
-msgstr ""
+msgstr "Не удалось проверить наличие новых релизов Quadra на GitHub"
 
 #: src/backend/updater/release.rs
 msgid "Couldn't download the release's checksums"
-msgstr ""
+msgstr "Не удалось загрузить контрольные суммы релиза"
 
 #: src/backend/updater.rs
 msgid "Updates come from Flatpak, not from Quadra itself"
-msgstr ""
+msgstr "Обновления устанавливаются через Flatpak, а не через саму Quadra"
 
 #: src/backend/updater.rs
 msgid "Updates come from wherever you installed Quadra"
-msgstr ""
+msgstr "Обновления предоставляются источником, из которого была установлена Quadra"
 
 #: src/backend/updater.rs
 msgid "Checking for updates…"
-msgstr ""
+msgstr "Проверка обновлений..."
 
 #: src/backend/updater.rs
 msgid "Version {version} is available"
-msgstr ""
+msgstr "Доступна версия {version}"
 
 #: src/backend/updater.rs
 msgid "Quadra is up to date"
-msgstr ""
+msgstr "Установлена последняя версия Quadra"
 
 #: src/backend/updater.rs
 msgid "Couldn't check for updates"
-msgstr ""
+msgstr "Не удалось проверить наличие обновлений"
 
 #: src/backend/updater.rs
 msgid "Close Roblox and wait for Quadra to finish before updating."
-msgstr ""
+msgstr "Перед обновлением закройте Roblox и дождитесь завершения текущих операций Quadra."
 
 #: src/backend/updater.rs
 msgid "Quadra updated, but couldn't restart itself ({error}). Open it again to use the new version."
-msgstr ""
+msgstr "Quadra обновилась, но не смогла автоматически перезапуститься ({error}). Запустите её снова, чтобы использовать новую версию."
 
 #: src/backend.rs
 msgid "Setting up the prefix"
-msgstr ""
+msgstr "Настройка префикса"
 
 #: src/backend.rs
 msgid "Finding the latest {name} version"
-msgstr ""
+msgstr "Поиск последней версии {name}"
 
 #: src/backend.rs
 msgid "Close Roblox before installing a Rosemary version."
-msgstr ""
+msgstr "Закройте Roblox перед установкой версии Rosemary."
 
 #: src/backend.rs
 msgid "Close Roblox before removing a Rosemary version."
-msgstr ""
+msgstr "Закройте Roblox перед удалением версии Rosemary."
 
 #: src/backend.rs
 msgid "Removing Rosemary {removed_version}"
-msgstr ""
+msgstr "Удаление Rosemary версии {removed_version}"
 
 #: src/backend.rs
 msgid "Installing the Darwin base"
-msgstr ""
+msgstr "Установка базовых компонентов Darwin"
 
 #: src/backend.rs
 msgid "Repairing the prefix"
-msgstr ""
+msgstr "Восстановление префикса"
 
 #: src/backend.rs
 msgid "Updating the Darwin base"
-msgstr ""
+msgstr "Обновление базовых компонентов Darwin"
 
 #: src/backend.rs
 msgid "That name is already taken."
-msgstr ""
+msgstr "Это имя уже занято."
 
 #: src/backend.rs
 msgid "Quadra is busy, try again when it is idle."
-msgstr ""
+msgstr "Quadra занята. Повторите попытку после завершения текущих операций."
 
 #: src/backend.rs
 msgid "Creating the prefix {name}"
-msgstr ""
+msgstr "Создание префикса {name}"
 
 #: src/backend.rs
 msgid "Only prefixes you created can be deleted."
-msgstr ""
+msgstr "Удалять можно только созданные вами префиксы."
 
 #: src/backend.rs
 msgid "Close Roblox before deleting a prefix."
-msgstr ""
+msgstr "Закройте Roblox перед удалением префикса."
 
 #: src/backend.rs
 msgid "Deleting the prefix {name}"
-msgstr ""
+msgstr "Удаление префикса {name}"
 
 #: src/backend.rs
 msgid "Collecting diagnostics"
-msgstr ""
+msgstr "Сбор диагностических данных"
 
 #: src/backend.rs
 msgid "The selected runner can't be found. Choose another one in Settings."
-msgstr ""
+msgstr "Не удалось найти раннер. Выберите другой в настройках."
 
 #: src/backend.rs
 msgid "Applying mods"
-msgstr ""
+msgstr "Применение модификаций"
 
 #: src/backend.rs
 msgid "The runner chosen for Studio can't be found. Choose another one in Settings."
