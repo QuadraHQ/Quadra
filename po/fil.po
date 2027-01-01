@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Quadra\n"
-"PO-Revision-Date: 2026-12-29 18:53+0000\n"
+"PO-Revision-Date: 2027-01-01 20:13+0000\n"
 "Last-Translator: Mizikashi1 <130577595+Mizikashi1@users.noreply.github.com>\n"
 "Language-Team: Filipino\n"
 "Language: fil\n"
@@ -11,23 +11,23 @@ msgstr ""
 
 #: src/command_line.rs
 msgid "Start Roblox without opening Quadra, following a roblox:// link if given"
-msgstr ""
+msgstr "Buksan ang Roblox nang hindi binubuksan ang Quadra, gamit ang roblox:// link kung mayroon"
 
 #: src/command_line.rs
 msgid "Start Roblox Studio without opening Quadra, following a link or opening a place file if given"
-msgstr ""
+msgstr "Buksan ang Roblox Studio nang hindi binubuksan ang Quadra, gamit ang link o place file kung mayroon"
 
 #: src/command_line.rs
 msgid "Connect an MCP client to the open Roblox Studio over standard input and output"
-msgstr ""
+msgstr "Ikonekta ang isang MCP client sa nakabukas na Roblox Studio gamit ang standard input at output"
 
 #: src/command_line.rs
 msgid "Print the hardware and driver details useful for bug reports, then exit"
-msgstr ""
+msgstr "Ipakita ang detalye ng hardware at driver para sa bug report, pagkatapos ay lumabas"
 
 #: src/command_line.rs
 msgid "Save a diagnostics archive (in the given folder, or Documents), then exit"
-msgstr ""
+msgstr "I-save ang diagnostics archive (sa tinukoy na folder, o sa Documents), pagkatapos ay lumabas"
 
 #: src/command_line.rs
 msgid "Open Quadra in the terminal instead of a window (also: quadra tui)"
@@ -35,15 +35,15 @@ msgstr "Buksan  ang Quadra sa terminal sa halip na sa isang window (o kaya: quad
 
 #: src/quadra.rs
 msgid "Home"
-msgstr ""
+msgstr "Home"
 
 #: src/quadra.rs
 msgid "Servers"
-msgstr ""
+msgstr "Mga Server"
 
 #: src/state/client.rs
 msgid "Quadra Studio"
-msgstr ""
+msgstr "Quadra Studio"
 
 #: src/state/fast_flags.rs
 msgid "The text isn't a JSON object of flags."
@@ -55,19 +55,19 @@ msgstr "Grapikal"
 
 #: src/state/interface.rs
 msgid "Terminal"
-msgstr ""
+msgstr "Terminal"
 
 #: src/state/launch_mode.rs
 msgid "Launch Roblox"
-msgstr ""
+msgstr "Buksan ang Roblox"
 
 #: src/state/mods.rs
 msgid "Classic OOF"
-msgstr ""
+msgstr "Klasikong OOF "
 
 #: src/state/mods.rs
 msgid "Custom file"
-msgstr ""
+msgstr "Custom na file"
 
 #: src/state/mods.rs
 msgid "Purple cross"
@@ -79,67 +79,67 @@ msgstr "Tuldok"
 
 #: src/state/mods.rs
 msgid "Modern arrow"
-msgstr ""
+msgstr "Modernong arrow"
 
 #: src/state/mods.rs
 msgid "Dark arrow"
-msgstr ""
+msgstr "Maitim na arrow"
 
 #: src/state/mods.rs
 msgid "Neon arrow"
-msgstr ""
+msgstr "Neon arrow"
 
 #: src/state/mods.rs
 msgid "Crosshair"
-msgstr ""
+msgstr "Crosshair"
 
 #: src/state/mods.rs
 msgid "Ring"
-msgstr ""
+msgstr "Singsing"
 
 #: src/state/mods.rs
 msgid "Custom file or folder"
-msgstr ""
+msgstr "Custom na file o folder"
 
 #: src/state/rosemary_options.rs
 msgid "Metal (via Vulkan)"
-msgstr ""
+msgstr "Metal (sa pamamagitan ng Vulkan)"
 
 #: src/state/rosemary_options.rs
 msgid "Immediate (no V-Sync)"
-msgstr ""
+msgstr "Immediate (walang V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "FIFO (V-Sync)"
-msgstr ""
+msgstr "FIFO (may V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "FIFO relaxed (adaptive V-Sync)"
-msgstr ""
+msgstr "FIFO relaxed (may adaptive V-Sync)"
 
 #: src/state/rosemary_options.rs
 msgid "Mailbox"
-msgstr ""
+msgstr "Mailbox"
 
 #: src/state/rosemary_options.rs
 msgid "Adaptive V-Sync"
-msgstr ""
+msgstr "Adaptive V-Sync"
 
 #: src/state/rosemary_options.rs
 msgid "Mac-style"
-msgstr ""
+msgstr "Estilong Mac"
 
 #: src/state/rosemary_options.rs
 msgid "Super"
-msgstr ""
+msgstr "Super"
 
 #: src/state/rosemary_packages.rs
 msgid "System libraries"
-msgstr ""
+msgstr "Mga system library"
 
 #: src/state/rosemary_packages.rs
 msgid "Steam tool"
-msgstr ""
+msgstr "Steam  tool"
 
 #: src/state/rosemary_packages.rs
 msgid "Uses your system's libraries when they work, or a package that bundles them."
@@ -171,11 +171,11 @@ msgstr "paglubog ng araw"
 
 #: src/state/tui.rs
 msgid "mono"
-msgstr ""
+msgstr "mono"
 
 #: src/state.rs
 msgid "Rosemary default"
-msgstr ""
+msgstr "Default ng Rosemary"
 
 #: src/state.rs
 msgid "Same as Player"
@@ -183,7 +183,7 @@ msgstr "Kaparehas ng Player"
 
 #: src/state.rs
 msgid "Imported theme"
-msgstr ""
+msgstr "In-import na tema"
 
 #: src/state.rs
 msgid "Quadra couldn't read your settings file, so every setting is back to its default."
@@ -307,7 +307,7 @@ msgstr "Binubuksan ang Roblox nang hindi binubuksan ang Quadra"
 #: src/pages/settings/studio.rs
 #: src/state/client.rs
 msgid "Roblox Studio"
-msgstr ""
+msgstr "Roblox Studio"
 
 #: src/backend/desktop_entries.rs
 msgid "Starts Roblox Studio without opening Quadra"
@@ -412,7 +412,7 @@ msgstr "Hindi maalis ang {file}"
 
 #: src/backend/fonts.rs
 msgid "Pango couldn't load {file}"
-msgstr ""
+msgstr "Hindi mai-load ng Pango ang {file}"
 
 #: src/backend/fonts.rs
 #: src/backend/themes.rs
@@ -533,7 +533,7 @@ msgstr "Nasa modifications folder na ang {unit}."
 
 #: src/backend/mods/folder_overlay.rs
 msgid "Place custom files here to override Roblox content.\nFor example: textures/Cursors/KeyboardMouse/ArrowCursor.png\nor sounds/ouch.ogg\nName a file like ouch_Delete.ogg to remove the original sounds/ouch.ogg.\n"
-msgstr ""
+msgstr "Ilagay dito ang mga custom na file upang mapalitan ang nilalaman ng Roblox.\nHalimbawa: textures/Cursors/KeyboardMouse/ArrowCursor.png o sounds/ouch.ogg\nPangalanan ang file nang tulad ng ouch_Delete.ogg upang alisin ang orihinal na sounds/ouch.ogg.\n"
 
 #: src/backend/mods.rs
 msgid "Couldn't undo the previous mods"
@@ -547,15 +547,15 @@ msgstr "tunog kapag namatay"
 #: src/backend/mods.rs
 #: src/tui/sections.rs
 msgid "classic movement sounds"
-msgstr ""
+msgstr "klasikong tunog ng paggalaw"
 
 #: src/backend/mods.rs
 msgid "modifications folder"
-msgstr ""
+msgstr "folder ng mga modipikasyon"
 
 #: src/backend/mods.rs
 msgid "Couldn't record the applied mods"
-msgstr ""
+msgstr "Hindi ma-record ang in-apply na mods"
 
 #: src/backend/prefix.rs
 msgid "`rosemary prefix update` installs it"
@@ -592,472 +592,472 @@ msgstr "Hindi masimulan ang {rosemary}."
 
 #: src/backend/prefix.rs
 msgid "`rosemary prefix info` failed ({status}):\n{trim}"
-msgstr ""
+msgstr "Nag-fail ang rosemary prefix info ({status}):\n{trim}"
 
 #: src/backend/prefix.rs
 msgid "`rosemary prefix {action}` failed ({status}):\n{value}"
-msgstr ""
+msgstr "Nag-fail ang rosemary prefix {action} ({status}):\n{value}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "Finding the latest Rosemary"
-msgstr ""
+msgstr "Hinahanap ang pinakabagong bersyon ng Rosemary"
 
 #: src/backend/quadra_rosemary.rs
 msgid "No Quadra build of Rosemary has been released for {arch} computers yet. Install Rosemary yourself or with Butter instead."
-msgstr ""
+msgstr "Wala pang inilalabas na Quadra build ng Rosemary para sa mga {arch} na computer. I-install na lang nang manu-mano ang Rosemary o gamit ang Butter."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Rosemary {version} isn't installed."
-msgstr ""
+msgstr "Hindi naka-install ang Rosemary {version}."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Finding the checksum of Rosemary {version}"
-msgstr ""
+msgstr "Hinahanap ang checksum ng Rosemary {version}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "Rosemary {version} has no \"{package}\" package. Choose another package in Settings."
-msgstr ""
+msgstr "Walang \"{package}\" package ang Rosemary {version}. Pumili ng ibang package sa Settings."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Rosemary {version} can't use this system's libraries. It needs WebKitGTK 6.0, libcurl, libxkbcommon, zlib and glibc 2.39 or newer. Install them, or choose a package that bundles its libraries."
-msgstr ""
+msgstr "Hindi magamit ng Rosemary {version} ang mga library ng system na ito. Kailangan nito ng WebKitGTK 6.0, libcurl, libxkbcommon, zlib, at glibc 2.39 o mas bago. I-install ang mga ito, o pumili ng package na may kasama nang sariling libraries."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Rosemary {version}'s checksums don't list {name}, so it wasn't installed."
-msgstr ""
+msgstr "Wala sa listahan ng checksums ng Rosemary {version} ang {name}, kaya hindi ito na-install."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Downloading Rosemary {version}"
-msgstr ""
+msgstr "Dina-download ang Rosemary {version}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "Verifying Rosemary"
-msgstr ""
+msgstr "Sinusuri ang Rosemary"
 
 #: src/backend/quadra_rosemary.rs
 msgid "The Rosemary download is damaged: its SHA-256 is {checksum}, but {expected_checksum} was expected."
-msgstr ""
+msgstr "Sira ang na-download na Rosemary: ang SHA-256 nito ay {checksum}, pero {expected_checksum} ang inaasahan."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Unpacking Rosemary {version}"
-msgstr ""
+msgstr "Ina-unpack ang Rosemary {version}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "The Rosemary AppImage is empty."
-msgstr ""
+msgstr "Walang laman ang Rosemary AppImage."
 
 #: src/backend/quadra_rosemary.rs
 msgid "The Rosemary download has no {file}."
-msgstr ""
+msgstr "Walang {file} ang na-download na Rosemary."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Couldn't unpack {path}"
-msgstr ""
+msgstr "Hindi ma-unpack ang {path}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "Refused to unpack {path}: it points outside the archive."
-msgstr ""
+msgstr "Tinanggihang i-unpack ang {path}: nakaturo ito sa labas ng archive."
 
 #: src/backend/regions.rs
 msgid "Couldn't ask RoValra for servers in the region"
-msgstr ""
+msgstr "Hindi makahingi ng impormasyon sa RoValra para sa mga server sa rehiyong ito"
 
 #: src/backend/req_agent.rs
 msgid "Couldn't get {url}"
-msgstr ""
+msgstr "Hindi makuha ang {url}"
 
 #: src/backend/roblox.rs
 msgid "Couldn't check for the latest {name} version"
-msgstr ""
+msgstr "Hindi masuri ang pinakabagong bersyon ng {name}"
 
 #: src/backend/roblox.rs
 msgid "Downloading the {name} {version} update"
-msgstr ""
+msgstr "Dina-download ang update para sa {name} {version}"
 
 #: src/backend/roblox.rs
 msgid "Downloading {name} {version}"
-msgstr ""
+msgstr "Dina-download na ang {name} {version}"
 
 #: src/backend/roblox.rs
 msgid "Updating {name} to {version}"
-msgstr ""
+msgstr "Ina-update ang {name} sa {version}"
 
 #: src/backend/roblox.rs
 msgid "Installing {name} {version}"
-msgstr ""
+msgstr "Ini-install ang {name} {version}"
 
 #: src/backend/roblox.rs
 msgid "Couldn't unpack the {name} download"
-msgstr ""
+msgstr "Hindi ma-unpack ang na-download na {name}"
 
 #: src/backend/roblox.rs
 msgid "The {name} download has no {file}."
-msgstr ""
+msgstr "Walang {file} ang na-download na {name}."
 
 #: src/backend/roblox.rs
 msgid "Checking for {name} updates"
-msgstr ""
+msgstr "Sinusuri kung may mga update ang {name}"
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file ends in the middle of a section."
-msgstr ""
+msgstr "Biglang naputol ang file sa gitna ng isang seksyon."
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file ends in the middle of a tag."
-msgstr ""
+msgstr "Biglang naputol ang file sa gitna ng isang tag."
 
 #: src/backend/roblox_settings/document.rs
 msgid "A tag is closed but was never opened."
-msgstr ""
+msgstr "May isinarang tag na hindi naman binuksan."
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file is incomplete."
-msgstr ""
+msgstr "Hindi kumpleto ang file."
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file has no {SETTINGS_ITEM_CLASS}."
-msgstr ""
+msgstr "Walang {SETTINGS_ITEM_CLASS} ang file."
 
 #: src/backend/roblox_settings.rs
 msgid "Close Roblox before changing its settings, or it would overwrite them."
-msgstr ""
+msgstr "Isara muna ang Roblox bago baguhin ang settings nito, dahil pwede itong ma-overwrite."
 
 #: src/backend/roblox_settings.rs
 msgid "Roblox hasn't created its settings file in this prefix yet."
-msgstr ""
+msgstr "Hindi pa nagagawa ng Roblox ang settings file nito sa prefix na ito."
 
 #: src/backend/roblox_settings.rs
 msgid "Couldn't change Roblox's settings in {file}"
-msgstr ""
+msgstr "Hindi mabago ang mga setting ng Roblox sa {file}"
 
 #: src/backend/roblox_settings.rs
 msgid "The file has no {name} setting."
-msgstr ""
+msgstr "Walang setting na {name} sa file."
 
 #: src/backend/roblox_settings.rs
 msgid "{value} isn't a valid value for {name}."
-msgstr ""
+msgstr "Hindi valid na value ang {value} para sa {name}."
 
 #: src/backend/runners.rs
 #: src/state/rosemary_options.rs
 msgid "System"
-msgstr ""
+msgstr "System"
 
 #: src/backend/runners.rs
 msgid "Custom ({path_for_display})"
-msgstr ""
+msgstr "Custom ({path_for_display})"
 
 #: src/backend/server_location.rs
 msgid "The location lookup failed"
-msgstr ""
+msgstr "Nag-fail ang paghanap ng lokasyon"
 
 #: src/backend/server_location.rs
 msgid "ipinfo.io doesn't know where {address} is"
-msgstr ""
+msgstr "Hindi alam ng ipinfo.io kung nasaan ang {address}"
 
 #: src/backend/server_location.rs
 msgid "Server joined"
-msgstr ""
+msgstr "Nakasali na sa server"
 
 #: src/backend/server_location.rs
 msgid "Your server is located in {location}"
-msgstr ""
+msgstr "Nasa {location} ang iyong server"
 
 #: src/backend/themes.rs
 msgid "The theme file has no name"
-msgstr ""
+msgstr "Walang pangalan ang theme file"
 
 #: src/backend/themes.rs
 msgid "Couldn't make Quadra's themes folder"
-msgstr ""
+msgstr "Hindi magawa ang themes folder ng Quadra"
 
 #: src/backend/themes.rs
 msgid "Couldn't copy the theme"
-msgstr ""
+msgstr "Hindi makopya ang tema"
 
 #: src/backend/themes.rs
 msgid "Couldn't find the file for the theme {name}"
-msgstr ""
+msgstr "Hindi mahanap ang file para sa temang {name}"
 
 #: src/backend/themes.rs
 msgid "The file is too big to be a theme"
-msgstr ""
+msgstr "Masyadong malaki ang file para maging tema"
 
 #: src/backend/themes.rs
 msgid "needs a name up to 60 characters long"
-msgstr ""
+msgstr "kailangan ng pangalan na hanggang 60 characters ang haba"
 
 #: src/backend/themes.rs
 msgid "needs a size in pixels, like 12px"
-msgstr ""
+msgstr "kailangan ng laki sa pixels, tulad ng 12px"
 
 #: src/backend/themes.rs
 msgid "needs a plain font family name"
-msgstr ""
+msgstr "kailangan ng simpleng pangalan ng font family"
 
 #: src/backend/themes.rs
 msgid "needs a colour or a gradient"
-msgstr ""
+msgstr "kailangan ng kulay o gradient"
 
 #: src/backend/themes.rs
 msgid "isn't a colour Quadra understands"
-msgstr ""
+msgstr "ito ay hindi kulay na naiintindihan ng Quadra"
 
 #: src/backend/themes.rs
 msgid "The file doesn't set any theme properties, like --window or --accent."
-msgstr ""
+msgstr "Walang itinatakdang theme properties ang file, tulad ng --window o --accent."
 
 #: src/backend/themes.rs
 msgid "None of its properties could be used: {value}"
-msgstr ""
+msgstr "Walang magamit sa mga property nito: {value}"
 
 #: src/backend/updater/appimage.rs
 msgid "The AppImage has no folder"
-msgstr ""
+msgstr "Walang folder ang AppImage"
 
 #: src/backend/updater/appimage.rs
 msgid "Quadra can't write to {folder}. Move the AppImage to a folder you own, or download the new one from the releases page."
-msgstr ""
+msgstr "Hindi makapagsulat ang Quadra sa {folder}. Ilipat ang AppImage sa folder na pag-aari mo, o i-download ang bagong bersyon mula sa releases page."
 
 #: src/backend/updater/appimage.rs
 msgid "This release has no checksums, so Quadra won't install it."
-msgstr ""
+msgstr "Walang checksums ang release na ito, kaya hindi ito ii-install ng Quadra."
 
 #: src/backend/updater/appimage.rs
 msgid "Downloading Quadra {version}"
-msgstr ""
+msgstr "Dina-download ang Quadra {version}"
 
 #: src/backend/updater/appimage.rs
 msgid "Checking the download"
-msgstr ""
+msgstr "Sinusuri ang download"
 
 #: src/backend/updater/appimage.rs
 msgid "The release's checksums don't list {file_name}"
-msgstr ""
+msgstr "Wala sa listahan ng checksums ng release ang {file_name}"
 
 #: src/backend/updater/appimage.rs
 msgid "The downloaded {file_name} doesn't match its checksum, so it wasn't installed."
-msgstr ""
+msgstr "Hindi tugma sa checksum ang na-download na {file_name}, kaya hindi ito na-install."
 
 #: src/backend/updater/appimage.rs
 msgid "Couldn't replace {running_appimage}"
-msgstr ""
+msgstr "Hindi mapalitan ang {running_appimage}"
 
 #: src/backend/updater/release.rs
 msgid "Couldn't check GitHub for new Quadra releases"
-msgstr ""
+msgstr "Hindi masuri ang GitHub para sa mga bagong release ng Quadra"
 
 #: src/backend/updater/release.rs
 msgid "Couldn't download the release's checksums"
-msgstr ""
+msgstr "Hindi ma-download ang checksums ng release"
 
 #: src/backend/updater.rs
 msgid "Updates come from Flatpak, not from Quadra itself"
-msgstr ""
+msgstr "Ang mga update ay galing sa Flatpak, hindi sa mismong Quadra"
 
 #: src/backend/updater.rs
 msgid "Updates come from wherever you installed Quadra"
-msgstr ""
+msgstr "Ang mga update ay galing sa kung saan mo in-install ang Quadra"
 
 #: src/backend/updater.rs
 msgid "Checking for updates…"
-msgstr ""
+msgstr "Sinusuri kung may mga update…"
 
 #: src/backend/updater.rs
 msgid "Version {version} is available"
-msgstr ""
+msgstr "Available na ang bersyon {version}"
 
 #: src/backend/updater.rs
 msgid "Quadra is up to date"
-msgstr ""
+msgstr "Up to date na ang Quadra"
 
 #: src/backend/updater.rs
 msgid "Couldn't check for updates"
-msgstr ""
+msgstr "Hindi masuri kung may mga update"
 
 #: src/backend/updater.rs
 msgid "Close Roblox and wait for Quadra to finish before updating."
-msgstr ""
+msgstr "Isara ang Roblox at hintaying matapos ang Quadra bago mag-update."
 
 #: src/backend/updater.rs
 msgid "Quadra updated, but couldn't restart itself ({error}). Open it again to use the new version."
-msgstr ""
+msgstr "Na-update na ang Quadra, pero hindi ito makapag-restart nang mag-isa ({error}). Buksan itong muli para magamit ang bagong bersyon."
 
 #: src/backend.rs
 msgid "Setting up the prefix"
-msgstr ""
+msgstr "Inihahanda ang prefix"
 
 #: src/backend.rs
 msgid "Finding the latest {name} version"
-msgstr ""
+msgstr "Hinahanap ang pinakabagong bersyon ng {name}"
 
 #: src/backend.rs
 msgid "Close Roblox before installing a Rosemary version."
-msgstr ""
+msgstr "Isara ang Roblox bago mag-install ng bersyon ng Rosemary."
 
 #: src/backend.rs
 msgid "Close Roblox before removing a Rosemary version."
-msgstr ""
+msgstr "Isara ang Roblox bago magtanggal ng bersyon ng Rosemary."
 
 #: src/backend.rs
 msgid "Removing Rosemary {removed_version}"
-msgstr ""
+msgstr "Tinatanggal ang Rosemary {removed_version}"
 
 #: src/backend.rs
 msgid "Installing the Darwin base"
-msgstr ""
+msgstr "Ini-install ang Darwin base"
 
 #: src/backend.rs
 msgid "Repairing the prefix"
-msgstr ""
+msgstr "Ina-install ang Darwin base"
 
 #: src/backend.rs
 msgid "Updating the Darwin base"
-msgstr ""
+msgstr "Ina-update ang Darwin base"
 
 #: src/backend.rs
 msgid "That name is already taken."
-msgstr ""
+msgstr "Ginagamit na ang pangalang iyan."
 
 #: src/backend.rs
 msgid "Quadra is busy, try again when it is idle."
-msgstr ""
+msgstr "Busy pa ang Quadra, subukan muli kapag tapos na ito."
 
 #: src/backend.rs
 msgid "Creating the prefix {name}"
-msgstr ""
+msgstr "Ginagawa ang prefix na {name}"
 
 #: src/backend.rs
 msgid "Only prefixes you created can be deleted."
-msgstr ""
+msgstr "Tanging mga prefix lang na ikaw ang gumawa ang pwedeng burahin."
 
 #: src/backend.rs
 msgid "Close Roblox before deleting a prefix."
-msgstr ""
+msgstr "Isara ang Roblox bago magbura ng prefix."
 
 #: src/backend.rs
 msgid "Deleting the prefix {name}"
-msgstr ""
+msgstr "Binubura ang prefix na {name}"
 
 #: src/backend.rs
 msgid "Collecting diagnostics"
-msgstr ""
+msgstr "Kinokolekta ang diagnostics"
 
 #: src/backend.rs
 msgid "The selected runner can't be found. Choose another one in Settings."
-msgstr ""
+msgstr "Hindi mahanap ang napiling runner. Pumili ng iba sa Mga Setting."
 
 #: src/backend.rs
 msgid "Applying mods"
-msgstr ""
+msgstr "Ina-apply ang mga mod"
 
 #: src/backend.rs
 msgid "The runner chosen for Studio can't be found. Choose another one in Settings."
-msgstr ""
+msgstr "Hindi mahanap ang napiling runner para sa Studio. Pumili ng iba sa Mga Setting."
 
 #: src/backend.rs
 msgid "Roblox Studio isn't installed, or is too old to have an MCP server. Open it in Quadra to install or update it."
-msgstr ""
+msgstr "Hindi naka-install ang Roblox Studio, o masyado na itong luma para magkaroon ng MCP server. Buksan ito sa Quadra para i-install o i-update."
 
 #: src/backend.rs
 msgid "{executable} isn't an executable file, so it can't be used as a runner."
-msgstr ""
+msgstr "Hindi executable file ang {executable}, kaya hindi ito pwedeng gamitin bilang runner."
 
 #: src/backend.rs
 msgid "Close Roblox before adding an AppImage."
-msgstr ""
+msgstr "Isara ang Roblox bago magdagdag ng AppImage."
 
 #: src/backend.rs
 msgid "Close Roblox before removing an AppImage."
-msgstr ""
+msgstr "Isara ang Roblox bago magtanggal ng AppImage."
 
 #: src/backend.rs
 msgid "Removing {removed_runner}"
-msgstr ""
+msgstr "Tinatanggal ang {removed_runner}"
 
 #: src/backend.rs
 msgid "The selected runner isn't installed. Install it first."
-msgstr ""
+msgstr "Hindi naka-install ang napiling runner. I-install muna ito."
 
 #: src/pages/home/logs_button.rs
 msgid "Show Logs"
-msgstr ""
+msgstr "Ipakita ang Logs"
 
 #: src/pages/home/playtime_label.rs
 msgid "Played for {format_playtime}"
-msgstr ""
+msgstr "Naglaro nang {format_playtime}"
 
 #: src/pages/servers/history_group.rs
 msgid "Unknown location"
-msgstr ""
+msgstr "Hindi alam ang lokasyon"
 
 #: src/pages/servers/history_group.rs
 msgid "Server history"
-msgstr ""
+msgstr "History ng server"
 
 #: src/pages/servers/history_group.rs
 msgid "Servers you joined with Quadra. Rejoining asks Roblox for the same server, and Roblox picks a new one if it has closed."
-msgstr ""
+msgstr "Mga server na sinalihan mo gamit ang Quadra. Kapag sumali ka ulit, hihilingin nito sa Roblox ang parehong server, at pipili ang Roblox ng bago kung sarado na ito."
 
 #: src/pages/servers/history_group.rs
 msgid "Clear history"
-msgstr ""
+msgstr "Burahin ang history"
 
 #: src/pages/servers/history_group.rs
 msgid "No servers yet"
-msgstr ""
+msgstr "Wala pang mga server"
 
 #: src/pages/servers/history_group.rs
 msgid "Games you join will show up here."
-msgstr ""
+msgstr "Dito lalabas ang mga larong sasalihan mo."
 
 #: src/pages/servers/history_group.rs
 msgid "Place {id}"
-msgstr ""
+msgstr "Place {id}"
 
 #: src/pages/servers/history_group.rs
 msgid "Rejoin"
-msgstr ""
+msgstr "Sumali ulit"
 
 #: src/pages/servers/join_by_link_row.rs
 msgid "Join a game by ID or roblox.com link"
-msgstr ""
+msgstr "Sumali sa laro gamit ang ID o roblox.com link"
 
 #: src/pages/servers/mod.rs
 msgid "Joining"
-msgstr ""
+msgstr "Sumasali ka na"
 
 #: src/pages/servers/mod.rs
 msgid "With a preferred region, games started from this page join a server there, picked from RoValra's server list (apis.rovalra.com). RoValra sees the game and the region, not your account."
-msgstr ""
+msgstr "Kapag may napiling rehiyon, ang mga larong binuksan mula sa pahinang ito ay sasali sa isang server doon, mula sa listahan ng server ng RoValra (apis.rovalra.com). Nakikita ng RoValra ang laro at ang rehiyon, pero hindi ang iyong account."
 
 #: src/pages/servers/mod.rs
 msgid "Unavailable for now"
-msgstr ""
+msgstr "Hindi available sa ngayon"
 
 #: src/pages/servers/region_row.rs
 msgid "No preference"
-msgstr ""
+msgstr "Walang pinili"
 
 #: src/pages/servers/region_row.rs
 msgid "Preferred region"
-msgstr ""
+msgstr "Gustong rehiyon"
 
 #: src/pages/servers/time_since.rs
 msgid "{max} min ago"
-msgstr ""
+msgstr "{max} min ang nakalipas"
 
 #: src/pages/servers/time_since.rs
 msgid "{hours} h ago"
-msgstr ""
+msgstr "{hours} h ang nakalipas"
 
 #: src/pages/servers/time_since.rs
 msgid "1 day ago"
-msgstr ""
+msgstr "1 araw ang nakalipas"
 
 #: src/pages/servers/time_since.rs
 msgid "{days} days ago"
-msgstr ""
+msgstr "{days} araw ang nakalipas"
 
 #: src/pages/settings/about.rs
 msgid "A bootstrapper for the macOS Roblox Player and Studio, running on Linux through Rosemary."
