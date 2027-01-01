@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Quadra\n"
-"PO-Revision-Date: 2026-12-29 18:54+0000\n"
-"Last-Translator: chipspase <336737932+chipspase@users.noreply.github.com>\n"
+"PO-Revision-Date: 2027-01-01 20:13+0000\n"
+"Last-Translator: KingAR1000 <216542698+KingAR1000@users.noreply.github.com>\n"
 "Language-Team: Swedish\n"
 "Language: sv\n"
 "MIME-Version: 1.0\n"
@@ -3286,15 +3286,15 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "title bar"
-msgstr ""
+msgstr "titellist"
 
 #: src/tui/sections.rs
 msgid "show roblox's menus"
-msgstr ""
+msgstr "visa Roblox-menyerna"
 
 #: src/tui/sections.rs
 msgid "command key"
-msgstr ""
+msgstr "kommand nyckel"
 
 #: src/tui/sections.rs
 msgid "ctrl for editing shortcuts"
@@ -3354,35 +3354,35 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "account"
-msgstr ""
+msgstr "konto"
 
 #: src/tui/sections.rs
 msgid "support"
-msgstr ""
+msgstr "stöd"
 
 #: src/tui/sections.rs
 msgid "collect diagnostics"
-msgstr ""
+msgstr "samla diagnostik"
 
 #: src/tui/sections.rs
 msgid "saved the diagnostics to {archive}"
-msgstr ""
+msgstr "sparade diagnostiken till {archive}"
 
 #: src/tui/sections.rs
 msgid "clear the roblox cache"
-msgstr ""
+msgstr "rensa Roblox-cachen"
 
 #: src/tui/sections.rs
 msgid "cleared {bytes_per_megabyte} mb"
-msgstr ""
+msgstr "rensade {bytes_per_megabyte} mb"
 
 #: src/tui/sections.rs
 msgid "your sign-in is kept, the next launch downloads the assets again"
-msgstr ""
+msgstr "din inloggning sparas, vid nästa uppstart laddas resurserna ner på nytt"
 
 #: src/tui/sections.rs
 msgid "use the graphical interface"
-msgstr ""
+msgstr "använd det grafiska gränssnittet"
 
 #: src/tui/sections.rs
 msgid "the shortcut opens the terminal"
@@ -3394,11 +3394,11 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "use tui launcher"
-msgstr ""
+msgstr "använd TUI-startprogram"
 
 #: src/tui/sections.rs
 msgid "the shortcut opens the window"
-msgstr ""
+msgstr "Genvägen öppnar fönstret."
 
 #: src/tui/sections.rs
 msgid "use the tui launcher? your quadra shortcut will open it in a terminal, and you can switch back here."
