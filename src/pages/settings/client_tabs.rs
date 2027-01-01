@@ -1,7 +1,6 @@
 use super::advanced::advanced_tab;
 use super::game_tabs::{graphics_tab, in_game_tab, input_tab, mods_tab};
 use crate::components::client_switch::client_switch;
-use crate::components::logo::{roblox_logo, roblox_studio_logo};
 use crate::components::tabs::Tab;
 use crate::i18n::tr;
 use crate::state::{AppState, Client};
@@ -34,19 +33,9 @@ pub fn client_tabs(state: &AppState) -> Vec<Tab> {
         .flat_map(|client| tabs_of(state, client))
         .collect();
     if let Some(first) = tabs.first_mut() {
-        first.put_below(&client_switch(state, "settings-client", logo_and_name));
+        first.put_below(&client_switch(state, "settings-client"));
     }
     tabs
-}
-
-fn logo_and_name(client: Client) -> gtk::Widget {
-    let face = gtk::Box::builder().spacing(6).build();
-    face.append(&match client {
-        Client::Player => roblox_logo(),
-        Client::Studio => roblox_studio_logo(),
-    });
-    face.append(&gtk::Label::new(Some(client.short_name())));
-    face.upcast()
 }
 
 fn tabs_of(state: &AppState, client: Client) -> Vec<Tab> {

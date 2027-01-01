@@ -66,12 +66,17 @@ pub fn tabbed_page(title: &str, tabs: Vec<Tab>) -> TabbedPage {
         .build();
     let mut first: Option<gtk::ToggleButton> = None;
     let heading = PageTitle::new(title);
+    let mut between_tabs = None;
     for tab in tabs {
         let shown_title = tab.heading.as_deref().unwrap_or(tab.title);
         let page = stack.add_titled(&tab.content, Some(&tab.name), shown_title);
         show_heading_with(&stack, &tab, &heading, title);
         if let Some(above) = &tab.above {
             above.add_css_class("between-tabs");
+            between_tabs = Some(BetweenTabs {
+                widget: above.clone(),
+                tab_before: buttons.last_child(),
+            });
             buttons.append(above);
         }
         let button = tab_button(&stack, &tab);
@@ -97,13 +102,50 @@ pub fn tabbed_page(title: &str, tabs: Vec<Tab>) -> TabbedPage {
         .height_request(1)
         .child(&beside_each_other)
         .build();
-    content.add_breakpoint(list_on_top_when_narrow(&beside_each_other, &list, &buttons));
+    let narrow = list_on_top_when_narrow(&beside_each_other, &list, &buttons);
+    if let Some(between_tabs) = between_tabs {
+        between_tabs.move_above_list_when(&narrow, &beside_each_other, &buttons);
+    }
+    content.add_breakpoint(narrow);
 
     let parts = PageParts {
         header: heading.upcast(),
         content: content.upcast(),
     };
     TabbedPage { parts, stack }
+}
+
+struct BetweenTabs {
+    widget: gtk::Widget,
+    tab_before: Option<gtk::Widget>,
+}
+
+impl BetweenTabs {
+    fn move_above_list_when(self, narrow: &adw::Breakpoint, page: &gtk::Box, buttons: &gtk::Box) {
+        let Self { widget, tab_before } = self;
+        narrow.connect_apply(glib::clone!(
+            #[weak]
+            page,
+            #[weak]
+            buttons,
+            #[strong]
+            widget,
+            move |_| {
+                buttons.remove(&widget);
+                page.prepend(&widget);
+            }
+        ));
+        narrow.connect_unapply(glib::clone!(
+            #[weak]
+            page,
+            #[weak]
+            buttons,
+            move |_| {
+                page.remove(&widget);
+                buttons.insert_child_after(&widget, tab_before.as_ref());
+            }
+        ));
+    }
 }
 
 fn show_heading_with(stack: &adw::ViewStack, tab: &Tab, heading: &PageTitle, page_title: &str) {
