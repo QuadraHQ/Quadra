@@ -3,6 +3,7 @@ use crate::state::{
 };
 use gtk::glib;
 use std::cell::Cell;
+use std::thread::LocalKey;
 use std::time::Duration;
 
 const DEAD_AFTER_ASKING: Duration = Duration::from_millis(500);
@@ -11,6 +12,8 @@ const MINUTE: Duration = Duration::from_secs(60);
 
 thread_local! {
     static COUNTED_GAME: Cell<u64> = const { Cell::new(0) };
+    static STARTED_GAME: Cell<u64> = const { Cell::new(0) };
+    static ASKED_QUESTION: Cell<u64> = const { Cell::new(0) };
     static PENDING_CLOSE: Cell<Option<glib::SourceId>> = const { Cell::new(None) };
 }
 
@@ -99,9 +102,14 @@ fn cancel_pending_close() {
     }
 }
 
+fn next_number(counter: &'static LocalKey<Cell<u64>>) -> u64 {
+    let number = counter.get() + 1;
+    counter.set(number);
+    number
+}
+
 fn start_counting(state: &AppState) {
-    let game = COUNTED_GAME.get() + 1;
-    COUNTED_GAME.set(game);
+    let game = next_number(&COUNTED_GAME);
     state.set_minutes_played(0u32);
     count_minutes(state.clone(), game, 1);
 }
@@ -123,8 +131,15 @@ pub fn start_began(state: &AppState, place_id: Option<u64>) {
     }));
     state.set_starting_player(true);
     state.set_can_cancel_start(false);
+    let start = next_number(&STARTED_GAME);
     let state = state.clone();
-    glib::timeout_add_local_once(DEAD_AFTER_ASKING, move || state.set_can_cancel_start(true));
+    glib::timeout_add_local_once(DEAD_AFTER_ASKING, move || allow_cancelling(&state, start));
+}
+
+fn allow_cancelling(state: &AppState, start: u64) {
+    if STARTED_GAME.get() == start {
+        state.set_can_cancel_start(true);
+    }
 }
 
 pub fn start_or_ask(state: &AppState, next: NextGame) {
@@ -136,18 +151,25 @@ pub fn start_or_ask(state: &AppState, next: NextGame) {
 }
 
 fn ask(state: &AppState, next: NextGame) {
-    let question = |is_answerable| LeavingQuestion {
-        next: next.clone(),
-        is_answerable,
-    };
-    state.set_leaving_question(Some(question(false)));
-    let (asked, answerable) = (question(false), question(true));
+    state.set_leaving_question(Some(LeavingQuestion {
+        next,
+        is_answerable: false,
+    }));
+    let asked = next_number(&ASKED_QUESTION);
     let state = state.clone();
-    glib::timeout_add_local_once(DEAD_AFTER_ASKING, move || {
-        if state.leaving_question() == Some(asked) {
-            state.set_leaving_question(Some(answerable));
-        }
-    });
+    glib::timeout_add_local_once(DEAD_AFTER_ASKING, move || allow_answering(&state, asked));
+}
+
+fn allow_answering(state: &AppState, asked: u64) {
+    if ASKED_QUESTION.get() != asked {
+        return;
+    }
+    if let Some(question) = state.leaving_question() {
+        state.set_leaving_question(Some(LeavingQuestion {
+            is_answerable: true,
+            ..question
+        }));
+    }
 }
 
 pub fn stay(state: &AppState) {
@@ -310,6 +332,33 @@ mod tests {
         let question = state.leaving_question().unwrap();
         assert_eq!(question.next, next(3));
         assert!(!question.is_answerable);
+    }
+
+    #[test]
+    fn asking_again_about_the_same_game_waits_anew() {
+        let _main_context = own_main_context();
+        let state = playing(1);
+        let is_answerable = || state.leaving_question().unwrap().is_answerable;
+        start_or_ask(&state, next(2));
+        let first = ASKED_QUESTION.get();
+        start_or_ask(&state, next(2));
+        allow_answering(&state, first);
+        assert!(!is_answerable());
+        allow_answering(&state, ASKED_QUESTION.get());
+        assert!(is_answerable());
+    }
+
+    #[test]
+    fn starting_again_waits_anew_before_it_can_be_cancelled() {
+        let _main_context = own_main_context();
+        let state = AppState::default();
+        start_began(&state, Some(1));
+        let first = STARTED_GAME.get();
+        start_began(&state, Some(1));
+        allow_cancelling(&state, first);
+        assert!(!state.can_cancel_start());
+        allow_cancelling(&state, STARTED_GAME.get());
+        assert!(state.can_cancel_start());
     }
 
     #[test]
