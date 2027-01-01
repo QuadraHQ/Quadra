@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Quadra\n"
-"PO-Revision-Date: 2026-12-29 20:18+0000\n"
+"PO-Revision-Date: 2027-01-01 20:13+0000\n"
 "Last-Translator: banaani7009 <133872558+banaani7009@users.noreply.github.com>\n"
 "Language-Team: Finnish\n"
 "Language: fi\n"
@@ -219,7 +219,7 @@ msgstr "Puretaan {name}"
 
 #: src/backend/appimage_runners.rs
 msgid "{name} isn't a Rosemary AppImage, so it can't be used as a runner."
-msgstr "{name} ei ole Rosemary AppImage, joten sitä ei voi käyttää käynnistimenä"
+msgstr "{name} ei ole Rosemary AppImage, joten sitä ei voi käyttää käynnistimenä."
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't read {appimage}"
@@ -235,119 +235,119 @@ msgstr "{appimage} purkaminen epäonnistui ({status}):\n{output}"
 
 #: src/backend/appimage_runners.rs
 msgid "{runner_name} isn't installed."
-msgstr "{runner_name} ei ole asennettu"
+msgstr "{runner_name} ei ole asennettu."
 
 #: src/backend/appimage_runners.rs
 msgid "The AppImage needs a file name."
-msgstr ""
+msgstr "AppImage tarvitsee tiedostonimen."
 
 #: src/backend/background.rs
 msgid "The background task stopped unexpectedly."
-msgstr ""
+msgstr "Taustatehtävä pysähtyi yllättäen."
 
 #: src/backend/cache.rs
 msgid "Close Roblox before clearing its cache."
-msgstr ""
+msgstr "Sulje Roblox ennen kuin tyhjennät sen välimuistin."
 
 #: src/backend/cache.rs
 msgid "Quadra can only clear the cache of its own prefix."
-msgstr ""
+msgstr "Quadra voi tyhjentää välimuistin vain omasta prefiksistään."
 
 #: src/backend/cache.rs
 msgid "Clearing the Roblox cache"
-msgstr ""
+msgstr "Robloxin Välimuistin Tyhjennys"
 
 #: src/backend/cache.rs
 msgid "Couldn't clear the cache:\n{value}"
-msgstr ""
+msgstr "Välimuistia {value} Ei Voitu Tyhjentää"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't find Quadra's Flatpak ID"
-msgstr ""
+msgstr "Quadran Flatpak ID Ei Löytynyt"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't find Quadra's executable"
-msgstr ""
+msgstr "Quadran Käynnistettävää Tiedostoa Ei Löydetty"
 
 #: src/backend/desktop_entries.rs
 msgid "couldn't run gio to open the shortcut"
-msgstr ""
+msgstr "Komentoa gio ei voitu suorittaa pikakuvakkeen avaamiseksi"
 
 #: src/backend/desktop_entries.rs
 msgid "gio couldn't open the shortcut ({status})"
-msgstr ""
+msgstr "gio ei voinut avata pikakuvaketta ({status})"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't save the icon to {icon}"
-msgstr ""
+msgstr "Kuvakkeen Ei Voitu Tallentaa Sijaintiin {icon} "
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't add {path}"
-msgstr ""
+msgstr "Kohdetta {path} ei Voitu Lisätä."
 
 #: src/backend/desktop_entries.rs
 #: src/backend/handlers.rs
 msgid "Couldn't remove {path}"
-msgstr ""
+msgstr "Kohdetta {path} ei Voitu Poistaa."
 
 #: src/backend/desktop_entries.rs
 msgid "Open Quadra's TUI"
-msgstr ""
+msgstr "Avaa Quadran TUI"
 
 #: src/backend/desktop_entries.rs
 msgid "Opens Quadra"
-msgstr ""
+msgstr "Avaa Quadran"
 
 #: src/backend/desktop_entries.rs
 msgid "Starts Roblox without opening Quadra"
-msgstr ""
+msgstr "Käynnistää Robloxin Avaamatta Quadraa"
 
 #: src/backend/desktop_entries.rs
 #: src/backend/handlers.rs
 #: src/pages/settings/studio.rs
 #: src/state/client.rs
 msgid "Roblox Studio"
-msgstr ""
+msgstr "Roblox Studio"
 
 #: src/backend/desktop_entries.rs
 msgid "Starts Roblox Studio without opening Quadra"
-msgstr ""
+msgstr "Käynnistää Roblox Studion Avaamatta Quadraa"
 
 #: src/backend/destination.rs
 msgid "Looking for a server in {region_label}"
-msgstr ""
+msgstr "Etsitään palvelinta alueelta {region_label} "
 
 #: src/backend/discord_ipc.rs
 msgid "unknown error"
-msgstr ""
+msgstr "odottamaton virhe"
 
 #: src/backend/discord_ipc.rs
 msgid "Discord refused it: {message}"
-msgstr ""
+msgstr "Discord hylkäsi sen: {message}"
 
 #: src/backend/discord_presence.rs
 msgid "Idle"
-msgstr ""
+msgstr "Paikallaan"
 
 #: src/backend/discord_presence.rs
 msgid "See game page"
-msgstr ""
+msgstr "Katso pelin sivu"
 
 #: src/backend/discord_presence.rs
 msgid "Playing a game"
-msgstr ""
+msgstr "Pelatessa"
 
 #: src/backend/download.rs
 msgid "Couldn't download {url}"
-msgstr ""
+msgstr "{url} lataamista ei voitu suorittaa"
 
 #: src/backend/download.rs
 msgid "The download of {url} was interrupted"
-msgstr ""
+msgstr "{url}:n lataus keskeytyi"
 
 #: src/backend/download.rs
 msgid "Couldn't remove {destination}"
-msgstr ""
+msgstr "{destination} ei voitu poistaa"
 
 #: src/backend/download.rs
 msgid "Couldn't move files into {destination}"
