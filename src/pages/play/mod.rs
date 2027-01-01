@@ -3,9 +3,9 @@ mod header;
 mod hero_buttons;
 mod moment;
 mod readable;
+mod recent_games;
 
 use crate::components::boxes::page_padding;
-use crate::components::cover_grid::{CoverGrid, covers_across};
 use crate::components::game_names::shown_name;
 use crate::components::look::{Look, PROPERTIES_THAT_DECIDE_LOOK};
 use crate::components::measured::Measured;
@@ -19,6 +19,7 @@ use gtk::{glib, pango};
 use hero_buttons::HeroButtons;
 use moment::{Moment, moment_of, what_happens, what_happens_without_game};
 use readable::{Behind, readable_inks};
+use recent_games::RecentGames;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -30,13 +31,13 @@ const WIDEST_NAME: f64 = 560.0;
 const LETTER_WIDTH: f64 = 0.58;
 const FILLED_SHARE_OF_TWO_LINES: f64 = 0.85;
 const HERO_GAP: i32 = 14;
-const ABOVE_COVERS: i32 = 24;
-const ROOM_WITHOUT_COVERS: i32 = 265;
+const ROOM_BELOW_HERO: i32 = 265;
 const TITLE_BAR_HEIGHT: i32 = 56;
 const SIDE_BAR_WIDTH: i32 = 84;
-const PROPERTIES_THAT_DECIDE_HERO: [&str; 11] = [
+const PROPERTIES_THAT_DECIDE_HERO: [&str; 12] = [
     "server-history",
     "shown-place-id",
+    "recent-games-open",
     "running-place",
     "minutes-played",
     "leaving-question",
@@ -47,7 +48,9 @@ const PROPERTIES_THAT_DECIDE_HERO: [&str; 11] = [
     "show-playtime",
     "show-recent-games",
 ];
-pub const PROPERTIES_THAT_DECIDE_BACKDROP: [&str; 6] = [
+pub const PROPERTIES_THAT_DECIDE_BACKDROP: [&str; 8] = [
+    "blur-game-art",
+    "recent-games-open",
     "play-backdrop",
     "game-art",
     "shown-art",
@@ -71,7 +74,7 @@ struct Play {
     warning: gtk::Image,
     said: gtk::Box,
     buttons: HeroButtons,
-    covers: CoverGrid,
+    recent_games: RecentGames,
     size: Cell<(i32, i32)>,
 }
 
@@ -127,7 +130,7 @@ pub fn shown_art(state: &AppState) -> Option<(u64, Art)> {
     if state.play_backdrop() != PlayBackdrop::GameArt || state.selected_client() != Client::Player {
         return None;
     }
-    let universe_id = state.shown_game()?.universe_id?;
+    let universe_id = state.picked_game()?.universe_id?;
     Some((universe_id, state.game_art().of(universe_id)?.clone()))
 }
 
@@ -164,8 +167,7 @@ impl Play {
         said.append(&line);
 
         let buttons = HeroButtons::new();
-        let covers = CoverGrid::new();
-        covers.set_margin_top(ABOVE_COVERS - HERO_GAP);
+        let recent_games = RecentGames::new(state);
         let hero = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
             .spacing(HERO_GAP)
@@ -175,7 +177,7 @@ impl Play {
         hero.append(&name);
         hero.append(&said);
         hero.append(&buttons.widget);
-        hero.append(&covers);
+        hero.append(&recent_games.widget);
 
         Self {
             state: state.clone(),
@@ -187,7 +189,7 @@ impl Play {
             warning,
             said,
             buttons,
-            covers,
+            recent_games,
             size: Cell::new((800, 600)),
         }
     }
@@ -195,7 +197,7 @@ impl Play {
     fn show(&self) {
         let state = &self.state;
         let game = (state.selected_client() == Client::Player)
-            .then(|| state.shown_game())
+            .then(|| state.picked_game())
             .flatten();
         let art = shown_art(state);
         let (width, height) = self.size.get();
@@ -206,17 +208,27 @@ impl Play {
         let covers_fit = height + TITLE_BAR_HEIGHT >= COVERS_FIT_FROM;
         self.show_words(game.as_ref(), art.is_some(), width, height);
         self.buttons.show(state, game.as_ref());
-        self.show_covers(
-            game.as_ref()
-                .filter(|_| covers_fit && state.show_recent_games()),
-            width - 2 * padding.sides,
-        );
-        self.hero
-            .set_margin_bottom(if game.is_none() && covers_fit {
-                ROOM_WITHOUT_COVERS
-            } else {
-                padding.bottom
-            });
+        self.recent_games
+            .show(game.as_ref(), covers_fit, width - 2 * padding.sides);
+        let can_open_recent_games = state.selected_client() == Client::Player
+            && !state.server_history().0.is_empty()
+            && covers_fit
+            && state.show_recent_games();
+        let has_recent_games = game.is_some() || can_open_recent_games;
+        let room_below = if covers_fit {
+            ROOM_BELOW_HERO
+        } else {
+            padding.bottom
+        };
+        self.recent_games.widget.set_visible(has_recent_games);
+        self.recent_games
+            .widget
+            .set_height_request((room_below - padding.bottom - HERO_GAP).max(-1));
+        self.hero.set_margin_bottom(if has_recent_games {
+            padding.bottom
+        } else {
+            room_below
+        });
         self.show_backdrop(art);
     }
 
@@ -252,23 +264,6 @@ impl Play {
         });
     }
 
-    fn show_covers(&self, shown: Option<&Game>, width: i32) {
-        self.covers.set_visible(shown.is_some());
-        let Some(shown) = shown else {
-            return;
-        };
-        let games = shown_among(
-            self.state.server_history().recent_games(),
-            shown,
-            covers_across(width),
-        );
-        let state = self.state.clone();
-        self.covers
-            .show(&self.state, &games, Some(shown.id()), move |_, place_id| {
-                state.set_shown_place_id(place_id);
-            });
-    }
-
     fn show_backdrop(&self, art: Option<(u64, Art)>) {
         self.plain
             .set_visible(self.state.play_backdrop() == PlayBackdrop::Plain);
@@ -289,20 +284,29 @@ impl Play {
             .shown_art()
             .filter(|shown| shown.universe_id == universe_id)
             .map(|shown| shown.picture);
-        self.art
-            .show(universe_id, large.as_ref().unwrap_or(&art.cover));
+        self.art.show(
+            universe_id,
+            large.as_ref().unwrap_or(&art.cover),
+            self.state.blur_game_art(),
+        );
 
-        let bounds = |label: &gtk::Label| label.compute_bounds(&self.art);
-        if let (Some(name), Some(line)) = (bounds(&self.name), bounds(&self.line)) {
-            let behind = Behind {
-                sample: &art.sample,
-                page: (self.art.width() as f32, self.art.height() as f32),
-                name,
-                line,
-            };
-            self.art
-                .set_corner(Some(readable_inks(&behind, &look).shade));
-        }
+        self.art.shade_corner(glib::clone!(
+            #[weak(rename_to = name)]
+            self.name,
+            #[weak(rename_to = line)]
+            self.line,
+            #[upgrade_or]
+            None,
+            move |backdrop| {
+                let behind = Behind {
+                    sample: &art.sample,
+                    page: (backdrop.width() as f32, backdrop.height() as f32),
+                    name: name.compute_bounds(backdrop)?,
+                    line: line.compute_bounds(backdrop)?,
+                };
+                Some(readable_inks(&behind, &look).shade)
+            }
+        ));
     }
 }
 
@@ -333,15 +337,6 @@ fn size_on_two_lines(size: f64, name: &str, widest: f64) -> f64 {
     size.min(fits / LETTER_WIDTH)
 }
 
-fn shown_among(mut games: Vec<Game>, shown: &Game, across: usize) -> Vec<Game> {
-    let position = games.iter().position(|game| game.id() == shown.id());
-    if let Some(position) = position.filter(|&position| position >= across) {
-        games.swap(position, across - 1);
-    }
-    games.truncate(across);
-    games
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -350,26 +345,6 @@ mod tests {
     fn names_fit_small_and_large_windows() {
         assert_eq!(name_size((360, 420)), SMALLEST_NAME);
         assert_eq!(name_size((2560, 1440)), LARGEST_NAME);
-    }
-
-    #[test]
-    fn a_recent_game_that_is_shown_is_always_among_the_covers() {
-        let game = |place_id| Game {
-            universe_id: None,
-            name: String::new(),
-            places: vec![place_id],
-            servers: Vec::new(),
-        };
-        let games: Vec<Game> = (1..=5).map(game).collect();
-        let places = |shown| -> Vec<u64> {
-            shown_among(games.clone(), &game(shown), 3)
-                .iter()
-                .map(Game::latest_place)
-                .collect()
-        };
-        assert_eq!(places(2), [1, 2, 3]);
-        assert_eq!(places(5), [1, 2, 5]);
-        assert_eq!(places(9), [1, 2, 3]);
     }
 
     #[test]

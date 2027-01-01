@@ -39,7 +39,7 @@ pub fn colors_group(state: &AppState) -> adw::PreferencesGroup {
             group,
             move |state| {
                 let game = state
-                    .shown_game()
+                    .picked_game()
                     .filter(|_| state.adaptive() && state.selected_client() == Client::Player);
                 let (title, description) = match game {
                     Some(game) => (

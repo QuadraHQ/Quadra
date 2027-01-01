@@ -1094,7 +1094,7 @@ msgid "Use"
 msgstr ""
 
 #: src/components/finder/entries.rs
-#: src/pages/play/header.rs
+#: src/pages/play/hero_buttons.rs
 msgid "Open Roblox"
 msgstr ""
 
@@ -1471,6 +1471,10 @@ msgid "Open Roblox and play something. Your games show up here."
 msgstr ""
 
 #: src/pages/play/moment.rs
+msgid "Ready to play"
+msgstr ""
+
+#: src/pages/play/moment.rs
 msgid "1 minute in total"
 msgstr ""
 
@@ -1484,6 +1488,11 @@ msgstr ""
 
 #: src/pages/play/moment.rs
 msgid "{hours} hours in total"
+msgstr ""
+
+#: src/pages/play/recent_games.rs
+#: src/pages/theme/appearance.rs
+msgid "Recent games"
 msgstr ""
 
 #: src/pages/settings/about.rs
@@ -2761,6 +2770,14 @@ msgid "Only for games you've played, without signing in"
 msgstr ""
 
 #: src/pages/theme/appearance.rs
+msgid "Blur game art"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Only behind the Play page, covers stay sharp"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
 msgid "Play page"
 msgstr ""
 
@@ -2770,10 +2787,6 @@ msgstr ""
 
 #: src/pages/theme/appearance.rs
 msgid "Backdrop"
-msgstr ""
-
-#: src/pages/theme/appearance.rs
-msgid "Recent games"
 msgstr ""
 
 #: src/pages/theme/appearance.rs

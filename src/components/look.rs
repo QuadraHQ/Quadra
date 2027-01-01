@@ -5,7 +5,7 @@ use super::palette::{
 use crate::backend::themes;
 use crate::state::{AppState, Corners, Depth, Spacing};
 
-pub const PROPERTIES_THAT_DECIDE_LOOK: [&str; 15] = [
+pub const PROPERTIES_THAT_DECIDE_LOOK: [&str; 16] = [
     "theme",
     "imported-themes",
     "adaptive",
@@ -18,6 +18,7 @@ pub const PROPERTIES_THAT_DECIDE_LOOK: [&str; 15] = [
     "ui-font",
     "game-art",
     "shown-place-id",
+    "recent-games-open",
     "selected-client",
     "server-history",
     "text-size",

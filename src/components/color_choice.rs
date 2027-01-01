@@ -168,6 +168,7 @@ mod tests {
                 sample: std::sync::Arc::default(),
             },
         )]));
+        state.pick_game(1);
         state
     }
 
@@ -184,6 +185,19 @@ mod tests {
         assert_eq!(window(&state), shuffled(1).background);
         use_game_colors(&state, false);
         assert_eq!(window(&state), niko);
+    }
+
+    #[test]
+    fn closing_the_recent_games_returns_to_the_selected_theme() {
+        let state = state_with_a_game();
+        use_game_colors(&state, true);
+        assert_eq!(window(&state), shuffled(1).background);
+        state.open_recent_games(false);
+        assert_eq!(window(&state), Look::of_theme(&state).window);
+        state.open_recent_games(true);
+        assert_eq!(window(&state), Look::of_theme(&state).window);
+        state.pick_game(1);
+        assert_eq!(window(&state), shuffled(1).background);
     }
 
     #[test]

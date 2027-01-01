@@ -82,14 +82,15 @@ pub fn what_happens(state: &AppState, game: &Game, moment: &Moment) -> String {
 pub fn what_happens_without_game(state: &AppState, client: Client) -> String {
     let is_quiet = !state.busy() && state.session(client) == Session::Closed;
     if client == Client::Player && is_quiet {
-        return if state.roblox_installed() {
-            with_playtime(
-                state,
-                tr!("Open Roblox and play something. Your games show up here.").to_owned(),
-            )
+        if !state.roblox_installed() {
+            return tr!("Quadra downloads Roblox, then you can play.").to_owned();
+        }
+        let happening = if state.server_history().0.is_empty() {
+            tr!("Open Roblox and play something. Your games show up here.")
         } else {
-            tr!("Quadra downloads Roblox, then you can play.").to_owned()
+            tr!("Ready to play")
         };
+        return with_playtime(state, happening.to_owned());
     }
     status_text(state, client)
 }

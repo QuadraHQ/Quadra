@@ -159,7 +159,7 @@ pub fn matched_colors(state: &AppState, is_dark: bool) -> Option<ThreeColors> {
         return None;
     }
     let art = state.game_art();
-    let shown = art.of(state.shown_game()?.universe_id?)?;
+    let shown = art.of(state.picked_game()?.universe_id?)?;
     Some(if is_dark {
         shown.dark_colors
     } else {

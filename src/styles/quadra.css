@@ -147,7 +147,7 @@ button.main-action:not(.suggested-action) {
   color: var(--look-text);
 }
 .search-button { color: var(--look-dimmed); background-color: var(--look-raised); background-image: none; padding: 0 11px; }
-.search-button, button.open-roblox { min-height: 32px; }
+.search-button { min-height: 32px; }
 .over-art .search-button { background-color: var(--look-over-art); }
 
 .segments {
@@ -157,7 +157,6 @@ button.main-action:not(.suggested-action) {
   background-color: var(--look-window);
 }
 .over-art .segments { border-color: var(--look-border); }
-.over-art button.open-roblox { background-color: var(--look-over-art); background-image: none; }
 .segments > button {
   min-height: 28px;
   padding: 0 13px;
@@ -323,6 +322,9 @@ scrollbar slider { min-width: 8px; background-color: var(--look-pressed); }
 .on-picture { text-shadow: 0 1px 5px alpha(var(--look-window), 0.9), 0 0 14px alpha(var(--look-window), 0.6); }
 .problem-on-picture { padding: 7px 13px; border-radius: var(--look-radius); background-color: var(--look-over-art); }
 .on-picture-button { background-color: var(--look-over-art); }
+.opener image { transition: -gtk-icon-transform 200ms ease-out; }
+.opener:checked image { -gtk-icon-transform: rotate(90deg); }
+.recent-covers { margin: 0 -4px -4px; padding: 4px; }
 
 .cover {
   min-height: 0;

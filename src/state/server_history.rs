@@ -1,6 +1,7 @@
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
+const MISSING_PLACE_ID: u64 = 0;
 const MAX_REMEMBERED_GAMES: usize = 50;
 const RECENT_GAMES: usize = 5;
 const MAX_REMEMBERED_SERVERS_PER_GAME: usize = 20;
@@ -71,6 +72,11 @@ impl Game {
 pub struct ServerHistory(pub Vec<PlayedGame>);
 
 impl ServerHistory {
+    pub fn without_missing_place_ids(mut self) -> Self {
+        self.0.retain(|game| game.place_id != MISSING_PLACE_ID);
+        self
+    }
+
     pub fn games(&self) -> Vec<Game> {
         let mut games: Vec<Game> = Vec::new();
         for played in &self.0 {
@@ -123,6 +129,9 @@ impl ServerHistory {
     }
 
     pub fn with_join(&self, place_id: u64, mut server: JoinedServer) -> Self {
+        if place_id == MISSING_PLACE_ID {
+            return self.clone();
+        }
         let mut games = self.0.clone();
         let earlier = games.iter().flat_map(|game| &game.servers);
         let latest = earlier.map(|server| server.joined_at).max();
@@ -172,10 +181,10 @@ impl ServerHistory {
         Self(games)
     }
 
-    pub fn has_name_for(&self, place_id: u64) -> bool {
+    pub fn lacks_name_for(&self, place_id: u64) -> bool {
         self.0
             .iter()
-            .any(|game| game.place_id == place_id && !game.name.is_empty())
+            .any(|game| game.place_id == place_id && game.name.is_empty())
     }
 
     pub fn job_ids_in(&self, place_id: u64) -> Vec<String> {
@@ -239,6 +248,21 @@ mod tests {
         let recent: Vec<u64> = history.recent_games().iter().map(Game::id).collect();
         assert_eq!(recent, [2, 7, 6, 5, 4]);
         assert_eq!(history.games().len(), 7);
+    }
+
+    #[test]
+    fn places_without_an_id_are_ignored() {
+        let history = ServerHistory::default().with_join(5, joined("a", 1));
+        assert_eq!(history.with_join(0, joined("b", 2)), history);
+        let saved = r#"[{"place_id": 0, "servers": []}, {"place_id": 5, "servers": []}]"#;
+        let saved: ServerHistory = serde_json::from_str(saved).unwrap();
+        let places: Vec<u64> = saved
+            .without_missing_place_ids()
+            .0
+            .iter()
+            .map(|game| game.place_id)
+            .collect();
+        assert_eq!(places, [5]);
     }
 
     #[test]

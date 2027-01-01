@@ -521,6 +521,7 @@ pub fn finish_sign_in(state: &AppState, request: &LaunchRequest) -> bool {
 }
 
 pub fn play_game(state: &AppState, game: NextGame) {
+    state.pick_game(game.place_id);
     playing::start_or_ask(state, game);
 }
 

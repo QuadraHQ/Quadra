@@ -1,5 +1,7 @@
 use crate::backend::{animations, fonts};
-use crate::components::bound_rows::{Steps, explain, segments_row, slider_row, switch_row};
+use crate::components::bound_rows::{
+    Steps, explain, segments_row, show_when, slider_row, switch_row,
+};
 use crate::components::buttons::{TRASH_ICON, icon_button};
 use crate::components::choice_width::fit_to_widest_choice;
 use crate::components::file_row::{Pick, file_row};
@@ -55,6 +57,14 @@ pub fn window_group(state: &AppState) -> adw::PreferencesGroup {
 pub fn play_page_group(state: &AppState) -> adw::PreferencesGroup {
     let art_row = switch_row(state, "get-game-art", tr!("Get game art from Roblox"));
     art_row.set_subtitle(tr!("Only for games you've played, without signing in"));
+    let blur_row = switch_row(state, "blur-game-art", tr!("Blur game art"));
+    blur_row.set_subtitle(tr!("Only behind the Play page, covers stay sharp"));
+    show_when(
+        &blur_row,
+        state,
+        "play-backdrop",
+        |backdrop: PlayBackdrop| backdrop == PlayBackdrop::GameArt,
+    );
     let group = adw::PreferencesGroup::builder()
         .title(tr!("Play page"))
         .description(tr!("What greets you."))
@@ -64,6 +74,7 @@ pub fn play_page_group(state: &AppState) -> adw::PreferencesGroup {
         "play-backdrop",
         tr!("Backdrop"),
     ));
+    group.add(&blur_row);
     group.add(&switch_row(state, "show-recent-games", tr!("Recent games")));
     group.add(&art_row);
     group

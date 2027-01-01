@@ -74,7 +74,7 @@ fn remember_join(state: &AppState, place_id: u64, job_id: String, server_address
         state.server_history().with_join(place_id, joined_server),
     );
 
-    if !state.server_history().has_name_for(place_id) {
+    if state.server_history().lacks_name_for(place_id) {
         fetch_game_name(state, place_id);
     }
     if state
@@ -158,13 +158,15 @@ fn save(state: &AppState, history: ServerHistory) {
 fn read() -> ServerHistory {
     let path = paths::server_history_file();
     match fs::read_to_string(&path) {
-        Ok(contents) => serde_json::from_str(&contents).unwrap_or_else(|error| {
-            eprintln!(
-                "Ignoring the invalid server history in {}: {error}",
-                path.display()
-            );
-            ServerHistory::default()
-        }),
+        Ok(contents) => serde_json::from_str(&contents)
+            .map(ServerHistory::without_missing_place_ids)
+            .unwrap_or_else(|error| {
+                eprintln!(
+                    "Ignoring the invalid server history in {}: {error}",
+                    path.display()
+                );
+                ServerHistory::default()
+            }),
         Err(error) if error.kind() == ErrorKind::NotFound => ServerHistory::default(),
         Err(error) => {
             eprintln!(

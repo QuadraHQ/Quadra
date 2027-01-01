@@ -257,6 +257,7 @@ mod imp {
             advanced_settings_visible: bool,
             show_recent_games: bool = true,
             get_game_art: bool = true,
+            blur_game_art: bool = true,
             adaptive: bool = true,
             #[serde(skip_serializing_if = "String::is_empty")]
             background_color: String,
@@ -299,6 +300,7 @@ mod imp {
             server_history: ServerHistory,
             game_art: GameArt,
             shown_place_id: u64,
+            recent_games_open: bool,
             starting_player: bool,
             minutes_played: u32,
             can_cancel_start: bool,
@@ -402,6 +404,27 @@ impl AppState {
             .position(|game| game.places.contains(&shown))
             .unwrap_or_default();
         (position < games.len()).then(|| games.swap_remove(position))
+    }
+
+    pub fn picked_game(&self) -> Option<Game> {
+        if !self.recent_games_open() {
+            return None;
+        }
+        let picked = self.shown_place_id();
+        self.server_history()
+            .games()
+            .into_iter()
+            .find(|game| game.places.contains(&picked))
+    }
+
+    pub fn pick_game(&self, place_id: u64) {
+        self.set_recent_games_open(true);
+        self.set_shown_place_id(place_id);
+    }
+
+    pub fn open_recent_games(&self, open: bool) {
+        self.set_recent_games_open(open);
+        self.set_shown_place_id(0u64);
     }
 
     pub fn load() -> Self {

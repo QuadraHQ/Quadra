@@ -1,4 +1,5 @@
 use super::look::{Look, PROPERTIES_THAT_DECIDE_LOOK};
+use crate::pages::play::shown_art;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::{gdk, glib};
@@ -35,7 +36,7 @@ pub fn look_fade(state: &AppState) -> gtk::Overlay {
         ),
     );
 
-    let look = RefCell::new(Look::of(state));
+    let shown = RefCell::new(look_and_art(state));
     let fading: RefCell<Option<adw::TimedAnimation>> = RefCell::default();
     state.connect_properties_settled(
         &PROPERTIES_THAT_DECIDE_LOOK,
@@ -44,9 +45,9 @@ pub fn look_fade(state: &AppState) -> gtk::Overlay {
             previous_look,
             move |state| {
                 let shown_before = captured.take();
-                let next = Look::of(state);
-                let is_unchanged = *look.borrow() == next;
-                look.replace(next);
+                let next = look_and_art(state);
+                let is_unchanged = *shown.borrow() == next;
+                shown.replace(next);
                 if is_unchanged || shown_before.is_none() {
                     return;
                 }
@@ -60,6 +61,11 @@ pub fn look_fade(state: &AppState) -> gtk::Overlay {
         ),
     );
     fade
+}
+
+fn look_and_art(state: &AppState) -> (Look, Option<u64>) {
+    let game_with_art = shown_art(state).map(|(universe_id, _)| universe_id);
+    (Look::of(state), game_with_art)
 }
 
 fn fade_out(picture: &gtk::Picture) -> adw::TimedAnimation {

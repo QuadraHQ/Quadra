@@ -26,7 +26,7 @@ const COLOR_PROPERTIES: [&str; 8] = [
     "day_theme",
     "night_theme",
 ];
-const LAYOUT_PROPERTIES: [&str; 9] = [
+const LAYOUT_PROPERTIES: [&str; 10] = [
     "ui_font",
     "text_size",
     "corners",
@@ -36,6 +36,7 @@ const LAYOUT_PROPERTIES: [&str; 9] = [
     "play_backdrop",
     "show_recent_games",
     "get_game_art",
+    "blur_game_art",
 ];
 const BACKGROUND_PROPERTIES: [&str; 3] = [
     "background_animation",

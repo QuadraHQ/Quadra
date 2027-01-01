@@ -68,13 +68,14 @@ impl HeroButtons {
         }
         match &situation {
             Situation::Downloading => self.widget.append(&self.progress),
-            Situation::WithoutGame {
-                action,
-                is_available,
-                ..
-            } => self
-                .widget
-                .append(&play_action_button(state, *action, *is_available)),
+            Situation::WithoutGame { action, .. } => {
+                let label = match action {
+                    PlayAction::Play(Client::Player) => tr!("Open Roblox"),
+                    _ => action.label(),
+                };
+                self.widget
+                    .append(&play_action_button(state, *action, label));
+            }
             Situation::WithGame {
                 game,
                 moment,
@@ -128,10 +129,10 @@ fn main_button(icon: &str, label: &str, is_suggested: bool) -> gtk::Button {
     button
 }
 
-fn play_action_button(state: &AppState, action: PlayAction, is_available: bool) -> gtk::Button {
+fn play_action_button(state: &AppState, action: PlayAction, label: &str) -> gtk::Button {
     let is_stop = matches!(action, PlayAction::Stop(_) | PlayAction::Stopping);
-    let button = main_button(action.icon_name(), action.label(), !is_stop);
-    button.set_sensitive(is_available);
+    let button = main_button(action.icon_name(), label, !is_stop);
+    button.set_sensitive(action.is_available(state));
     button.set_tooltip_text(action.explanation_when_unavailable(state));
     when_clicked(&button, state, move |state, _| action.perform(state));
     button
@@ -183,7 +184,7 @@ impl Buttons<'_> {
 
     fn play_action(&self) -> gtk::Button {
         let action = PlayAction::for_client(self.state, Client::Player);
-        play_action_button(self.state, action, action.is_available(self.state))
+        play_action_button(self.state, action, action.label())
     }
 
     fn start(&self, icon: &str, label: &str) -> gtk::Button {
@@ -227,7 +228,7 @@ impl Buttons<'_> {
         )));
         let place_id = other.latest_place();
         when_clicked(&button, self.state, move |state, _| {
-            state.set_shown_place_id(place_id);
+            state.pick_game(place_id);
         });
         button
     }

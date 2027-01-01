@@ -15,6 +15,10 @@ thread_local! {
 pub fn initialize(state: &AppState) {
     state.connect_properties_notify(&["player-session"], session_changed);
     state.connect_properties_notify(&["busy"], start_the_next_game);
+    stay_when_another_game_is_shown(state);
+}
+
+fn stay_when_another_game_is_shown(state: &AppState) {
     state.connect_properties_notify(&["shown-place-id"], stay);
 }
 
@@ -187,6 +191,7 @@ pub fn is_offline(error: &anyhow::Error) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::state::{JoinedServer, ServerHistory};
     use anyhow::Context;
     use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -227,6 +232,27 @@ mod tests {
         let question = state.leaving_question().unwrap();
         assert_eq!(question.next, next(2));
         assert_eq!(state.player_session(), Session::Open);
+    }
+
+    #[test]
+    fn a_question_shows_its_game_even_if_the_recent_games_were_closed() {
+        let _main_context = own_main_context();
+        let state = playing(1);
+        let server = JoinedServer {
+            job_id: "a".to_owned(),
+            address: None,
+            location: None,
+            joined_at: 0,
+        };
+        state.set_server_history(ServerHistory::default().with_join(2, server));
+        stay_when_another_game_is_shown(&state);
+        assert_eq!(state.picked_game(), None);
+        crate::backend::play_game(&state, next(2));
+        assert_eq!(state.picked_game().unwrap().latest_place(), 2);
+        assert!(state.leaving_question().is_some());
+        state.open_recent_games(false);
+        assert_eq!(state.picked_game(), None);
+        assert!(state.leaving_question().is_none());
     }
 
     #[test]

@@ -40,7 +40,6 @@ fn game_entries(state: &AppState) -> Vec<Entry> {
             entry(state, Group::Games, &shown_name(game), move |state| {
                 if can_join(state) {
                     state.set_selected_client(Client::Player);
-                    state.set_shown_place_id(place_id);
                     backend::play_game(state, NextGame::any_server(place_id));
                 }
             })
