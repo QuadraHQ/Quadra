@@ -139,16 +139,24 @@ fn wire_header(overlay: &Rc<Overlay>, id: PanelId, title: &gtk::Label) {
 
 fn wire_resize(overlay: &Rc<Overlay>, id: PanelId, grip: &gtk::DrawingArea) {
     let gesture = gtk::GestureDrag::new();
+    let start = Rc::new(Cell::new((0.0, 0.0)));
+    gesture.connect_drag_begin(gtk::glib::clone!(
+        #[strong] overlay,
+        #[strong] start,
+        move |_, _, _| {
+            if let Some(panel) = overlay.settings.borrow_mut().panel_mut(id) {
+                start.set((panel.width, panel.height));
+            }
+        }
+    ));
     gesture.connect_drag_update(gtk::glib::clone!(
-        #[strong]
-        overlay,
+        #[strong] overlay,
+        #[strong] start,
         move |_, dx, dy| {
             let scale = overlay.scale();
             if let Some(panel) = overlay.settings.borrow_mut().panel_mut(id) {
-                panel.width =
-                    (panel.width + dx as f32 / scale).clamp(160.0, crate::app::DESIGN_WIDTH);
-                panel.height =
-                    (panel.height + dy as f32 / scale).clamp(90.0, crate::app::DESIGN_HEIGHT);
+                panel.width = (start.get().0 + dx as f32 / scale).clamp(160.0, crate::app::DESIGN_WIDTH);
+                panel.height = (start.get().1 + dy as f32 / scale).clamp(90.0, crate::app::DESIGN_HEIGHT);
             }
             overlay.relayout();
         }
