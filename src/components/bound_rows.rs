@@ -100,13 +100,24 @@ pub struct Steps {
     pub unit: &'static str,
 }
 
+impl Steps {
+    fn ends(&self) -> (f64, f64) {
+        (f64::from(*self.range.start()), f64::from(*self.range.end()))
+    }
+
+    fn nearest_to(&self, value: f64) -> u32 {
+        let (lowest, highest) = self.ends();
+        let step = f64::from(self.step);
+        let stepped = ((value - lowest) / step).round() * step + lowest;
+        stepped.clamp(lowest, highest) as u32
+    }
+}
+
 pub fn slider_row(state: &AppState, property: &str, title: &str, steps: Steps) -> adw::ActionRow {
-    let (lowest, highest) = (
-        f64::from(*steps.range.start()),
-        f64::from(*steps.range.end()),
-    );
+    let (lowest, highest) = steps.ends();
     let step = f64::from(steps.step);
     let adjustment = gtk::Adjustment::new(lowest, lowest, highest, step, step, 0.0);
+    let unit = steps.unit;
     let scale = gtk::Scale::builder()
         .adjustment(&adjustment)
         .valign(gtk::Align::Center)
@@ -128,15 +139,13 @@ pub fn slider_row(state: &AppState, property: &str, title: &str, steps: Steps) -
     state
         .bind_property(property, &adjustment, "value")
         .transform_to(|_, number: u32| Some(f64::from(number)))
-        .transform_from(move |_, value: f64| {
-            Some((((value - lowest) / step).round() * step + lowest) as u32)
-        })
+        .transform_from(move |_, value: f64| Some(steps.nearest_to(value)))
         .bidirectional()
         .sync_create()
         .build();
     state
         .bind_property(property, &shown, "label")
-        .transform_to(move |_, number: u32| Some(format!("{number}{}", steps.unit)))
+        .transform_to(move |_, number: u32| Some(format!("{number}{unit}")))
         .sync_create()
         .build();
 
@@ -413,4 +422,21 @@ fn select_choice(
     is_updating_row.set(true);
     row.set_selected(position);
     is_updating_row.set(false);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_slider_reaches_its_highest_value_and_never_passes_it() {
+        let steps = Steps {
+            range: 0..=10,
+            step: 4,
+            unit: "",
+        };
+        for (value, kept) in [(0.0, 0), (5.0, 4), (9.0, 8), (10.0, 10)] {
+            assert_eq!(steps.nearest_to(value), kept, "{value}");
+        }
+    }
 }
