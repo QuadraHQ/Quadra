@@ -7,7 +7,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use std::rc::Rc;
 
-const PROPERTIES_THAT_DECIDE_LIMIT: [&str; 4] =
+pub const PROPERTIES_THAT_DECIDE_LIMIT: [&str; 4] =
     ["refresh-rate", "roblox-settings", "running", "runtime"];
 
 pub fn fps_limit_entry(state: &AppState, show_hint: impl Fn(&str) + 'static) -> gtk::Entry {
@@ -99,7 +99,7 @@ fn apply(state: &AppState, entry: &gtk::Entry) -> bool {
     limit.is_some()
 }
 
-fn explanation(state: &AppState) -> &'static str {
+pub fn explanation(state: &AppState) -> &'static str {
     if state.runtime() == Runtime::Tetra {
         tr!("Empty follows your monitor")
     } else if state.running() {

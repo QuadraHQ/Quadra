@@ -13,6 +13,8 @@ pub enum FpsLimit {
 }
 
 impl FpsLimit {
+    pub const UNLIMITED: Self = Self::At(9999);
+
     fn of(refresh_rate: u32, roblox_frame_rate: Option<i64>) -> Self {
         let limit = match refresh_rate {
             USE_MONITOR_REFRESH_RATE => Self::Default,

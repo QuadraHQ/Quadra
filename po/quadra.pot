@@ -1266,10 +1266,12 @@ msgid "FPS limit"
 msgstr ""
 
 #: src/components/fps_limit_entry.rs
+#: src/pages/onboarding/frame_rate.rs
 msgid "Different"
 msgstr ""
 
 #: src/components/fps_limit_entry.rs
+#: src/pages/onboarding/frame_rate.rs
 #: src/pages/settings/fast_flags.rs
 #: src/pages/settings/roblox_settings/choices.rs
 #: src/state/mods.rs
@@ -1585,7 +1587,11 @@ msgid "Set an FPS limit"
 msgstr ""
 
 #: src/pages/onboarding/frame_rate.rs
-msgid "Choose how many frames per second Roblox may draw. Your monitor's refresh rate is a good choice. Leave it empty for the default. You can change it later in Settings."
+msgid "Choose how many frames per second Roblox may draw. Your monitor's refresh rate is a good choice. You can change it later in Settings."
+msgstr ""
+
+#: src/pages/onboarding/frame_rate.rs
+msgid "Unlimited"
 msgstr ""
 
 #: src/pages/onboarding/language.rs
