@@ -16,9 +16,22 @@ use webkit::NetworkSession;
 use webkit::prelude::*;
 
 const OWNER_ONLY: u32 = 0o700;
-const WINDOW_TITLE: &str = "Roblox";
 const DEFAULT_WIDTH: i32 = 1100;
 const DEFAULT_HEIGHT: i32 = 800;
+
+pub enum Purpose {
+    RobloxPages,
+    SignIn(String),
+}
+
+impl Purpose {
+    fn title(&self) -> &str {
+        match self {
+            Self::RobloxPages => "Roblox",
+            Self::SignIn(title) => title,
+        }
+    }
+}
 
 #[derive(Clone)]
 pub struct Browser(Rc<Inner>);
@@ -49,7 +62,7 @@ struct Window {
 }
 
 impl Browser {
-    pub fn new(data_directory: &Path) -> anyhow::Result<Self> {
+    pub fn new(data_directory: &Path, purpose: &Purpose) -> anyhow::Result<Self> {
         DirBuilder::new()
             .recursive(true)
             .mode(OWNER_ONLY)
@@ -63,7 +76,7 @@ impl Browser {
             session,
             decisions: Decisions::default(),
             state: RefCell::default(),
-            window: Window::new(),
+            window: Window::new(purpose),
         }));
         browser.connect_window();
 
@@ -241,9 +254,10 @@ impl Browser {
             .as_ref()
             .and_then(|view| view.uri())
             .and_then(|uri| host_of(&uri).map(str::to_owned));
+        let usual_title = window.window.title().unwrap_or_default();
         window
             .title
-            .set_title(title.as_deref().unwrap_or(WINDOW_TITLE));
+            .set_title(title.as_deref().unwrap_or(&usual_title));
         window
             .title
             .set_subtitle(host.as_deref().unwrap_or_default());
@@ -314,13 +328,13 @@ impl Browser {
 }
 
 impl Window {
-    fn new() -> Self {
+    fn new(purpose: &Purpose) -> Self {
         let window = adw::Window::builder()
-            .title(WINDOW_TITLE)
+            .title(purpose.title())
             .default_width(DEFAULT_WIDTH)
             .default_height(DEFAULT_HEIGHT)
             .build();
-        let title = adw::WindowTitle::new(WINDOW_TITLE, "");
+        let title = adw::WindowTitle::new(purpose.title(), "");
         let header = adw::HeaderBar::builder().title_widget(&title).build();
         let back = header_button("go-previous-symbolic", "Back");
         let forward = header_button("go-next-symbolic", "Forward");
@@ -331,6 +345,7 @@ impl Window {
         let done = gtk::Button::builder()
             .label("Back to Roblox")
             .css_classes(["suggested-action"])
+            .visible(matches!(purpose, Purpose::RobloxPages))
             .build();
         header.pack_end(&done);
 
