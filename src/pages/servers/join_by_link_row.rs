@@ -1,6 +1,7 @@
 use super::join_availability::JoinAvailability;
 use super::place_link::place_id_in;
 use crate::backend;
+use crate::i18n::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -9,7 +10,7 @@ const INVALID_INPUT_STYLE: &str = "error";
 
 pub fn join_by_link_row(state: &AppState, join_availability: &JoinAvailability) -> adw::EntryRow {
     let row = adw::EntryRow::builder()
-        .title("Join a game by ID or roblox.com link")
+        .title(tr!("Join a game by ID or roblox.com link"))
         .show_apply_button(true)
         .build();
 

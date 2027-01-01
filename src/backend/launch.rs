@@ -5,6 +5,7 @@ use super::{
     cpu_limit, fast_flags, gpus, live_log, mods, overlay, paths, prefix, release_channel, roblox,
     telemetry,
 };
+use crate::i18n::tr;
 use crate::state::{
     AppState, Client, CommandKey, PresentationMode, Renderer, Session, SwapInterval, TitleBar,
     USE_MONITOR_REFRESH_RATE,
@@ -31,6 +32,7 @@ const FORCE_STOP_DELAY: Duration = Duration::from_secs(10);
 const PROTOCOL_STRING_ARGUMENT: &str = "-protocolString";
 const VULKAN_DRIVERS_VARIABLE: &str = "VK_DRIVER_FILES";
 const GIO_MODULES_VARIABLE: &str = "GIO_EXTRA_MODULES";
+const PREFIX_SERVER_VARIABLE: &str = "ROSEMARY_SERVER";
 
 struct RunningRoblox {
     process_group: i32,
@@ -81,6 +83,16 @@ pub fn start_studio(
     run(state, Client::Studio, runner, command, None)
 }
 
+pub fn studio_mcp_command(state: &AppState, rosemary: &Path) -> Command {
+    let mut command = Command::new(rosemary);
+    command
+        .arg(roblox::studio_mcp_server())
+        .env_remove(GIO_MODULES_VARIABLE)
+        .envs(rosemary_environment(state, Client::Studio))
+        .env(PREFIX_SERVER_VARIABLE, "off");
+    command
+}
+
 fn run(
     state: &AppState,
     client: Client,
@@ -104,9 +116,12 @@ fn run(
     end_when_quadra_ends(&mut command);
     let started_at = Instant::now();
 
-    let mut child = command
-        .spawn()
-        .with_context(|| format!("Couldn't start {}", command.get_program().display()))?;
+    let mut child = command.spawn().with_context(|| {
+        tr!(
+            "Couldn't start {get_program}",
+            get_program = command.get_program().display()
+        )
+    })?;
     RUNNING_ROBLOX.with_borrow_mut(|running_roblox| {
         running_roblox.insert(
             client,
@@ -185,11 +200,7 @@ fn start_web_window(
 fn report_mods_set_aside(state: &AppState, crashed: bool) {
     let set_aside = mods::finish_session(crashed);
     if !set_aside.is_empty() {
-        state.report_error(&format!(
-            "Roblox crashed soon after starting with new mods, so Quadra set them aside: {}. \
-             You can turn them back on in Settings.",
-            set_aside.join(", ")
-        ));
+        state.report_error(&tr!("Roblox crashed soon after starting with new mods, so Quadra set them aside: {value}. You can turn them back on in Settings.", value = set_aside.join(", ")));
     }
 }
 
@@ -197,7 +208,7 @@ pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> 
     RUNNING_ROBLOX.with_borrow(|running_roblox| {
         let running_roblox = running_roblox
             .get(&client)
-            .with_context(|| format!("{} isn't running.", client.name()))?;
+            .with_context(|| tr!("{name} isn't running.", name = client.name()))?;
         let mut handover = second_launch(
             &running_roblox.rosemary,
             &roblox::app_path(client),
@@ -206,7 +217,7 @@ pub fn hand_to_running_roblox(client: Client, link: &str) -> anyhow::Result<()> 
         );
         let mut handover = handover
             .spawn()
-            .context("Couldn't pass the sign-in to Roblox")?;
+            .context(tr!("Couldn't pass the sign-in to Roblox"))?;
         std::thread::spawn(move || handover.wait());
         Ok(())
     })
@@ -295,7 +306,12 @@ pub fn launch_wrapper_problem(wrapper: &str) -> Option<String> {
             } else {
                 find_in_path(program).is_some()
             };
-            (!found).then(|| format!("{program} isn't installed, or isn't in PATH."))
+            (!found).then(|| {
+                tr!(
+                    "{program} isn't installed, or isn't in PATH.",
+                    program = program
+                )
+            })
         }
     }
 }
@@ -324,7 +340,7 @@ fn wrapped_command(wrapper: &str, rosemary: &Path) -> anyhow::Result<Command> {
 }
 
 fn launch_wrapper_words(wrapper: &str) -> anyhow::Result<Vec<String>> {
-    shlex::split(wrapper).context("The launch wrapper has a quote that's never closed.")
+    shlex::split(wrapper).context(tr!("The launch wrapper has a quote that's never closed."))
 }
 
 fn end_when_quadra_ends(command: &mut Command) {
@@ -565,6 +581,36 @@ mod tests {
         assert!(command.get_envs().any(|(name, value)| {
             name == "ROSEMARY_PREFIX" && value == Some("/prefix".as_ref())
         }));
+    }
+
+    #[test]
+    fn the_mcp_server_shares_studios_prefix_and_outlives_its_prefix_server() {
+        let state: AppState = gtk::glib::Object::new();
+        state.set_prefix("Testing");
+        state.set_studio_launch_wrapper("gamescope -f --");
+
+        let command = studio_mcp_command(&state, Path::new("/rosemary"));
+        let sent = |name: &str| {
+            command
+                .get_envs()
+                .find(|(sent_name, _)| *sent_name == name)
+                .and_then(|(_, value)| value)
+        };
+
+        assert_eq!(command.get_program(), "/rosemary");
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            [roblox::studio_mcp_server()]
+        );
+        assert_eq!(
+            sent("ROSEMARY_PREFIX"),
+            Some(
+                paths::named_prefixes_directory()
+                    .join("Testing")
+                    .as_os_str()
+            )
+        );
+        assert_eq!(sent("ROSEMARY_SERVER"), Some("off".as_ref()));
     }
 
     #[test]

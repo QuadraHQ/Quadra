@@ -1,4 +1,5 @@
 use super::Choice;
+use crate::i18n::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -17,9 +18,9 @@ impl Choice for DeathSound {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Stock => "Default",
-            Self::ClassicOof => "Classic OOF",
-            Self::Custom => "Custom file",
+            Self::Stock => tr!("Default"),
+            Self::ClassicOof => tr!("Classic OOF"),
+            Self::Custom => tr!("Custom file"),
         }
     }
 }
@@ -59,17 +60,17 @@ impl Choice for CursorStyle {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Stock => "Default",
+            Self::Stock => tr!("Default"),
             Self::Classic2006 => "2006",
             Self::Classic2013 => "2013",
-            Self::PurpleCross => "Purple cross",
-            Self::Dot => "Dot",
-            Self::Modern => "Modern arrow",
-            Self::Dark => "Dark arrow",
-            Self::Neon => "Neon arrow",
-            Self::Crosshair => "Crosshair",
-            Self::Ring => "Ring",
-            Self::Custom => "Custom file or folder",
+            Self::PurpleCross => tr!("Purple cross"),
+            Self::Dot => tr!("Dot"),
+            Self::Modern => tr!("Modern arrow"),
+            Self::Dark => tr!("Dark arrow"),
+            Self::Neon => tr!("Neon arrow"),
+            Self::Crosshair => tr!("Crosshair"),
+            Self::Ring => tr!("Ring"),
+            Self::Custom => tr!("Custom file or folder"),
         }
     }
 }
@@ -118,14 +119,14 @@ impl Choice for FontStyle {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Stock => "Default",
+            Self::Stock => tr!("Default"),
             Self::ComicNeue => "Comic Neue",
             Self::PressStart => "Press Start 2P",
             Self::Bangers => "Bangers",
             Self::Vt323 => "VT323",
             Self::PatrickHand => "Patrick Hand",
             Self::AtkinsonHyperlegible => "Atkinson Hyperlegible",
-            Self::Custom => "Custom file",
+            Self::Custom => tr!("Custom file"),
         }
     }
 }

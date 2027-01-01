@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::state::{AppState, Choice};
 use gtk::glib;
 use gtk::prelude::*;
@@ -247,23 +248,23 @@ pub fn parse_in_range(text: &str, range: &RangeInclusive<u32>) -> Result<u32, St
     let number: u32 = text
         .trim()
         .parse()
-        .map_err(|_| "enter a whole number".to_owned())?;
+        .map_err(|_| tr!("enter a whole number").to_owned())?;
     if range.contains(&number) {
         Ok(number)
     } else {
-        Err(format!(
-            "enter a number from {} to {}",
-            range.start(),
-            range.end()
+        Err(tr!(
+            "enter a number from {start} to {end}",
+            start = range.start(),
+            end = range.end()
         ))
     }
 }
 
 pub fn toggle(state: &AppState, label: &str, property: &'static str) -> Row {
     let value = if state.property::<bool>(property) {
-        "on"
+        tr!("on")
     } else {
-        "off"
+        tr!("off")
     };
     Row::adjustable(label, value, move |state, _| {
         state.set_property(property, !state.property::<bool>(property));
@@ -289,7 +290,7 @@ pub fn pick(
     property: &'static str,
     options_property: &'static str,
 ) -> Row {
-    let value = state.property::<String>(property).to_lowercase();
+    let value = crate::i18n::built_in(&state.property::<String>(property)).to_lowercase();
     Row::adjustable(label, value, move |state, direction| {
         let options = state.property::<Vec<String>>(options_property);
         let current = state.property::<String>(property);
@@ -330,15 +331,15 @@ pub fn number(state: &AppState, label: &str, property: &'static str, count: Coun
 pub fn path(state: &AppState, label: &str, property: &'static str) -> Row {
     let current = state.property::<String>(property);
     let value = if current.is_empty() {
-        "none".to_owned()
+        tr!("none").to_owned()
     } else {
         current.clone()
     };
-    let prompt = format!("{label} (a path, empty to clear)");
+    let prompt = tr!("{label} (a path, empty to clear)", label = label);
     Row::editable(label, value, &prompt, current, move |state, _, text| {
         let text = text.trim();
         if !text.is_empty() && !std::path::Path::new(text).exists() {
-            return Err("that path doesn't exist".to_owned());
+            return Err(tr!("that path doesn't exist").to_owned());
         }
         state.set_property(property, text.to_owned());
         Ok(())

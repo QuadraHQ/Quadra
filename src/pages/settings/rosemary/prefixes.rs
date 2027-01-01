@@ -1,6 +1,7 @@
 use super::remove_button::remove_button;
 use crate::backend;
 use crate::components::confirm_dialog::confirm_destruction;
+use crate::i18n::tr;
 use crate::state::AppState;
 use crate::utils::path_for_display;
 use adw::prelude::*;
@@ -27,11 +28,11 @@ type PrefixRows = Rc<RefCell<Vec<PrefixRow>>>;
 
 pub fn prefix_groups(state: &AppState) -> [adw::PreferencesGroup; 2] {
     let list_group = adw::PreferencesGroup::builder()
-        .title("Prefixes")
-        .description(
+        .title(tr!("Prefixes"))
+        .description(tr!(
             "The Darwin filesystem Roblox runs in. Each one has its own Roblox sign-in, \
-             settings and files.",
-        )
+             settings and files."
+        ))
         .build();
     let rows = PrefixRows::default();
     state.follow_properties(
@@ -73,14 +74,14 @@ impl PrefixRow {
             .valign(gtk::Align::Center)
             .build();
         selector.set_group(first_selector);
-        let remove_button = remove_button(&format!("Delete the prefix {name}"));
+        let remove_button = remove_button(&tr!("Delete the prefix {name}", name = name));
         remove_button.set_visible(backend::prefix_can_be_removed(&name));
 
         let row = adw::ActionRow::builder()
             .use_markup(false)
             .activatable_widget(&selector)
             .build();
-        row.set_title(&name);
+        row.set_title(crate::i18n::built_in(&name));
         if let Some(location) = backend::prefix_location(&name) {
             row.set_subtitle(&path_for_display(&location));
         }
@@ -129,9 +130,9 @@ fn confirm_removal(button: &gtk::Button, state: &AppState, name: &str) {
     let name = name.to_owned();
     confirm_destruction(
         button,
-        &format!("Delete the prefix {name}?"),
-        "The Roblox sign-in, settings and files inside it are deleted.",
-        "Delete",
+        &tr!("Delete the prefix {name}?", name = name),
+        tr!("The Roblox sign-in, settings and files inside it are deleted."),
+        tr!("Delete"),
         glib::clone!(
             #[strong]
             state,
@@ -142,7 +143,7 @@ fn confirm_removal(button: &gtk::Button, state: &AppState, name: &str) {
 
 fn create_prefix_row(state: &AppState) -> adw::EntryRow {
     let row = adw::EntryRow::builder()
-        .title("Create a prefix")
+        .title(tr!("Create a prefix"))
         .show_apply_button(true)
         .build();
     row.connect_apply(glib::clone!(
@@ -181,9 +182,9 @@ impl PrefixAction {
 
     fn label(self) -> &'static str {
         match self {
-            Self::InstallDarwinBase => "Install",
-            Self::UpdateDarwinBase => "Update",
-            Self::RepairPrefix => "Repair",
+            Self::InstallDarwinBase => tr!("Install"),
+            Self::UpdateDarwinBase => tr!("Update"),
+            Self::RepairPrefix => tr!("Repair"),
         }
     }
 }
@@ -192,7 +193,9 @@ fn prefix_status_row(state: &AppState) -> adw::ActionRow {
     let status_icon = gtk::Image::new();
     let action_button = gtk::Button::builder().valign(gtk::Align::Center).build();
 
-    let row = adw::ActionRow::builder().title("Prefix status").build();
+    let row = adw::ActionRow::builder()
+        .title(tr!("Prefix status"))
+        .build();
     row.add_prefix(&status_icon);
     row.add_suffix(&action_button);
 
@@ -234,20 +237,20 @@ fn show_prefix_status(
 
     let (subtitle, icon_name, is_healthy) = match action {
         PrefixAction::InstallDarwinBase => (
-            "Darwin base not installed".to_owned(),
+            tr!("Darwin base not installed").to_owned(),
             "dialog-warning-symbolic",
             false,
         ),
         PrefixAction::UpdateDarwinBase => (
-            format!(
-                "Darwin base {} is available, it installs when you play",
-                state.newer_darwin_base()
+            tr!(
+                "Darwin base {newer_darwin_base} is available, it installs when you play",
+                newer_darwin_base = state.newer_darwin_base()
             ),
             "software-update-available-symbolic",
             true,
         ),
         PrefixAction::RepairPrefix => (
-            "Darwin base installed".to_owned(),
+            tr!("Darwin base installed").to_owned(),
             "object-select-symbolic",
             true,
         ),

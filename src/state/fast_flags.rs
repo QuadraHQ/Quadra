@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -66,7 +67,7 @@ impl FastFlags {
         let Value::Object(imported) =
             serde_json::from_str(json).map_err(|error| error.to_string())?
         else {
-            return Err("The text isn't a JSON object of flags.".to_owned());
+            return Err(tr!("The text isn't a JSON object of flags.").to_owned());
         };
 
         let mut count = 0;

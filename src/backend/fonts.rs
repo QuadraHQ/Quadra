@@ -1,5 +1,6 @@
 //! Fonts imported for Quadra's own interface (not the game's fonts).
 
+use crate::i18n::tr;
 use crate::state::AppState;
 use anyhow::{Context, anyhow};
 use gtk::glib;
@@ -42,9 +43,9 @@ pub fn load(state: &AppState) {
 
 pub fn import(state: &AppState, file: &Path) -> anyhow::Result<()> {
     let family = family_in(file)?;
-    let file_name = file.file_name().context("The font file has no name")?;
-    fs::create_dir_all(folder()).context("Couldn't make Quadra's fonts folder")?;
-    fs::copy(file, folder().join(file_name)).context("Couldn't copy the font")?;
+    let file_name = file.file_name().context(tr!("The font file has no name"))?;
+    fs::create_dir_all(folder()).context(tr!("Couldn't make Quadra's fonts folder"))?;
+    fs::copy(file, folder().join(file_name)).context(tr!("Couldn't copy the font"))?;
     load(state);
     state.set_ui_font(family);
     Ok(())
@@ -60,10 +61,17 @@ pub fn remove(state: &AppState, family: &str) -> anyhow::Result<()> {
             .collect()
     });
     if files.is_empty() {
-        return Err(anyhow!("Couldn't find the file for the font {family}"));
+        return Err(anyhow!(
+            "{}",
+            tr!(
+                "Couldn't find the file for the font {family}",
+                family = family
+            )
+        ));
     }
     for file in files {
-        fs::remove_file(&file).with_context(|| format!("Couldn't remove {}", file.display()))?;
+        fs::remove_file(&file)
+            .with_context(|| tr!("Couldn't remove {file}", file = file.display()))?;
     }
     if state.ui_font() == family {
         state.set_ui_font("");
@@ -98,19 +106,21 @@ fn register(font_map: &pango::FontMap, file: &Path) -> anyhow::Result<String> {
     let family = family_in(file)?;
     font_map
         .add_font_file(file)
-        .with_context(|| format!("Pango couldn't load {}", file.display()))?;
+        .with_context(|| tr!("Pango couldn't load {file}", file = file.display()))?;
     Ok(family)
 }
 
 fn family_in(file: &Path) -> anyhow::Result<String> {
     let size = fs::metadata(file)
-        .with_context(|| format!("Couldn't read {}", file.display()))?
+        .with_context(|| tr!("Couldn't read {file}", file = file.display()))?
         .len();
     if size > LARGEST_FONT_FILE {
-        return Err(anyhow!("The font file is too big"));
+        return Err(anyhow!("{}", tr!("The font file is too big")));
     }
-    let bytes = fs::read(file).with_context(|| format!("Couldn't read {}", file.display()))?;
-    let face = ttf_parser::Face::parse(&bytes, 0).context("It isn't a font Quadra can read")?;
+    let bytes =
+        fs::read(file).with_context(|| tr!("Couldn't read {file}", file = file.display()))?;
+    let face =
+        ttf_parser::Face::parse(&bytes, 0).context(tr!("It isn't a font Quadra can read"))?;
     let names = face.names();
     let named = |wanted: u16| {
         names
@@ -121,5 +131,5 @@ fn family_in(file: &Path) -> anyhow::Result<String> {
     named(TYPOGRAPHIC_FAMILY_NAME)
         .or_else(|| named(FAMILY_NAME))
         .filter(|family| !family.trim().is_empty())
-        .ok_or_else(|| anyhow!("The font has no family name"))
+        .ok_or_else(|| anyhow!("{}", tr!("The font has no family name")))
 }

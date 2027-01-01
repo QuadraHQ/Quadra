@@ -1,4 +1,5 @@
 use super::Choice;
+use crate::i18n::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -17,7 +18,7 @@ impl Choice for Renderer {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Metal => "Metal (via Vulkan)",
+            Self::Metal => tr!("Metal (via Vulkan)"),
             Self::OpenGl => "OpenGL",
         }
     }
@@ -46,11 +47,11 @@ impl Choice for PresentationMode {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Default => "Default",
-            Self::Immediate => "Immediate (no V-Sync)",
-            Self::Fifo => "FIFO (V-Sync)",
-            Self::FifoRelaxed => "FIFO relaxed (adaptive V-Sync)",
-            Self::Mailbox => "Mailbox",
+            Self::Default => tr!("Default"),
+            Self::Immediate => tr!("Immediate (no V-Sync)"),
+            Self::Fifo => tr!("FIFO (V-Sync)"),
+            Self::FifoRelaxed => tr!("FIFO relaxed (adaptive V-Sync)"),
+            Self::Mailbox => tr!("Mailbox"),
         }
     }
 }
@@ -76,10 +77,10 @@ impl Choice for SwapInterval {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Default => "Default",
-            Self::Immediate => "Immediate (no V-Sync)",
+            Self::Default => tr!("Default"),
+            Self::Immediate => tr!("Immediate (no V-Sync)"),
             Self::VSync => "V-Sync",
-            Self::AdaptiveVSync => "Adaptive V-Sync",
+            Self::AdaptiveVSync => tr!("Adaptive V-Sync"),
         }
     }
 }
@@ -98,8 +99,8 @@ impl Choice for TitleBar {
 
     fn label(self) -> &'static str {
         match self {
-            Self::MacStyle => "Mac-style",
-            Self::System => "System",
+            Self::MacStyle => tr!("Mac-style"),
+            Self::System => tr!("System"),
         }
     }
 }
@@ -119,7 +120,7 @@ impl Choice for CommandKey {
 
     fn label(self) -> &'static str {
         match self {
-            Self::Super => "Super",
+            Self::Super => tr!("Super"),
             Self::Ctrl => "Ctrl",
             Self::Alt => "Alt",
         }

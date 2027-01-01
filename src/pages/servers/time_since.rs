@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const MINUTE: i64 = 60;
@@ -13,13 +14,13 @@ pub fn time_since(timestamp: i64) -> String {
     let seconds = (now - timestamp).max(0);
 
     if seconds < HOUR {
-        format!("{} min ago", (seconds / MINUTE).max(1))
+        tr!("{max} min ago", max = (seconds / MINUTE).max(1))
     } else if seconds < DAY {
-        format!("{} h ago", seconds / HOUR)
+        tr!("{hours} h ago", hours = seconds / HOUR)
     } else {
         match seconds / DAY {
-            1 => "1 day ago".to_owned(),
-            days => format!("{days} days ago"),
+            1 => tr!("1 day ago").to_owned(),
+            days => tr!("{days} days ago", days = days),
         }
     }
 }

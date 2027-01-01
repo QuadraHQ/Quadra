@@ -1,6 +1,7 @@
 use super::background::Progress;
 use super::download::remove_directory_if_present;
 use super::{paths, web_window};
+use crate::i18n::{tr, tr_noop};
 use crate::state::{QUADRA_PREFIX, ROSEMARY_DEFAULT_PREFIX};
 use anyhow::{Context, bail, ensure};
 use std::fs;
@@ -10,7 +11,7 @@ use std::process::Command;
 const STATE_FILE: &str = ".rosemary/state.yaml";
 const DARWIN_BASE_ENTRY: &str = "base:";
 const PINNED_RELEASE_ENTRY: &str = "pinned:";
-const PINNED_RELEASE_IS_NEWER: &str = "`rosemary prefix update` installs it";
+const PINNED_RELEASE_IS_NEWER: &str = tr_noop!("`rosemary prefix update` installs it");
 const LINES_OF_ERROR_OUTPUT_TO_SHOW: usize = 10;
 const ROOT_INSIDE_PREFIX: &str = "root";
 const HOST_ROOT_SEEN_FROM_MACOS: &str = "/Volumes/Host";
@@ -63,24 +64,31 @@ pub fn new_name(typed: &str, available_prefixes: &[String]) -> anyhow::Result<St
     let name = typed.trim();
     check_name(name)?;
     if let Some(taken) = available_prefixes.iter().find(|taken| is_same(taken, name)) {
-        bail!("There's already a prefix called {taken}.");
+        bail!(
+            "{}",
+            tr!("There's already a prefix called {taken}.", taken = taken)
+        );
     }
     Ok(name.to_owned())
 }
 
 fn check_name(name: &str) -> anyhow::Result<()> {
-    ensure!(!name.is_empty(), "A prefix needs a name.");
+    ensure!(!name.is_empty(), tr!("A prefix needs a name."));
     ensure!(
         name.chars().count() <= LONGEST_NAME,
-        "A prefix name can have at most {LONGEST_NAME} characters."
+        "{}",
+        tr!(
+            "A prefix name can have at most {max} characters.",
+            max = LONGEST_NAME
+        )
     );
     ensure!(
         !name.contains(|character: char| character == '/' || character.is_control()),
-        "A prefix name can't contain slashes or control characters."
+        tr!("A prefix name can't contain slashes or control characters.")
     );
     ensure!(
         !name.starts_with('.'),
-        "A prefix name can't start with a dot."
+        tr!("A prefix name can't start with a dot.")
     );
     Ok(())
 }
@@ -136,7 +144,10 @@ pub fn update_darwin_base_if_outdated(
     let Some(newer_release) = newer_darwin_base(rosemary, prefix_directory)? else {
         return Ok(());
     };
-    progress.step(format!("Updating the Darwin base to {newer_release}"));
+    progress.step(tr!(
+        "Updating the Darwin base to {newer_release}",
+        newer_release = newer_release
+    ));
     update_darwin_base(rosemary, prefix_directory)
 }
 
@@ -148,12 +159,15 @@ pub fn newer_darwin_base(
         .args(["prefix", "info"])
         .arg(prefix_directory)
         .output()
-        .with_context(|| format!("Couldn't start {}", rosemary.display()))?;
+        .with_context(|| tr!("Couldn't start {rosemary}", rosemary = rosemary.display()))?;
     if !output.status.success() {
         bail!(
-            "`rosemary prefix info` failed ({}):\n{}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr).trim()
+            "{}",
+            tr!(
+                "`rosemary prefix info` failed ({status}):\n{trim}",
+                status = output.status,
+                trim = String::from_utf8_lossy(&output.stderr).trim()
+            )
         );
     }
     Ok(newer_release_in(&String::from_utf8_lossy(&output.stdout)))
@@ -196,7 +210,7 @@ fn run_prefix_command(
         .arg(prefix_directory)
         .env("ROSEMARY_PREFIX_SETUP", "download")
         .output()
-        .with_context(|| format!("Couldn't start {}", rosemary.display()))?;
+        .with_context(|| tr!("Couldn't start {rosemary}", rosemary = rosemary.display()))?;
 
     if !output.status.success() {
         let error_output = String::from_utf8_lossy(&output.stderr);
@@ -209,9 +223,13 @@ fn run_prefix_command(
             .rev()
             .collect();
         bail!(
-            "`rosemary prefix {action}` failed ({}):\n{}",
-            output.status,
-            last_lines.join("\n")
+            "{}",
+            tr!(
+                "`rosemary prefix {action}` failed ({status}):\n{value}",
+                action = action,
+                status = output.status,
+                value = last_lines.join("\n")
+            )
         );
     }
 

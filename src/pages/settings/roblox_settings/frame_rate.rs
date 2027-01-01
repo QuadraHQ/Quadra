@@ -1,5 +1,6 @@
 use super::choices::FRAME_RATES;
 use super::rows::{PROPERTIES_THAT_DECIDE_ROWS, change, saved_number};
+use crate::i18n::{tr, tr_noop};
 use crate::state::{AppState, RobloxSetting, SettingValue};
 use adw::prelude::*;
 use gtk::glib;
@@ -7,9 +8,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 const SETTING: RobloxSetting = RobloxSetting::integer("FramerateCap");
-const CUSTOM_LABEL: &str = "Custom";
-const CUSTOM_HINT: &str = "Press Enter to apply";
-const INVALID_HINT: &str = "Enter a whole number from 1 to 2147483647";
+const CUSTOM_LABEL: &str = tr_noop!("Custom");
+const CUSTOM_HINT: &str = tr_noop!("Press Enter to apply");
+const INVALID_HINT: &str = tr_noop!("Enter a whole number from 1 to 2147483647");
 const INVALID_STYLE: &str = "error";
 
 #[derive(Clone, glib::Downgrade)]
@@ -37,11 +38,11 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
     let labels: Vec<&str> = FRAME_RATES
         .iter()
         .map(|&(_, label)| label)
-        .chain([CUSTOM_LABEL])
+        .chain([crate::i18n::translate(CUSTOM_LABEL)])
         .collect();
     let preset_row = adw::ComboRow::builder()
-        .title("Frame rate limit")
-        .subtitle("Frames per second")
+        .title(tr!("Frame rate limit"))
+        .subtitle(tr!("Frames per second"))
         .model(&gtk::StringList::new(&labels))
         .build();
 
@@ -53,8 +54,8 @@ pub fn frame_rate_rows(state: &AppState) -> (adw::ComboRow, adw::ActionRow) {
         .valign(gtk::Align::Center)
         .build();
     let custom_row = adw::ActionRow::builder()
-        .title("Custom frame rate limit")
-        .subtitle(CUSTOM_HINT)
+        .title(tr!("Custom frame rate limit"))
+        .subtitle(crate::i18n::translate(CUSTOM_HINT))
         .activatable_widget(&entry)
         .build();
     custom_row.add_suffix(&entry);
@@ -207,10 +208,14 @@ fn custom_text(saved: Option<i64>) -> String {
 fn show_validity(widgets: &Widgets, is_valid: bool) {
     if is_valid {
         widgets.entry.remove_css_class(INVALID_STYLE);
-        widgets.custom_row.set_subtitle(CUSTOM_HINT);
+        widgets
+            .custom_row
+            .set_subtitle(crate::i18n::translate(CUSTOM_HINT));
     } else {
         widgets.entry.add_css_class(INVALID_STYLE);
-        widgets.custom_row.set_subtitle(INVALID_HINT);
+        widgets
+            .custom_row
+            .set_subtitle(crate::i18n::translate(INVALID_HINT));
     }
 }
 

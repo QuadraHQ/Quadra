@@ -5,6 +5,7 @@
 //! bindings, so each widget's visibility is remembered when a search starts
 //! and put back when it ends.
 
+use crate::i18n::tr;
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::RefCell;
@@ -28,7 +29,7 @@ type Snapshot = Rc<RefCell<Option<Vec<Group>>>>;
 
 pub fn search_entry(stack: &adw::ViewStack) -> gtk::Box {
     let entry = gtk::SearchEntry::builder()
-        .placeholder_text("Search settings")
+        .placeholder_text(tr!("Search settings"))
         .margin_top(8)
         .margin_bottom(4)
         .margin_start(12)
@@ -120,7 +121,7 @@ fn search(stack: &adw::ViewStack, snapshot: &Snapshot, nothing_found: &gtk::Labe
             }
         }
         None => {
-            nothing_found.set_label(&format!("No settings match “{}”", query));
+            nothing_found.set_label(&tr!("No settings match “{query}”", query = query));
             nothing_found.set_visible(true);
         }
     }

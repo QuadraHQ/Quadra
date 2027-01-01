@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use anyhow::Context;
 use serde::de::DeserializeOwned;
 use std::sync::LazyLock;
@@ -43,7 +44,7 @@ pub fn get_text(url: &str) -> anyhow::Result<String> {
         .get(url)
         .call()
         .and_then(|mut response| response.body_mut().read_to_string())
-        .with_context(|| format!("Couldn't get {url}"))
+        .with_context(|| tr!("Couldn't get {url}", url = url))
 }
 
 pub fn get_json<T: DeserializeOwned>(url: &str) -> anyhow::Result<T> {
@@ -51,5 +52,5 @@ pub fn get_json<T: DeserializeOwned>(url: &str) -> anyhow::Result<T> {
         .get(url)
         .call()
         .and_then(|mut response| response.body_mut().read_json())
-        .with_context(|| format!("Couldn't get {url}"))
+        .with_context(|| tr!("Couldn't get {url}", url = url))
 }

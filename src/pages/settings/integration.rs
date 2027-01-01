@@ -1,23 +1,24 @@
 use crate::backend::{self, Handler, Shortcut};
+use crate::i18n::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
 
 pub fn integration_section(state: &AppState) -> gtk::Box {
     let group = adw::PreferencesGroup::builder()
-        .title("App menu")
-        .description(
+        .title(tr!("App menu"))
+        .description(tr!(
             "Adds entries to your app menu. The Roblox and Roblox Studio entries start them \
-             straight away, showing only their progress while they open.",
-        )
+             straight away, showing only their progress while they open."
+        ))
         .build();
     for shortcut in Shortcut::ALL {
         group.add(&shortcut_row(state, shortcut));
     }
 
     let handlers_group = adw::PreferencesGroup::builder()
-        .title("Links and files")
-        .description("Makes Quadra the app your system uses for these.")
+        .title(tr!("Links and files"))
+        .description(tr!("Makes Quadra the app your system uses for these."))
         .build();
     for handler in Handler::ALL {
         handlers_group.add(&handler_row(state, handler));
@@ -81,10 +82,10 @@ fn shortcut_row(state: &AppState, shortcut: Shortcut) -> adw::ActionRow {
 
 fn show_whether_added(button: &gtk::Button, shortcut: Shortcut) {
     if backend::has_shortcut(shortcut) {
-        button.set_label("Remove");
+        button.set_label(tr!("Remove"));
         button.remove_css_class("suggested-action");
     } else {
-        button.set_label("Add");
+        button.set_label(tr!("Add"));
         button.add_css_class("suggested-action");
     }
 }

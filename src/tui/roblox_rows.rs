@@ -1,5 +1,6 @@
 use super::rows::{Row, cycled_index};
 use crate::backend;
+use crate::i18n::tr;
 use crate::pages::settings::roblox_settings::choices::{
     CAMERA_MOVEMENT_MODES, CONTROL_MODES, CUSTOM_CAMERA_MODES, FRAME_RATES, MOVEMENT_MODES,
     OPTIMIZATION_MODES, PEOPLE_PAGE_LAYOUTS, SAVED_QUALITY_LEVELS, TEXT_SIZES, VR_COMFORT_PRESETS,
@@ -94,12 +95,12 @@ impl Range {
         let number: f64 = text
             .trim()
             .parse()
-            .map_err(|_| "enter a number".to_owned())?;
+            .map_err(|_| tr!("enter a number").to_owned())?;
         if number < self.lowest || number > self.highest {
-            return Err(format!(
-                "enter a number from {} to {}",
-                self.text(self.lowest),
-                self.text(self.highest)
+            return Err(tr!(
+                "enter a number from {text} to {text2}",
+                text = self.text(self.lowest),
+                text2 = self.text(self.highest)
             ));
         }
         Ok(self.rounded(number))
@@ -119,8 +120,8 @@ fn label_of(choices: Choices, value: i64) -> String {
         .iter()
         .find(|&&(choice, _)| choice == value)
         .map_or_else(
-            || format!("{UNLISTED_LABEL} ({value})"),
-            |&(_, label)| label.to_lowercase(),
+            || format!("{} ({value})", crate::i18n::translate(UNLISTED_LABEL)),
+            |&(_, label)| crate::i18n::translate(label).to_lowercase(),
         )
 }
 
@@ -150,9 +151,9 @@ fn toggle(state: &AppState, name: &'static str, title: &str) -> Row {
     let setting = RobloxSetting::toggle(name);
     let saved = state.roblox_settings().get(setting);
     let value = match saved {
-        Some(SettingValue::Toggle(true)) => "on",
-        Some(SettingValue::Toggle(false)) => "off",
-        _ => "unavailable",
+        Some(SettingValue::Toggle(true)) => tr!("on"),
+        Some(SettingValue::Toggle(false)) => tr!("off"),
+        _ => tr!("unavailable"),
     };
     Row::adjustable(title, value, move |state, _| {
         if let Some(SettingValue::Toggle(active)) = state.roblox_settings().get(setting) {
@@ -169,7 +170,7 @@ fn token(state: &AppState, name: &'static str, title: &str, choices: Choices) ->
 fn choice(state: &AppState, setting: RobloxSetting, title: &str, choices: Choices) -> Row {
     let saved = saved_number(state, setting);
     let value = saved.map_or_else(
-        || "unavailable".to_owned(),
+        || tr!("unavailable").to_owned(),
         |saved| label_of(choices, saved),
     );
     Row::adjustable(title, value, move |state, direction| {
@@ -189,7 +190,7 @@ fn number(state: &AppState, setting: RobloxSetting, title: &str, range: Range) -
         .roblox_settings()
         .get(setting)
         .and_then(|value| range.shown(value));
-    let value = shown.map_or_else(|| "unavailable".to_owned(), |shown| range.text(shown));
+    let value = shown.map_or_else(|| tr!("unavailable").to_owned(), |shown| range.text(shown));
     let initial = value.clone();
     Row::adjustable(title, value, move |state, direction| {
         let shown = state
@@ -215,14 +216,14 @@ fn number(state: &AppState, setting: RobloxSetting, title: &str, range: Range) -
 fn frame_rate(state: &AppState) -> Row {
     let saved = saved_number(state, FRAME_RATE);
     let value = saved.map_or_else(
-        || "unavailable".to_owned(),
+        || tr!("unavailable").to_owned(),
         |saved| label_of(FRAME_RATES, saved),
     );
     let initial = saved
         .filter(|saved| *saved > 0)
         .map(|saved| saved.to_string())
         .unwrap_or_default();
-    Row::adjustable("frame rate limit", value, |state, direction| {
+    Row::adjustable(tr!("frame rate limit"), value, |state, direction| {
         let Some(saved) = saved_number(state, FRAME_RATE) else {
             return;
         };
@@ -232,220 +233,247 @@ fn frame_rate(state: &AppState) -> Row {
         change(state, FRAME_RATE, SettingValue::Integer(next));
     })
     .with_edit(
-        "frame rate limit (frames per second)",
+        tr!("frame rate limit (frames per second)"),
         initial,
         |state, _, text| {
             let frame_rate = parse_frame_rate(text)
-                .ok_or_else(|| "enter a whole number from 1 to 2147483647".to_owned())?;
+                .ok_or_else(|| tr!("enter a whole number from 1 to 2147483647").to_owned())?;
             change(state, FRAME_RATE, SettingValue::Integer(frame_rate));
             Ok(())
         },
     )
-    .hint("left and right pick a preset, enter types any rate")
+    .hint(tr!("left and right pick a preset, enter types any rate"))
     .disabled_when(saved.is_none() || state.running())
 }
 
 pub fn rows(state: &AppState) -> Vec<Row> {
     let (status, found) = match state.roblox_settings() {
         RobloxSettings::NotCreated => (
-            "roblox has not saved any settings in this prefix yet. play once, then come back."
+            tr!("roblox has not saved any settings in this prefix yet. play once, then come back.")
                 .to_owned(),
             false,
         ),
         RobloxSettings::Unreadable(reason) => (
-            format!("could not read roblox's settings file: {reason}"),
+            tr!(
+                "could not read roblox's settings file: {reason}",
+                reason = reason
+            ),
             false,
         ),
         RobloxSettings::Found(_) if state.running() => (
-            "close roblox to change these, it overwrites its settings while it runs.".to_owned(),
+            tr!("close roblox to change these, it overwrites its settings while it runs.")
+                .to_owned(),
             true,
         ),
         RobloxSettings::Found(_) => (
-            "the settings roblox keeps in its globalbasicsettings file".to_owned(),
+            tr!("the settings roblox keeps in its globalbasicsettings file").to_owned(),
             true,
         ),
     };
-    let mut rows = vec![Row::header("roblox settings"), Row::info("status", status)];
+    let mut rows = vec![
+        Row::header(tr!("roblox settings")),
+        Row::info(tr!("status"), status),
+    ];
     if !found {
         return rows;
     }
 
-    rows.push(Row::header("graphics and display"));
+    rows.push(Row::header(tr!("graphics and display")));
     rows.push(frame_rate(state));
     rows.push(token(
         state,
         "SavedQualityLevel",
-        "graphics quality",
+        tr!("graphics quality"),
         SAVED_QUALITY_LEVELS,
     ));
     rows.push(token(
         state,
         "GraphicsOptimizationMode",
-        "manual quality preference",
+        tr!("manual quality preference"),
         OPTIMIZATION_MODES,
     ));
     rows.push(number(
         state,
         RobloxSetting::integer("GraphicsQualityLevel"),
-        "current quality level",
+        tr!("current quality level"),
         ENGINE_QUALITY,
     ));
-    rows.push(toggle(state, "Fullscreen", "fullscreen"));
+    rows.push(toggle(state, tr!("Fullscreen"), tr!("fullscreen")));
     rows.push(toggle(
         state,
         "PerformanceStatsVisible",
-        "show performance stats",
+        tr!("show performance stats"),
     ));
 
-    rows.push(Row::header("audio"));
+    rows.push(Row::header(tr!("audio")));
     for (name, title, range) in [
-        ("MasterVolume", "volume (%)", FRACTION_VOLUME),
+        ("MasterVolume", tr!("volume (%)"), FRACTION_VOLUME),
         (
             "VoiceChatVolume",
-            "voice chat volume (%)",
+            tr!("voice chat volume (%)"),
             VOICE_CHAT_VOLUME,
         ),
         (
             "PartyVoiceVolume",
-            "party voice volume (%)",
+            tr!("party voice volume (%)"),
             FRACTION_VOLUME,
         ),
     ] {
         rows.push(number(state, RobloxSetting::decimal(name), title, range));
     }
 
-    rows.push(Row::header("camera and movement"));
+    rows.push(Row::header(tr!("camera and movement")));
     rows.push(token(
         state,
         "ComputerCameraMovementMode",
-        "camera mode",
+        tr!("camera mode"),
         CAMERA_MOVEMENT_MODES,
     ));
     rows.push(token(
         state,
         "CameraMode",
-        "custom camera mode",
+        tr!("custom camera mode"),
         CUSTOM_CAMERA_MODES,
     ));
     rows.push(token(
         state,
         "ComputerMovementMode",
-        "movement mode",
+        tr!("movement mode"),
         MOVEMENT_MODES,
     ));
-    rows.push(token(state, "ControlMode", "control mode", CONTROL_MODES));
-    rows.push(toggle(state, "CameraYInverted", "invert vertical camera"));
+    rows.push(token(
+        state,
+        "ControlMode",
+        tr!("control mode"),
+        CONTROL_MODES,
+    ));
+    rows.push(toggle(
+        state,
+        "CameraYInverted",
+        tr!("invert vertical camera"),
+    ));
     for (setting, title) in [
         (
             RobloxSetting::decimal("MouseSensitivity"),
-            "camera sensitivity",
+            tr!("camera sensitivity"),
         ),
         (
             RobloxSetting::vector_x("MouseSensitivityFirstPerson"),
-            "first person sensitivity (x)",
+            tr!("first person sensitivity (x)"),
         ),
         (
             RobloxSetting::vector_y("MouseSensitivityFirstPerson"),
-            "first person sensitivity (y)",
+            tr!("first person sensitivity (y)"),
         ),
         (
             RobloxSetting::vector_x("MouseSensitivityThirdPerson"),
-            "third person sensitivity (x)",
+            tr!("third person sensitivity (x)"),
         ),
         (
             RobloxSetting::vector_y("MouseSensitivityThirdPerson"),
-            "third person sensitivity (y)",
+            tr!("third person sensitivity (y)"),
         ),
     ] {
         rows.push(number(state, setting, title, MOUSE_SENSITIVITY));
     }
 
-    rows.push(Row::header("gamepad"));
+    rows.push(Row::header(tr!("gamepad")));
     rows.push(number(
         state,
         RobloxSetting::decimal("GamepadCameraSensitivity"),
-        "gamepad camera sensitivity",
+        tr!("gamepad camera sensitivity"),
         GAMEPAD_SENSITIVITY,
     ));
     rows.push(number(
         state,
         RobloxSetting::decimal("HapticStrength"),
-        "vibration strength (%)",
+        tr!("vibration strength (%)"),
         FRACTION_VOLUME,
     ));
 
-    rows.push(Row::header("interface and chat"));
+    rows.push(Row::header(tr!("interface and chat")));
     for (name, title) in [
-        ("ChatVisible", "show chat"),
-        ("PlayerListVisible", "show the player list"),
-        ("PlayerNamesEnabled", "show player names"),
-        ("BadgeVisible", "show badge notifications"),
+        ("ChatVisible", tr!("show chat")),
+        ("PlayerListVisible", tr!("show the player list")),
+        ("PlayerNamesEnabled", tr!("show player names")),
+        ("BadgeVisible", tr!("show badge notifications")),
     ] {
         rows.push(toggle(state, name, title));
     }
     rows.push(token(
         state,
         "PeoplePageLayout",
-        "people page layout",
+        tr!("people page layout"),
         PEOPLE_PAGE_LAYOUTS,
     ));
     for (name, title) in [
-        ("ChatTranslationEnabled", "chat translation"),
-        ("ChatTranslationToggleEnabled", "chat translation toggle"),
-        ("UiNavigationKeyBindEnabled", "ui navigation key"),
-        ("AllTutorialsDisabled", "disable all tutorials"),
+        ("ChatTranslationEnabled", tr!("chat translation")),
+        (
+            "ChatTranslationToggleEnabled",
+            tr!("chat translation toggle"),
+        ),
+        ("UiNavigationKeyBindEnabled", tr!("ui navigation key")),
+        ("AllTutorialsDisabled", tr!("disable all tutorials")),
     ] {
         rows.push(toggle(state, name, title));
     }
 
-    rows.push(Row::header("accessibility"));
-    rows.push(token(state, "PreferredTextSize", "text size", TEXT_SIZES));
+    rows.push(Row::header(tr!("accessibility")));
+    rows.push(token(
+        state,
+        "PreferredTextSize",
+        tr!("text size"),
+        TEXT_SIZES,
+    ));
     rows.push(number(
         state,
         RobloxSetting::decimal("PreferredTransparency"),
-        "background transparency (%)",
+        tr!("background transparency (%)"),
         FRACTION_VOLUME,
     ));
-    rows.push(toggle(state, "ReducedMotion", "reduce motion"));
-    rows.push(toggle(state, "ReadAloud", "read aloud"));
+    rows.push(toggle(state, "ReducedMotion", tr!("reduce motion")));
+    rows.push(toggle(state, "ReadAloud", tr!("read aloud")));
 
-    rows.push(Row::header("vr comfort"));
+    rows.push(Row::header(tr!("vr comfort")));
     rows.push(token(
         state,
         "VRComfortSetting",
-        "comfort preset",
+        tr!("comfort preset"),
         VR_COMFORT_PRESETS,
     ));
     for (name, title) in [
-        ("VignetteEnabled", "vignette"),
-        ("VRSmoothRotationEnabled", "smooth rotation"),
+        ("VignetteEnabled", tr!("vignette")),
+        ("VRSmoothRotationEnabled", tr!("smooth rotation")),
         (
             "VRThirdPersonFollowCamEnabled",
-            "third person follow camera",
+            tr!("third person follow camera"),
         ),
-        ("VignetteEnabledCustomOption", "custom preset: vignette"),
+        (
+            "VignetteEnabledCustomOption",
+            tr!("custom preset: vignette"),
+        ),
         (
             "VRSmoothRotationEnabledCustomOption",
-            "custom preset: smooth rotation",
+            tr!("custom preset: smooth rotation"),
         ),
         (
             "VRThirdPersonFollowCamEnabledCustomOption",
-            "custom preset: third person follow camera",
+            tr!("custom preset: third person follow camera"),
         ),
     ] {
         rows.push(toggle(state, name, title));
     }
 
-    rows.push(Row::header("microprofiler"));
+    rows.push(Row::header(tr!("microprofiler")));
     rows.push(toggle(
         state,
         "OnScreenProfilerEnabled",
-        "on-screen profiler",
+        tr!("on-screen profiler"),
     ));
     rows.push(toggle(
         state,
         "MicroProfilerWebServerEnabled",
-        "profiler web server",
+        tr!("profiler web server"),
     ));
     rows
 }

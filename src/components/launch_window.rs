@@ -1,5 +1,6 @@
 use super::icon::app_icon;
 use super::roblox_status::{PROPERTIES_THAT_DECIDE_STATUS, status_text};
+use crate::i18n::tr;
 use crate::state::{AppState, Session};
 use adw::prelude::*;
 use gtk::glib;
@@ -25,7 +26,7 @@ fn has_measurable_progress(state: &AppState) -> bool {
 }
 
 fn starting_text(state: &AppState) -> String {
-    format!("Starting {}", state.current_client().name())
+    tr!("Starting {name}", name = state.current_client().name())
 }
 
 #[derive(Clone)]

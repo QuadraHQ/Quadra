@@ -1,4 +1,5 @@
 use super::{background::run_task, prefix};
+use crate::i18n::tr;
 use crate::state::AppState;
 use anyhow::bail;
 use std::fs;
@@ -22,18 +23,18 @@ pub fn clear(state: &AppState, when_finished: impl FnOnce(u64) + 'static) {
         return;
     }
     if state.running() {
-        state.report_error("Close Roblox before clearing its cache.");
+        state.report_error(tr!("Close Roblox before clearing its cache."));
         return;
     }
     let Some(prefix_directory) = prefix::directory_for(&state.prefix()) else {
-        state.report_error("Quadra can only clear the cache of its own prefix.");
+        state.report_error(tr!("Quadra can only clear the cache of its own prefix."));
         return;
     };
 
     run_task(
         state,
         move |progress| {
-            progress.step("Clearing the Roblox cache");
+            progress.step(tr!("Clearing the Roblox cache"));
             remove_cached(&prefix_directory)
         },
         move |_, freed| when_finished(freed),
@@ -51,7 +52,13 @@ fn remove_cached(prefix_directory: &Path) -> anyhow::Result<u64> {
         }
     }
     if !failures.is_empty() {
-        bail!("Couldn't clear the cache:\n{}", failures.join("\n"));
+        bail!(
+            "{}",
+            tr!(
+                "Couldn't clear the cache:\n{value}",
+                value = failures.join("\n")
+            )
+        );
     }
     Ok(freed)
 }

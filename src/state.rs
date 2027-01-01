@@ -14,6 +14,7 @@ mod server_history;
 mod session;
 mod tui;
 
+use crate::i18n::{tr, tr_noop};
 pub use choice::Choice;
 pub use client::Client;
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
@@ -49,9 +50,9 @@ use serde::{Deserialize, Serialize};
 pub const USE_MONITOR_REFRESH_RATE: u32 = 0;
 pub const QUADRA_RUNNER: &str = "Quadra";
 pub const QUADRA_PREFIX: &str = "Quadra";
-pub const ROSEMARY_DEFAULT_PREFIX: &str = "Rosemary default";
-pub const SAME_RUNNER_AS_PLAYER: &str = "Same as Player";
-pub const AUTOMATIC_GPU: &str = "Automatic";
+pub const ROSEMARY_DEFAULT_PREFIX: &str = tr_noop!("Rosemary default");
+pub const SAME_RUNNER_AS_PLAYER: &str = tr_noop!("Same as Player");
+pub const AUTOMATIC_GPU: &str = tr_noop!("Automatic");
 pub const TEXT_SIZES: std::ops::RangeInclusive<u32> = 80..=150;
 pub const TEXT_SIZE_STEP: u32 = 10;
 const DEFAULT_TEXT_SIZE: u32 = 100;
@@ -83,9 +84,9 @@ impl Choice for Theme {
     fn label(self) -> &'static str {
         match self {
             Self::Adwaita => "Adwaita",
-            Self::Grid => "Grid",
-            Self::Monochrome => "Monochrome",
-            Self::Imported => "Imported theme",
+            Self::Grid => tr!("Grid"),
+            Self::Monochrome => tr!("Monochrome"),
+            Self::Imported => tr!("Imported theme"),
         }
     }
 }
@@ -367,6 +368,14 @@ impl AppState {
             glib::idle_add_local_once(move || state.report_error(&problem));
         }
 
+        state
+    }
+
+    pub fn load_without_saving() -> Self {
+        let contents = fs::read_to_string(settings_path()).unwrap_or_default();
+        let (settings, _) = parse_settings(&contents);
+        let state: Self = glib::Object::new();
+        settings.apply_to(state.imp());
         state
     }
 
@@ -652,19 +661,20 @@ struct LoadedSettings {
 impl SettingsProblem {
     fn explanation(&self, kept_copy: Option<&Path>) -> String {
         let what_happened = match self {
-            Self::Unparsable => {
+            Self::Unparsable => tr!(
                 "Quadra couldn't read your settings file, so every setting is back to its default."
-                    .to_owned()
-            }
-            Self::InvalidValues(names) => format!(
-                "Some of your settings had values Quadra doesn't understand, so they're back to their defaults: {}.",
-                names.join(", ")
+            )
+            .to_owned(),
+            Self::InvalidValues(names) => tr!(
+                "Some of your settings had values Quadra doesn't understand, so they're back to their defaults: {value}.",
+                value = names.join(", ")
             ),
         };
         match kept_copy {
-            Some(copy) => format!(
-                "{what_happened} A copy of the old file is at {}.",
-                copy.display()
+            Some(copy) => tr!(
+                "{what_happened} A copy of the old file is at {copy}.",
+                what_happened = what_happened,
+                copy = copy.display()
             ),
             None => what_happened,
         }
@@ -712,9 +722,10 @@ fn read_saved_settings() -> LoadedSettings {
             return LoadedSettings {
                 settings: SavedSettings::default(),
                 file_existed: true,
-                problem: Some(format!(
-                    "Quadra couldn't open your settings file at {} ({error}), so it's using the default settings for now.",
-                    path.display()
+                problem: Some(tr!(
+                    "Quadra couldn't open your settings file at {path} ({error}), so it's using the default settings for now.",
+                    path = path.display(),
+                    error = error
                 )),
                 save_repaired_settings: false,
             };

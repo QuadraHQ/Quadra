@@ -1,6 +1,7 @@
 mod backend;
 mod command_line;
 mod components;
+mod i18n;
 mod pages;
 mod quadra;
 mod state;

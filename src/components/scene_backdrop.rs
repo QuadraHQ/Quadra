@@ -8,6 +8,7 @@
 //! is on screen.
 
 use crate::backend::{animations, themes};
+use crate::i18n::tr;
 use crate::state::{AppState, DEFAULT_THEME_NAME, Theme};
 use glow::HasContext;
 use gtk::prelude::*;
@@ -204,8 +205,12 @@ fn compile(area: &gtk::GLArea, gl: &mut Gl, wanted: &Wanted) -> Result<Program, 
     } else {
         DESKTOP_HEADER
     };
-    let body = animations::source(&wanted.name)
-        .ok_or_else(|| format!("there is no animation called \"{}\"", wanted.name))?;
+    let body = animations::source(&wanted.name).ok_or_else(|| {
+        tr!(
+            "there is no animation called \"{name}\"",
+            name = wanted.name
+        )
+    })?;
     let vertex = format!("{header}{VERTEX_BODY}");
     let fragment = format!("{header}{body}\n{FRAGMENT_FOOTER}");
 
@@ -228,7 +233,11 @@ fn compile(area: &gtk::GLArea, gl: &mut Gl, wanted: &Wanted) -> Result<Program, 
                     context.delete_shader(shader);
                 }
                 context.delete_program(program);
-                return Err(format!("the {label} shader didn't compile:\n{log}"));
+                return Err(tr!(
+                    "the {label} shader didn't compile:\n{log}",
+                    label = label,
+                    log = log
+                ));
             }
             context.attach_shader(program, shader);
             shaders.push(shader);
@@ -241,7 +250,7 @@ fn compile(area: &gtk::GLArea, gl: &mut Gl, wanted: &Wanted) -> Result<Program, 
         if !context.get_program_link_status(program) {
             let log = context.get_program_info_log(program);
             context.delete_program(program);
-            return Err(format!("the animation didn't link:\n{log}"));
+            return Err(tr!("the animation didn't link:\n{log}", log = log));
         }
         Ok(Program {
             resolution: context.get_uniform_location(program, "u_resolution"),

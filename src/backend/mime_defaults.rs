@@ -1,4 +1,5 @@
 use super::paths;
+use crate::i18n::tr;
 use anyhow::Context;
 use gtk::glib;
 use std::fs;
@@ -74,7 +75,7 @@ fn load() -> anyhow::Result<glib::KeyFile> {
         Ok(contents) => contents,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(defaults),
         Err(error) => {
-            return Err(error).with_context(|| format!("Couldn't read {}", path.display()));
+            return Err(error).with_context(|| tr!("Couldn't read {path}", path = path.display()));
         }
     };
     defaults
@@ -82,7 +83,7 @@ fn load() -> anyhow::Result<glib::KeyFile> {
             &contents,
             glib::KeyFileFlags::KEEP_COMMENTS | glib::KeyFileFlags::KEEP_TRANSLATIONS,
         )
-        .with_context(|| format!("Couldn't understand {}", path.display()))?;
+        .with_context(|| tr!("Couldn't understand {path}", path = path.display()))?;
     Ok(defaults)
 }
 
@@ -92,5 +93,5 @@ fn save(defaults: &glib::KeyFile) -> anyhow::Result<()> {
         fs::create_dir_all(directory)?;
     }
     fs::write(&path, defaults.to_data().as_str())
-        .with_context(|| format!("Couldn't save {}", path.display()))
+        .with_context(|| tr!("Couldn't save {path}", path = path.display()))
 }

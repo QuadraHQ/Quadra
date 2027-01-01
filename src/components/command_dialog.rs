@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use adw::prelude::*;
 
 const COPY_RESPONSE: &str = "copy";
@@ -10,21 +11,31 @@ pub fn show_command_dialog(
     body: &str,
     command: &str,
 ) {
+    show_code_dialog(parent, heading, body, command, tr!("Copy command"));
+}
+
+pub fn show_code_dialog(
+    parent: &impl IsA<gtk::Widget>,
+    heading: &str,
+    body: &str,
+    code: &str,
+    copy_label: &str,
+) {
     let dialog = adw::AlertDialog::builder()
         .heading(heading)
         .body(body)
         .prefer_wide_layout(true)
-        .extra_child(&code_block(command))
+        .extra_child(&code_block(code))
         .build();
-    dialog.add_response(CLOSE_RESPONSE, "Close");
-    dialog.add_response(COPY_RESPONSE, "Copy command");
+    dialog.add_response(CLOSE_RESPONSE, tr!("Close"));
+    dialog.add_response(COPY_RESPONSE, copy_label);
     dialog.set_response_appearance(COPY_RESPONSE, adw::ResponseAppearance::Suggested);
     dialog.set_default_response(Some(COPY_RESPONSE));
     dialog.set_close_response(CLOSE_RESPONSE);
 
-    let command = command.to_owned();
+    let code = code.to_owned();
     dialog.connect_response(Some(COPY_RESPONSE), move |dialog, _| {
-        dialog.clipboard().set_text(&command);
+        dialog.clipboard().set_text(&code);
     });
 
     dialog.present(Some(parent));

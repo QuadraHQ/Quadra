@@ -1,10 +1,11 @@
+use crate::i18n::{tr, tr_noop};
 use crate::state::{AppState, Region};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-const NO_PREFERENCE_LABEL: &str = "No preference";
+const NO_PREFERENCE_LABEL: &str = tr_noop!("No preference");
 
 struct RegionChoice {
     key: String,
@@ -20,7 +21,7 @@ struct ShownChoices {
 pub fn preferred_region_row(state: &AppState) -> adw::ComboRow {
     let options = gtk::StringList::new(&[]);
     let row = adw::ComboRow::builder()
-        .title("Preferred region")
+        .title(tr!("Preferred region"))
         .model(&options)
         .build();
     let shown = ShownChoices::default();
@@ -86,7 +87,7 @@ fn show_choices(
 fn region_choices(regions: &[Region], preferred_region: &str) -> Vec<RegionChoice> {
     let mut choices = vec![RegionChoice {
         key: String::new(),
-        label: NO_PREFERENCE_LABEL.to_owned(),
+        label: crate::i18n::translate(NO_PREFERENCE_LABEL).to_owned(),
     }];
     choices.extend(regions.iter().map(|region| RegionChoice {
         key: region.key(),
