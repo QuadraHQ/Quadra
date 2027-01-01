@@ -28,16 +28,7 @@ pub fn sign_out(state: &AppState) {
         return;
     }
 
-    let failed: Vec<String> = files_used_by_roblox(state)
-        .into_iter()
-        .flat_map(|file| [backup_by_tetra(&file), file])
-        .filter(|file| file.exists())
-        .filter_map(|file| {
-            fs::remove_file(&file)
-                .err()
-                .map(|error| format!("{}: {error}", file.display()))
-        })
-        .collect();
+    let failed = remove_sessions(files_used_by_roblox(state));
     if !failed.is_empty() {
         state.report_error(&tr!(
             "Couldn't sign out:\n{value}",
@@ -47,11 +38,25 @@ pub fn sign_out(state: &AppState) {
     refresh(state);
 }
 
+fn remove_sessions(files: Vec<PathBuf>) -> Vec<String> {
+    files
+        .into_iter()
+        .flat_map(|file| [backup_by_tetra(&file), file])
+        .filter(|file| file.exists())
+        .filter_map(|file| {
+            fs::remove_file(&file)
+                .err()
+                .map(|error| format!("{}: {error}", file.display()))
+        })
+        .collect()
+}
+
 pub fn file_used_by_tetra(state: &AppState) -> PathBuf {
-    shared_or_own_file(
-        files_in_selected_prefix(state),
-        paths::tetra_directory().join(OWN_COOKIE_FILE),
-    )
+    shared_or_own_file(files_in_selected_prefix(state), own_file_of_tetra())
+}
+
+fn own_file_of_tetra() -> PathBuf {
+    paths::tetra_directory().join(OWN_COOKIE_FILE)
 }
 
 fn shared_or_own_file(shared: Vec<PathBuf>, own: PathBuf) -> PathBuf {
@@ -64,10 +69,18 @@ fn shared_or_own_file(shared: Vec<PathBuf>, own: PathBuf) -> PathBuf {
 }
 
 fn files_used_by_roblox(state: &AppState) -> Vec<PathBuf> {
-    match state.runtime() {
-        Runtime::Rosemary => files_in_selected_prefix(state),
-        Runtime::Tetra => vec![file_used_by_tetra(state)],
+    files_used_with(
+        state.runtime(),
+        files_in_selected_prefix(state),
+        own_file_of_tetra(),
+    )
+}
+
+fn files_used_with(runtime: Runtime, mut shared: Vec<PathBuf>, own: PathBuf) -> Vec<PathBuf> {
+    if runtime == Runtime::Tetra {
+        shared.push(own);
     }
+    shared
 }
 
 fn files_in_selected_prefix(state: &AppState) -> Vec<PathBuf> {
@@ -161,6 +174,25 @@ mod tests {
         fs::write(&own, ".ROBLOSECURITY\tx").unwrap();
         assert_eq!(used(&[&empty]), own);
         assert_eq!(used(&[&signed_in]), signed_in);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn signing_out_of_tetra_leaves_no_session_it_could_use() {
+        let root = std::env::temp_dir().join(format!("quadra-sign-out-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let [first, second, own] = ["first", "second", "own"].map(|name| root.join(name));
+        for file in [&first, &second, &own, &backup_by_tetra(&second)] {
+            fs::write(file, ".ROBLOSECURITY\tx").unwrap();
+        }
+        let shared = vec![first, second];
+
+        let with_rosemary = files_used_with(Runtime::Rosemary, shared.clone(), own.clone());
+        assert_eq!(with_rosemary, shared);
+        let with_tetra = files_used_with(Runtime::Tetra, shared, own);
+        assert!(remove_sessions(with_tetra).is_empty());
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
         fs::remove_dir_all(&root).unwrap();
     }
 }
