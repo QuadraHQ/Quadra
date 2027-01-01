@@ -386,6 +386,7 @@ msgid "Updating the Darwin base to {newer_release}"
 msgstr ""
 
 #: src/backend/prefix.rs
+#: src/backend.rs
 msgid "Couldn't start {rosemary}"
 msgstr ""
 
@@ -871,6 +872,10 @@ msgid "Couldn't save the theme: {error}"
 msgstr ""
 
 #: src/backend.rs
+msgid "Roblox Studio isn't installed, or is too old to have an MCP server. Open it in Quadra to install or update it."
+msgstr ""
+
+#: src/backend.rs
 msgid "Couldn't open Tetra: {error}"
 msgstr ""
 
@@ -900,6 +905,10 @@ msgstr ""
 
 #: src/command_line.rs
 msgid "Start Roblox Studio without opening Quadra, following a link or opening a place file if given"
+msgstr ""
+
+#: src/command_line.rs
+msgid "Connect an MCP client to the open Roblox Studio over standard input and output"
 msgstr ""
 
 #: src/command_line.rs
@@ -949,16 +958,16 @@ msgid "Accent"
 msgstr ""
 
 #: src/components/command_dialog.rs
+#: src/pages/settings/mangohud.rs
+msgid "Copy command"
+msgstr ""
+
+#: src/components/command_dialog.rs
 #: src/components/custom_flags/transfer.rs
 #: src/components/error_dialog.rs
 #: src/components/window_buttons.rs
 #: src/pages/settings/mangohud.rs
 msgid "Close"
-msgstr ""
-
-#: src/components/command_dialog.rs
-#: src/pages/settings/mangohud.rs
-msgid "Copy command"
 msgstr ""
 
 #: src/components/confirm_dialog.rs
@@ -1047,6 +1056,7 @@ msgid "Save to file…"
 msgstr ""
 
 #: src/components/custom_flags/transfer.rs
+#: src/pages/settings/studio_mcp.rs
 msgid "Copy"
 msgstr ""
 
@@ -1799,6 +1809,8 @@ msgid "Only change them if you know what you're doing."
 msgstr ""
 
 #: src/pages/settings/butter_access.rs
+#: src/pages/settings/kernel_module_access.rs
+#: src/pages/settings/studio_mcp.rs
 msgid "Show how"
 msgstr ""
 
@@ -1826,6 +1838,11 @@ msgstr ""
 #: src/pages/settings/client_tabs.rs
 #: src/pages/settings/game_tabs.rs
 msgid "Mods"
+msgstr ""
+
+#: src/pages/settings/client_tabs.rs
+#: src/pages/settings/studio_mcp.rs
+msgid "MCP server"
 msgstr ""
 
 #: src/pages/settings/client_tabs.rs
@@ -2015,6 +2032,22 @@ msgstr ""
 
 #: src/pages/settings/interface.rs
 msgid "Couldn't open the terminal interface: {error}"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Run Roblox without emulation"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Rosemary's kernel module is loaded, but Quadra runs as a Flatpak and can only use it once you allow it."
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Let Quadra use Rosemary's kernel module"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Run this in a terminal to let Quadra and Roblox use your devices, including the kernel module, then restart Quadra:"
 msgstr ""
 
 #: src/pages/settings/mangohud.rs
@@ -2934,6 +2967,18 @@ msgstr ""
 
 #: src/pages/settings/session.rs
 msgid "Tells Roblox how much video memory you have. 0 detects it. Raise it if textures look blurry on an integrated GPU"
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "Lets AI tools such as Claude Code and Cursor work in your open Studio."
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "Connect an AI tool to Studio"
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "In Studio, open Assistant, choose Manage MCP Servers from its … menu and turn on Enable Studio as MCP server. Then add this to your AI tool's MCP configuration and restart it:"
 msgstr ""
 
 #: src/pages/settings/support.rs
@@ -4526,6 +4571,10 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "roblox studio"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "mcp server command"
 msgstr ""
 
 #: src/tui/sections.rs

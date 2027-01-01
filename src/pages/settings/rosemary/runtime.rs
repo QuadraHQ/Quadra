@@ -2,6 +2,7 @@ use crate::backend;
 use crate::components::bound_rows::{ChoiceAction, named_choice_row};
 use crate::i18n::tr;
 use crate::pages::settings::butter_access::butter_access_row;
+use crate::pages::settings::kernel_module_access::kernel_module_access_row;
 use crate::state::{AppState, QUADRA_RUNNER};
 use adw::prelude::*;
 use gtk::glib;
@@ -61,6 +62,9 @@ pub fn rosemary_runtime_group(state: &AppState) -> adw::PreferencesGroup {
     group.add(&studio_runner_row);
     if let Some(butter_access_row) = butter_access_row() {
         group.add(&butter_access_row);
+    }
+    if let Some(kernel_module_access_row) = kernel_module_access_row() {
+        group.add(&kernel_module_access_row);
     }
 
     group

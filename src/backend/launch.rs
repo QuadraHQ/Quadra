@@ -37,6 +37,7 @@ const GIO_MODULES_VARIABLE: &str = "GIO_EXTRA_MODULES";
 const MANGOHUD_VARIABLE: &str = "MANGOHUD";
 const TETRA_COOKIES_VARIABLE: &str = "TETRA_COOKIES_FILE";
 const LOWEST_TETRA_FRAME_RATE: u32 = 15;
+const PREFIX_SERVER_VARIABLE: &str = "ROSEMARY_SERVER";
 
 struct RunningRoblox {
     process_group: i32,
@@ -142,6 +143,16 @@ fn tetra_environment(state: &AppState) -> Vec<(String, String)> {
         environment.push((MANGOHUD_VARIABLE, "1".to_owned()));
     }
     with_users_variables(environment, &state.environment_variables())
+}
+
+pub fn studio_mcp_command(state: &AppState, rosemary: &Path) -> Command {
+    let mut command = Command::new(rosemary);
+    command
+        .arg(roblox::studio_mcp_server())
+        .env_remove(GIO_MODULES_VARIABLE)
+        .envs(rosemary_environment(state, Client::Studio))
+        .env(PREFIX_SERVER_VARIABLE, "off");
+    command
 }
 
 fn run(
@@ -705,6 +716,36 @@ mod tests {
         assert!(command.get_envs().any(|(name, value)| {
             name == "ROSEMARY_PREFIX" && value == Some("/prefix".as_ref())
         }));
+    }
+
+    #[test]
+    fn the_mcp_server_shares_studios_prefix_and_outlives_its_prefix_server() {
+        let state: AppState = gtk::glib::Object::new();
+        state.set_prefix("Testing");
+        state.set_studio_launch_wrapper("gamescope -f --");
+
+        let command = studio_mcp_command(&state, Path::new("/rosemary"));
+        let sent = |name: &str| {
+            command
+                .get_envs()
+                .find(|(sent_name, _)| *sent_name == name)
+                .and_then(|(_, value)| value)
+        };
+
+        assert_eq!(command.get_program(), "/rosemary");
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            [roblox::studio_mcp_server()]
+        );
+        assert_eq!(
+            sent("ROSEMARY_PREFIX"),
+            Some(
+                paths::named_prefixes_directory()
+                    .join("Testing")
+                    .as_os_str()
+            )
+        );
+        assert_eq!(sent("ROSEMARY_SERVER"), Some("off".as_ref()));
     }
 
     #[test]

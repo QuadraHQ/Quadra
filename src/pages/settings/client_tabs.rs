@@ -2,6 +2,7 @@ use super::advanced::{advanced_tab, tetra_advanced_tab};
 use super::game_tabs::{
     graphics_tab, in_game_tab, input_tab, mods_tab, tetra_graphics_tab, tetra_in_game_tab,
 };
+use super::studio_mcp::studio_mcp_tab;
 use super::tetra::tetra_tab;
 use crate::components::client_switch::client_switch;
 use crate::components::runtime_switch::settings_runtime_switch;
@@ -107,6 +108,14 @@ impl Section {
                 &mods_tab(state),
             ));
             tabs.push(self.in_game(&in_game_tab(state)));
+        }
+        if client == Client::Studio {
+            tabs.push(self.tab(
+                "mcp",
+                tr!("MCP server"),
+                "network-server-symbolic",
+                &studio_mcp_tab(state),
+            ));
         }
         tabs.push(self.advanced(&advanced_tab(state, client)));
         tabs

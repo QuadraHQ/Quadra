@@ -24,6 +24,7 @@ mod game_art;
 mod game_details;
 mod gpus;
 mod handlers;
+mod kernel_module_access;
 mod launch;
 mod launch_request;
 mod live_log;
@@ -44,6 +45,7 @@ mod runners;
 pub use runners::SYSTEM_RUNNER;
 mod server_history;
 mod server_location;
+mod studio_mcp;
 mod telemetry;
 mod tetra;
 pub mod themes;
@@ -65,6 +67,7 @@ pub use fast_flag_allowlist::is_ignored as flag_is_ignored;
 pub use gpus::refresh as list_gpus;
 pub use handlers::Handler;
 pub use handlers::is_enabled as handler_is_enabled;
+pub use kernel_module_access::missing as missing_kernel_module_access;
 pub use launch::launch_wrapper_problem;
 pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mangohud::is_installed as mangohud_is_installed;
@@ -77,6 +80,10 @@ pub use quadra_rosemary::{
 };
 pub use roblox_settings::{change as change_roblox_setting, refresh as reload_roblox_settings};
 pub use server_history::forget_all as forget_server_history;
+pub use studio_mcp::{
+    COMMAND_LINE_OPTION as STUDIO_MCP_OPTION, client_configuration as studio_mcp_configuration,
+    command_line as studio_mcp_command_line,
+};
 pub use tetra::is_installed as tetra_is_installed;
 pub use updater::{can_update_itself, check as check_for_updates, install as install_update};
 pub use web_window::is_installed as web_window_is_installed;
@@ -93,7 +100,10 @@ use anyhow::{Context, ensure};
 use background::{Progress, run_quietly, run_task};
 use destination::Destination;
 use gtk::glib;
+use roblox::Build;
 use runners::Runner;
+use std::convert::Infallible;
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 
 const PROPERTIES_THAT_DECIDE_SELECTED_RUNNER: [&str; 2] = ["runner", "custom-runner-path"];
@@ -280,10 +290,11 @@ pub fn install_all(state: &AppState, clients: Vec<Client>) {
                 installed_rosemary
             };
 
-            if let (Some(rosemary), Some(prefix_directory)) = (rosemary, prefix_without_darwin_base)
+            if let (Some(rosemary), Some(prefix_directory)) =
+                (&rosemary, prefix_without_darwin_base)
             {
                 progress.step(tr!("Setting up the prefix"));
-                prefix::install_darwin_base(&rosemary, &prefix_directory)?;
+                prefix::install_darwin_base(rosemary, &prefix_directory)?;
             }
 
             if let Some(android_store) = android_store {
@@ -297,7 +308,8 @@ pub fn install_all(state: &AppState, clients: Vec<Client>) {
                     name = client.name()
                 ));
                 let latest = roblox::latest_release(client)?;
-                roblox::install(client, &latest, progress)?;
+                let build = Build::best_with(rosemary.as_deref());
+                roblox::install(client, &latest, build, progress)?;
             }
 
             Ok(())
@@ -655,7 +667,6 @@ fn start_playing_with_rosemary(state: &AppState, destination: Destination) {
         ));
         return;
     };
-    let installed = roblox::installed_release(Client::Player);
     let mod_settings = mods::ModSettings::of(state);
     let runner_upkeep = runner_upkeep(state);
     let package = state.rosemary_package();
@@ -664,7 +675,8 @@ fn start_playing_with_rosemary(state: &AppState, destination: Destination) {
         destination.place_id(),
         move |progress| {
             let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
-            roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
+            let build = Build::best_with(Some(&runner.executable));
+            roblox::install_or_update(Client::Player, build, progress)?;
             progress.step(tr!("Applying mods"));
             mods::prepare(&mod_settings)?;
             Ok((destination.resolve(progress), runner))
@@ -713,7 +725,6 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         ));
         return;
     };
-    let installed = roblox::installed_release(Client::Studio);
     let runner_upkeep = runner_upkeep(state);
     let package = state.rosemary_package();
 
@@ -721,7 +732,8 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         state,
         move |progress| {
             let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
-            roblox::install_or_update(Client::Studio, installed.as_ref(), progress)?;
+            let build = Build::best_with(Some(&runner.executable));
+            roblox::install_or_update(Client::Studio, build, progress)?;
             Ok(runner)
         },
         move |state, runner| {
@@ -753,6 +765,27 @@ pub fn save_theme(state: &AppState, name: &str) -> Option<String> {
             ));
         })
         .ok()
+}
+
+pub fn become_studio_mcp_server(state: &AppState) -> anyhow::Result<Infallible> {
+    ensure!(
+        roblox::studio_mcp_server().is_file(),
+        tr!(
+            "Roblox Studio isn't installed, or is too old to have an MCP server. Open it in Quadra to install or update it."
+        )
+    );
+    let runner = studio_runner(state)
+        .filter(Runner::is_installed)
+        .context(tr!(
+            "The runner chosen for Studio can't be found. Choose another one in Settings."
+        ))?;
+    let error = launch::studio_mcp_command(state, &runner.executable).exec();
+    Err(error).with_context(|| {
+        tr!(
+            "Couldn't start {rosemary}",
+            rosemary = runner.executable.display()
+        )
+    })
 }
 
 pub fn has_shortcut(shortcut: Shortcut) -> bool {

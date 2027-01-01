@@ -523,6 +523,14 @@ impl AppState {
         state
     }
 
+    pub fn load_without_saving() -> Self {
+        let contents = fs::read_to_string(settings_path()).unwrap_or_default();
+        let (settings, _) = parse_settings(&contents);
+        let state: Self = glib::Object::new();
+        settings.apply_to(state.imp());
+        state
+    }
+
     pub fn connect_properties_notify(
         &self,
         properties: &[&str],

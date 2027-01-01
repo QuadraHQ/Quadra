@@ -372,6 +372,7 @@ button.play-on-cover { min-width: 34px; min-height: 34px; padding: 0; }
 .finder-group { padding: 8px 20px 2px 20px; color: var(--look-dimmed); font-size: calc(12px * var(--look-scale)); font-weight: 600; }
 entry.finder-field, .finder-field { min-height: 58px; padding: 0 20px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: calc(17px * var(--look-scale)); }
 floating-sheet > sheet, dialog-host > dialog.alert sheet { border-radius: var(--look-box-radius); }
+dialog-host > dialog .card { border: 1px solid var(--look-edge); border-radius: var(--look-radius); background-color: var(--look-box); box-shadow: none; }
 dialog-host > dialog.alert sheet .body-scrolled-window > viewport,
 bottom-sheet > sheet, bottom-sheet > sheet > outline, bottom-sheet > sheet > stack > widget {
   border-top-left-radius: var(--look-box-radius);

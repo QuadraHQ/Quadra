@@ -16,6 +16,10 @@
       url = "https://github.com/QuadraHQ/quadra/releases/download/v0.55.1/Quadra-v0.55.1-aarch64.tar.gz";
       flake = false;
     };
+    rosemary-kernel-module = {
+      url = "github:QuadraHQ/rosemary-fork/v0.6.1-quadra.4";
+      flake = false;
+    };
   };
 
   outputs =
@@ -26,14 +30,57 @@
       latest-release,
       latest-release-x86_64-linux,
       latest-release-aarch64-linux,
+      rosemary-kernel-module,
     }:
     let
       prebuiltReleases = {
         x86_64-linux = latest-release-x86_64-linux;
         aarch64-linux = latest-release-aarch64-linux;
       };
+
+      buildRosemaryKernelModule =
+        {
+          lib,
+          stdenv,
+          kernel,
+          kernelModuleMakeFlags,
+        }:
+        stdenv.mkDerivation {
+          pname = "rosemary-kernel-module";
+          version = "1-${kernel.version}";
+          src = "${rosemary-kernel-module}/kernel/linux";
+
+          hardeningDisable = [ "pic" ];
+          nativeBuildInputs = kernel.moduleBuildDependencies;
+          makeFlags = kernelModuleMakeFlags ++ [
+            "KDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
+          ];
+
+          installTargets = [ "modules_install" ];
+          installFlags = [
+            "-C"
+            "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
+            "M=$(PWD)"
+            "INSTALL_MOD_PATH=${placeholder "out"}"
+          ];
+
+          meta = {
+            license = lib.licenses.gpl2Only;
+            platforms = [ "aarch64-linux" ];
+          };
+        };
     in
-    flake-utils.lib.eachSystem (builtins.attrNames prebuiltReleases) (
+    {
+      nixosModules.rosemary-kernel-module =
+        { config, ... }:
+        {
+          boot.extraModulePackages = [
+            (config.boot.kernelPackages.callPackage buildRosemaryKernelModule { })
+          ];
+          boot.kernelModules = [ "rosemary" ];
+        };
+    }
+    // flake-utils.lib.eachSystem (builtins.attrNames prebuiltReleases) (
       system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
