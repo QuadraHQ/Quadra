@@ -1,32 +1,14 @@
 use super::mods::mods_groups;
 use super::roblox_settings::{roblox_settings_groups, status_group};
 use super::rosemary_options::{graphics_group, input_group};
-use super::studio::studio_groups;
+use super::session::{performance_group, playing_group};
+use crate::components::bound_rows::{show_when, switch_row};
 use crate::components::boxes::{boxes_page, column};
 use crate::components::reset_tab_button::reset_tab_button;
 use crate::i18n::tr;
-use crate::state::AppState;
+use crate::state::{AppState, Client, ClientOptions};
 use adw::prelude::*;
 
-const GRAPHICS_PROPERTIES: [&str; 8] = [
-    "renderer",
-    "gpu",
-    "presentation_mode",
-    "display_sync",
-    "fast_color_blending",
-    "opengl_swap_interval",
-    "refresh_rate",
-    "mangohud",
-];
-const INPUT_PROPERTIES: [&str; 7] = [
-    "title_bar",
-    "show_menu_bar",
-    "command_key",
-    "ctrl_for_edit_shortcuts",
-    "plain_ctrl_click",
-    "web_window",
-    "web_compositing",
-];
 const MODS_PROPERTIES: [&str; 8] = [
     "death_sound",
     "custom_death_sound",
@@ -38,42 +20,60 @@ const MODS_PROPERTIES: [&str; 8] = [
     "custom_mods",
 ];
 
-fn put_back(
+pub fn graphics_tab(state: &AppState, client: Client) -> gtk::ScrolledWindow {
+    let groups = [
+        graphics_group(state, client),
+        performance_group(state, client),
+    ];
+    let reset = reset_tab_button(state, tr!("Graphics"), move |state| {
+        state.put_back(&ClientOptions::Graphics.properties_of(client));
+    });
+    options_page(state, client, ClientOptions::Graphics, &groups, &reset)
+}
+
+pub fn input_tab(state: &AppState, client: Client) -> gtk::ScrolledWindow {
+    let reset = reset_tab_button(state, tr!("Input"), move |state| {
+        state.put_back(&ClientOptions::Input.properties_of(client));
+        if client == Client::Player {
+            state.put_back(&["web-window"]);
+        }
+    });
+    let groups = [input_group(state, client)];
+    options_page(state, client, ClientOptions::Input, &groups, &reset)
+}
+
+fn options_page(
     state: &AppState,
-    tab: &'static str,
-    properties: &'static [&'static str],
-) -> gtk::Widget {
-    reset_tab_button(state, tab, |state| state.put_back(properties)).upcast()
-}
-
-pub fn graphics_tab(state: &AppState) -> gtk::ScrolledWindow {
-    boxes_page(&[
-        graphics_group(state).upcast::<gtk::Widget>(),
-        put_back(state, tr!("Graphics"), &GRAPHICS_PROPERTIES),
-    ])
-}
-
-pub fn input_tab(state: &AppState) -> gtk::ScrolledWindow {
-    boxes_page(&[
-        input_group(state).upcast::<gtk::Widget>(),
-        put_back(state, tr!("Input"), &INPUT_PROPERTIES),
-    ])
+    client: Client,
+    options: ClientOptions,
+    groups: &[adw::PreferencesGroup],
+    reset: &gtk::Button,
+) -> gtk::ScrolledWindow {
+    let own = column(groups);
+    own.append(reset);
+    if client == Client::Player {
+        return boxes_page(&[own]);
+    }
+    let shared = options.shared_with_studio();
+    show_when(&own, state, shared, |is_shared: bool| !is_shared);
+    let shared_row = switch_row(state, shared, tr!("Same as Roblox"));
+    shared_row.set_subtitle(tr!("Turn off to give Studio its own settings"));
+    let shared_group = adw::PreferencesGroup::new();
+    shared_group.add(&shared_row);
+    boxes_page(&[shared_group.upcast::<gtk::Widget>(), own.upcast()])
 }
 
 pub fn mods_tab(state: &AppState) -> gtk::ScrolledWindow {
     boxes_page(&[
         column(&mods_groups(state)).upcast::<gtk::Widget>(),
-        put_back(state, tr!("Mods"), &MODS_PROPERTIES),
+        reset_tab_button(state, tr!("Mods"), |state| state.put_back(&MODS_PROPERTIES)).upcast(),
     ])
 }
 
-pub fn roblox_tab(state: &AppState) -> gtk::ScrolledWindow {
+pub fn in_game_tab(state: &AppState) -> gtk::ScrolledWindow {
     boxes_page(&[
-        status_group(state).upcast::<gtk::Widget>(),
+        playing_group(state).upcast::<gtk::Widget>(),
+        status_group(state).upcast(),
         column(&roblox_settings_groups(state)).upcast(),
     ])
-}
-
-pub fn studio_tab(state: &AppState) -> gtk::ScrolledWindow {
-    boxes_page(&studio_groups(state))
 }

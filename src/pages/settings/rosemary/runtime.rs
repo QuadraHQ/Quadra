@@ -30,7 +30,7 @@ pub fn rosemary_runtime_group(state: &AppState) -> adw::PreferencesGroup {
         state,
         "runner",
         "available-runners",
-        tr!("Runner"),
+        tr!("Runner for Roblox"),
         Some(choose_custom_runner),
     );
     state.follow_properties(
@@ -42,13 +42,23 @@ pub fn rosemary_runtime_group(state: &AppState) -> adw::PreferencesGroup {
         ),
     );
 
+    let studio_runner_row = named_choice_row(
+        state,
+        "studio-runner",
+        "available-studio-runners",
+        tr!("Runner for Studio"),
+        None,
+    );
+    studio_runner_row.set_subtitle(tr!("The Rosemary that runs Roblox Studio."));
+
     let group = adw::PreferencesGroup::builder()
         .title(tr!("Rosemary"))
-        .description(tr!("Which Rosemary runs Roblox."))
+        .description(tr!("Which Rosemary runs Roblox and Studio."))
         .build();
     group.add(&rosemary_install_row(state));
     group.add(&rosemary_update_row(state));
     group.add(&runner_row);
+    group.add(&studio_runner_row);
     if let Some(butter_access_row) = butter_access_row() {
         group.add(&butter_access_row);
     }

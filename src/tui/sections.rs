@@ -5,8 +5,8 @@ use crate::backend::{self, Handler, Shortcut};
 use crate::components::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKind};
 use crate::i18n::{tr, tr_noop};
 use crate::state::{
-    AppState, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags, FontStyle, Interface,
-    LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar,
+    AppState, Client, ClientOptions, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags,
+    FontStyle, Interface, LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar,
 };
 use crate::utils::is_running_in_flatpak;
 use gtk::prelude::*;
@@ -130,84 +130,9 @@ fn general(state: &AppState) -> Vec<Row> {
     ));
 
     rows.push(Row::header(tr!("graphics")));
-    let metal = state.renderer() == Renderer::Metal;
-    rows.push(rows::choice::<Renderer>(
-        state,
-        tr!("renderer"),
-        tr!("renderer"),
-    ));
-    rows.push(rows::pick(state, tr!("gpu"), tr!("gpu"), "available-gpus").disabled_when(!metal));
-    rows.push(
-        rows::choice::<PresentationMode>(
-            state,
-            tr!("vulkan presentation mode"),
-            "presentation-mode",
-        )
-        .disabled_when(!metal),
-    );
-    rows.push(
-        rows::toggle(state, tr!("limit fps to the refresh rate"), "display-sync")
-            .hint(tr!(
-                "one frame per refresh, at the refresh rate below or the monitor's. less gpu load"
-            ))
-            .disabled_when(!metal),
-    );
-    rows.push(
-        rows::toggle(state, tr!("fast color blending"), "fast-color-blending")
-            .hint(tr!(
-                "faster shaders, but fog and colors can look slightly different"
-            ))
-            .disabled_when(!metal),
-    );
-    rows.push(
-        rows::choice::<SwapInterval>(state, tr!("opengl swap interval"), "opengl-swap-interval")
-            .disabled_when(metal),
-    );
-    rows.push(refresh_rate(state));
-    rows.push(rows::toggle(state, tr!("mangohud overlay"), "mangohud"));
-
+    rows.extend(graphics(state, Client::Player));
     rows.push(Row::header(tr!("input and windows")));
-    rows.push(rows::choice::<TitleBar>(
-        state,
-        tr!("title bar"),
-        "title-bar",
-    ));
-    rows.push(rows::toggle(
-        state,
-        tr!("show roblox's menus"),
-        "show-menu-bar",
-    ));
-    rows.push(rows::choice::<CommandKey>(
-        state,
-        tr!("command key"),
-        "command-key",
-    ));
-    rows.push(
-        rows::toggle(
-            state,
-            tr!("ctrl for editing shortcuts"),
-            "ctrl-for-edit-shortcuts",
-        )
-        .disabled_when(state.command_key() == CommandKey::Ctrl),
-    );
-    rows.push(rows::toggle(
-        state,
-        tr!("plain ctrl+click"),
-        "plain-ctrl-click",
-    ));
-    rows.push(
-        rows::toggle(
-            state,
-            tr!("open web pages in a separate window"),
-            "web-window",
-        )
-        .disabled_when(!backend::web_window_is_installed()),
-    );
-    rows.push(rows::toggle(
-        state,
-        tr!("force web page compositing"),
-        "web-compositing",
-    ));
+    rows.extend(input(state, Client::Player));
 
     rows.push(Row::header(tr!("while playing")));
     rows.push(rows::toggle(
@@ -226,30 +151,6 @@ fn general(state: &AppState) -> Vec<Row> {
         tr!("notify of server location"),
         "notify-server-location",
     ));
-    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u32);
-    rows.push(rows::number(
-        state,
-        tr!("limit cpu cores"),
-        "cpu-core-limit",
-        Count {
-            range: 0..=cores,
-            step: 1,
-            zero_means: tr!("off"),
-            suffix: "",
-        },
-    ));
-    rows.push(rows::number(
-        state,
-        tr!("video memory"),
-        "video-memory-mb",
-        Count {
-            range: 0..=MAX_VIDEO_MEMORY_MB,
-            step: VIDEO_MEMORY_STEP_MB,
-            zero_means: tr!("detect"),
-            suffix: " mb",
-        },
-    ));
-
     rows.push(Row::header(tr!("privacy")));
     rows.push(rows::toggle(
         state,
@@ -288,6 +189,136 @@ fn general(state: &AppState) -> Vec<Row> {
         ))
         .disabled_when(state.busy()),
     );
+    rows
+}
+
+fn graphics(state: &AppState, client: Client) -> Vec<Row> {
+    let mut rows = Vec::new();
+    let metal = state.property::<Renderer>(client.option("renderer")) == Renderer::Metal;
+    rows.push(rows::choice::<Renderer>(
+        state,
+        tr!("renderer"),
+        client.option("renderer"),
+    ));
+    rows.push(
+        rows::pick(state, tr!("gpu"), client.option("gpu"), "available-gpus").disabled_when(!metal),
+    );
+    rows.push(
+        rows::choice::<PresentationMode>(
+            state,
+            tr!("vulkan presentation mode"),
+            client.option("presentation-mode"),
+        )
+        .disabled_when(!metal),
+    );
+    rows.push(
+        rows::toggle(
+            state,
+            tr!("limit fps to the refresh rate"),
+            client.option("display-sync"),
+        )
+        .hint(tr!(
+            "one frame per refresh, at the refresh rate below or the monitor's. less gpu load"
+        ))
+        .disabled_when(!metal),
+    );
+    rows.push(
+        rows::toggle(
+            state,
+            tr!("fast color blending"),
+            client.option("fast-color-blending"),
+        )
+        .hint(tr!(
+            "faster shaders, but fog and colors can look slightly different"
+        ))
+        .disabled_when(!metal),
+    );
+    rows.push(
+        rows::choice::<SwapInterval>(
+            state,
+            tr!("opengl swap interval"),
+            client.option("opengl-swap-interval"),
+        )
+        .disabled_when(metal),
+    );
+    rows.push(refresh_rate(state, client));
+    rows.push(rows::toggle(
+        state,
+        tr!("mangohud overlay"),
+        client.option("mangohud"),
+    ));
+    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u32);
+    rows.push(rows::number(
+        state,
+        tr!("limit cpu cores"),
+        client.option("cpu-core-limit"),
+        Count {
+            range: 0..=cores,
+            step: 1,
+            zero_means: tr!("off"),
+            suffix: "",
+        },
+    ));
+    rows.push(rows::number(
+        state,
+        tr!("video memory"),
+        client.option("video-memory-mb"),
+        Count {
+            range: 0..=MAX_VIDEO_MEMORY_MB,
+            step: VIDEO_MEMORY_STEP_MB,
+            zero_means: tr!("detect"),
+            suffix: " mb",
+        },
+    ));
+    rows
+}
+
+fn input(state: &AppState, client: Client) -> Vec<Row> {
+    let mut rows = vec![rows::choice::<TitleBar>(
+        state,
+        tr!("title bar"),
+        client.option("title-bar"),
+    )];
+    rows.push(rows::toggle(
+        state,
+        tr!("show the menu bar"),
+        client.option("show-menu-bar"),
+    ));
+    rows.push(rows::choice::<CommandKey>(
+        state,
+        tr!("command key"),
+        "command-key",
+    ));
+    rows.push(
+        rows::toggle(
+            state,
+            tr!("ctrl for editing shortcuts"),
+            client.option("ctrl-for-edit-shortcuts"),
+        )
+        .disabled_when(
+            state.property::<CommandKey>(client.option("command-key")) == CommandKey::Ctrl,
+        ),
+    );
+    rows.push(rows::toggle(
+        state,
+        tr!("plain ctrl+click"),
+        client.option("plain-ctrl-click"),
+    ));
+    if client == Client::Player {
+        rows.push(
+            rows::toggle(
+                state,
+                tr!("open web pages in a separate window"),
+                "web-window",
+            )
+            .disabled_when(!backend::web_window_is_installed()),
+        );
+    }
+    rows.push(rows::toggle(
+        state,
+        tr!("force web page compositing"),
+        client.option("web-compositing"),
+    ));
     rows
 }
 
@@ -331,8 +362,9 @@ fn launcher_version(state: &AppState) -> String {
     }
 }
 
-fn refresh_rate(state: &AppState) -> Row {
-    let rate = state.refresh_rate();
+fn refresh_rate(state: &AppState, client: Client) -> Row {
+    let property = client.option("refresh-rate");
+    let rate: u32 = state.property(property);
     let value = if rate == 0 {
         tr!("the monitor's").to_owned()
     } else {
@@ -348,15 +380,15 @@ fn refresh_rate(state: &AppState) -> Row {
         value,
         tr!("refresh rate in hz (empty for the monitor's)"),
         initial,
-        |state, _, text| {
+        move |state, _, text| {
             let text = text.trim();
-            let rate = if text.is_empty() {
+            let rate: u32 = if text.is_empty() {
                 0
             } else {
                 text.parse()
                     .map_err(|_| tr!("enter a whole number of hz").to_owned())?
             };
-            state.set_refresh_rate(rate);
+            state.set_property(property, rate);
             Ok(())
         },
     )
@@ -461,7 +493,7 @@ fn mods(state: &AppState) -> Vec<Row> {
 }
 
 fn studio(state: &AppState) -> Vec<Row> {
-    vec![
+    let mut rows = vec![
         Row::header(tr!("roblox studio")),
         rows::pick(
             state,
@@ -483,7 +515,36 @@ fn studio(state: &AppState) -> Vec<Row> {
             flag_count(state, "studio-fast-flags", false),
             Page::StudioFlags,
         ),
-    ]
+    ];
+    rows.push(Row::header(tr!("graphics")));
+    rows.extend(shared_or_own(
+        state,
+        ClientOptions::Graphics,
+        tr!("graphics same as roblox"),
+        graphics,
+    ));
+    rows.push(Row::header(tr!("input and windows")));
+    rows.extend(shared_or_own(
+        state,
+        ClientOptions::Input,
+        tr!("input same as roblox"),
+        input,
+    ));
+    rows
+}
+
+fn shared_or_own(
+    state: &AppState,
+    options: ClientOptions,
+    label: &str,
+    own: fn(&AppState, Client) -> Vec<Row>,
+) -> Vec<Row> {
+    let shared = options.shared_with_studio();
+    let mut rows = vec![rows::toggle(state, label, shared)];
+    if !state.property::<bool>(shared) {
+        rows.extend(own(state, Client::Studio));
+    }
+    rows
 }
 
 fn count_text(state: &AppState, property: &str) -> String {
@@ -768,7 +829,7 @@ mod tests {
             "refresh rate",
             "mangohud overlay",
             "title bar",
-            "show roblox's menus",
+            "show the menu bar",
             "command key",
             "ctrl for editing shortcuts",
             "plain ctrl+click",
@@ -817,6 +878,20 @@ mod tests {
                 .any(|row| row.open == Some(Page::StudioEnvironment))
         );
         assert!(rows.iter().any(|row| row.open == Some(Page::StudioFlags)));
+    }
+
+    #[test]
+    fn studio_shows_its_own_options_once_they_are_not_shared() {
+        let state = state();
+        let has_renderer = || {
+            rows(&state, Category::Studio)
+                .iter()
+                .any(|row| row.label == "renderer")
+        };
+        state.set_studio_shares_graphics(true);
+        assert!(!has_renderer());
+        state.set_studio_shares_graphics(false);
+        assert!(has_renderer());
     }
 
     #[test]

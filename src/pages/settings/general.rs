@@ -2,6 +2,7 @@ use super::account::account_group;
 use super::discord_access::ask_for_discord_access_when_turned_on;
 use super::integration::integration_groups;
 use super::interface::interface_row;
+use super::privacy::privacy_group;
 use super::session::session_group;
 use super::support::support_group;
 use super::updates::launcher_version_row;
@@ -18,6 +19,7 @@ pub fn general_tab(state: &AppState) -> gtk::ScrolledWindow {
         discord_group(state),
         account_group(state),
         session_group(state),
+        privacy_group(state),
     ];
     if !is_running_in_flatpak() {
         groups.extend(integration_groups(state));

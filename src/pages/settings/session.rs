@@ -1,6 +1,6 @@
 use crate::components::bound_rows::{explain, number_row, switch_row};
 use crate::i18n::tr;
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use adw::prelude::*;
 
 pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
@@ -20,6 +20,16 @@ pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
         "open-after-exit",
         tr!("Open Quadra after Roblox exits"),
     );
+
+    let group = adw::PreferencesGroup::builder()
+        .title(tr!("While playing"))
+        .build();
+    group.add(&hide_row);
+    group.add(&reopen_row);
+    group
+}
+
+pub fn playing_group(state: &AppState) -> adw::PreferencesGroup {
     let playtime_row = switch_row(state, "show-playtime", tr!("Show playtime"));
     playtime_row.set_subtitle(tr!("Show your total Roblox playtime on the Play page"));
 
@@ -38,37 +48,42 @@ pub fn session_group(state: &AppState) -> adw::PreferencesGroup {
     );
 
     let group = adw::PreferencesGroup::builder()
-        .title(tr!("While playing"))
+        .title(tr!("Playtime and servers"))
         .build();
-    group.add(&hide_row);
-    group.add(&reopen_row);
     group.add(&playtime_row);
     group.add(&location_row);
-    group.add(&cpu_core_limit_row(state));
-    group.add(&video_memory_row(state));
     group
 }
 
-fn cpu_core_limit_row(state: &AppState) -> adw::SpinRow {
+pub fn performance_group(state: &AppState, client: Client) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title(tr!("Performance"))
+        .build();
+    group.add(&cpu_core_limit_row(state, client));
+    group.add(&video_memory_row(state, client));
+    group
+}
+
+fn cpu_core_limit_row(state: &AppState, client: Client) -> adw::SpinRow {
     let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u32);
     let row = number_row(
         state,
-        "cpu-core-limit",
+        client.option("cpu-core-limit"),
         tr!("Limit CPU cores"),
         0..=cores,
         1,
     );
-    row.set_subtitle(tr!("Experimental. 0 lets Roblox use every core"));
+    row.set_subtitle(tr!("Experimental. 0 means no limit"));
     row
 }
 
 const MAX_VIDEO_MEMORY_MB: u32 = 65536;
 const VIDEO_MEMORY_STEP_MB: u32 = 256;
 
-fn video_memory_row(state: &AppState) -> adw::SpinRow {
+fn video_memory_row(state: &AppState, client: Client) -> adw::SpinRow {
     let row = number_row(
         state,
-        "video-memory-mb",
+        client.option("video-memory-mb"),
         tr!("Video memory (MB)"),
         0..=MAX_VIDEO_MEMORY_MB,
         VIDEO_MEMORY_STEP_MB,

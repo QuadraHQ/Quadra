@@ -171,6 +171,8 @@ button.main-action:not(.suggested-action) {
 .tab-list { padding: 0 0 16px 16px; }
 .narrow .tab-list { padding: 0 0 12px 12px; }
 .narrow .tab-list.on-top, .tab-list.on-top { padding: 0 12px 12px; }
+.between-tabs { margin: 10px 0 6px; }
+.tab-list.on-top .between-tabs { margin: 0 6px; }
 button.tab {
   min-height: 32px;
   padding: 0 14px;

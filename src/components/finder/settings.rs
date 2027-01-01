@@ -1,6 +1,8 @@
 use super::matches::{Entry, Group};
 use super::places::Places;
 use crate::components::place_bar::Place;
+use crate::pages::settings::{can_be_shown, client_of_tab};
+use crate::state::AppState;
 use crate::utils::scroll_into_view_once_shown;
 use adw::prelude::*;
 use gtk::glib;
@@ -10,22 +12,27 @@ struct FoundRow {
     group_title: String,
 }
 
-pub fn setting_entries(places: &Places) -> Vec<Entry> {
+pub fn setting_entries(state: &AppState, places: &Places) -> Vec<Entry> {
     places
         .tabbed
         .iter()
-        .flat_map(|(place, stack)| settings_of(places, *place, stack))
+        .flat_map(|(place, stack)| settings_of(state, places, *place, stack))
         .collect()
 }
 
-fn settings_of(places: &Places, place: Place, stack: &adw::ViewStack) -> Vec<Entry> {
+fn settings_of(
+    state: &AppState,
+    places: &Places,
+    place: Place,
+    stack: &adw::ViewStack,
+) -> Vec<Entry> {
     let pages = stack.pages();
     let mut entries = Vec::new();
     for position in 0..pages.n_items() {
         let tab = pages
             .item(position)
             .and_downcast::<adw::ViewStackPage>()
-            .filter(|tab| tab.is_visible());
+            .filter(|tab| can_be_shown(state, &tab.name().unwrap_or_default()));
         let Some(tab) = tab else {
             continue;
         };
@@ -35,13 +42,14 @@ fn settings_of(places: &Places, place: Place, stack: &adw::ViewStack) -> Vec<Ent
         entries.extend(
             found
                 .into_iter()
-                .map(|found| setting_entry(places, place, stack, &tab, &shown_in, found)),
+                .map(|found| setting_entry(state, places, place, stack, &tab, &shown_in, found)),
         );
     }
     entries
 }
 
 fn setting_entry(
+    state: &AppState,
     places: &Places,
     place: Place,
     stack: &adw::ViewStack,
@@ -51,6 +59,8 @@ fn setting_entry(
 ) -> Entry {
     let words = format!("{} {} {shown_in}", found.group_title, subtitle(&found.row));
     let choose = glib::clone!(
+        #[strong]
+        state,
         #[strong(rename_to = pages)]
         places.pages,
         #[weak]
@@ -61,6 +71,9 @@ fn setting_entry(
         found.row,
         move || {
             pages.set_visible_child_name(place.name);
+            if let Some(client) = client_of_tab(&tab.name().unwrap_or_default()) {
+                state.set_settings_client(client);
+            }
             stack.set_visible_child(&tab.child());
             scroll_into_view_once_shown(&row);
             row.child_focus(gtk::DirectionType::TabForward);

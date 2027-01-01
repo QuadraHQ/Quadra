@@ -1,20 +1,26 @@
 use super::fast_flags::fast_flags_groups;
-use super::privacy::privacy_group;
 use crate::components::boxes::boxes_page;
+use crate::components::custom_flags::{FlagsFor, custom_flags_group};
 use crate::components::environment_variables::environment_variables_group;
 use crate::components::launch_wrapper::launch_wrapper_group;
 use crate::i18n::tr;
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use adw::prelude::*;
 
-pub fn advanced_tab(state: &AppState) -> gtk::ScrolledWindow {
+pub fn advanced_tab(state: &AppState, client: Client) -> gtk::ScrolledWindow {
+    let (launch_wrapper, environment_variables) = match client {
+        Client::Player => ("launch-wrapper", "environment-variables"),
+        Client::Studio => ("studio-launch-wrapper", "studio-environment-variables"),
+    };
     let mut groups = vec![
         warning_group(),
-        launch_wrapper_group(state, "launch-wrapper"),
-        environment_variables_group(state, "environment-variables"),
-        privacy_group(state),
+        launch_wrapper_group(state, launch_wrapper),
+        environment_variables_group(state, environment_variables),
     ];
-    groups.extend(fast_flags_groups(state));
+    match client {
+        Client::Player => groups.extend(fast_flags_groups(state)),
+        Client::Studio => groups.push(custom_flags_group(state, FlagsFor::Studio)),
+    }
     boxes_page(&groups)
 }
 

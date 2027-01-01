@@ -60,8 +60,12 @@ impl PageTitle {
         let page_title: Self = glib::Object::builder()
             .property("halign", gtk::Align::Start)
             .build();
-        page_title.imp().label.set_label(title);
+        page_title.set_title(title);
         page_title
+    }
+
+    pub fn set_title(&self, title: &str) {
+        self.imp().label.set_label(title);
     }
 }
 

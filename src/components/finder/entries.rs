@@ -14,7 +14,7 @@ use gtk::glib;
 
 pub fn entries(state: &AppState, places: &Places, window: &gtk::Widget) -> Vec<Entry> {
     let mut entries = game_entries(state);
-    entries.extend(setting_entries(places));
+    entries.extend(setting_entries(state, places));
     entries.extend(theme_entries(state));
     entries.extend(action_entries(state, window));
     entries.extend(place_entries(places));

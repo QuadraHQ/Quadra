@@ -101,7 +101,7 @@ fn run(
         .stdout(log.try_clone()?)
         .stderr(log)
         .process_group(0);
-    cpu_limit::limit(&mut command, state.cpu_core_limit());
+    cpu_limit::limit(&mut command, state.option_used_by(client, "cpu-core-limit"));
     end_when_quadra_ends(&mut command);
     let started_at = Instant::now();
 
@@ -357,44 +357,49 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
         environment.push(("ROSEMARY_PREFIX_SETUP", "download".to_owned()));
     }
 
-    if state.renderer() == Renderer::OpenGl {
+    if state.option_used_by::<Renderer>(client, "renderer") == Renderer::OpenGl {
         environment.push((VULKAN_DRIVERS_VARIABLE, "/dev/null".to_owned()));
-        if let Some(swap_interval) = swap_interval_value(state.opengl_swap_interval()) {
+        if let Some(swap_interval) =
+            swap_interval_value(state.option_used_by(client, "opengl-swap-interval"))
+        {
             environment.push(("ROSEMARY_SWAP_INTERVAL", swap_interval.to_owned()));
         }
     } else {
-        if let Some(presentation_mode) = presentation_mode_value(state.presentation_mode()) {
+        if let Some(presentation_mode) =
+            presentation_mode_value(state.option_used_by(client, "presentation-mode"))
+        {
             environment.push((
                 "ROSEMARY_METAL_PRESENTATION_MODE",
                 presentation_mode.to_owned(),
             ));
         }
-        if let Some(display_sync) = display_sync_value(state.display_sync()) {
+        if let Some(display_sync) = display_sync_value(state.option_used_by(client, "display-sync"))
+        {
             environment.push(("ROSEMARY_METAL_DISPLAY_SYNC", display_sync.to_owned()));
         }
         environment.push((
             "ROSEMARY_METAL_MAP_MIX_TO_FMIX",
-            switch_value(state.fast_color_blending()).to_owned(),
+            switch_value(state.option_used_by(client, "fast-color-blending")).to_owned(),
         ));
-        if let Some(device) = gpus::device_select_value(&state.gpu()) {
+        if let Some(device) =
+            gpus::device_select_value(&state.option_used_by::<String>(client, "gpu"))
+        {
             environment.push(("MESA_VK_DEVICE_SELECT", device.to_owned()));
             environment.push(("MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE", "1".to_owned()));
         }
     }
 
-    if let Some(megabytes) = video_memory_value(state.video_memory_mb()) {
+    if let Some(megabytes) = video_memory_value(state.option_used_by(client, "video-memory-mb")) {
         environment.push(("ROSEMARY_VIDEO_MEMORY_MB", megabytes));
     }
 
-    if state.mangohud() {
+    if state.option_used_by(client, "mangohud") {
         environment.push(("MANGOHUD", "1".to_owned()));
     }
 
-    if state.refresh_rate() != USE_MONITOR_REFRESH_RATE {
-        environment.push((
-            "ROSEMARY_SCREEN_REFRESH_RATE",
-            state.refresh_rate().to_string(),
-        ));
+    let refresh_rate: u32 = state.option_used_by(client, "refresh-rate");
+    if refresh_rate != USE_MONITOR_REFRESH_RATE {
+        environment.push(("ROSEMARY_SCREEN_REFRESH_RATE", refresh_rate.to_string()));
     }
 
     if state.block_telemetry() {
@@ -403,20 +408,23 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
 
     environment.push((
         "ROSEMARY_DECORATIONS",
-        decorations_value(state.title_bar()).to_owned(),
+        decorations_value(state.option_used_by(client, "title-bar")).to_owned(),
     ));
-    if let Some(menu) = menu_value(state.show_menu_bar()) {
+    if let Some(menu) = menu_value(state.option_used_by(client, "show-menu-bar")) {
         environment.push(("ROSEMARY_MENU", menu.to_owned()));
     }
     environment.push((
         "ROSEMARY_COMMAND_KEY",
-        command_key_value(state.command_key(), state.ctrl_for_edit_shortcuts()),
+        command_key_value(
+            state.option_used_by(client, "command-key"),
+            state.option_used_by(client, "ctrl-for-edit-shortcuts"),
+        ),
     ));
     environment.push((
         "ROSEMARY_PLAIN_CTRL_CLICK",
-        switch_value(state.plain_ctrl_click()).to_owned(),
+        switch_value(state.option_used_by(client, "plain-ctrl-click")).to_owned(),
     ));
-    if state.web_compositing() {
+    if state.option_used_by(client, "web-compositing") {
         environment.push(("WEBKIT_FORCE_COMPOSITING_MODE", "1".to_owned()));
     }
 
@@ -543,6 +551,28 @@ mod tests {
 
         state.set_renderer(Renderer::OpenGl);
         assert_eq!(sent_to_rosemary(&state, FAST_MIX), None);
+    }
+
+    #[test]
+    fn studio_starts_with_its_own_options_unless_they_are_shared() {
+        let state: AppState = gtk::glib::Object::new();
+        state.set_mangohud(true);
+        state.set_studio_shares_input(true);
+        state.set_studio_plain_ctrl_click(false);
+        state.set_plain_ctrl_click(true);
+        let sent_to_studio = |name: &str| {
+            rosemary_environment(&state, Client::Studio)
+                .into_iter()
+                .find(|(sent_name, _)| sent_name == name)
+                .map(|(_, value)| value)
+        };
+        assert_eq!(sent_to_studio("MANGOHUD"), None);
+        assert_eq!(
+            sent_to_studio("ROSEMARY_PLAIN_CTRL_CLICK").as_deref(),
+            Some("1")
+        );
+        state.set_studio_shares_graphics(true);
+        assert_eq!(sent_to_studio("MANGOHUD").as_deref(), Some("1"));
     }
 
     #[test]

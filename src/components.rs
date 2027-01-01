@@ -3,6 +3,7 @@ pub mod bound_rows;
 pub mod boxes;
 pub mod buttons;
 pub mod choice_width;
+pub mod client_switch;
 pub mod close_roblox_dialog;
 pub mod color_choice;
 pub mod color_picker;

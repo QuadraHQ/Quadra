@@ -1,5 +1,5 @@
 use crate::backend::{self, roblox};
-use crate::state::{AppState, Client};
+use crate::state::{AppState, Client, Renderer};
 use std::fmt::Write;
 use std::fs;
 use std::path::Path;
@@ -29,7 +29,6 @@ pub fn quadra_section(state: &AppState) -> String {
     );
     let _ = writeln!(report, "Runner: {}", state.runner());
     let _ = writeln!(report, "Prefix: {}", state.prefix());
-    let _ = writeln!(report, "Renderer: {:?}", state.renderer());
     let _ = writeln!(report, "Flatpak: {}", crate::utils::is_running_in_flatpak());
     for client in Client::ALL {
         let version = roblox::installed_release(client).map(|release| release.version);
@@ -39,6 +38,8 @@ pub fn quadra_section(state: &AppState) -> String {
             client.name(),
             version.as_deref().unwrap_or("not installed")
         );
+        let renderer: Renderer = state.option_used_by(client, "renderer");
+        let _ = writeln!(report, "{} renderer: {renderer:?}", client.name());
     }
     report
 }

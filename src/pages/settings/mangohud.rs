@@ -1,7 +1,7 @@
 use crate::backend;
 use crate::components::bound_rows::{explain, switch_row};
 use crate::i18n::tr;
-use crate::state::AppState;
+use crate::state::{AppState, Client};
 use crate::utils::is_running_in_flatpak;
 use adw::prelude::*;
 
@@ -10,11 +10,11 @@ const FLATPAK_INSTALL_COMMAND: &str =
 const COPY_RESPONSE: &str = "copy";
 const CLOSE_RESPONSE: &str = "close";
 
-pub fn mangohud_row(state: &AppState) -> adw::SwitchRow {
-    let row = switch_row(state, "mangohud", "MangoHud");
+pub fn mangohud_row(state: &AppState, client: Client) -> adw::SwitchRow {
+    let row = switch_row(state, client.option("mangohud"), "MangoHud");
     explain(
         &row,
-        tr!("Shows the frame rate and GPU use over the game"),
+        tr!("Shows the frame rate and GPU use on top"),
         tr!("Show an overlay with the frame rate, frame times and GPU usage"),
     );
 

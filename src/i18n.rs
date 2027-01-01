@@ -30,9 +30,11 @@ macro_rules! tr_noop {
 pub(crate) use {tr, tr_noop};
 
 pub fn built_in(value: &str) -> &str {
+    if value == crate::state::SAME_RUNNER_AS_PLAYER {
+        return tr!("Same as Roblox");
+    }
     let is_built_in = [
         crate::state::ROSEMARY_DEFAULT_PREFIX,
-        crate::state::SAME_RUNNER_AS_PLAYER,
         crate::state::AUTOMATIC_GPU,
         crate::backend::SYSTEM_RUNNER,
     ]

@@ -1,5 +1,6 @@
 mod choice;
 mod client;
+mod client_options;
 mod color_history;
 mod environment_variables;
 mod fast_flags;
@@ -21,6 +22,7 @@ mod tui;
 use crate::i18n::{tr, tr_noop};
 pub use choice::Choice;
 pub use client::Client;
+pub use client_options::ClientOptions;
 pub use color_history::{ColorChoice, ColorHistory};
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
@@ -59,7 +61,7 @@ pub const USE_MONITOR_REFRESH_RATE: u32 = 0;
 pub const QUADRA_RUNNER: &str = "Quadra";
 pub const QUADRA_PREFIX: &str = "Quadra";
 pub const ROSEMARY_DEFAULT_PREFIX: &str = tr_noop!("Rosemary default");
-pub const SAME_RUNNER_AS_PLAYER: &str = tr_noop!("Same as Player");
+pub const SAME_RUNNER_AS_PLAYER: &str = "Same as Player";
 pub const AUTOMATIC_GPU: &str = tr_noop!("Automatic");
 pub const TEXT_SIZES: std::ops::RangeInclusive<u32> = 80..=150;
 pub const TEXT_SIZE_STEP: u32 = 10;
@@ -199,6 +201,11 @@ mod imp {
             title_bar: TitleBar,
             rosemary_package: PreferredPackage,
             command_key: CommandKey,
+            studio_renderer: Renderer,
+            studio_presentation_mode: PresentationMode,
+            studio_opengl_swap_interval: SwapInterval,
+            studio_title_bar: TitleBar,
+            studio_command_key: CommandKey,
             death_sound: DeathSound,
             cursor_style: CursorStyle,
             font_style: FontStyle,
@@ -234,6 +241,19 @@ mod imp {
             studio_environment_variables: EnvironmentVariables,
             studio_launch_wrapper: String,
             studio_fast_flags: FastFlags,
+            studio_shares_graphics: bool = true,
+            studio_gpu: String = AUTOMATIC_GPU.to_owned(),
+            studio_mangohud: bool,
+            studio_display_sync: bool,
+            studio_fast_color_blending: bool = true,
+            studio_refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
+            studio_cpu_core_limit: u32,
+            studio_video_memory_mb: u32,
+            studio_shares_input: bool = true,
+            studio_show_menu_bar: bool = true,
+            studio_ctrl_for_edit_shortcuts: bool = true,
+            studio_plain_ctrl_click: bool = true,
+            studio_web_compositing: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             preferred_region: String,
             #[serde(skip_serializing_if = "String::is_empty")]
@@ -313,6 +333,7 @@ mod imp {
             roblox_version: String,
             studio_version: String,
             selected_client: Client = Client::default(),
+            settings_client: Client = Client::default(),
             player_session: Session = Session::default(),
             studio_session: Session = Session::default(),
             busy: bool,
@@ -390,8 +411,9 @@ impl AppState {
         let usual = Self::default();
         SavedSettings::default().apply_to(usual.imp());
         for property in properties {
-            if let Some(value) = usual.saved_value(property) {
-                self.set_saved_value(property, value);
+            let setting = property.replace('-', "_");
+            if let Some(value) = usual.saved_value(&setting) {
+                self.set_saved_value(&setting, value);
             }
         }
     }
@@ -452,7 +474,10 @@ impl AppState {
                 "available-prefixes",
                 vec![QUADRA_PREFIX.to_owned(), ROSEMARY_DEFAULT_PREFIX.to_owned()],
             )
-            .property("available-gpus", gpus_until_listed(&settings.gpu))
+            .property(
+                "available-gpus",
+                gpus_until_listed([&settings.gpu, &settings.studio_gpu]),
+            )
             .property("first-launch", !file_existed)
             .build();
         settings.apply_to(state.imp());
@@ -463,6 +488,7 @@ impl AppState {
             }
         });
         state.follow_properties(&["available-runners"], Self::offer_runners_to_studio);
+        state.start_studios_own_options_from_players();
         state.follow_properties(&PROPERTIES_THAT_DECIDE_CAN_PLAY, Self::update_can_play);
         state.follow_properties(&PROPERTIES_THAT_DECIDE_RUNNING, Self::update_running);
 
@@ -696,10 +722,12 @@ impl AppState {
     }
 }
 
-fn gpus_until_listed(saved_gpu: &str) -> Vec<String> {
+fn gpus_until_listed(saved_gpus: [&String; 2]) -> Vec<String> {
     let mut gpus = vec![AUTOMATIC_GPU.to_owned()];
-    if saved_gpu != AUTOMATIC_GPU {
-        gpus.push(saved_gpu.to_owned());
+    for saved_gpu in saved_gpus {
+        if !gpus.contains(saved_gpu) {
+            gpus.push(saved_gpu.clone());
+        }
     }
     gpus
 }

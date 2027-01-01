@@ -4,7 +4,7 @@ use adw::prelude::*;
 use gtk::glib;
 
 const WHEEL_STEP: f64 = 48.0;
-const LIST_WIDTH: i32 = 168;
+const LIST_WIDTH: i32 = 200;
 const LIST_FITS_BESIDE_FROM: f64 = 600.0;
 
 #[derive(Clone)]
@@ -14,25 +14,38 @@ pub struct PageParts {
 }
 
 pub struct Tab {
-    name: &'static str,
+    name: String,
     title: &'static str,
+    heading: Option<String>,
     icon: gtk::Image,
     content: gtk::Widget,
+    above: Option<gtk::Widget>,
 }
 
 impl Tab {
     pub fn new(
-        name: &'static str,
+        name: &str,
         title: &'static str,
         icon: gtk::Image,
         content: &impl IsA<gtk::Widget>,
     ) -> Self {
         Self {
-            name,
+            name: name.to_owned(),
             title,
+            heading: None,
             icon,
             content: content.clone().upcast(),
+            above: None,
         }
+    }
+
+    pub fn headed(mut self, heading: &str) -> Self {
+        self.heading = Some(heading.to_owned());
+        self
+    }
+
+    pub fn put_below(&mut self, widget: &impl IsA<gtk::Widget>) {
+        self.above = Some(widget.clone().upcast());
     }
 }
 
@@ -52,8 +65,15 @@ pub fn tabbed_page(title: &str, tabs: Vec<Tab>) -> TabbedPage {
         .css_classes(["tab-list"])
         .build();
     let mut first: Option<gtk::ToggleButton> = None;
+    let heading = PageTitle::new(title);
     for tab in tabs {
-        let page = stack.add_titled(&tab.content, Some(tab.name), tab.title);
+        let shown_title = tab.heading.as_deref().unwrap_or(tab.title);
+        let page = stack.add_titled(&tab.content, Some(&tab.name), shown_title);
+        show_heading_with(&stack, &tab, &heading, title);
+        if let Some(above) = &tab.above {
+            above.add_css_class("between-tabs");
+            buttons.append(above);
+        }
         let button = tab_button(&stack, &tab);
         button.set_group(first.as_ref());
         first.get_or_insert_with(|| button.clone());
@@ -80,10 +100,26 @@ pub fn tabbed_page(title: &str, tabs: Vec<Tab>) -> TabbedPage {
     content.add_breakpoint(list_on_top_when_narrow(&beside_each_other, &list, &buttons));
 
     let parts = PageParts {
-        header: PageTitle::new(title).upcast(),
+        header: heading.upcast(),
         content: content.upcast(),
     };
     TabbedPage { parts, stack }
+}
+
+fn show_heading_with(stack: &adw::ViewStack, tab: &Tab, heading: &PageTitle, page_title: &str) {
+    let name = tab.name.clone();
+    let text = tab.heading.clone().unwrap_or_else(|| page_title.to_owned());
+    let show = glib::clone!(
+        #[weak]
+        heading,
+        move |stack: &adw::ViewStack| {
+            if stack.visible_child_name().as_deref() == Some(&name) {
+                heading.set_title(&text);
+            }
+        }
+    );
+    show(stack);
+    stack.connect_visible_child_name_notify(show);
 }
 
 fn list_on_top_when_narrow(
@@ -147,12 +183,14 @@ fn tab_button(stack: &adw::ViewStack, tab: &Tab) -> gtk::ToggleButton {
         .css_classes(["tab"])
         .build();
     button.update_property(&[gtk::accessible::Property::Label(tab.title)]);
-    let name = tab.name;
+    let name = tab.name.clone();
     let show = glib::clone!(
         #[weak]
         button,
+        #[strong]
+        name,
         move |stack: &adw::ViewStack| {
-            button.set_active(stack.visible_child_name().as_deref() == Some(name));
+            button.set_active(stack.visible_child_name().as_deref() == Some(&name));
         }
     );
     show(stack);
@@ -162,7 +200,7 @@ fn tab_button(stack: &adw::ViewStack, tab: &Tab) -> gtk::ToggleButton {
         stack,
         move |button| {
             if button.is_active() {
-                stack.set_visible_child_name(name);
+                stack.set_visible_child_name(&name);
                 scroll_into_view_once_shown(button);
             }
         }

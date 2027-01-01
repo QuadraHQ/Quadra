@@ -105,7 +105,6 @@ msgstr ""
 
 #: src/backend/desktop_entries.rs
 #: src/backend/handlers.rs
-#: src/pages/settings/studio.rs
 #: src/state/client.rs
 msgid "Roblox Studio"
 msgstr ""
@@ -964,7 +963,7 @@ msgid "Environment variables"
 msgstr ""
 
 #: src/components/environment_variables.rs
-msgid "For Rosemary when Roblox starts, like NAME=value."
+msgid "For Rosemary at launch, like NAME=value."
 msgstr ""
 
 #: src/components/environment_variables.rs
@@ -1554,6 +1553,34 @@ msgstr ""
 msgid "Run this in a terminal to let Quadra read the runners Butter installed, then restart Quadra:"
 msgstr ""
 
+#: src/pages/settings/client_tabs.rs
+msgid "{tab} for {app}"
+msgstr ""
+
+#: src/pages/settings/client_tabs.rs
+#: src/pages/settings/game_tabs.rs
+#: src/pages/settings/rosemary_options.rs
+msgid "Graphics"
+msgstr ""
+
+#: src/pages/settings/client_tabs.rs
+#: src/pages/settings/game_tabs.rs
+msgid "Input"
+msgstr ""
+
+#: src/pages/settings/client_tabs.rs
+#: src/pages/settings/game_tabs.rs
+msgid "Mods"
+msgstr ""
+
+#: src/pages/settings/client_tabs.rs
+msgid "In-game"
+msgstr ""
+
+#: src/pages/settings/client_tabs.rs
+msgid "Advanced"
+msgstr ""
+
 #: src/pages/settings/controller_access.rs
 msgid "Enable controller support"
 msgstr ""
@@ -1626,19 +1653,11 @@ msgid "Enter a whole number, or leave it empty for the default"
 msgstr ""
 
 #: src/pages/settings/game_tabs.rs
-#: src/pages/settings/mod.rs
-#: src/pages/settings/rosemary_options.rs
-msgid "Graphics"
+msgid "Same as Roblox"
 msgstr ""
 
 #: src/pages/settings/game_tabs.rs
-#: src/pages/settings/mod.rs
-msgid "Input"
-msgstr ""
-
-#: src/pages/settings/game_tabs.rs
-#: src/pages/settings/mod.rs
-msgid "Mods"
+msgid "Turn off to give Studio its own settings"
 msgstr ""
 
 #: src/pages/settings/general.rs
@@ -1741,7 +1760,7 @@ msgid "Couldn't open the terminal interface: {error}"
 msgstr ""
 
 #: src/pages/settings/mangohud.rs
-msgid "Shows the frame rate and GPU use over the game"
+msgid "Shows the frame rate and GPU use on top"
 msgstr ""
 
 #: src/pages/settings/mangohud.rs
@@ -1758,15 +1777,6 @@ msgstr ""
 
 #: src/pages/settings/mod.rs
 msgid "General"
-msgstr ""
-
-#: src/pages/settings/mod.rs
-#: src/state/client.rs
-msgid "Studio"
-msgstr ""
-
-#: src/pages/settings/mod.rs
-msgid "Advanced"
 msgstr ""
 
 #: src/pages/settings/mods/cursors.rs
@@ -1889,6 +1899,7 @@ msgid "Automatic"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/choices.rs
+#: src/pages/settings/session.rs
 msgid "Performance"
 msgstr ""
 
@@ -2319,8 +2330,15 @@ msgid "Choose a file or AppImage…"
 msgstr ""
 
 #: src/pages/settings/rosemary/runtime.rs
-#: src/pages/settings/studio.rs
-msgid "Runner"
+msgid "Runner for Roblox"
+msgstr ""
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "Runner for Studio"
+msgstr ""
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "The Rosemary that runs Roblox Studio."
 msgstr ""
 
 #: src/pages/settings/rosemary/runtime.rs
@@ -2328,7 +2346,7 @@ msgid "Rosemary"
 msgstr ""
 
 #: src/pages/settings/rosemary/runtime.rs
-msgid "Which Rosemary runs Roblox."
+msgid "Which Rosemary runs Roblox and Studio."
 msgstr ""
 
 #: src/pages/settings/rosemary/runtime.rs
@@ -2440,7 +2458,7 @@ msgid "GPU"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "Which graphics card draws the game"
+msgid "Which graphics card is used"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2468,7 +2486,7 @@ msgid "One frame per refresh. Less heat and power"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "Roblox draws one frame per refresh, as on a Mac: the Refresh rate below if set, else the monitor's. Less GPU load and power."
+msgid "Draws one frame per refresh, as on a Mac: the Refresh rate below if set, else the monitor's. Less GPU load and power."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2496,7 +2514,7 @@ msgid "Used instead of the presentation mode with the OpenGL renderer."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "Rosemary options for how Roblox draws to the screen."
+msgid "Rosemary options for how {app} draws to the screen."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2504,15 +2522,11 @@ msgid "Title bar"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "Mac-style shows Roblox's menus in the title bar"
+msgid "Mac-style shows {app}'s menus in the title bar"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "Mac-style shows Roblox's menus inside the title bar."
-msgstr ""
-
-#: src/pages/settings/rosemary_options.rs
-msgid "Show Roblox's menus"
+msgid "Show {app}'s menus"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2520,7 +2534,7 @@ msgid "Their shortcuts work when hidden, too"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "The Roblox, Edit and Window menus. Their shortcuts keep working when hidden."
+msgid "Menus like Edit and Window. Their shortcuts keep working when hidden."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2528,11 +2542,7 @@ msgid "Command key"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "The key Roblox sees as Command"
-msgstr ""
-
-#: src/pages/settings/rosemary_options.rs
-msgid "The key Roblox sees as ⌘ Command."
+msgid "The key {app} sees as ⌘ Command"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2584,11 +2594,7 @@ msgid "Force web page compositing"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "Try this if web pages in Roblox flicker"
-msgstr ""
-
-#: src/pages/settings/rosemary_options.rs
-msgid "Try this if Roblox's web pages are blank or flicker."
+msgid "Try this if web pages are blank or flicker"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -2600,11 +2606,11 @@ msgid "Refresh rate (Hz)"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "What Roblox is told your monitor does"
+msgid "What {app} is told your monitor does"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
-msgid "The refresh rate Roblox is told the display has. Defaults to the monitor's refresh rate."
+msgid "Defaults to the monitor's refresh rate."
 msgstr ""
 
 #: src/pages/settings/session.rs
@@ -2621,6 +2627,10 @@ msgstr ""
 
 #: src/pages/settings/session.rs
 msgid "Open Quadra after Roblox exits"
+msgstr ""
+
+#: src/pages/settings/session.rs
+msgid "While playing"
 msgstr ""
 
 #: src/pages/settings/session.rs
@@ -2644,7 +2654,7 @@ msgid "Looks up where your server is through ipinfo.io and shows a notification.
 msgstr ""
 
 #: src/pages/settings/session.rs
-msgid "While playing"
+msgid "Playtime and servers"
 msgstr ""
 
 #: src/pages/settings/session.rs
@@ -2652,7 +2662,7 @@ msgid "Limit CPU cores"
 msgstr ""
 
 #: src/pages/settings/session.rs
-msgid "Experimental. 0 lets Roblox use every core"
+msgid "Experimental. 0 means no limit"
 msgstr ""
 
 #: src/pages/settings/session.rs
@@ -2665,14 +2675,6 @@ msgstr ""
 
 #: src/pages/settings/session.rs
 msgid "Tells Roblox how much video memory you have. 0 detects it. Raise it if textures look blurry on an integrated GPU"
-msgstr ""
-
-#: src/pages/settings/studio.rs
-msgid "The Rosemary that runs Roblox Studio."
-msgstr ""
-
-#: src/pages/settings/studio.rs
-msgid "Only for Studio. Everything else is shared."
 msgstr ""
 
 #: src/pages/settings/support.rs
@@ -2974,6 +2976,10 @@ msgid "Couldn't remove the theme: {error}"
 msgstr ""
 
 #: src/state/client.rs
+msgid "Studio"
+msgstr ""
+
+#: src/state/client.rs
 msgid "Quadra Studio"
 msgstr ""
 
@@ -3163,10 +3169,6 @@ msgstr ""
 
 #: src/state.rs
 msgid "Rosemary default"
-msgstr ""
-
-#: src/state.rs
-msgid "Same as Player"
 msgstr ""
 
 #: src/state.rs
@@ -3916,71 +3918,7 @@ msgid "graphics"
 msgstr ""
 
 #: src/tui/sections.rs
-msgid "renderer"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "gpu"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "vulkan presentation mode"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "limit fps to the refresh rate"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "one frame per refresh, at the refresh rate below or the monitor's. less gpu load"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "fast color blending"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "faster shaders, but fog and colors can look slightly different"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "opengl swap interval"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "mangohud overlay"
-msgstr ""
-
-#: src/tui/sections.rs
 msgid "input and windows"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "title bar"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "show roblox's menus"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "command key"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "ctrl for editing shortcuts"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "plain ctrl+click"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "open web pages in a separate window"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "force web page compositing"
 msgstr ""
 
 #: src/tui/sections.rs
@@ -4001,18 +3939,6 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "notify of server location"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "limit cpu cores"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "video memory"
-msgstr ""
-
-#: src/tui/sections.rs
-msgid "detect"
 msgstr ""
 
 #: src/tui/sections.rs
@@ -4049,6 +3975,82 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "your sign-in is kept, the next launch downloads the assets again"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "renderer"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "gpu"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "vulkan presentation mode"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "limit fps to the refresh rate"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "one frame per refresh, at the refresh rate below or the monitor's. less gpu load"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "fast color blending"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "faster shaders, but fog and colors can look slightly different"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "opengl swap interval"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "mangohud overlay"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "limit cpu cores"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "video memory"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "detect"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "title bar"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "show the menu bar"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "command key"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "ctrl for editing shortcuts"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "plain ctrl+click"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "open web pages in a separate window"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "force web page compositing"
 msgstr ""
 
 #: src/tui/sections.rs
@@ -4185,6 +4187,14 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "custom flags"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "graphics same as roblox"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "input same as roblox"
 msgstr ""
 
 #: src/tui/sections.rs
