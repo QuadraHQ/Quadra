@@ -17,6 +17,7 @@ use appearance::{picture_group, play_page_group, shape_group, window_group};
 use colors_group::colors_group;
 use day_and_night_group::day_and_night_group;
 use themes_group::themes_group;
+pub use themes_group::{adaptive_row, theme_gallery_row};
 
 const COLOR_PROPERTIES: [&str; 8] = [
     "adaptive",

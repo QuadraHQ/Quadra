@@ -44,12 +44,12 @@ pub fn themes_group(state: &AppState) -> adw::PreferencesGroup {
         .header_suffix(&import)
         .build();
     group.add(&adaptive_row(state));
-    group.add(&gallery_row(tr!("Theme gallery"), &gallery(state)));
+    group.add(&theme_gallery_row(state));
     group.add(&own_theme_row(state));
     group
 }
 
-fn adaptive_row(state: &AppState) -> adw::SwitchRow {
+pub fn adaptive_row(state: &AppState) -> adw::SwitchRow {
     let row = adw::SwitchRow::builder()
         .title(tr!("Adaptive"))
         .use_markup(false)
@@ -82,6 +82,10 @@ fn adaptive_row(state: &AppState) -> adw::SwitchRow {
         }
     ));
     row
+}
+
+pub fn theme_gallery_row(state: &AppState) -> adw::PreferencesRow {
+    gallery_row(tr!("Theme gallery"), &gallery(state))
 }
 
 fn gallery(state: &AppState) -> gtk::FlowBox {

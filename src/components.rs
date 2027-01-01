@@ -23,6 +23,7 @@ pub mod game_names;
 pub mod grid_backdrop;
 pub mod icon;
 pub mod ignored_flag_icon;
+pub mod language_row;
 pub mod launch_window;
 pub mod launch_wrapper;
 pub mod line_field_backdrop;

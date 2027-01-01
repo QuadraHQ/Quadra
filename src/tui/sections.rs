@@ -1,14 +1,14 @@
 use super::roblox_rows;
 use super::rosemary_rows;
-use super::rows::{self, Count, Notices, Page, Row};
+use super::rows::{self, Count, Notices, Page, Row, cycled_index};
 use super::tetra_rows;
 use crate::backend::{self, Handler, Shortcut};
 use crate::components::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKind};
-use crate::i18n::{tr, tr_noop};
+use crate::i18n::{language_can_be_chosen, languages, tr, tr_noop};
 use crate::state::{
     AppState, Client, ClientOptions, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags,
-    FontStyle, FpsLimit, Interface, LaunchMode, PresentationMode, Renderer, Runtime, SwapInterval,
-    TitleBar,
+    FontStyle, FpsLimit, Interface, LaunchMode, PresentationMode, Renderer, Runtime,
+    SYSTEM_LANGUAGE, SwapInterval, TitleBar,
 };
 use crate::utils::is_running_in_flatpak;
 use gtk::prelude::*;
@@ -112,6 +112,9 @@ fn general(state: &AppState) -> Vec<Row> {
                 .disabled_when(state.busy()),
             );
         }
+    }
+    if language_can_be_chosen() {
+        rows.push(language(state));
     }
     rows.push(rows::choice::<LaunchMode>(
         state,
@@ -351,6 +354,26 @@ fn input(state: &AppState, client: Client) -> Vec<Row> {
         client.option("web-compositing"),
     ));
     rows
+}
+
+fn language(state: &AppState) -> Row {
+    let languages = languages();
+    let codes: Vec<&str> = std::iter::once(SYSTEM_LANGUAGE)
+        .chain(languages.iter().map(|language| language.code))
+        .collect();
+    let chosen = state.language();
+    let name = languages
+        .iter()
+        .find(|language| language.code == chosen)
+        .map_or(tr!("same as your system"), |language| language.name);
+    Row::adjustable(
+        tr!("language"),
+        name.to_lowercase(),
+        move |state, direction| {
+            let position = codes.iter().position(|code| *code == state.language());
+            state.set_language(codes[cycled_index(codes.len(), position, direction)]);
+        },
+    )
 }
 
 fn interface(state: &AppState) -> Row {

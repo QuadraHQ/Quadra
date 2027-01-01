@@ -65,6 +65,7 @@ pub const USE_MONITOR_REFRESH_RATE: u32 = 0;
 pub const QUADRA_RUNNER: &str = "Quadra";
 pub const QUADRA_PREFIX: &str = "Quadra";
 pub const ROSEMARY_DEFAULT_PREFIX: &str = tr_noop!("Rosemary default");
+pub const SYSTEM_LANGUAGE: &str = "";
 pub const SAME_RUNNER_AS_PLAYER: &str = "Same as Player";
 pub const AUTOMATIC_GPU: &str = tr_noop!("Automatic");
 pub const TEXT_SIZES: std::ops::RangeInclusive<u32> = 80..=150;
@@ -227,6 +228,8 @@ mod imp {
         saved {
             onboarded: bool = true,
             roblox_awaits_fps_limit: bool,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            language: String,
             tetra_vr: bool,
             run_in_background: bool,
             discord_rich_presence: bool,
@@ -493,6 +496,9 @@ impl AppState {
             .property("first-launch", !file_existed)
             .build();
         settings.apply_to(state.imp());
+        state.follow_properties(&["language"], |state| {
+            crate::i18n::use_language(&state.language());
+        });
 
         state.connect_notify_local(None, |state, property| {
             if SavedSettings::FIELDS.contains(&property.name().replace('-', "_").as_str()) {

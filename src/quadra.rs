@@ -14,7 +14,7 @@ use crate::components::tabs::PageParts;
 use crate::components::title_bar::{mark_over_art, title_bar};
 use crate::components::tray::{TrayIcon, TrayRequest};
 use crate::components::update_banner::update_banner;
-use crate::i18n::tr;
+use crate::i18n::{is_right_to_left, tr};
 use crate::pages::games::games_page;
 use crate::pages::onboarding::onboarding_page;
 use crate::pages::play::{
@@ -22,7 +22,7 @@ use crate::pages::play::{
 };
 use crate::pages::settings::settings_page;
 use crate::pages::theme::theme_page;
-use crate::state::{AppState, BarPlace, Client, LaunchMode};
+use crate::state::{AppState, BarPlace, Client, LaunchMode, SYSTEM_LANGUAGE};
 use crate::utils::{point_at_what_is_clickable, run_after_first_frame};
 use adw::{Application, ApplicationWindow, ViewStack, prelude::*};
 use gtk::glib;
@@ -88,8 +88,9 @@ pub struct Quadra {
     app: Application,
     state: AppState,
     window: ApplicationWindow,
-    launch_window: ApplicationWindow,
-    pages: ViewStack,
+    launch_window: RefCell<ApplicationWindow>,
+    fade: gtk::Overlay,
+    pages: RefCell<ViewStack>,
     tray_icon: RefCell<Option<TrayIcon>>,
     launched_directly: Cell<bool>,
     quits_once_roblox_exits: Cell<bool>,
@@ -97,13 +98,16 @@ pub struct Quadra {
 
 impl Quadra {
     pub fn start(app: &Application, state: &AppState) -> Rc<Self> {
-        let Shell { window, pages } = shell(app, state);
+        gtk::Widget::set_default_direction(reading_direction(state));
+        let (window, fade) = main_window(app, state);
+        let pages = fill_window(&window, &fade, state);
         let quadra = Rc::new(Self {
             app: app.clone(),
             state: state.clone(),
             window,
-            launch_window: launch_window(app, state),
-            pages,
+            launch_window: RefCell::new(launch_window(app, state)),
+            fade,
+            pages: RefCell::new(pages),
             tray_icon: RefCell::new(None),
             launched_directly: Cell::new(false),
             quits_once_roblox_exits: Cell::new(false),
@@ -143,6 +147,14 @@ impl Quadra {
                 move |_| quadra.quit_if_nothing_keeps_it_open()
             ),
         );
+        state.connect_properties_settled(
+            &["language"],
+            glib::clone!(
+                #[weak]
+                quadra,
+                move |_| quadra.show_in_new_language()
+            ),
+        );
         state.follow_properties(
             &PROPERTIES_THAT_DECIDE_TRAY_ICON,
             glib::clone!(
@@ -176,14 +188,28 @@ impl Quadra {
         self.state.set_selected_client(request.client());
         backend::launch(&self.state, request);
         if self.state.busy() {
-            self.launch_window.present();
+            self.launch_window.borrow().present();
         }
     }
 
     fn show(&self, page: Page) {
         self.launched_directly.set(false);
-        self.pages.set_visible_child_name(page.name());
+        self.pages.borrow().set_visible_child_name(page.name());
         self.window.present();
+    }
+
+    fn show_in_new_language(self: &Rc<Self>) {
+        gtk::Widget::set_default_direction(reading_direction(&self.state));
+        let pages = fill_window(&self.window, &self.fade, &self.state);
+        if let Some(shown) = self.pages.borrow().visible_child_name() {
+            pages.set_visible_child_name(&shown);
+        }
+        self.pages.replace(pages);
+        self.launch_window
+            .replace(launch_window(&self.app, &self.state))
+            .destroy();
+        self.tray_icon.take();
+        self.show_tray_icon_when_wanted();
     }
 
     fn handle(self: &Rc<Self>, request: TrayRequest) {
@@ -319,12 +345,18 @@ fn show_onboarding_first(
     ));
 }
 
-struct Shell {
-    window: ApplicationWindow,
-    pages: ViewStack,
+fn reading_direction(state: &AppState) -> gtk::TextDirection {
+    let language = state.language();
+    if language == SYSTEM_LANGUAGE {
+        gtk::locale_direction()
+    } else if is_right_to_left(&language) {
+        gtk::TextDirection::Rtl
+    } else {
+        gtk::TextDirection::Ltr
+    }
 }
 
-fn shell(app: &Application, state: &AppState) -> Shell {
+fn main_window(app: &Application, state: &AppState) -> (ApplicationWindow, gtk::Overlay) {
     let window = ApplicationWindow::builder()
         .application(app)
         .title("Quadra")
@@ -336,7 +368,17 @@ fn shell(app: &Application, state: &AppState) -> Shell {
         .build();
     point_at_what_is_clickable(&window);
     let fade = look_fade(state);
+    window.set_content(Some(&fade));
+    state.connect_error_message_notify(glib::clone!(
+        #[weak]
+        window,
+        move |_| window.present()
+    ));
+    show_errors_from(state, &window);
+    (window, fade)
+}
 
+fn fill_window(window: &ApplicationWindow, fade: &gtk::Overlay, state: &AppState) -> ViewStack {
     let play = play_page(state);
     let theme = theme_page(state);
     let settings = settings_page(state);
@@ -359,13 +401,14 @@ fn shell(app: &Application, state: &AppState) -> Shell {
         pages.add_titled(&parts.content, Some(place.name), place.title);
     }
 
-    let bar = title_bar(&window, &pages, &parts);
+    let bar = title_bar(window, &pages, &parts);
     let places = Places {
         all: all.to_vec(),
         pages: pages.clone(),
         tabbed,
     };
-    open_finder_from(&bar.search, &window, state, &places);
+    let layers = gtk::Overlay::new();
+    open_finder_from(&bar.search, window, &layers, state, &places);
 
     let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
     column.append(&bar.widget);
@@ -387,24 +430,20 @@ fn shell(app: &Application, state: &AppState) -> Shell {
     content.append(&bottom);
 
     let scenery = scenery(state);
-    let layers = gtk::Overlay::builder().child(&scenery).build();
+    layers.set_child(Some(&scenery));
     layers.add_overlay(&content);
     layers.set_measure_overlay(&content, true);
-    show_onboarding_first(state, &window, &all, &layers, &content);
-    fade.set_child(Some(&layers));
-    window.set_content(Some(&fade));
+    show_onboarding_first(state, window, &all, &layers, &content);
+    let sized = adw::BreakpointBin::builder()
+        .width_request(SMALLEST_SIZE.0)
+        .height_request(SMALLEST_SIZE.1)
+        .child(&layers)
+        .build();
+    fade.set_child(Some(&sized));
 
     show_play_backdrop_on_play(state, &pages, &play.backdrop, &scenery, &bar.widget);
-    fit_bars_to_width(&window, state, side, bottom, bar.search_label);
-
-    state.connect_error_message_notify(glib::clone!(
-        #[weak]
-        window,
-        move |_| window.present()
-    ));
-    show_errors_from(state, &window);
-
-    Shell { window, pages }
+    fit_bars_to_width(window, &sized, state, side, bottom, bar.search_label);
+    pages
 }
 
 fn scenery(state: &AppState) -> gtk::Overlay {
@@ -471,6 +510,7 @@ fn show_play_backdrop_on_play(
 
 fn fit_bars_to_width(
     window: &ApplicationWindow,
+    sized: &adw::BreakpointBin,
     state: &AppState,
     side: gtk::Box,
     bottom: gtk::Box,
@@ -482,6 +522,10 @@ fn fit_bars_to_width(
         state,
         #[strong]
         is_narrow,
+        #[weak]
+        side,
+        #[weak]
+        bottom,
         move || {
             let is_at_bottom = is_narrow.get() || state.bar_place() == BarPlace::Bottom;
             side.set_visible(!is_at_bottom);
@@ -528,8 +572,8 @@ fn fit_bars_to_width(
         move |_| search_label.set_visible(false)
     ));
     tight.connect_unapply(move |_| search_label.set_visible(true));
-    window.add_breakpoint(narrow);
-    window.add_breakpoint(tight);
+    sized.add_breakpoint(narrow);
+    sized.add_breakpoint(tight);
 }
 
 fn breakpoint_up_to(width: f64) -> adw::Breakpoint {
@@ -543,6 +587,7 @@ fn breakpoint_up_to(width: f64) -> adw::Breakpoint {
 fn open_finder_from(
     button: &gtk::Button,
     window: &ApplicationWindow,
+    content: &gtk::Overlay,
     state: &AppState,
     places: &Places,
 ) {
@@ -576,5 +621,5 @@ fn open_finder_from(
             })),
         ));
     }
-    window.add_controller(shortcuts);
+    content.add_controller(shortcuts);
 }

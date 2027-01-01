@@ -8,7 +8,8 @@ use super::support::support_group;
 use super::updates::launcher_version_row;
 use crate::components::bound_rows::{choice_row, switch_row};
 use crate::components::boxes::boxes_page;
-use crate::i18n::tr;
+use crate::components::language_row::language_row;
+use crate::i18n::{language_can_be_chosen, tr};
 use crate::state::{AppState, LaunchMode};
 use crate::utils::is_running_in_flatpak;
 use adw::prelude::*;
@@ -44,6 +45,9 @@ fn quadra_group(state: &AppState) -> adw::PreferencesGroup {
         .css_classes(["filled"])
         .build();
     group.add(&launcher_version_row(state));
+    if language_can_be_chosen() {
+        group.add(&language_row(state));
+    }
     group.add(&launch_mode_row);
     group.add(&interface_row(state));
     group.add(&run_in_background_row);

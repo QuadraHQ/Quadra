@@ -1,13 +1,15 @@
 mod clients;
 mod footer;
 mod frame_rate;
+mod language;
+mod theme;
 mod tour;
 mod welcome;
 
 use crate::backend;
 use crate::components::place_bar::Place;
 use crate::components::window_buttons::{Side, window_buttons};
-use crate::i18n::tr;
+use crate::i18n::{language_can_be_chosen, tr};
 use crate::state::{AppState, Client};
 use clients::ClientsToInstall;
 use footer::Footer;
@@ -23,20 +25,31 @@ const PROPERTIES_THAT_DECIDE_NEXT: [&str; 3] = ["busy", "roblox-installed", "stu
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Step {
+    Language,
     Welcome,
     Clients,
     FrameRate,
+    Theme,
     Tour,
 }
 
 impl Step {
-    const ALL: [Self; 4] = [Self::Welcome, Self::Clients, Self::FrameRate, Self::Tour];
+    const ALL: [Self; 6] = [
+        Self::Language,
+        Self::Welcome,
+        Self::Clients,
+        Self::FrameRate,
+        Self::Theme,
+        Self::Tour,
+    ];
 
     fn name(self) -> &'static str {
         match self {
+            Self::Language => "language",
             Self::Welcome => "welcome",
             Self::Clients => "clients",
             Self::FrameRate => "frame-rate",
+            Self::Theme => "theme",
             Self::Tour => "tour",
         }
     }
@@ -77,14 +90,23 @@ pub fn onboarding_page(
         .transition_type(gtk::StackTransitionType::SlideLeftRight)
         .vexpand(true)
         .build();
+    pages.add_named(
+        &step_page(&language::language(state)),
+        Some(Step::Language.name()),
+    );
     pages.add_named(&step_page(&welcome::welcome()), Some(Step::Welcome.name()));
     pages.add_named(&step_page(&clients.widget), Some(Step::Clients.name()));
     pages.add_named(&step_page(&frame_rate.widget), Some(Step::FrameRate.name()));
+    pages.add_named(&step_page(&theme::theme(state)), Some(Step::Theme.name()));
     pages.add_named(&step_page(&tour::tour(places)), Some(Step::Tour.name()));
 
     let onboarding = Rc::new(Onboarding {
         state: state.clone(),
-        step: Cell::new(Step::Welcome),
+        step: Cell::new(if language_can_be_chosen() {
+            Step::Language
+        } else {
+            Step::Welcome
+        }),
         pages,
         clients,
         frame_rate,
@@ -177,15 +199,16 @@ impl Onboarding {
         self.step.set(step);
         self.pages.set_visible_child_name(step.name());
         self.footer.next.set_label(self.next_label(step));
-        self.footer.back.set_visible(step != Step::Welcome);
-        self.footer.skip.set_visible(step == Step::Welcome);
+        let is_first = self.previous_step().is_none();
+        self.footer.back.set_visible(!is_first);
+        self.footer.skip.set_visible(is_first);
     }
 
     fn next_label(&self, step: Step) -> &'static str {
         match step {
             Step::Welcome => tr!("Get started"),
             Step::Clients if self.will_install() => tr!("Install"),
-            Step::Clients | Step::FrameRate => tr!("Continue"),
+            Step::Language | Step::Clients | Step::FrameRate | Step::Theme => tr!("Continue"),
             Step::Tour => tr!("Done"),
         }
     }
@@ -195,7 +218,11 @@ impl Onboarding {
     }
 
     fn is_needed(&self, step: Step) -> bool {
-        step != Step::FrameRate || self.clients.includes(Client::Player)
+        match step {
+            Step::Language => language_can_be_chosen(),
+            Step::FrameRate => self.clients.includes(Client::Player),
+            _ => true,
+        }
     }
 
     fn next_step(&self) -> Option<Step> {
@@ -231,10 +258,11 @@ mod tests {
 
     #[test]
     fn the_steps_lead_from_the_welcome_to_the_tour_and_back() {
-        assert_eq!(Step::Welcome.previous(), None);
+        assert_eq!(Step::Language.previous(), None);
+        assert_eq!(Step::Language.next(), Some(Step::Welcome));
         assert_eq!(Step::Welcome.next(), Some(Step::Clients));
         assert_eq!(Step::Clients.next(), Some(Step::FrameRate));
-        assert_eq!(Step::Tour.previous(), Some(Step::FrameRate));
+        assert_eq!(Step::Tour.previous(), Some(Step::Theme));
         assert_eq!(Step::Tour.next(), None);
     }
 }

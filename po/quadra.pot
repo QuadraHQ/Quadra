@@ -1305,6 +1305,14 @@ msgstr ""
 msgid "Roblox ignores this FastFlag, so it has no effect"
 msgstr ""
 
+#: src/components/language_row.rs
+msgid "Same as your system"
+msgstr ""
+
+#: src/components/language_row.rs
+msgid "Language"
+msgstr ""
+
 #: src/components/launch_window.rs
 msgid "Starting {name}"
 msgstr ""
@@ -1580,6 +1588,14 @@ msgstr ""
 msgid "Choose how many frames per second Roblox may draw. Your monitor's refresh rate is a good choice. Leave it empty for the default. You can change it later in Settings."
 msgstr ""
 
+#: src/pages/onboarding/language.rs
+msgid "Choose your language"
+msgstr ""
+
+#: src/pages/onboarding/language.rs
+msgid "Anything that isn't translated yet is shown in English. You can change this later in Settings."
+msgstr ""
+
 #: src/pages/onboarding/mod.rs
 #: src/pages/settings/rosemary/prefixes.rs
 #: src/pages/settings/rosemary/runtime.rs
@@ -1595,6 +1611,14 @@ msgstr ""
 #: src/pages/onboarding/mod.rs
 #: src/pages/theme/colors_group.rs
 msgid "Done"
+msgstr ""
+
+#: src/pages/onboarding/theme.rs
+msgid "Pick a theme"
+msgstr ""
+
+#: src/pages/onboarding/theme.rs
+msgid "You can change its colours later, or import your own, on the Theme page."
 msgstr ""
 
 #: src/pages/onboarding/tour.rs
@@ -3214,15 +3238,15 @@ msgid "Import CSS theme"
 msgstr ""
 
 #: src/pages/theme/themes_group.rs
-msgid "Theme gallery"
-msgstr ""
-
-#: src/pages/theme/themes_group.rs
 msgid "High Contrast always keeps its own colours"
 msgstr ""
 
 #: src/pages/theme/themes_group.rs
 msgid "Takes its colours from the game you pick, and from {theme} when there are none"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Theme gallery"
 msgstr ""
 
 #: src/pages/theme/themes_group.rs
@@ -4355,6 +4379,14 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "force web page compositing"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "same as your system"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "language"
 msgstr ""
 
 #: src/tui/sections.rs

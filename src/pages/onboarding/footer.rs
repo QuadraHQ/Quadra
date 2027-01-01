@@ -1,4 +1,4 @@
-use super::WIDEST;
+use super::{GAP, WIDEST};
 use crate::components::buttons::text_button;
 use crate::components::roblox_status::{PROPERTIES_THAT_DECIDE_STATUS, status_text};
 use crate::i18n::tr;
@@ -32,7 +32,8 @@ impl Footer {
 
         let content = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
-            .spacing(14)
+            .spacing(GAP)
+            .margin_top(GAP)
             .css_classes(["page-boxes"])
             .build();
         content.append(&progress(state));
