@@ -160,7 +160,7 @@ fn keep_in_place(cover: &gtk::Overlay, change: impl FnOnce()) {
     });
 }
 
-fn load_regions_when_first_shown(page: &adw::BreakpointBin, state: &AppState) {
+fn load_regions_when_first_shown(page: &gtk::ScrolledWindow, state: &AppState) {
     let handler = std::rc::Rc::new(std::cell::Cell::new(None));
     let first_map = page.connect_map(glib::clone!(
         #[strong]

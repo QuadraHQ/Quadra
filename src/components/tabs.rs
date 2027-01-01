@@ -1,9 +1,11 @@
 use super::page_title::PageTitle;
 use crate::utils::scroll_into_view_once_shown;
+use adw::prelude::*;
 use gtk::glib;
-use gtk::prelude::*;
 
 const WHEEL_STEP: f64 = 48.0;
+const LIST_WIDTH: i32 = 168;
+const LIST_FITS_BESIDE_FROM: f64 = 600.0;
 
 #[derive(Clone)]
 pub struct PageParts {
@@ -14,14 +16,21 @@ pub struct PageParts {
 pub struct Tab {
     name: &'static str,
     title: &'static str,
+    icon: gtk::Image,
     content: gtk::Widget,
 }
 
 impl Tab {
-    pub fn new(name: &'static str, title: &'static str, content: &impl IsA<gtk::Widget>) -> Self {
+    pub fn new(
+        name: &'static str,
+        title: &'static str,
+        icon: gtk::Image,
+        content: &impl IsA<gtk::Widget>,
+    ) -> Self {
         Self {
             name,
             title,
+            icon,
             content: content.clone().upcast(),
         }
     }
@@ -38,8 +47,9 @@ pub fn tabbed_page(title: &str, tabs: Vec<Tab>) -> TabbedPage {
         .hexpand(true)
         .build();
     let buttons = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
         .spacing(4)
-        .valign(gtk::Align::Center)
+        .css_classes(["tab-list"])
         .build();
     let mut first: Option<gtk::ToggleButton> = None;
     for tab in tabs {
@@ -52,43 +62,91 @@ pub fn tabbed_page(title: &str, tabs: Vec<Tab>) -> TabbedPage {
             .build();
         buttons.append(&button);
     }
-    let scroller = gtk::ScrolledWindow::builder()
-        .vscrollbar_policy(gtk::PolicyType::Never)
-        .hscrollbar_policy(gtk::PolicyType::External)
-        .hexpand(true)
+    let list = gtk::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .width_request(LIST_WIDTH)
         .child(&buttons)
         .build();
-    scroll_sideways_with_wheel(&scroller);
+    scroll_sideways_with_wheel(&list);
 
-    let header = gtk::Box::builder()
-        .spacing(16)
-        .valign(gtk::Align::Center)
+    let beside_each_other = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    beside_each_other.append(&list);
+    beside_each_other.append(&stack);
+    let content = adw::BreakpointBin::builder()
+        .width_request(320)
+        .height_request(1)
+        .child(&beside_each_other)
         .build();
-    header.append(&PageTitle::new(title));
-    header.append(&scroller);
+    content.add_breakpoint(list_on_top_when_narrow(&beside_each_other, &list, &buttons));
+
     let parts = PageParts {
-        header: header.upcast(),
-        content: stack.clone().upcast(),
+        header: PageTitle::new(title).upcast(),
+        content: content.upcast(),
     };
     TabbedPage { parts, stack }
 }
 
-fn scroll_sideways_with_wheel(scroller: &gtk::ScrolledWindow) {
+fn list_on_top_when_narrow(
+    page: &gtk::Box,
+    list: &gtk::ScrolledWindow,
+    buttons: &gtk::Box,
+) -> adw::Breakpoint {
+    let breakpoint = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+        adw::BreakpointConditionLengthType::MaxWidth,
+        LIST_FITS_BESIDE_FROM,
+        adw::LengthUnit::Px,
+    ));
+    let (down, across) = (gtk::Orientation::Vertical, gtk::Orientation::Horizontal);
+    breakpoint.add_setter(page, "orientation", Some(&down.to_value()));
+    breakpoint.add_setter(buttons, "orientation", Some(&across.to_value()));
+    breakpoint.add_setter(
+        buttons,
+        "css-classes",
+        Some(&["tab-list", "on-top"].to_value()),
+    );
+    breakpoint.add_setter(list, "width-request", Some(&(-1).to_value()));
+    breakpoint.add_setter(
+        list,
+        "hscrollbar-policy",
+        Some(&gtk::PolicyType::External.to_value()),
+    );
+    breakpoint.add_setter(
+        list,
+        "vscrollbar-policy",
+        Some(&gtk::PolicyType::Never.to_value()),
+    );
+    breakpoint
+}
+
+fn scroll_sideways_with_wheel(list: &gtk::ScrolledWindow) {
     let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
     wheel.set_propagation_phase(gtk::PropagationPhase::Capture);
-    let sideways = scroller.hadjustment();
-    wheel.connect_scroll(move |_, _, down| {
-        sideways.set_value(sideways.value() + down * WHEEL_STEP);
-        glib::Propagation::Stop
-    });
-    scroller.add_controller(wheel);
+    wheel.connect_scroll(glib::clone!(
+        #[weak]
+        list,
+        #[upgrade_or]
+        glib::Propagation::Proceed,
+        move |_, _, down| {
+            if list.hscrollbar_policy() == gtk::PolicyType::Never {
+                return glib::Propagation::Proceed;
+            }
+            let sideways = list.hadjustment();
+            sideways.set_value(sideways.value() + down * WHEEL_STEP);
+            glib::Propagation::Stop
+        }
+    ));
+    list.add_controller(wheel);
 }
 
 fn tab_button(stack: &adw::ViewStack, tab: &Tab) -> gtk::ToggleButton {
+    let content = gtk::Box::builder().spacing(10).build();
+    content.append(&tab.icon);
+    content.append(&gtk::Label::new(Some(tab.title)));
     let button = gtk::ToggleButton::builder()
-        .label(tab.title)
+        .child(&content)
         .css_classes(["tab"])
         .build();
+    button.update_property(&[gtk::accessible::Property::Label(tab.title)]);
     let name = tab.name;
     let show = glib::clone!(
         #[weak]

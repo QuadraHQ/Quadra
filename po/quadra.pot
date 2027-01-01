@@ -539,7 +539,6 @@ msgid "{value} isn't a valid value for {name}."
 msgstr ""
 
 #: src/backend/runners.rs
-#: src/pages/settings/mod.rs
 #: src/state/rosemary_options.rs
 msgid "System"
 msgstr ""
@@ -1642,6 +1641,38 @@ msgstr ""
 msgid "Mods"
 msgstr ""
 
+#: src/pages/settings/general.rs
+msgid "When Quadra starts"
+msgstr ""
+
+#: src/pages/settings/general.rs
+msgid "Settings stay available from the system tray"
+msgstr ""
+
+#: src/pages/settings/general.rs
+msgid "Run in the background"
+msgstr ""
+
+#: src/pages/settings/general.rs
+msgid "Keep Quadra in the system tray after its window closes"
+msgstr ""
+
+#: src/pages/settings/general.rs
+msgid "Advanced settings"
+msgstr ""
+
+#: src/pages/settings/general.rs
+msgid "Only enable if you know what you're doing."
+msgstr ""
+
+#: src/pages/settings/general.rs
+msgid "Show what you're playing"
+msgstr ""
+
+#: src/pages/settings/general.rs
+msgid "Show the Roblox game you're in on your Discord profile"
+msgstr ""
+
 #: src/pages/settings/integration.rs
 msgid "App menu"
 msgstr ""
@@ -1723,6 +1754,10 @@ msgstr ""
 
 #: src/pages/settings/mangohud.rs
 msgid "Quadra runs as a Flatpak, so it can't use the MangoHud installed on your system. Install the MangoHud Flatpak extension, then restart Quadra:\n\n{FLATPAK_INSTALL_COMMAND}"
+msgstr ""
+
+#: src/pages/settings/mod.rs
+msgid "General"
 msgstr ""
 
 #: src/pages/settings/mod.rs
@@ -2686,38 +2721,6 @@ msgstr ""
 
 #: src/pages/settings/support.rs
 msgid "See what went wrong"
-msgstr ""
-
-#: src/pages/settings/system.rs
-msgid "When Quadra starts"
-msgstr ""
-
-#: src/pages/settings/system.rs
-msgid "Settings stay available from the system tray"
-msgstr ""
-
-#: src/pages/settings/system.rs
-msgid "Run in the background"
-msgstr ""
-
-#: src/pages/settings/system.rs
-msgid "Keep Quadra in the system tray after its window closes"
-msgstr ""
-
-#: src/pages/settings/system.rs
-msgid "Advanced settings"
-msgstr ""
-
-#: src/pages/settings/system.rs
-msgid "Only enable if you know what you're doing."
-msgstr ""
-
-#: src/pages/settings/system.rs
-msgid "Show what you're playing"
-msgstr ""
-
-#: src/pages/settings/system.rs
-msgid "Show the Roblox game you're in on your Discord profile"
 msgstr ""
 
 #: src/pages/settings/updates.rs

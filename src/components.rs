@@ -24,6 +24,7 @@ pub mod ignored_flag_icon;
 pub mod launch_window;
 pub mod launch_wrapper;
 pub mod line_field_backdrop;
+pub mod logo;
 pub mod logs_dialog;
 pub mod look;
 pub mod look_fade;

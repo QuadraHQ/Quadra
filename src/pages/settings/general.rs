@@ -6,24 +6,24 @@ use super::session::session_group;
 use super::support::support_group;
 use super::updates::launcher_version_row;
 use crate::components::bound_rows::{choice_row, switch_row};
-use crate::components::boxes::{boxes_page, halves};
+use crate::components::boxes::boxes_page;
 use crate::i18n::tr;
 use crate::state::{AppState, LaunchMode};
 use crate::utils::is_running_in_flatpak;
 use adw::prelude::*;
 
-pub fn system_tab(state: &AppState) -> adw::BreakpointBin {
-    let left = [
+pub fn general_tab(state: &AppState) -> gtk::ScrolledWindow {
+    let mut groups = vec![
         quadra_group(state),
         discord_group(state),
         account_group(state),
-        support_group(state),
+        session_group(state),
     ];
-    let mut right = vec![session_group(state)];
     if !is_running_in_flatpak() {
-        right.extend(integration_groups(state));
+        groups.extend(integration_groups(state));
     }
-    boxes_page(&[halves(&left, &right)])
+    groups.push(support_group(state));
+    boxes_page(&groups)
 }
 
 fn quadra_group(state: &AppState) -> adw::PreferencesGroup {

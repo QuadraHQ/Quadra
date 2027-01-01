@@ -168,6 +168,9 @@ button.main-action:not(.suggested-action) {
 }
 .segments > button:checked { background-color: var(--look-pressed); color: var(--look-text); font-weight: 600; }
 
+.tab-list { padding: 0 0 16px 16px; }
+.narrow .tab-list { padding: 0 0 12px 12px; }
+.narrow .tab-list.on-top, .tab-list.on-top { padding: 0 12px 12px; }
 button.tab {
   min-height: 32px;
   padding: 0 14px;
@@ -179,6 +182,8 @@ button.tab {
 button.tab:hover { color: var(--look-text); }
 button.tab:checked { background-color: var(--look-pressed); color: var(--look-text); font-weight: 600; }
 
+.page-boxes { padding: 0 16px 16px; }
+.narrow .page-boxes { padding: 0 12px 12px; }
 .page-boxes preferencesgroup, .page-boxes .box {
   padding: 17px 19px 17px 19px;
   border: 1px solid var(--look-border);
