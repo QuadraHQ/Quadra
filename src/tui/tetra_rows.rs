@@ -1,4 +1,4 @@
-use super::rows::{self, Row};
+use super::rows::{self, CommandToRun, Notices, Row};
 use crate::backend;
 use crate::i18n::tr;
 use crate::state::{AndroidStore, AppState, Runtime, TETRA_SUPPORTS_VR};
@@ -36,7 +36,8 @@ pub fn rows(state: &AppState) -> Vec<Row> {
     if TETRA_SUPPORTS_VR {
         rows.push(
             rows::toggle(state, tr!("play in vr"), "tetra-vr")
-                .hint(tr!("experimental. needs a connected headset")),
+                .hint(tr!("experimental. needs a connected headset"))
+                .after_adjusting(show_missing_vr_access),
         );
     }
     rows.push(
@@ -49,4 +50,15 @@ pub fn rows(state: &AppState) -> Vec<Row> {
         .disabled_when(!backend::tetra_is_installed()),
     );
     rows
+}
+
+fn show_missing_vr_access(state: &AppState, notices: &Notices) {
+    if state.tetra_vr()
+        && let Some(command) = backend::missing_vr_access()
+    {
+        notices.show_command(CommandToRun {
+            reason: tr!("quadra runs as a flatpak, so it can't reach this computer's vr software yet. run this in a terminal to let it find wivrn or monado and talk to it, then restart quadra:").to_owned(),
+            command,
+        });
+    }
 }

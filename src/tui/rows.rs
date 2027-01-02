@@ -11,20 +11,37 @@ pub type Adjust = Rc<dyn Fn(&AppState, i32)>;
 pub type Apply = Rc<dyn Fn(&AppState, &Notices, &str) -> Result<(), String>>;
 pub type Perform = Rc<dyn Fn(&AppState, &Notices)>;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CommandToRun {
+    pub reason: String,
+    pub command: String,
+}
+
 #[derive(Clone, Default)]
-pub struct Notices(Rc<RefCell<String>>);
+pub struct Notices {
+    text: Rc<RefCell<String>>,
+    command_to_run: Rc<RefCell<Option<CommandToRun>>>,
+}
 
 impl Notices {
     pub fn say(&self, text: impl Into<String>) {
-        self.0.replace(text.into());
+        self.text.replace(text.into());
     }
 
     pub fn current(&self) -> String {
-        self.0.borrow().clone()
+        self.text.borrow().clone()
     }
 
     pub fn clear(&self) {
-        self.0.borrow_mut().clear();
+        self.text.borrow_mut().clear();
+    }
+
+    pub fn show_command(&self, command_to_run: CommandToRun) {
+        self.command_to_run.replace(Some(command_to_run));
+    }
+
+    pub fn take_command(&self) -> Option<CommandToRun> {
+        self.command_to_run.take()
     }
 }
 
@@ -57,6 +74,7 @@ pub struct Row {
     pub enabled: bool,
     pub header: bool,
     pub adjust: Option<Adjust>,
+    pub after_adjusting: Option<Perform>,
     pub edit: Option<Edit>,
     pub open: Option<Page>,
     pub run: Option<Run>,
@@ -72,6 +90,7 @@ impl Row {
             enabled: true,
             header: false,
             adjust: None,
+            after_adjusting: None,
             edit: None,
             open: None,
             run: None,
@@ -171,6 +190,11 @@ impl Row {
 
     pub fn with_adjust(mut self, adjust: impl Fn(&AppState, i32) + 'static) -> Self {
         self.adjust = Some(Rc::new(adjust));
+        self
+    }
+
+    pub fn after_adjusting(mut self, perform: impl Fn(&AppState, &Notices) + 'static) -> Self {
+        self.after_adjusting = Some(Rc::new(perform));
         self
     }
 

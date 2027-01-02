@@ -3,7 +3,7 @@ use super::lists::{self, EXPORT_FILE_NAME};
 use super::log_buffer::LogBuffer;
 use super::logo::SECONDS_PER_TURN;
 use super::palette::Palette;
-use super::rows::{self, Apply, Count, Notices, Page, Perform, Row, Run, Selection};
+use super::rows::{self, Apply, CommandToRun, Count, Notices, Page, Perform, Row, Run, Selection};
 use super::sections::{self, Category};
 use super::servers::{self, ExpandedGames};
 use super::targets::{self, launch_problem};
@@ -100,6 +100,10 @@ impl Start {
         }
         Ok(start)
     }
+}
+
+pub fn is_interrupt(key: KeyEvent) -> bool {
+    key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c')
 }
 
 pub struct App {
@@ -516,8 +520,12 @@ impl App {
         format!("{screen}   {common}")
     }
 
+    pub fn take_command_to_run(&self) -> Option<CommandToRun> {
+        self.notices.take_command()
+    }
+
     pub fn handle_key(&mut self, key: KeyEvent) {
-        if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
+        if is_interrupt(key) {
             self.quit = true;
             return;
         }
@@ -748,6 +756,9 @@ impl App {
             && let Some(adjust) = &row.adjust
         {
             adjust(&self.state, direction);
+            if let Some(perform) = &row.after_adjusting {
+                perform(&self.state, &self.notices);
+            }
         }
     }
 
@@ -1180,6 +1191,22 @@ mod tests {
             state.fast_flags().get("FFlagMine"),
             Some(crate::state::FastFlagValue::Toggle(false))
         );
+    }
+
+    #[test]
+    fn changing_a_row_can_show_a_command_once() {
+        let (mut app, _) = app();
+        let command_to_run = CommandToRun {
+            reason: "to reach your headset".to_owned(),
+            command: "flatpak override --user org.quadrahq.Quadra".to_owned(),
+        };
+        let shown = command_to_run.clone();
+        let row = Row::adjustable("play in vr", "off", |_, _| {})
+            .after_adjusting(move |_, notices| notices.show_command(shown.clone()));
+        assert_eq!(app.take_command_to_run(), None);
+        app.adjust(&row, 1);
+        assert_eq!(app.take_command_to_run(), Some(command_to_run));
+        assert_eq!(app.take_command_to_run(), None);
     }
 
     #[test]

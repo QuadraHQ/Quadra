@@ -4806,6 +4806,10 @@ msgstr ""
 msgid "graphics, mods, fast flags and in-game settings for tetra"
 msgstr ""
 
+#: src/tui/tetra_rows.rs
+msgid "quadra runs as a flatpak, so it can't reach this computer's vr software yet. run this in a terminal to let it find wivrn or monado and talk to it, then restart quadra:"
+msgstr ""
+
 #: src/tui/ui.rs
 msgid "home"
 msgstr ""
@@ -4856,4 +4860,8 @@ msgstr ""
 
 #: src/tui/ui.rs
 msgid "enter to confirm, esc to cancel"
+msgstr ""
+
+#: src/tui.rs
+msgid "press enter to go back to quadra"
 msgstr ""

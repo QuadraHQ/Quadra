@@ -15,12 +15,21 @@ mod tetra_rows;
 mod ui;
 
 use crate::backend;
+use crate::i18n::tr;
 use crate::state::AppState;
-use app::{App, Start};
+use app::{App, Start, is_interrupt};
 use error_log::ErrorLog;
 use gtk::gio::{self, prelude::*};
 use gtk::glib;
-use ratatui::crossterm::event::{self, Event, KeyEventKind};
+use ratatui::Terminal;
+use ratatui::backend::CrosstermBackend;
+use ratatui::crossterm::cursor;
+use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind};
+use ratatui::crossterm::execute;
+use ratatui::crossterm::style::Print;
+use ratatui::crossterm::terminal::{EnterAlternateScreen, LeaveAlternateScreen};
+use rows::CommandToRun;
+use std::io::stdout;
 use std::time::{Duration, Instant};
 
 const ANIMATED_FRAME: Duration = Duration::from_millis(33);
@@ -69,9 +78,7 @@ fn notifying_application() -> gio::Application {
 fn event_loop(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> std::io::Result<()> {
     let mut last_frame = Instant::now();
     while !app.should_quit() {
-        let context = glib::MainContext::default();
-        while context.iteration(false) {}
-
+        handle_pending_events();
         let now = Instant::now();
         app.advance(now.duration_since(last_frame));
         last_frame = now;
@@ -84,12 +91,57 @@ fn event_loop(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> std::io
         } else {
             IDLE_FRAME
         };
-        if event::poll(frame_time)?
-            && let Event::Key(key) = event::read()?
-            && key.kind == KeyEventKind::Press
-        {
+        if let Some(key) = key_pressed_within(frame_time)? {
             app.handle_key(key);
         }
+        if let Some(command_to_run) = app.take_command_to_run() {
+            show_outside_the_interface(terminal, app, &command_to_run)?;
+        }
     }
+    Ok(())
+}
+
+fn handle_pending_events() {
+    let context = glib::MainContext::default();
+    while context.iteration(false) {}
+}
+
+fn key_pressed_within(time: Duration) -> std::io::Result<Option<KeyEvent>> {
+    if event::poll(time)?
+        && let Event::Key(key) = event::read()?
+        && key.kind == KeyEventKind::Press
+    {
+        return Ok(Some(key));
+    }
+    Ok(None)
+}
+
+fn show_outside_the_interface(
+    terminal: &mut ratatui::DefaultTerminal,
+    app: &mut App,
+    CommandToRun { reason, command }: &CommandToRun,
+) -> std::io::Result<()> {
+    let way_back = tr!("press enter to go back to quadra");
+    execute!(
+        stdout(),
+        LeaveAlternateScreen,
+        cursor::Show,
+        Print(format!(
+            "\r\n{reason}\r\n\r\n{command}\r\n\r\n{way_back}\r\n"
+        ))
+    )?;
+    loop {
+        handle_pending_events();
+        match key_pressed_within(IDLE_FRAME)? {
+            Some(key) if is_interrupt(key) => {
+                app.handle_key(key);
+                break;
+            }
+            Some(key) if matches!(key.code, KeyCode::Enter | KeyCode::Esc) => break,
+            _ => {}
+        }
+    }
+    execute!(stdout(), EnterAlternateScreen, cursor::Hide)?;
+    *terminal = Terminal::new(CrosstermBackend::new(stdout()))?;
     Ok(())
 }
