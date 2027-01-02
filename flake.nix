@@ -5,15 +5,15 @@
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     latest-release = {
-      url = "github:QuadraHQ/quadra/v0.55.1";
+      url = "github:QuadraHQ/quadra/v0.56.0";
       flake = false;
     };
     latest-release-x86_64-linux = {
-      url = "https://github.com/QuadraHQ/quadra/releases/download/v0.55.1/Quadra-v0.55.1-x86_64.tar.gz";
+      url = "https://github.com/QuadraHQ/quadra/releases/download/v0.56.0/Quadra-v0.56.0-x86_64.tar.gz";
       flake = false;
     };
     latest-release-aarch64-linux = {
-      url = "https://github.com/QuadraHQ/quadra/releases/download/v0.55.1/Quadra-v0.55.1-aarch64.tar.gz";
+      url = "https://github.com/QuadraHQ/quadra/releases/download/v0.56.0/Quadra-v0.56.0-aarch64.tar.gz";
       flake = false;
     };
     rosemary-kernel-module = {
