@@ -110,7 +110,10 @@
             autoPatchelfHook
             wrapGAppsHook4
           ];
-          buildInputs = libraries ++ [ pkgs.stdenv.cc.cc.lib ];
+          buildInputs = libraries ++ [
+            pkgs.stdenv.cc.cc.lib
+            pkgs.webkitgtk_6_0
+          ];
 
           installPhase = ''
             runHook preInstall
@@ -178,13 +181,16 @@
                 libxrandr
                 libxscrnsaver
                 libxtst
+                openxr-loader
                 pipewire
+                sdl3
                 udev
                 vulkan-loader
                 wayland
                 webkitgtk_6_0
                 zlib
               ];
+            extraBwrapArgs = [ "--ro-bind-try /etc/xdg/openxr /etc/xdg/openxr" ];
             extraPreBwrapCmds = ''
               export QUADRA_FHS_LAUNCHER="$(${pkgs.coreutils}/bin/realpath --no-symlinks "$0")"
             '';
