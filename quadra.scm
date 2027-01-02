@@ -32,7 +32,7 @@
 (define-public quadra
   (package
    (name "quadra")
-   (version "0.55.1")
+   (version "0.56.0")
    (source (git-checkout
             (url "https://github.com/QuadraHQ/Quadra")
 	    (branch "main")))
