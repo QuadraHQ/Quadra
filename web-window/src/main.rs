@@ -1,4 +1,5 @@
 mod browser;
+mod bundle;
 mod connection;
 mod cookies;
 mod page;
@@ -15,6 +16,8 @@ const APP_ID: &str = "org.quadrahq.Quadra";
 const USAGE: &str = "Usage: quadra-web-window <socket> <data directory> [sign-in title]";
 
 fn main() -> anyhow::Result<()> {
+    unsafe { bundle::use_bundled_webkit() }.context("Couldn't prepare the bundled WebKitGTK")?;
+
     let mut arguments = env::args_os().skip(1);
     let (Some(socket), Some(data_directory)) = (arguments.next(), arguments.next()) else {
         anyhow::bail!(USAGE);
