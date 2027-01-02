@@ -6,7 +6,7 @@ use crate::components::logs_dialog::logs_dialog;
 use crate::components::play_action::{PlayAction, can_join};
 use crate::components::roblox_edition_choice::roblox_edition_choice;
 use crate::i18n::tr;
-use crate::state::{AppState, Client, Game, NextGame, Session, StartFailure};
+use crate::state::{AppState, Client, Game, NextGame, Session};
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::RefCell;
@@ -15,6 +15,7 @@ use std::rc::Rc;
 const PLAY_ICON: &str = "media-playback-start-symbolic";
 const STOP_ICON: &str = "media-playback-stop-symbolic";
 const AGAIN_ICON: &str = "view-refresh-symbolic";
+const LOGS_ICON: &str = "utilities-terminal-symbolic";
 const PROGRESS_WIDTH: i32 = 260;
 
 #[derive(Clone, PartialEq)]
@@ -108,6 +109,11 @@ impl HeroButtons {
                 }
             }
         }
+        let logs_button = logs_button(state);
+        if matches!(situation, Situation::WithGame { .. }) {
+            logs_button.add_css_class("on-picture-button");
+        }
+        self.widget.append(&logs_button);
         self.shown.replace(Some(situation));
     }
 
@@ -213,10 +219,7 @@ impl Buttons<'_> {
                 },
             ],
             Moment::Asked { is_answerable } => self.answers(*is_answerable),
-            Moment::Failed(StartFailure::Offline) => vec![self.start(AGAIN_ICON, tr!("Try again"))],
-            Moment::Failed(StartFailure::Crashed | StartFailure::Failed(_)) => {
-                vec![self.start(AGAIN_ICON, tr!("Try again")), self.show_logs()]
-            }
+            Moment::Failed(_) => vec![self.start(AGAIN_ICON, tr!("Try again"))],
         }
     }
 
@@ -288,17 +291,15 @@ impl Buttons<'_> {
         });
         vec![stay, leave]
     }
+}
 
-    fn show_logs(&self) -> gtk::Button {
-        let button = on_picture(symbol_button(
-            "utilities-terminal-symbolic",
-            tr!("Show logs"),
-        ));
-        when_clicked(&button, self.state, |state, button| {
-            logs_dialog(state, Client::Player).present(Some(button));
-        });
-        button
-    }
+fn logs_button(state: &AppState) -> gtk::Button {
+    let button = symbol_button(LOGS_ICON, tr!("Show logs"));
+    button.add_css_class("beside-main-action");
+    when_clicked(&button, state, |state, button| {
+        logs_dialog(state, state.selected_client()).present(Some(button));
+    });
+    button
 }
 
 fn waiting(icon: &str, label: &str) -> gtk::Button {
@@ -309,6 +310,7 @@ fn waiting(icon: &str, label: &str) -> gtk::Button {
 
 fn on_picture(button: gtk::Button) -> gtk::Button {
     button.add_css_class("on-picture-button");
+    button.add_css_class("beside-main-action");
     button
 }
 
