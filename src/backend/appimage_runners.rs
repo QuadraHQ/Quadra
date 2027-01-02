@@ -2,6 +2,7 @@ use super::background::Progress;
 use super::download::{remove_directory_if_present, replace_directory};
 use super::paths;
 use super::runners::Runner;
+use crate::i18n::tr;
 use anyhow::{Context, ensure};
 use std::fs::{self, File};
 use std::os::unix::fs::{FileExt, PermissionsExt};
@@ -51,7 +52,7 @@ fn installed_in(runners_directory: &Path) -> Vec<Runner> {
 
 pub fn install(appimage: &Path, progress: &Progress) -> anyhow::Result<String> {
     let name = name_of(appimage)?;
-    progress.step(format!("Unpacking {name}"));
+    progress.step(tr!("Unpacking {name}", name = name));
     install_into(&paths::appimage_runners_directory(), &name, |destination| {
         extract(appimage, destination)
     })
@@ -70,7 +71,11 @@ fn install_into(
     let installed = extract_into(&unpacking).and_then(|()| {
         ensure!(
             extracted.join(ROSEMARY_INSIDE_APPIMAGE).is_file(),
-            "{name} isn't a Rosemary AppImage, so it can't be used as a runner."
+            "{}",
+            tr!(
+                "{name} isn't a Rosemary AppImage, so it can't be used as a runner.",
+                name = name
+            )
         );
         replace_directory(&extracted, &runners_directory.join(name))
     });
@@ -81,7 +86,7 @@ fn install_into(
 pub fn extract(appimage: &Path, destination: &Path) -> anyhow::Result<()> {
     let runnable_copy = destination.join("runnable.AppImage");
     fs::copy(appimage, &runnable_copy)
-        .with_context(|| format!("Couldn't read {}", appimage.display()))?;
+        .with_context(|| tr!("Couldn't read {appimage}", appimage = appimage.display()))?;
     fs::set_permissions(&runnable_copy, fs::Permissions::from_mode(EXECUTABLE_MODE))?;
 
     let output = Command::new(&runnable_copy)
@@ -89,18 +94,21 @@ pub fn extract(appimage: &Path, destination: &Path) -> anyhow::Result<()> {
         .current_dir(destination)
         .output()
         .with_context(|| {
-            format!(
-                "Couldn't unpack {}. Check that it was made for {} computers",
-                appimage.display(),
-                std::env::consts::ARCH
+            tr!(
+                "Couldn't unpack {appimage}. Check that it was made for {arch} computers",
+                appimage = appimage.display(),
+                arch = std::env::consts::ARCH
             )
         })?;
     ensure!(
         output.status.success(),
-        "Couldn't unpack {} ({}):\n{}",
-        appimage.display(),
-        output.status,
-        String::from_utf8_lossy(&output.stderr).trim()
+        "{}",
+        tr!(
+            "Couldn't unpack {appimage} ({status}):\n{output}",
+            appimage = appimage.display(),
+            status = output.status,
+            output = String::from_utf8_lossy(&output.stderr).trim()
+        )
     );
     fs::remove_file(&runnable_copy)?;
     Ok(())
@@ -117,7 +125,7 @@ fn remove_from(runners_directory: &Path, runner_name: &str) -> anyhow::Result<()
                 .iter()
                 .any(|runner| runner.name == runner_name)
         })
-        .with_context(|| format!("{runner_name} isn't installed."))?;
+        .with_context(|| tr!("{runner_name} isn't installed.", runner_name = runner_name))?;
     remove_directory_if_present(&runners_directory.join(name))
 }
 
@@ -131,7 +139,7 @@ fn name_of(appimage: &Path) -> anyhow::Result<String> {
         .find_map(|extension| file_name.strip_suffix(extension))
         .unwrap_or(&file_name)
         .trim_start_matches('.');
-    ensure!(!name.is_empty(), "The AppImage needs a file name.");
+    ensure!(!name.is_empty(), tr!("The AppImage needs a file name."));
     Ok(name.to_owned())
 }
 

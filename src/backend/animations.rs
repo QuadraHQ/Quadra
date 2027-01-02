@@ -1,30 +1,37 @@
-//! Background animations are GLSL fragment shaders.
-//!
-//! Quadra ships a few in `data/animations/`. A file called `<name>.glsl` in
-//! `~/.config/quadra/animations/` replaces the bundled animation of the same
-//! name, or adds a new one that a theme can pick with `--animation: <name>`.
-//! `data/animations/prelude.glsl` describes what a shader can use.
-
 use gtk::glib;
 use std::fs;
 
 const PRELUDE: &str = include_str!("../../data/animations/prelude.glsl");
 const LARGEST_SHADER_FILE: u64 = 64 * 1024;
 
-const BUNDLED: [(&str, &str); 6] = [
+const BUNDLED: [(&str, &str); 14] = [
     ("aurora", include_str!("../../data/animations/aurora.glsl")),
-    ("waves", include_str!("../../data/animations/waves.glsl")),
+    ("bokeh", include_str!("../../data/animations/bokeh.glsl")),
     ("embers", include_str!("../../data/animations/embers.glsl")),
+    ("facets", include_str!("../../data/animations/facets.glsl")),
+    (
+        "fireflies",
+        include_str!("../../data/animations/fireflies.glsl"),
+    ),
+    ("lava", include_str!("../../data/animations/lava.glsl")),
     ("leaves", include_str!("../../data/animations/leaves.glsl")),
+    ("petals", include_str!("../../data/animations/petals.glsl")),
+    ("rain", include_str!("../../data/animations/rain.glsl")),
     (
         "scanlines",
         include_str!("../../data/animations/scanlines.glsl"),
     ),
-    ("facets", include_str!("../../data/animations/facets.glsl")),
+    ("silk", include_str!("../../data/animations/silk.glsl")),
+    ("snow", include_str!("../../data/animations/snow.glsl")),
+    ("warp", include_str!("../../data/animations/warp.glsl")),
+    ("waves", include_str!("../../data/animations/waves.glsl")),
 ];
 
-/// Only plain names, so a theme can't point at files elsewhere.
-fn is_plain_name(name: &str) -> bool {
+pub fn bundled_names() -> impl Iterator<Item = &'static str> {
+    BUNDLED.iter().map(|(name, _)| *name)
+}
+
+pub fn is_plain_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 40
         && name
@@ -32,7 +39,6 @@ fn is_plain_name(name: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '_'))
 }
 
-/// The complete shader source for the animation called `name`.
 pub fn source(name: &str) -> Option<String> {
     if !is_plain_name(name) {
         return None;

@@ -1,18 +1,29 @@
-use crate::state::{AppState, Theme};
+use super::look::{Look, PROPERTIES_THAT_DECIDE_LOOK};
+use super::palette::background_is_replaced;
+use crate::backend::themes::{self, Pattern};
+use crate::state::AppState;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{gdk, glib, graphene};
+use std::cell::Cell;
 
 const CELL_SIZE: usize = 32;
 const LINE_WIDTH: f32 = 1.0;
-const BACKGROUND: gdk::RGBA = gdk::RGBA::new(16.0 / 255.0, 20.0 / 255.0, 27.0 / 255.0, 1.0);
-const LINE: gdk::RGBA = gdk::RGBA::new(128.0 / 255.0, 158.0 / 255.0, 197.0 / 255.0, 0.09);
 
 mod imp {
     use super::*;
 
-    #[derive(Default)]
-    pub struct GridBackdrop;
+    pub struct GridBackdrop {
+        pub line: Cell<gdk::RGBA>,
+    }
+
+    impl Default for GridBackdrop {
+        fn default() -> Self {
+            Self {
+                line: Cell::new(gdk::RGBA::TRANSPARENT),
+            }
+        }
+    }
 
     #[glib::object_subclass]
     impl ObjectSubclass for GridBackdrop {
@@ -29,19 +40,16 @@ mod imp {
             let (width, height) = (widget.width(), widget.height());
             let (full_width, full_height) = (width as f32, height as f32);
 
-            snapshot.append_color(
-                &BACKGROUND,
-                &graphene::Rect::new(0.0, 0.0, full_width, full_height),
-            );
+            let line = self.line.get();
             for x in (0..width).step_by(CELL_SIZE) {
                 snapshot.append_color(
-                    &LINE,
+                    &line,
                     &graphene::Rect::new(x as f32, 0.0, LINE_WIDTH, full_height),
                 );
             }
             for y in (0..height).step_by(CELL_SIZE) {
                 snapshot.append_color(
-                    &LINE,
+                    &line,
                     &graphene::Rect::new(0.0, y as f32, full_width, LINE_WIDTH),
                 );
             }
@@ -62,11 +70,24 @@ pub fn grid_backdrop(state: &AppState) -> GridBackdrop {
         .property("can-target", false)
         .build();
 
-    state
-        .bind_property("theme", &backdrop, "visible")
-        .transform_to(|_, theme: Theme| Some(theme == Theme::Grid))
-        .sync_create()
-        .build();
+    state.follow_properties(
+        &PROPERTIES_THAT_DECIDE_LOOK,
+        glib::clone!(
+            #[weak]
+            backdrop,
+            move |state| {
+                let theme = themes::shown(state);
+                let line = if background_is_replaced(state) {
+                    Look::of(state).text.with_alpha(theme.pattern_color.a)
+                } else {
+                    theme.pattern_color
+                };
+                backdrop.imp().line.set(line.into());
+                backdrop.set_visible(theme.pattern == Some(Pattern::Grid));
+                backdrop.queue_draw();
+            }
+        ),
+    );
 
     backdrop
 }

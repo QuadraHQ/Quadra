@@ -2114,7 +2114,7 @@ dependencies = [
 
 [[package]]
 name = "quadra"
-version = "0.55.1"
+version = "0.56.0"
 dependencies = [
  "anyhow",
  "ash",
@@ -2143,12 +2143,13 @@ dependencies = [
 
 [[package]]
 name = "quadra-web-window"
-version = "0.53.0"
+version = "0.56.0"
 dependencies = [
  "anyhow",
  "async-channel",
  "gtk4",
  "libadwaita",
+ "libc",
  "serde",
  "serde_json",
  "soup3",

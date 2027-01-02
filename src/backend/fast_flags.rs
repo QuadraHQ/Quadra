@@ -1,4 +1,5 @@
 use super::{paths, roblox};
+use crate::i18n::tr;
 use crate::state::{AppState, Client, FastFlagValue, FastFlags};
 use anyhow::Context;
 use sha2::{Digest, Sha256};
@@ -33,9 +34,9 @@ pub fn reapply_remembered() -> anyhow::Result<()> {
     let destination = client_settings_in_app(Client::Player);
     create_parent_of(&destination)?;
     fs::copy(&remembered, &destination).with_context(|| {
-        format!(
-            "Couldn't put the FastFlags back into {}",
-            destination.display()
+        tr!(
+            "Couldn't put the FastFlags back into {destination}",
+            destination = destination.display()
         )
     })?;
     Ok(())
@@ -68,14 +69,18 @@ fn write_if_changed(path: &Path, flags: &FastFlags) -> anyhow::Result<()> {
         .collect();
 
     create_parent_of(path)?;
-    fs::write(path, serde_json::to_string_pretty(&client_settings)?)
-        .with_context(|| format!("Couldn't write the FastFlags to {}", path.display()))?;
+    fs::write(path, serde_json::to_string_pretty(&client_settings)?).with_context(|| {
+        tr!(
+            "Couldn't write the FastFlags to {path}",
+            path = path.display()
+        )
+    })?;
 
     // Write the hash file
     fs::write(&hash_path, &new_hash).with_context(|| {
-        format!(
-            "Couldn't write the FastFlags hash to {}",
-            hash_path.display()
+        tr!(
+            "Couldn't write the FastFlags hash to {hash_path}",
+            hash_path = hash_path.display()
         )
     })?;
 
@@ -96,8 +101,12 @@ fn compute_flags_hash(flags: &FastFlags) -> String {
 
 fn create_parent_of(path: &Path) -> anyhow::Result<()> {
     if let Some(directory) = path.parent() {
-        fs::create_dir_all(directory)
-            .with_context(|| format!("Couldn't create {}", directory.display()))?;
+        fs::create_dir_all(directory).with_context(|| {
+            tr!(
+                "Couldn't create {directory}",
+                directory = directory.display()
+            )
+        })?;
     }
     Ok(())
 }

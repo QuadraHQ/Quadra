@@ -1,4 +1,5 @@
 use super::Choice;
+use crate::i18n::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 use std::ops::RangeInclusive;
@@ -31,10 +32,10 @@ impl Choice for TuiAccent {
     fn label(self) -> &'static str {
         match self {
             Self::Quadra => "quadra",
-            Self::Ocean => "ocean",
-            Self::Forest => "forest",
-            Self::Sunset => "sunset",
-            Self::Mono => "mono",
+            Self::Ocean => tr!("ocean"),
+            Self::Forest => tr!("forest"),
+            Self::Sunset => tr!("sunset"),
+            Self::Mono => tr!("mono"),
         }
     }
 }

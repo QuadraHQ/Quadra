@@ -1,7 +1,10 @@
 mod document;
 
 use super::prefix;
-use crate::state::{AppState, RobloxSetting, RobloxSettings, SettingKind, SettingValue};
+use crate::i18n::tr;
+use crate::state::{
+    AppState, ROBLOX_FRAME_RATE, RobloxSetting, RobloxSettings, SettingKind, SettingValue,
+};
 use anyhow::{Context, bail};
 use document::Property;
 use std::collections::BTreeMap;
@@ -17,6 +20,14 @@ const FILE_NAME_END: &str = ".xml";
 const UNFINISHED_EXTENSION: &str = "xml.partial";
 
 pub fn refresh(state: &AppState) {
+    read_from_file(state);
+    if let Some(frame_rate) = state.frame_rate_roblox_awaits() {
+        state.set_roblox_awaits_fps_limit(false);
+        change(state, ROBLOX_FRAME_RATE, SettingValue::Integer(frame_rate));
+    }
+}
+
+fn read_from_file(state: &AppState) {
     let settings = prefix::location_of(&state.prefix())
         .and_then(|prefix_directory| settings_file(&prefix_directory))
         .map_or(RobloxSettings::NotCreated, |file| load(&file));
@@ -27,7 +38,7 @@ pub fn refresh(state: &AppState) {
 
 pub fn change(state: &AppState, setting: RobloxSetting, value: SettingValue) {
     let changed = try_change(state, setting, value);
-    refresh(state);
+    read_from_file(state);
     if let Err(error) = changed {
         state.notify_roblox_settings();
         state.report_error(&format!("{error:#}"));
@@ -36,13 +47,22 @@ pub fn change(state: &AppState, setting: RobloxSetting, value: SettingValue) {
 
 fn try_change(state: &AppState, setting: RobloxSetting, value: SettingValue) -> anyhow::Result<()> {
     if state.running() {
-        bail!("Close Roblox before changing its settings, or it would overwrite them.");
+        bail!(
+            "{}",
+            tr!("Close Roblox before changing its settings, or it would overwrite them.")
+        );
     }
     let file = prefix::location_of(&state.prefix())
         .and_then(|prefix_directory| settings_file(&prefix_directory))
-        .context("Roblox hasn't created its settings file in this prefix yet.")?;
-    save(&file, setting, value)
-        .with_context(|| format!("Couldn't change Roblox's settings in {}", file.display()))
+        .context(tr!(
+            "Roblox hasn't created its settings file in this prefix yet."
+        ))?;
+    save(&file, setting, value).with_context(|| {
+        tr!(
+            "Couldn't change Roblox's settings in {file}",
+            file = file.display()
+        )
+    })
 }
 
 fn settings_file(prefix_directory: &Path) -> Option<PathBuf> {
@@ -112,9 +132,14 @@ fn with_value(xml: &str, setting: RobloxSetting, value: SettingValue) -> anyhow:
     let property = document::settings_properties(xml)?
         .into_iter()
         .find(|property| property.name == name && kind_of(property) == Some(setting.kind))
-        .with_context(|| format!("The file has no {name} setting."))?;
-    let text = value_text(setting.kind, value)
-        .with_context(|| format!("{value:?} isn't a valid value for {name}."))?;
+        .with_context(|| tr!("The file has no {name} setting.", name = name))?;
+    let text = value_text(setting.kind, value).with_context(|| {
+        tr!(
+            "{value} isn't a valid value for {name}.",
+            value = format!("{:?}", value),
+            name = name
+        )
+    })?;
 
     let mut changed = xml.to_owned();
     changed.replace_range(property.value, &text);

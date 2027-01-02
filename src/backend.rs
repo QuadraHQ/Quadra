@@ -7,6 +7,7 @@ mod butter_access;
 mod cache;
 mod controller_access;
 mod cpu_limit;
+pub mod desktop_colors;
 mod desktop_entries;
 mod destination;
 mod diagnostics;
@@ -19,9 +20,11 @@ mod fast_flags;
 mod flatpak_override;
 pub mod fonts;
 mod game_activity;
+mod game_art;
 mod game_details;
 mod gpus;
 mod handlers;
+mod kernel_module_access;
 mod launch;
 mod launch_request;
 mod live_log;
@@ -29,7 +32,9 @@ mod mangohud;
 mod mime_defaults;
 mod mods;
 mod native_arm64;
+mod openxr_runtime;
 mod paths;
+pub mod playing;
 mod prefix;
 mod quadra_rosemary;
 mod regions;
@@ -38,13 +43,18 @@ mod req_agent;
 mod roblox;
 mod roblox_settings;
 mod runners;
+pub use runners::SYSTEM_RUNNER;
 mod server_history;
 mod server_location;
+mod studio_mcp;
 mod telemetry;
+mod tetra;
 pub mod themes;
 mod updater;
+mod vr_access;
 mod web_window;
 
+use crate::i18n::tr;
 pub use account::sign_out;
 pub use appimage_runners::appimage_name;
 pub use butter_access::missing as missing_butter_access;
@@ -59,6 +69,7 @@ pub use fast_flag_allowlist::is_ignored as flag_is_ignored;
 pub use gpus::refresh as list_gpus;
 pub use handlers::Handler;
 pub use handlers::is_enabled as handler_is_enabled;
+pub use kernel_module_access::missing as missing_kernel_module_access;
 pub use launch::launch_wrapper_problem;
 pub use launch_request::{LaunchRequest, StudioTarget};
 pub use mangohud::is_installed as mangohud_is_installed;
@@ -67,25 +78,36 @@ pub use paths::logs_directory;
 pub use prefix::location_of as prefix_location;
 pub use quadra_rosemary::{
     installed_version as installed_quadra_rosemary_version,
-    load_releases as load_rosemary_releases, pinned_runner_name,
+    load_releases as load_rosemary_releases, pinned_runner_name, runner_for_version,
 };
 pub use roblox_settings::{change as change_roblox_setting, refresh as reload_roblox_settings};
+pub use runners::label as runner_label;
 pub use server_history::forget_all as forget_server_history;
+pub use studio_mcp::{
+    COMMAND_LINE_OPTION as STUDIO_MCP_OPTION, client_configuration as studio_mcp_configuration,
+    command_line as studio_mcp_command_line,
+};
+pub use tetra::is_installed as tetra_is_installed;
 pub use updater::{can_update_itself, check as check_for_updates, install as install_update};
+pub use vr_access::missing as missing_vr_access;
 pub use web_window::is_installed as web_window_is_installed;
 
 pub const ROVALRA_IS_ENABLED: bool = true;
 
 use crate::state::{
-    AppState, Client, Interface, PreferredPackage, QUADRA_PREFIX, QUADRA_RUNNER, Regions,
-    SAME_RUNNER_AS_PLAYER, Session,
+    AppState, Client, FpsLimit, Interface, NextGame, PreferredPackage, QUADRA_PREFIX,
+    QUADRA_RUNNER, ROBLOX_FRAME_RATE, Regions, RobloxSettings, Runtime, SAME_RUNNER_AS_PLAYER,
+    Session, SettingValue,
 };
 use crate::utils::{is_executable_file, is_running_in_flatpak};
 use anyhow::{Context, ensure};
 use background::{Progress, run_quietly, run_task};
 use destination::Destination;
 use gtk::glib;
+use roblox::Build;
 use runners::Runner;
+use std::convert::Infallible;
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 
 const PROPERTIES_THAT_DECIDE_SELECTED_RUNNER: [&str; 2] = ["runner", "custom-runner-path"];
@@ -93,12 +115,19 @@ const PROPERTIES_THAT_DECIDE_SELECTED_RUNNER: [&str; 2] = ["runner", "custom-run
 pub fn initialize(state: &AppState) {
     fonts::load(state);
     themes::load(state);
+    desktop_colors::initialize(state);
     start_services(state);
+    game_art::initialize(state);
 }
 
 pub fn initialize_for_terminal(state: &AppState) {
     start_services(state);
     list_gpus(state);
+    state.connect_properties_notify(&["start-problem"], |state| {
+        if let Some(problem) = state.start_problem() {
+            state.report_error(&problem.failure.explanation());
+        }
+    });
 }
 
 fn start_services(state: &AppState) {
@@ -113,11 +142,21 @@ fn start_services(state: &AppState) {
         account::refresh(state);
         roblox_settings::refresh(state);
     });
+    state.connect_properties_notify(&["runtime", "android-store"], refresh);
     updater::initialize(state);
     quadra_rosemary::look_for_update(state);
     fast_flag_allowlist::initialize();
     fast_flags::initialize(state);
     discord_presence::initialize(state);
+    playing::initialize(state);
+    state.connect_properties_notify(&["busy"], |state| {
+        if !state.busy() && state.starting_player() {
+            state.set_starting_player(false);
+        }
+    });
+    state.connect_properties_notify(&["newer-quadra-rosemary"], |state| {
+        state.set_available_runners(runners::offered(state));
+    });
     server_history::initialize(state);
     server_location::initialize(state);
     refresh(state);
@@ -128,26 +167,16 @@ fn start_services(state: &AppState) {
 }
 
 pub fn refresh(state: &AppState) {
-    let runners = runners::discover(&state.custom_runner_path());
-    state.set_available_runners(
-        runners
-            .iter()
-            .map(|runner| runner.name.clone())
-            .collect::<Vec<_>>(),
-    );
     quadra_rosemary::refresh_versions(state);
+    state.set_available_runners(runners::offered(state));
     refresh_available_prefixes(state);
     refresh_darwin_base(state);
     quadra_rosemary::forget_installed_update(state);
     refresh_selected_runner_status(state);
 
-    let installed_roblox = roblox::installed_release(Client::Player);
-    state.set_roblox_installed(installed_roblox.is_some());
-    state.set_roblox_version(
-        installed_roblox
-            .map(|release| release.version)
-            .unwrap_or_default(),
-    );
+    let roblox_version = installed_roblox_version(state);
+    state.set_roblox_installed(roblox_version.is_some());
+    state.set_roblox_version(roblox_version.unwrap_or_default());
 
     let installed_studio = roblox::installed_release(Client::Studio);
     state.set_studio_installed(installed_studio.is_some());
@@ -159,6 +188,17 @@ pub fn refresh(state: &AppState) {
 
     account::refresh(state);
     roblox_settings::refresh(state);
+}
+
+fn installed_roblox_version(state: &AppState) -> Option<String> {
+    match state.runtime() {
+        Runtime::Rosemary => {
+            roblox::installed_release(Client::Player).map(|release| release.version)
+        }
+        Runtime::Tetra => {
+            tetra::roblox::installed(state.android_store()).map(|roblox| roblox.version)
+        }
+    }
 }
 
 fn refresh_available_prefixes(state: &AppState) {
@@ -217,7 +257,16 @@ fn update_darwin_base_before_launch(
 }
 
 pub fn install(state: &AppState, client: Client) {
-    let runner = selected_runner(state);
+    install_all(state, vec![client]);
+}
+
+pub fn install_all(state: &AppState, clients: Vec<Client>) {
+    let (for_tetra, clients): (Vec<Client>, Vec<Client>) = clients
+        .into_iter()
+        .partition(|&client| state.runtime_of(client) == Runtime::Tetra);
+    let android_store = (!for_tetra.is_empty()).then(|| state.android_store());
+    let uses_rosemary = !clients.is_empty();
+    let runner = selected_runner(state).filter(|_| uses_rosemary);
     let should_install_quadra_rosemary = runner
         .as_ref()
         .is_some_and(|runner| runner.is_quadra() && !runner.is_installed());
@@ -226,7 +275,10 @@ pub fn install(state: &AppState, client: Client) {
         .map(|runner| runner.executable);
     let prefix_without_darwin_base =
         prefix::directory_for(&state.prefix()).filter(|_| !state.darwin_base_installed());
-    let client_is_missing = !state.is_installed(client);
+    let missing_clients: Vec<Client> = clients
+        .into_iter()
+        .filter(|&client| !state.is_installed(client))
+        .collect();
     let package = state.rosemary_package();
 
     run_task(
@@ -239,16 +291,26 @@ pub fn install(state: &AppState, client: Client) {
                 installed_rosemary
             };
 
-            if let (Some(rosemary), Some(prefix_directory)) = (rosemary, prefix_without_darwin_base)
+            if let (Some(rosemary), Some(prefix_directory)) =
+                (&rosemary, prefix_without_darwin_base)
             {
-                progress.step("Setting up the prefix");
-                prefix::install_darwin_base(&rosemary, &prefix_directory)?;
+                progress.step(tr!("Setting up the prefix"));
+                prefix::install_darwin_base(rosemary, &prefix_directory)?;
             }
 
-            if client_is_missing {
-                progress.step(format!("Finding the latest {} version", client.name()));
+            if let Some(android_store) = android_store {
+                tetra::install_or_update(progress)?;
+                tetra::roblox::install_or_update(android_store, progress)?;
+            }
+
+            for client in missing_clients {
+                progress.step(tr!(
+                    "Finding the latest {name} version",
+                    name = client.name()
+                ));
                 let latest = roblox::latest_release(client)?;
-                roblox::install(client, &latest, progress)?;
+                let build = Build::best_with(rosemary.as_deref());
+                roblox::install(client, &latest, build, progress)?;
             }
 
             Ok(())
@@ -272,7 +334,7 @@ pub fn install_rosemary(state: &AppState) {
 
 pub fn install_rosemary_version(state: &AppState, version: &str) {
     if state.running() {
-        state.report_error("Close Roblox before installing a Rosemary version.");
+        state.report_error(tr!("Close Roblox before installing a Rosemary version."));
         return;
     }
     let Some(release) = quadra_rosemary::release_of(version) else {
@@ -289,9 +351,13 @@ pub fn install_rosemary_version(state: &AppState, version: &str) {
     );
 }
 
+pub fn use_rosemary_version(state: &AppState, version: &str) {
+    state.set_runner(runner_for_version(state, version));
+}
+
 pub fn remove_rosemary_version(state: &AppState, version: &str) {
     if state.running() {
-        state.report_error("Close Roblox before removing a Rosemary version.");
+        state.report_error(tr!("Close Roblox before removing a Rosemary version."));
         return;
     }
     let removed_version = version.to_owned();
@@ -299,7 +365,10 @@ pub fn remove_rosemary_version(state: &AppState, version: &str) {
     run_task(
         state,
         move |progress| {
-            progress.step(format!("Removing Rosemary {removed_version}"));
+            progress.step(tr!(
+                "Removing Rosemary {removed_version}",
+                removed_version = removed_version
+            ));
             quadra_rosemary::remove(&removed_version)
         },
         move |state, ()| {
@@ -386,13 +455,13 @@ fn update_quadra_rosemary_before_launch(
 pub fn install_darwin_base(state: &AppState) {
     run_prefix_task(
         state,
-        "Installing the Darwin base",
+        tr!("Installing the Darwin base"),
         prefix::install_darwin_base,
     );
 }
 
 pub fn repair_prefix(state: &AppState) {
-    run_prefix_task(state, "Repairing the prefix", prefix::repair);
+    run_prefix_task(state, tr!("Repairing the prefix"), prefix::repair);
 }
 
 pub fn update_quadra_rosemary(state: &AppState) {
@@ -417,7 +486,7 @@ pub fn update_quadra_rosemary(state: &AppState) {
 pub fn update_darwin_base(state: &AppState) {
     run_prefix_task(
         state,
-        "Updating the Darwin base",
+        tr!("Updating the Darwin base"),
         prefix::update_darwin_base,
     );
 }
@@ -428,14 +497,17 @@ pub fn prefix_can_be_removed(prefix_name: &str) -> bool {
 
 pub fn create_prefix(state: &AppState, typed_name: &str) -> anyhow::Result<()> {
     let name = prefix::new_name(typed_name, &state.available_prefixes())?;
-    let directory = prefix::named_directory(&name).context("That name is already taken.")?;
-    ensure!(!state.busy(), "Quadra is busy, try again when it is idle.");
+    let directory = prefix::named_directory(&name).context(tr!("That name is already taken."))?;
+    ensure!(
+        !state.busy(),
+        tr!("Quadra is busy, try again when it is idle.")
+    );
     let runner = installed_runner(state)?;
 
     run_task(
         state,
         move |progress| {
-            progress.step(format!("Creating the prefix {name}"));
+            progress.step(tr!("Creating the prefix {name}", name = name));
             prefix::install_darwin_base(&runner.executable, &directory)?;
             Ok(name)
         },
@@ -449,14 +521,14 @@ pub fn create_prefix(state: &AppState, typed_name: &str) -> anyhow::Result<()> {
 
 pub fn remove_prefix(state: &AppState, name: &str) {
     let Some(directory) = prefix::named_directory(name) else {
-        state.report_error("Only prefixes you created can be deleted.");
+        state.report_error(tr!("Only prefixes you created can be deleted."));
         return;
     };
     if state.running() {
-        state.report_error("Close Roblox before deleting a prefix.");
+        state.report_error(tr!("Close Roblox before deleting a prefix."));
         return;
     }
-    let step = format!("Deleting the prefix {name}");
+    let step = tr!("Deleting the prefix {name}", name = name);
     run_task(
         state,
         move |progress| {
@@ -493,7 +565,17 @@ pub fn finish_sign_in(state: &AppState, request: &LaunchRequest) -> bool {
     true
 }
 
-pub fn join_game(state: &AppState, place_id: u64) {
+pub fn play_game(state: &AppState, game: NextGame) {
+    state.pick_game(game.place_id);
+    playing::start_or_ask(state, game);
+}
+
+fn start_game(state: &AppState, game: NextGame) {
+    let NextGame { place_id, job_id } = game;
+    if let Some(job_id) = job_id {
+        start_playing(state, Destination::Server { place_id, job_id });
+        return;
+    }
     let region_key = state.preferred_region();
     let destination = if !ROVALRA_IS_ENABLED || region_key.is_empty() {
         Destination::AnyServer { place_id }
@@ -506,16 +588,6 @@ pub fn join_game(state: &AppState, place_id: u64) {
         }
     };
     start_playing(state, destination);
-}
-
-pub fn rejoin_server(state: &AppState, place_id: u64, job_id: &str) {
-    start_playing(
-        state,
-        Destination::Server {
-            place_id,
-            job_id: job_id.to_owned(),
-        },
-    );
 }
 
 pub fn load_regions(state: &AppState) {
@@ -554,7 +626,7 @@ pub fn collect_diagnostics_then(
     run_task(
         state,
         move |progress| {
-            progress.step("Collecting diagnostics");
+            progress.step(tr!("Collecting diagnostics"));
             diagnostics::collect(&summary, &directory)
         },
         when_finished,
@@ -570,31 +642,79 @@ fn start_playing(state: &AppState, destination: Destination) {
     if state.busy() || state.is_running(Client::Player) {
         return;
     }
+    match state.runtime() {
+        Runtime::Rosemary => start_playing_with_rosemary(state, destination),
+        Runtime::Tetra => start_playing_with_tetra(state, &destination),
+    }
+}
+
+fn start_playing_with_tetra(state: &AppState, destination: &Destination) {
+    let place_id = match tetra::joining::place_to_join(destination) {
+        Ok(place_id) => place_id,
+        Err(error) => return state.report_error(&error.to_string()),
+    };
+    let android_store = state.android_store();
+    prepare_then_start(
+        state,
+        place_id,
+        move |progress| {
+            tetra::install_or_update(progress)?;
+            tetra::roblox::install_or_update(android_store, progress)
+        },
+        move |state, roblox| launch::start_android_roblox(state, &roblox, place_id),
+    );
+}
+
+fn start_playing_with_rosemary(state: &AppState, destination: Destination) {
     let Some(runner) = selected_runner(state) else {
-        state.report_error("The selected runner can't be found. Choose another one in Settings.");
+        state.report_error(tr!(
+            "The selected runner can't be found. Choose another one in Settings."
+        ));
         return;
     };
-    let installed = roblox::installed_release(Client::Player);
     let mod_settings = mods::ModSettings::of(state);
     let runner_upkeep = runner_upkeep(state);
     let package = state.rosemary_package();
-
-    run_task(
+    prepare_then_start(
         state,
+        destination.place_id(),
         move |progress| {
             let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
-            roblox::install_or_update(Client::Player, installed.as_ref(), progress)?;
-            progress.step("Applying mods");
+            let build = Build::best_with(Some(&runner.executable));
+            roblox::install_or_update(Client::Player, build, progress)?;
+            progress.step(tr!("Applying mods"));
             mods::prepare(&mod_settings)?;
             Ok((destination.resolve(progress), runner))
         },
-        move |state, (launch, runner)| {
-            refresh(state);
+        |state, (launch, runner)| {
             if let Some(picked_server) = launch.picked_server {
                 server_history::expect_join_to(picked_server);
             }
-            if let Err(error) = launch::start_roblox(state, &runner, launch.uri.as_deref()) {
-                state.report_error(&format!("{error:#}"));
+            launch::start_roblox(state, &runner, launch.uri.as_deref())
+        },
+    );
+}
+
+fn prepare_then_start<T: Send + 'static>(
+    state: &AppState,
+    place_id: Option<u64>,
+    prepare: impl FnOnce(&Progress) -> anyhow::Result<T> + Send + 'static,
+    start: impl FnOnce(&AppState, T) -> anyhow::Result<()> + 'static,
+) {
+    playing::start_began(state, place_id);
+    run_task(
+        state,
+        move |progress| Ok(prepare(progress)),
+        move |state, prepared: anyhow::Result<T>| {
+            let was_cancelled = !state.starting_player();
+            let prepared = match prepared {
+                _ if was_cancelled => return,
+                Ok(prepared) => prepared,
+                Err(error) => return playing::start_failed(state, &error),
+            };
+            refresh(state);
+            if let Err(error) = start(state, prepared) {
+                playing::start_failed(state, &error);
             }
         },
     );
@@ -605,12 +725,11 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         return;
     }
     let Some(runner) = studio_runner(state) else {
-        state.report_error(
-            "The runner chosen for Studio can't be found. Choose another one in Settings.",
-        );
+        state.report_error(tr!(
+            "The runner chosen for Studio can't be found. Choose another one in Settings."
+        ));
         return;
     };
-    let installed = roblox::installed_release(Client::Studio);
     let runner_upkeep = runner_upkeep(state);
     let package = state.rosemary_package();
 
@@ -618,7 +737,8 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
         state,
         move |progress| {
             let runner = prepare_runner(runner, package, &runner_upkeep, progress)?;
-            roblox::install_or_update(Client::Studio, installed.as_ref(), progress)?;
+            let build = Build::best_with(Some(&runner.executable));
+            roblox::install_or_update(Client::Studio, build, progress)?;
             Ok(runner)
         },
         move |state, runner| {
@@ -628,6 +748,49 @@ pub fn open_studio(state: &AppState, target: StudioTarget) {
             }
         },
     );
+}
+
+pub fn import_theme(state: &AppState, file: &Path) -> Option<String> {
+    themes::import(state, file)
+        .inspect_err(|error| {
+            state.report_error(&tr!(
+                "Couldn't import the theme: {error}",
+                error = format!("{error:#}")
+            ));
+        })
+        .ok()
+}
+
+pub fn save_theme(state: &AppState, name: &str) -> Option<String> {
+    themes::save(state, name)
+        .inspect_err(|error| {
+            state.report_error(&tr!(
+                "Couldn't save the theme: {error}",
+                error = format!("{error:#}")
+            ));
+        })
+        .ok()
+}
+
+pub fn become_studio_mcp_server(state: &AppState) -> anyhow::Result<Infallible> {
+    ensure!(
+        roblox::studio_mcp_server().is_file(),
+        tr!(
+            "Roblox Studio isn't installed, or is too old to have an MCP server. Open it in Quadra to install or update it."
+        )
+    );
+    let runner = studio_runner(state)
+        .filter(Runner::is_installed)
+        .context(tr!(
+            "The runner chosen for Studio can't be found. Choose another one in Settings."
+        ))?;
+    let error = launch::studio_mcp_command(state, &runner.executable).exec();
+    Err(error).with_context(|| {
+        tr!(
+            "Couldn't start {rosemary}",
+            rosemary = runner.executable.display()
+        )
+    })
 }
 
 pub fn has_shortcut(shortcut: Shortcut) -> bool {
@@ -687,15 +850,53 @@ pub fn stop(state: &AppState, client: Client) {
     }
 }
 
+pub fn sign_out_of_meta(state: &AppState) {
+    if let Err(error) = tetra::sign_out_of_meta() {
+        state.report_error(&format!("{error:#}"));
+    }
+    account::refresh(state);
+}
+
+pub fn open_tetras_own_settings(state: &AppState) {
+    match tetra::own_launcher().spawn() {
+        Ok(mut launcher) => {
+            std::thread::spawn(move || launcher.wait());
+        }
+        Err(error) => state.report_error(&tr!("Couldn't open Tetra: {error}", error = error)),
+    }
+}
+
+pub fn set_fps_limit(state: &AppState, runtime: Runtime, limit: FpsLimit) {
+    let (Some(frame_rate), Some(refresh_rate)) = (limit.roblox_frame_rate(), limit.refresh_rate())
+    else {
+        return;
+    };
+    let rosemary_keeps_its_own_limit = !state.fps_limit_can_be_changed(Runtime::Rosemary)
+        || state.fps_limit(Runtime::Rosemary) == FpsLimit::Different;
+    if runtime == Runtime::Tetra && rosemary_keeps_its_own_limit {
+        state.set_refresh_rate(refresh_rate);
+        return;
+    }
+    if state.roblox_settings() == RobloxSettings::NotCreated {
+        state.set_refresh_rate(refresh_rate);
+        state.set_roblox_awaits_fps_limit(limit != FpsLimit::Default);
+        return;
+    }
+    change_roblox_setting(state, ROBLOX_FRAME_RATE, SettingValue::Integer(frame_rate));
+    if state.roblox_frame_rate() == Some(frame_rate) {
+        state.set_refresh_rate(refresh_rate);
+    }
+}
+
 pub fn use_custom_runner(state: &AppState, executable: &Path) {
     if appimage_runners::is_appimage(executable) {
         use_appimage_runner(state, executable);
         return;
     }
     if !is_executable_file(executable) {
-        state.report_error(&format!(
-            "{} isn't an executable file, so it can't be used as a runner.",
-            executable.display()
+        state.report_error(&tr!(
+            "{executable} isn't an executable file, so it can't be used as a runner.",
+            executable = executable.display()
         ));
         return;
     }
@@ -707,11 +908,11 @@ pub fn use_custom_runner(state: &AppState, executable: &Path) {
 
 fn use_appimage_runner(state: &AppState, appimage: &Path) {
     if state.running() {
-        state.report_error("Close Roblox before adding an AppImage.");
+        state.report_error(tr!("Close Roblox before adding an AppImage."));
         return;
     }
     if state.busy() {
-        state.report_error("Quadra is busy, try again when it is idle.");
+        state.report_error(tr!("Quadra is busy, try again when it is idle."));
         return;
     }
     let appimage = appimage.to_owned();
@@ -727,7 +928,7 @@ fn use_appimage_runner(state: &AppState, appimage: &Path) {
 
 pub fn remove_appimage_runner(state: &AppState, runner: &str) {
     if state.running() {
-        state.report_error("Close Roblox before removing an AppImage.");
+        state.report_error(tr!("Close Roblox before removing an AppImage."));
         return;
     }
     let runner = runner.to_owned();
@@ -735,7 +936,10 @@ pub fn remove_appimage_runner(state: &AppState, runner: &str) {
     run_task(
         state,
         move |progress| {
-            progress.step(format!("Removing {removed_runner}"));
+            progress.step(tr!(
+                "Removing {removed_runner}",
+                removed_runner = removed_runner
+            ));
             appimage_runners::remove(&removed_runner)
         },
         move |state, ()| {
@@ -791,7 +995,9 @@ fn studio_runner(state: &AppState) -> Option<Runner> {
 fn installed_runner(state: &AppState) -> anyhow::Result<Runner> {
     selected_runner(state)
         .filter(Runner::is_installed)
-        .context("The selected runner isn't installed. Install it first.")
+        .context(tr!(
+            "The selected runner isn't installed. Install it first."
+        ))
 }
 
 fn run_prefix_task(

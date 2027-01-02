@@ -1,3 +1,5 @@
+use crate::backend;
+use crate::i18n::tr;
 use crate::state::{AppState, Choice};
 use gtk::glib;
 use gtk::prelude::*;
@@ -9,20 +11,37 @@ pub type Adjust = Rc<dyn Fn(&AppState, i32)>;
 pub type Apply = Rc<dyn Fn(&AppState, &Notices, &str) -> Result<(), String>>;
 pub type Perform = Rc<dyn Fn(&AppState, &Notices)>;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CommandToRun {
+    pub reason: String,
+    pub command: String,
+}
+
 #[derive(Clone, Default)]
-pub struct Notices(Rc<RefCell<String>>);
+pub struct Notices {
+    text: Rc<RefCell<String>>,
+    command_to_run: Rc<RefCell<Option<CommandToRun>>>,
+}
 
 impl Notices {
     pub fn say(&self, text: impl Into<String>) {
-        self.0.replace(text.into());
+        self.text.replace(text.into());
     }
 
     pub fn current(&self) -> String {
-        self.0.borrow().clone()
+        self.text.borrow().clone()
     }
 
     pub fn clear(&self) {
-        self.0.borrow_mut().clear();
+        self.text.borrow_mut().clear();
+    }
+
+    pub fn show_command(&self, command_to_run: CommandToRun) {
+        self.command_to_run.replace(Some(command_to_run));
+    }
+
+    pub fn take_command(&self) -> Option<CommandToRun> {
+        self.command_to_run.take()
     }
 }
 
@@ -55,6 +74,7 @@ pub struct Row {
     pub enabled: bool,
     pub header: bool,
     pub adjust: Option<Adjust>,
+    pub after_adjusting: Option<Perform>,
     pub edit: Option<Edit>,
     pub open: Option<Page>,
     pub run: Option<Run>,
@@ -70,6 +90,7 @@ impl Row {
             enabled: true,
             header: false,
             adjust: None,
+            after_adjusting: None,
             edit: None,
             open: None,
             run: None,
@@ -172,6 +193,11 @@ impl Row {
         self
     }
 
+    pub fn after_adjusting(mut self, perform: impl Fn(&AppState, &Notices) + 'static) -> Self {
+        self.after_adjusting = Some(Rc::new(perform));
+        self
+    }
+
     pub fn page(label: &str, value: impl Into<String>, page: Page) -> Self {
         Self {
             open: Some(page),
@@ -247,23 +273,23 @@ pub fn parse_in_range(text: &str, range: &RangeInclusive<u32>) -> Result<u32, St
     let number: u32 = text
         .trim()
         .parse()
-        .map_err(|_| "enter a whole number".to_owned())?;
+        .map_err(|_| tr!("enter a whole number").to_owned())?;
     if range.contains(&number) {
         Ok(number)
     } else {
-        Err(format!(
-            "enter a number from {} to {}",
-            range.start(),
-            range.end()
+        Err(tr!(
+            "enter a number from {start} to {end}",
+            start = range.start(),
+            end = range.end()
         ))
     }
 }
 
 pub fn toggle(state: &AppState, label: &str, property: &'static str) -> Row {
     let value = if state.property::<bool>(property) {
-        "on"
+        tr!("on")
     } else {
-        "off"
+        tr!("off")
     };
     Row::adjustable(label, value, move |state, _| {
         state.set_property(property, !state.property::<bool>(property));
@@ -289,7 +315,7 @@ pub fn pick(
     property: &'static str,
     options_property: &'static str,
 ) -> Row {
-    let value = state.property::<String>(property).to_lowercase();
+    let value = crate::i18n::built_in(&state.property::<String>(property)).to_lowercase();
     Row::adjustable(label, value, move |state, direction| {
         let options = state.property::<Vec<String>>(options_property);
         let current = state.property::<String>(property);
@@ -298,6 +324,19 @@ pub fn pick(
             state.set_property(property, next);
         }
     })
+}
+
+pub fn pick_runner(
+    state: &AppState,
+    label: &str,
+    property: &'static str,
+    options_property: &'static str,
+) -> Row {
+    let selected = state.property::<String>(property);
+    Row {
+        value: backend::runner_label(state, &selected).to_lowercase(),
+        ..pick(state, label, property, options_property)
+    }
 }
 
 pub struct Count {
@@ -330,15 +369,15 @@ pub fn number(state: &AppState, label: &str, property: &'static str, count: Coun
 pub fn path(state: &AppState, label: &str, property: &'static str) -> Row {
     let current = state.property::<String>(property);
     let value = if current.is_empty() {
-        "none".to_owned()
+        tr!("none").to_owned()
     } else {
         current.clone()
     };
-    let prompt = format!("{label} (a path, empty to clear)");
+    let prompt = tr!("{label} (a path, empty to clear)", label = label);
     Row::editable(label, value, &prompt, current, move |state, _, text| {
         let text = text.trim();
         if !text.is_empty() && !std::path::Path::new(text).exists() {
-            return Err("that path doesn't exist".to_owned());
+            return Err(tr!("that path doesn't exist").to_owned());
         }
         state.set_property(property, text.to_owned());
         Ok(())

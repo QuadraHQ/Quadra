@@ -1,6 +1,7 @@
 :root {
   --name: "Phosphor";
   --window: #030805;
+  --surface: #0a1c10;
   --title-bar: rgba(3, 8, 5, 0.85);
   --card: rgba(10, 30, 16, 0.78);
   --dialog: #061309;

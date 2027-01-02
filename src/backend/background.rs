@@ -1,9 +1,10 @@
+use crate::i18n::tr_noop;
 use crate::state::AppState;
 use anyhow::anyhow;
 use gtk::glib;
 use std::cell::Cell;
 
-const TASK_STOPPED_UNEXPECTEDLY: &str = "The background task stopped unexpectedly.";
+const TASK_STOPPED_UNEXPECTEDLY: &str = tr_noop!("The background task stopped unexpectedly.");
 
 enum ProgressUpdate {
     Step(String),
@@ -69,7 +70,7 @@ pub fn run_task<T: Send + 'static>(
         let result = result_receiver
             .recv()
             .await
-            .unwrap_or_else(|_| Err(anyhow!(TASK_STOPPED_UNEXPECTEDLY)));
+            .unwrap_or_else(|_| Err(anyhow!(crate::i18n::translate(TASK_STOPPED_UNEXPECTEDLY))));
 
         state.set_task_description("");
         state.set_task_progress(0.0);
@@ -96,7 +97,7 @@ pub fn run_quietly<T: Send + 'static>(
         let result = result_receiver
             .recv()
             .await
-            .unwrap_or_else(|_| Err(anyhow!(TASK_STOPPED_UNEXPECTEDLY)));
+            .unwrap_or_else(|_| Err(anyhow!(crate::i18n::translate(TASK_STOPPED_UNEXPECTEDLY))));
         when_finished(result);
     });
 }

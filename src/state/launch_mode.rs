@@ -1,4 +1,5 @@
 use super::Choice;
+use crate::i18n::tr;
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -16,8 +17,8 @@ impl Choice for LaunchMode {
 
     fn label(self) -> &'static str {
         match self {
-            Self::OpenQuadra => "Open Quadra",
-            Self::LaunchRoblox => "Launch Roblox",
+            Self::OpenQuadra => tr!("Open Quadra"),
+            Self::LaunchRoblox => tr!("Launch Roblox"),
         }
     }
 }

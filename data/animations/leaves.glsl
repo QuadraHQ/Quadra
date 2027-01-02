@@ -1,18 +1,26 @@
+vec2 turned(vec2 spot, float angle) {
+  vec2 along = vec2(cos(angle), sin(angle));
+  return vec2(along.x * spot.x - along.y * spot.y, along.y * spot.x + along.x * spot.y);
+}
+
+float leaves(vec2 spot) {
+  float time = u_time;
+  vec2 breeze = vec2(sin(time * 0.45 + spot.y * 0.004), cos(time * 0.37 + spot.x * 0.003)) * 14.0;
+  vec2 canopy = turned(spot + breeze, 0.6) / vec2(170.0, 110.0) + vec2(time * 0.01, 0.0);
+  vec2 flutter = vec2(sin(time * 1.1 + spot.x * 0.02), cos(time * 0.9 + spot.y * 0.02)) * 0.06;
+  return noise(canopy) * 0.62 + noise(canopy * 2.4 + flutter + 5.3) * 0.38;
+}
+
+vec3 glow(vec2 spot) {
+  float aspect = u_resolution.x / u_resolution.y;
+  float from_corner = distance(spot / u_resolution.y, vec2(aspect, 0.0));
+  float reach = 1.0 - smoothstep(0.15, 1.3, from_corner);
+  float shade = smoothstep(0.48, 0.58, leaves(spot));
+  vec3 sunlit = mix(u_base.rgb, tint(0u), 0.3);
+  vec3 shaded = mix(u_base.rgb, tint(1u), 0.18);
+  return mix(u_base.rgb, mix(sunlit, shaded, shade), reach * 0.75);
+}
+
 void mainImage(out vec4 fragColor, in vec2 fragCoord, in vec2 resolution, in vec2 uv) {
-  vec2 p = topdown(uv) * resolution;
-  vec4 result = vec4(0.0);
-  for (int i = 0; i < 28; i++) {
-    float f = float(i);
-    float fall = fract(u_time * (0.03 + 0.05 * hash(f + 2.0)) + hash(f + 3.0));
-    float sway = sin(u_time * 0.4 + hash(f + 4.0) * 6.2832) * 24.0;
-    vec2 centre = vec2(resolution.x * hash(f + 5.0) + sway, resolution.y * fall);
-    float size = 3.0 + 6.0 * hash(f + 6.0);
-    float angle = radians(u_time * 30.0 * hash(f + 7.0) + hash(f + 8.0) * 360.0);
-    vec2 d = p - centre;
-    vec2 r = vec2(cos(angle) * d.x + sin(angle) * d.y, -sin(angle) * d.x + cos(angle) * d.y);
-    float inside = step(abs(r.x), size) * step(abs(r.y), size * 0.5);
-    float fade = min(fall * (1.0 - fall) * 4.0, 1.0);
-    result = over(shade(palette(i), 0.7 * fade * inside), result);
-  }
-  fragColor = result;
+  fragColor = painted(glow(topdown(uv) * resolution), fragCoord);
 }

@@ -3,16 +3,18 @@ use super::download::{
     download_file, remove_directory_if_present, replace_directory, stop_others_from_writing,
 };
 use super::req_agent::api_agent;
-use super::{fast_flags, native_arm64, paths};
+use super::{fast_flags, native_arm64, paths, runners};
+use crate::i18n::tr;
 use crate::state::Client;
 use anyhow::{Context, ensure};
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const LATEST_RELEASE_BASE_URL: &str = "https://clientsettingscdn.roblox.com/v2/client-version";
 const DOWNLOAD_BASE_URL: &str = "https://setup.rbxcdn.com/mac";
 const INSTALLED_RELEASE_FILE: &str = "release.toml";
+const STUDIO_MCP_SERVER_INSIDE_APP: &str = "Contents/MacOS/StudioMCP";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -30,10 +32,15 @@ pub enum Build {
 }
 
 impl Build {
-    pub fn for_this_computer() -> Self {
-        match std::env::consts::ARCH {
-            "aarch64" if native_arm64::roblox_arm64_runs_natively() => Build::Arm64,
-            _ => Build::Intel,
+    pub fn best_with(rosemary: Option<&Path>) -> Self {
+        let runs_arm64 = || {
+            native_arm64::roblox_arm64_runs_natively()
+                || rosemary.is_some_and(runners::emulates_arm64)
+        };
+        if std::env::consts::ARCH == "aarch64" && runs_arm64() {
+            Build::Arm64
+        } else {
+            Build::Intel
         }
     }
 
@@ -85,14 +92,21 @@ pub fn app_path(client: Client) -> PathBuf {
     files.directory.join(files.app_name)
 }
 
+pub fn studio_mcp_server() -> PathBuf {
+    app_path(Client::Studio).join(STUDIO_MCP_SERVER_INSIDE_APP)
+}
+
 pub fn installed_release(client: Client) -> Option<RobloxRelease> {
+    installed(client).map(|installed| installed.release)
+}
+
+fn installed(client: Client) -> Option<InstalledRelease> {
     let files = files_of(client);
     if !app_path(client).join(files.executable_inside_app).is_file() {
         return None;
     }
     let release = fs::read_to_string(files.directory.join(INSTALLED_RELEASE_FILE)).ok()?;
-    let installed: InstalledRelease = toml::from_str(&release).ok()?;
-    (installed.build == Build::for_this_computer()).then_some(installed.release)
+    toml::from_str(&release).ok()
 }
 
 pub fn latest_release(client: Client) -> anyhow::Result<RobloxRelease> {
@@ -104,40 +118,69 @@ pub fn latest_release(client: Client) -> anyhow::Result<RobloxRelease> {
         .get(&url)
         .call()
         .and_then(|mut response| response.body_mut().read_json())
-        .with_context(|| format!("Couldn't check for the latest {} version", client.name()))
+        .with_context(|| {
+            tr!(
+                "Couldn't check for the latest {name} version",
+                name = client.name()
+            )
+        })
 }
 
-pub fn install(client: Client, release: &RobloxRelease, progress: &Progress) -> anyhow::Result<()> {
+pub fn install(
+    client: Client,
+    release: &RobloxRelease,
+    build: Build,
+    progress: &Progress,
+) -> anyhow::Result<()> {
     let files = files_of(client);
     let name = client.name();
     let archive_name = format!("{}-{}", release.client_version_upload, files.archive_suffix);
     let archive = paths::downloads_directory().join(&archive_name);
-    let build = Build::for_this_computer();
     let is_update = installed_release(client).is_some();
     if is_update {
-        progress.step(format!("Downloading the {name} {} update", release.version));
+        progress.step(tr!(
+            "Downloading the {name} {version} update",
+            name = name,
+            version = release.version
+        ));
     } else {
-        progress.step(format!("Downloading {name} {}", release.version));
+        progress.step(tr!(
+            "Downloading {name} {version}",
+            name = name,
+            version = release.version
+        ));
     }
     download_file(&build.download_url(&archive_name), &archive, progress)?;
 
     if is_update {
-        progress.step(format!("Updating {name} to {}", release.version));
+        progress.step(tr!(
+            "Updating {name} to {version}",
+            name = name,
+            version = release.version
+        ));
     } else {
-        progress.step(format!("Installing {name} {}", release.version));
+        progress.step(tr!(
+            "Installing {name} {version}",
+            name = name,
+            version = release.version
+        ));
     }
     let unpacking = files.directory.join(".unpacking");
     remove_directory_if_present(&unpacking)?;
     zip::ZipArchive::new(File::open(&archive)?)
         .and_then(|mut zip| zip.extract(&unpacking))
-        .with_context(|| format!("Couldn't unpack the {name} download"))?;
+        .with_context(|| tr!("Couldn't unpack the {name} download", name = name))?;
     stop_others_from_writing(&unpacking)?;
 
     let unpacked_app = unpacking.join(files.app_name);
     ensure!(
         unpacked_app.join(files.executable_inside_app).is_file(),
-        "The {name} download has no {}.",
-        files.app_name
+        "{}",
+        tr!(
+            "The {name} download has no {file}.",
+            name = name,
+            file = files.app_name
+        )
     );
     replace_directory(&unpacked_app, &app_path(client))?;
     remove_directory_if_present(&unpacking)?;
@@ -156,14 +199,15 @@ pub fn install(client: Client, release: &RobloxRelease, progress: &Progress) -> 
     Ok(())
 }
 
-pub fn install_or_update(
-    client: Client,
-    installed: Option<&RobloxRelease>,
-    progress: &Progress,
-) -> anyhow::Result<()> {
-    progress.step(format!("Checking for {} updates", client.name()));
+pub fn install_or_update(client: Client, build: Build, progress: &Progress) -> anyhow::Result<()> {
+    let installed = installed(client)
+        .filter(|installed| installed.build == build)
+        .map(|installed| installed.release);
+    progress.step(tr!("Checking for {name} updates", name = client.name()));
     match latest_release(client) {
-        Ok(latest) if Some(&latest) != installed => install(client, &latest, progress),
+        Ok(latest) if Some(&latest) != installed.as_ref() => {
+            install(client, &latest, build, progress)
+        }
         Ok(_) => Ok(()),
         Err(error) if installed.is_some() => {
             eprintln!(

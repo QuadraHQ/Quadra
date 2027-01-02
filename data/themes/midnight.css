@@ -1,6 +1,7 @@
 :root {
   --name: "Midnight";
   --window: #0b1020;
+  --surface: #161f3b;
   --title-bar: rgba(11, 16, 32, 0.6);
   --card: rgba(120, 160, 255, 0.07);
   --dialog: #121a33;

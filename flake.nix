@@ -5,15 +5,19 @@
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     latest-release = {
-      url = "github:QuadraHQ/quadra/v0.55.1";
+      url = "github:QuadraHQ/quadra/v0.56.0";
       flake = false;
     };
     latest-release-x86_64-linux = {
-      url = "https://github.com/QuadraHQ/quadra/releases/download/v0.55.1/Quadra-v0.55.1-x86_64.tar.gz";
+      url = "https://github.com/QuadraHQ/quadra/releases/download/v0.56.0/Quadra-v0.56.0-x86_64.tar.gz";
       flake = false;
     };
     latest-release-aarch64-linux = {
-      url = "https://github.com/QuadraHQ/quadra/releases/download/v0.55.1/Quadra-v0.55.1-aarch64.tar.gz";
+      url = "https://github.com/QuadraHQ/quadra/releases/download/v0.56.0/Quadra-v0.56.0-aarch64.tar.gz";
+      flake = false;
+    };
+    rosemary-kernel-module = {
+      url = "github:QuadraHQ/rosemary-fork/v0.6.1-quadra.4";
       flake = false;
     };
   };
@@ -26,14 +30,57 @@
       latest-release,
       latest-release-x86_64-linux,
       latest-release-aarch64-linux,
+      rosemary-kernel-module,
     }:
     let
       prebuiltReleases = {
         x86_64-linux = latest-release-x86_64-linux;
         aarch64-linux = latest-release-aarch64-linux;
       };
+
+      buildRosemaryKernelModule =
+        {
+          lib,
+          stdenv,
+          kernel,
+          kernelModuleMakeFlags,
+        }:
+        stdenv.mkDerivation {
+          pname = "rosemary-kernel-module";
+          version = "1-${kernel.version}";
+          src = "${rosemary-kernel-module}/kernel/linux";
+
+          hardeningDisable = [ "pic" ];
+          nativeBuildInputs = kernel.moduleBuildDependencies;
+          makeFlags = kernelModuleMakeFlags ++ [
+            "KDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
+          ];
+
+          installTargets = [ "modules_install" ];
+          installFlags = [
+            "-C"
+            "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
+            "M=$(PWD)"
+            "INSTALL_MOD_PATH=${placeholder "out"}"
+          ];
+
+          meta = {
+            license = lib.licenses.gpl2Only;
+            platforms = [ "aarch64-linux" ];
+          };
+        };
     in
-    flake-utils.lib.eachSystem (builtins.attrNames prebuiltReleases) (
+    {
+      nixosModules.rosemary-kernel-module =
+        { config, ... }:
+        {
+          boot.extraModulePackages = [
+            (config.boot.kernelPackages.callPackage buildRosemaryKernelModule { })
+          ];
+          boot.kernelModules = [ "rosemary" ];
+        };
+    }
+    // flake-utils.lib.eachSystem (builtins.attrNames prebuiltReleases) (
       system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
@@ -63,7 +110,10 @@
             autoPatchelfHook
             wrapGAppsHook4
           ];
-          buildInputs = libraries ++ [ pkgs.stdenv.cc.cc.lib ];
+          buildInputs = libraries ++ [
+            pkgs.stdenv.cc.cc.lib
+            pkgs.webkitgtk_6_0
+          ];
 
           installPhase = ''
             runHook preInstall
@@ -131,13 +181,16 @@
                 libxrandr
                 libxscrnsaver
                 libxtst
+                openxr-loader
                 pipewire
+                sdl3
                 udev
                 vulkan-loader
                 wayland
                 webkitgtk_6_0
                 zlib
               ];
+            extraBwrapArgs = [ "--ro-bind-try /etc/xdg/openxr /etc/xdg/openxr" ];
             extraPreBwrapCmds = ''
               export QUADRA_FHS_LAUNCHER="$(${pkgs.coreutils}/bin/realpath --no-symlinks "$0")"
             '';

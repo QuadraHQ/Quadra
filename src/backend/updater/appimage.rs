@@ -1,6 +1,7 @@
 use super::release::{self, AppImageUpdate};
 use crate::backend::background::Progress;
 use crate::backend::download::{checksum_listed_for, download_file, sha256_of_file};
+use crate::i18n::tr;
 use anyhow::{Context, bail, ensure};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -15,23 +16,27 @@ pub fn replace(
 ) -> anyhow::Result<()> {
     let directory = running_appimage
         .parent()
-        .context("The AppImage has no folder")?;
+        .context(tr!("The AppImage has no folder"))?;
     ensure!(
         is_writable(directory),
-        "Quadra can't write to {}. Move the AppImage to a folder you own, or download the new \
-         one from the releases page.",
-        directory.display()
+        "{}",
+        tr!(
+            "Quadra can't write to {folder}. Move the AppImage to a folder you own, or download the new one from the releases page.",
+            folder = directory.display()
+        )
     );
-    let checksums_url = update
-        .checksums_url
-        .as_deref()
-        .context("This release has no checksums, so Quadra won't install it.")?;
+    let checksums_url = update.checksums_url.as_deref().context(tr!(
+        "This release has no checksums, so Quadra won't install it."
+    ))?;
 
     let staged = staged_path(running_appimage);
-    progress.step(format!("Downloading Quadra {}", update.version));
+    progress.step(tr!(
+        "Downloading Quadra {version}",
+        version = update.version
+    ));
     let installed = download_file(&update.url, &staged, progress)
         .and_then(|()| {
-            progress.step("Checking the download");
+            progress.step(tr!("Checking the download"));
             release::download_checksums(checksums_url)
         })
         .and_then(|checksums| {
@@ -50,16 +55,30 @@ pub fn verify_and_install(
     file_name: &str,
     checksums: &str,
 ) -> anyhow::Result<()> {
-    let expected = checksum_listed_for(checksums, file_name)
-        .with_context(|| format!("The release's checksums don't list {file_name}"))?;
+    let expected = checksum_listed_for(checksums, file_name).with_context(|| {
+        tr!(
+            "The release's checksums don't list {file_name}",
+            file_name = file_name
+        )
+    })?;
     let actual = sha256_of_file(staged)?;
     if actual != expected {
-        bail!("The downloaded {file_name} doesn't match its checksum, so it wasn't installed.");
+        bail!(
+            "{}",
+            tr!(
+                "The downloaded {file_name} doesn't match its checksum, so it wasn't installed.",
+                file_name = file_name
+            )
+        );
     }
 
     fs::set_permissions(staged, fs::Permissions::from_mode(EXECUTABLE_MODE))?;
-    fs::rename(staged, running_appimage)
-        .with_context(|| format!("Couldn't replace {}", running_appimage.display()))
+    fs::rename(staged, running_appimage).with_context(|| {
+        tr!(
+            "Couldn't replace {running_appimage}",
+            running_appimage = running_appimage.display()
+        )
+    })
 }
 
 fn staged_path(running_appimage: &Path) -> PathBuf {

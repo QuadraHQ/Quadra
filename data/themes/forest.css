@@ -1,6 +1,7 @@
 :root {
   --name: "Forest";
   --window: #0f1a14;
+  --surface: #1b2c21;
   --title-bar: rgba(15, 26, 20, 0.6);
   --card: rgba(255, 255, 255, 0.05);
   --dialog: #15251b;

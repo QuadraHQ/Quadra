@@ -1,6 +1,7 @@
 :root {
   --name: "Ember";
   --window: #16110e;
+  --surface: #281e17;
   --title-bar: rgba(22, 17, 14, 0.7);
   --card: #211913;
   --dialog: #221a14;

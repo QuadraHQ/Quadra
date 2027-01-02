@@ -8,12 +8,26 @@ FLATHUB_REPOSITORY=https://dl.flathub.org/repo/flathub.flatpakrepo
 FLATPAK_ID=org.quadrahq.Quadra
 DESKTOP_FILE_NAME=org.quadrahq.Quadra.desktop
 
+KERNEL_MODULE_URL=${QUADRA_KERNEL_MODULE_URL:-https://raw.githubusercontent.com/QuadraHQ/rosemary-fork/v0.6.1-quadra.4/kernel/linux}
+KERNEL_MODULE_CHECKSUMS=${QUADRA_KERNEL_MODULE_CHECKSUMS:-"edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6  LICENSE
+22778cb8b4f38182ea9dc4c7665bd1ec66b58215c13e7d0afb48b7aa8d4366db  Makefile
+262b4f0cf2d3e58532e7e10e7bfcdf12180b7cebbcaea2bed632784c2c0cb576  dkms.conf
+5e119bbdba8c86c5276523df292306a7afa21bedda8a5f31a7ec133d6d563370  rosemary.c
+b863136c0d8c92ed68f2cf496efd1430404eca58b9fcba31813ba21db2839773  rosemary.h"}
+KERNEL_MODULE=rosemary/1
+KERNEL_MODULE_SOURCE=/usr/src/rosemary-1
+KERNEL_MODULE_AUTOLOAD=/etc/modules-load.d/rosemary.conf
+KERNEL_HEADERS=${QUADRA_KERNEL_HEADERS:-/lib/modules/$(uname -r)/build}
+MELTDOWN_STATUS=${QUADRA_MELTDOWN_STATUS:-/sys/devices/system/cpu/vulnerabilities/meltdown}
+NIXOS_MARKER=${QUADRA_NIXOS_MARKER:-/etc/NIXOS}
+
 BIN_HOME=${XDG_BIN_HOME:-$HOME/.local/bin}
 DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 CONFIG_HOME=${XDG_CONFIG_HOME:-$HOME/.config}
 CACHE_HOME=${XDG_CACHE_HOME:-$HOME/.cache}
 APPIMAGE_PATH=$BIN_HOME/Quadra.AppImage
 NATIVE_PATH=$BIN_HOME/quadra
+WEB_WINDOW_PATH=$BIN_HOME/quadra-web-window
 SOURCE_DIRECTORY=$DATA_HOME/quadra/source
 
 MINIMUM_GTK=4.18
@@ -22,6 +36,7 @@ MINIMUM_RUST_MINOR=85
 
 mode=appimage
 action=install
+kernel_module=0
 purge=0
 tag=
 temporary_path=
@@ -44,7 +59,11 @@ Options:
   --native         build Quadra on this computer instead (needs git, Rust 1.85,
                    a C compiler, GTK 4.18 and libadwaita 1.7 with headers)
   --version TAG    install that release, for example v0.50.0-alpha.3
+  --kernel-module  install only Rosemary's kernel module, which runs Roblox's
+                   arm64 build without emulation (aarch64 only; needs sudo,
+                   dkms, make, a C compiler and your kernel's headers)
   --uninstall      remove Quadra but keep its data and your Roblox sign-in
+                   with --kernel-module, remove only the kernel module
   --purge          with --uninstall, also delete Quadra's data and sign-in
   -h, --help       show this help
 USAGE
@@ -176,6 +195,12 @@ install_flatpak() {
     say "Installed the Flatpak. Start it from the app menu or with: flatpak run $FLATPAK_ID"
 }
 
+missing_libraries() {
+    if [ -f "$1" ] && command -v ldd >/dev/null 2>&1; then
+        ldd "$1" 2>/dev/null | awk '/not found/ { print $1 }'
+    fi
+}
+
 install_tarball() {
     need tar "Install it with your package manager and run this again."
     local archive work unpacked missing
@@ -191,19 +216,23 @@ install_tarball() {
     [ -f "$unpacked/bin/quadra" ] || fail "Quadra-$tag-$ARCH.tar.gz has no Quadra in it."
 
     install -m 755 -- "$unpacked/bin/quadra" "$NATIVE_PATH"
+    rm -f -- "$WEB_WINDOW_PATH"
+    if [ -f "$unpacked/bin/quadra-web-window" ]; then
+        install -m 755 -- "$unpacked/bin/quadra-web-window" "$WEB_WINDOW_PATH"
+    fi
     install -m 644 -- "$unpacked/share/icons/hicolor/256x256/apps/org.quadrahq.Quadra.png" \
         "$DATA_HOME/quadra/icons/org.quadrahq.Quadra.png"
     rm -f -- "$archive"
     write_menu_entry "$NATIVE_PATH"
     say "Installed $NATIVE_PATH"
 
-    if command -v ldd >/dev/null 2>&1; then
-        missing=$(ldd "$NATIVE_PATH" 2>/dev/null | awk '/not found/ { print $1 }')
-        if [ -n "$missing" ]; then
-            say "Quadra won't start until these libraries are installed:"
-            printf '%s\n' "$missing" | sed 's/^/    - /'
-            say "Install GTK $MINIMUM_GTK and libadwaita $MINIMUM_LIBADWAITA or newer, or use the AppImage."
-        fi
+    missing=$(missing_libraries "$NATIVE_PATH")
+    if [ -n "$missing" ]; then
+        say "Quadra won't start until these libraries are installed:"
+        printf '%s\n' "$missing" | sed 's/^/    - /'
+        say "Install GTK $MINIMUM_GTK and libadwaita $MINIMUM_LIBADWAITA or newer, or use the AppImage."
+    elif [ -n "$(missing_libraries "$WEB_WINDOW_PATH")" ]; then
+        say "Install WebKitGTK 6.0 to sign in to Meta and to open Roblox's web pages in their own window."
     fi
 }
 
@@ -252,6 +281,88 @@ install_native() {
     say "Built and installed $NATIVE_PATH"
 }
 
+as_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    else
+        sudo -- "$@"
+    fi
+}
+
+kernel_module_problems() {
+    local program
+    for program in dkms make cc; do
+        command -v "$program" >/dev/null 2>&1 || printf '%s is not installed\n' "$program"
+    done
+    [ -d "$KERNEL_HEADERS" ] || printf 'the headers of kernel %s are not installed\n' "$(uname -r)"
+}
+
+prepare_for_kernel_module() {
+    PATH=$PATH:/usr/sbin:/sbin
+    [ "$(uname -m)" = aarch64 ] || fail "Rosemary's kernel module is only for aarch64 computers."
+    [ "$(id -u)" -eq 0 ] || need sudo "Install it, or run this as root."
+}
+
+forget_kernel_module() {
+    if [ -n "$(dkms status "$KERNEL_MODULE" 2>/dev/null)" ]; then
+        as_root dkms remove "$KERNEL_MODULE" --all || fail "DKMS could not remove the kernel module."
+    fi
+}
+
+install_kernel_module() {
+    local problems work file files=()
+    prepare_for_kernel_module
+    if [ -e "$NIXOS_MARKER" ]; then
+        fail "NixOS installs kernel modules from its configuration. See https://github.com/$REPOSITORY#arm64"
+    fi
+    if grep -qs PTI "$MELTDOWN_STATUS"; then
+        fail "this kernel uses KPTI, so Rosemary's kernel module cannot work on it."
+    fi
+    problems=$(kernel_module_problems)
+    if [ -n "$problems" ]; then
+        printf 'This computer cannot build the kernel module yet:\n' >&2
+        printf '%s\n' "$problems" | sed 's/^/  - /' >&2
+        fail "install those with your package manager and run this again."
+    fi
+    need curl "Install it with your package manager and run this again."
+    need sha256sum "It comes with coreutils."
+
+    say "Downloading Rosemary's kernel module"
+    make_temporary -d
+    work=$temporary_path
+    while read -r _ file; do
+        curl -fsSL -o "$work/$file" "$KERNEL_MODULE_URL/$file" || fail "could not download $file."
+        files+=("$work/$file")
+    done <<<"$KERNEL_MODULE_CHECKSUMS"
+    (cd "$work" && sha256sum --check --quiet - <<<"$KERNEL_MODULE_CHECKSUMS" >/dev/null 2>&1) \
+        || fail "the kernel module does not match its checksums, so it was not installed."
+
+    say "Building and installing it with DKMS, which needs root"
+    forget_kernel_module
+    as_root install -d -m 755 "$KERNEL_MODULE_SOURCE"
+    as_root install -m 644 -- "${files[@]}" "$KERNEL_MODULE_SOURCE"
+    as_root dkms install "$KERNEL_MODULE" || fail "the kernel module did not build."
+    as_root modprobe rosemary \
+        || fail "the kernel module did not load. With Secure Boot on, enroll DKMS's key with mokutil and restart first."
+    as_root tee "$KERNEL_MODULE_AUTOLOAD" >/dev/null <<<rosemary
+    say "Installed the kernel module. It loads at every start, and DKMS rebuilds it for new kernels."
+
+    if command -v flatpak >/dev/null 2>&1 && flatpak info "$FLATPAK_ID" >/dev/null 2>&1; then
+        say "Let the Flatpak use it with: flatpak override --user --device=all $FLATPAK_ID"
+    fi
+    say "Restart Quadra to run Roblox without emulation."
+}
+
+uninstall_kernel_module() {
+    prepare_for_kernel_module
+    forget_kernel_module
+    as_root rm -rf -- "$KERNEL_MODULE_SOURCE" "$KERNEL_MODULE_AUTOLOAD"
+    if grep -qs '^rosemary ' /proc/modules; then
+        as_root rmmod rosemary || say "The module is in use. It goes away when you restart."
+    fi
+    say "Removed Rosemary's kernel module"
+}
+
 shortcuts_running() {
     local executable=$1 file
     for file in "$DATA_HOME"/applications/org.quadrahq.Quadra*.desktop; do
@@ -271,6 +382,7 @@ uninstall() {
             say "Removed $executable"
         fi
     done
+    rm -f -- "$WEB_WINDOW_PATH"
     if command -v flatpak >/dev/null 2>&1 && flatpak info --user "$FLATPAK_ID" >/dev/null 2>&1; then
         if flatpak uninstall --user -y --noninteractive "$FLATPAK_ID"; then
             say "Removed the Flatpak"
@@ -305,6 +417,7 @@ parse_arguments() {
             --flatpak) mode=flatpak ;;
             --tarball) mode=tarball ;;
             --native) mode=native ;;
+            --kernel-module) kernel_module=1 ;;
             --uninstall) action=uninstall ;;
             --purge) purge=1 ;;
             --version)
@@ -325,6 +438,11 @@ parse_arguments() {
 main() {
     trap cleanup EXIT
     parse_arguments "$@"
+
+    if [ "$kernel_module" -eq 1 ]; then
+        "${action}_kernel_module"
+        exit 0
+    fi
 
     if [ "$action" = uninstall ]; then
         uninstall

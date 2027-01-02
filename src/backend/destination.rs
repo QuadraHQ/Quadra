@@ -1,5 +1,6 @@
 use super::background::Progress;
 use super::regions::{self, PickedServer};
+use crate::i18n::tr;
 
 pub enum Destination {
     RobloxApp,
@@ -25,6 +26,15 @@ pub struct Launch {
 }
 
 impl Destination {
+    pub fn place_id(&self) -> Option<u64> {
+        match self {
+            Self::RobloxApp | Self::Link(_) => None,
+            Self::AnyServer { place_id }
+            | Self::Server { place_id, .. }
+            | Self::ServerInRegion { place_id, .. } => Some(*place_id),
+        }
+    }
+
     pub fn resolve(self, progress: &Progress) -> Launch {
         match self {
             Self::RobloxApp => Launch {
@@ -46,7 +56,10 @@ impl Destination {
                 region_label,
                 avoided_job_ids,
             } => {
-                progress.step(format!("Looking for a server in {region_label}"));
+                progress.step(tr!(
+                    "Looking for a server in {region_label}",
+                    region_label = region_label
+                ));
                 match regions::pick_server(place_id, &region_key, &avoided_job_ids) {
                     Ok(Some(picked_server)) => Launch {
                         uri: Some(game_uri(place_id, Some(&picked_server.job_id))),

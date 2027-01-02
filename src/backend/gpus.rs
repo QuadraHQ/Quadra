@@ -1,4 +1,5 @@
 use super::background::run_quietly;
+use crate::i18n::tr;
 use crate::state::{AUTOMATIC_GPU, AppState};
 use anyhow::Context;
 use ash::vk;
@@ -20,7 +21,7 @@ pub fn device_select_value(gpu: &str) -> Option<&str> {
 }
 
 fn vulkan_gpus() -> anyhow::Result<Vec<String>> {
-    let entry = unsafe { ash::Entry::load() }.context("Vulkan isn't installed")?;
+    let entry = unsafe { ash::Entry::load() }.context(tr!("Vulkan isn't installed"))?;
     let instance = unsafe { entry.create_instance(&vk::InstanceCreateInfo::default(), None) }?;
     let devices = unsafe { instance.enumerate_physical_devices() };
     let gpus = devices.map(|devices| {
@@ -38,7 +39,7 @@ fn vulkan_gpus() -> anyhow::Result<Vec<String>> {
 fn gpu_label(properties: &vk::PhysicalDeviceProperties) -> String {
     let name = properties
         .device_name_as_c_str()
-        .map_or_else(|_| "Unknown GPU".into(), |name| name.to_string_lossy());
+        .map_or_else(|_| tr!("Unknown GPU").into(), |name| name.to_string_lossy());
     format!(
         "{name} ({:04x}:{:04x})",
         properties.vendor_id, properties.device_id

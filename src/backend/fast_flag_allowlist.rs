@@ -1,5 +1,6 @@
 use super::paths;
 use super::req_agent::api_agent;
+use crate::i18n::tr;
 use crate::utils::{create_parent_directory, decode_base64};
 use anyhow::{Context, anyhow};
 use serde_json::{Value, json};
@@ -45,13 +46,13 @@ fn fetch() -> anyhow::Result<HashSet<String>> {
         .get(SETTINGS_URL)
         .call()
         .and_then(|mut response| response.body_mut().read_json())
-        .context("Couldn't download Roblox's FastFlag allowlist")?;
+        .context(tr!("Couldn't download Roblox's FastFlag allowlist"))?;
 
     let encoded = settings["applicationSettings"][ALLOWLIST_SETTING]
         .as_str()
-        .ok_or_else(|| anyhow!("Roblox's settings have no FastFlag allowlist"))?;
-    let decoded =
-        decode_base64(encoded).ok_or_else(|| anyhow!("The FastFlag allowlist isn't base64"))?;
+        .ok_or_else(|| anyhow!("{}", tr!("Roblox's settings have no FastFlag allowlist")))?;
+    let decoded = decode_base64(encoded)
+        .ok_or_else(|| anyhow!("{}", tr!("The FastFlag allowlist isn't base64")))?;
     let allowlist: Value = serde_json::from_slice(&decoded)?;
 
     let allowed: HashSet<String> = allowlist["Allowed"]
@@ -61,7 +62,7 @@ fn fetch() -> anyhow::Result<HashSet<String>> {
         .filter_map(|name| name.as_str().map(str::to_owned))
         .collect();
     if allowed.is_empty() {
-        return Err(anyhow!("Roblox's FastFlag allowlist is empty"));
+        return Err(anyhow!("{}", tr!("Roblox's FastFlag allowlist is empty")));
     }
     Ok(allowed)
 }

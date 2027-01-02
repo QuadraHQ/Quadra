@@ -1,4 +1,6 @@
 use crate::backend;
+use crate::components::choice_width::fit_to_widest_choice;
+use crate::i18n::tr_noop;
 use crate::state::{AppState, RobloxSetting, SettingValue};
 use adw::prelude::*;
 use gtk::glib;
@@ -7,7 +9,7 @@ use std::rc::Rc;
 
 pub const PROPERTIES_THAT_DECIDE_ROWS: [&str; 2] = ["roblox-settings", "running"];
 const PERCENT: f64 = 100.0;
-const UNLISTED_LABEL: &str = "Other";
+const UNLISTED_LABEL: &str = tr_noop!("Other");
 
 pub type Choices = &'static [(i64, &'static str)];
 
@@ -167,6 +169,7 @@ pub fn choice_row(
         .subtitle(subtitle)
         .model(&labels)
         .build();
+    fit_to_widest_choice(&row);
     let offered: Rc<RefCell<Vec<i64>>> = Rc::default();
     let is_showing_saved_value = Rc::new(Cell::new(false));
 
@@ -249,8 +252,8 @@ fn label_of(choices: Choices, value: i64) -> String {
         .iter()
         .find(|&&(choice, _)| choice == value)
         .map_or_else(
-            || format!("{UNLISTED_LABEL} ({value})"),
-            |&(_, label)| label.to_owned(),
+            || format!("{} ({value})", crate::i18n::translate(UNLISTED_LABEL)),
+            |&(_, label)| crate::i18n::translate(label).to_owned(),
         )
 }
 

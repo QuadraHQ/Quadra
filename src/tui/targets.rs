@@ -1,16 +1,17 @@
 use crate::backend::StudioTarget;
-use crate::pages::servers::place_link::place_id_in;
+use crate::i18n::{tr, tr_noop};
+use crate::pages::games::place_link::place_id_in;
 use crate::state::{AppState, Client};
 use gtk::glib;
 use std::path::PathBuf;
 
-pub const BUSY_MESSAGE: &str = "quadra is busy, try again when it is idle.";
+pub const BUSY_MESSAGE: &str = tr_noop!("quadra is busy, try again when it is idle.");
 
 pub fn launch_problem(state: &AppState, client: Client) -> Option<String> {
     if state.busy() {
-        Some(BUSY_MESSAGE.to_owned())
+        Some(crate::i18n::translate(BUSY_MESSAGE).to_owned())
     } else if state.is_running(client) {
-        Some(format!("{} is already running.", client.name()).to_lowercase())
+        Some(tr!("{name} is already running.", name = client.name()).to_lowercase())
     } else {
         None
     }
@@ -19,13 +20,13 @@ pub fn launch_problem(state: &AppState, client: Client) -> Option<String> {
 pub fn roblox_link(text: &str) -> Result<String, String> {
     let link = text.trim();
     if link.is_empty() {
-        return Err("enter a roblox link".to_owned());
+        return Err(tr!("enter a roblox link").to_owned());
     }
     Ok(link.to_owned())
 }
 
 pub fn place_id(text: &str) -> Result<u64, String> {
-    place_id_in(text).ok_or_else(|| "enter a place id or a roblox.com game link".to_owned())
+    place_id_in(text).ok_or_else(|| tr!("enter a place id or a roblox.com game link").to_owned())
 }
 
 fn scheme_of(text: &str) -> Option<String> {
@@ -44,7 +45,7 @@ fn expand_home(text: &str) -> PathBuf {
 pub fn studio_target(text: &str) -> Result<StudioTarget, String> {
     let text = text.trim();
     if text.is_empty() {
-        return Err("enter a studio link or the path of a place file".to_owned());
+        return Err(tr!("enter a studio link or the path of a place file").to_owned());
     }
     if scheme_of(text).is_some() {
         return Ok(StudioTarget::Link(text.to_owned()));
@@ -53,7 +54,7 @@ pub fn studio_target(text: &str) -> Result<StudioTarget, String> {
     if path.is_file() {
         Ok(StudioTarget::PlaceFile(path))
     } else {
-        Err("that file doesn't exist".to_owned())
+        Err(tr!("that file doesn't exist").to_owned())
     }
 }
 

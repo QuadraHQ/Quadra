@@ -30,8 +30,12 @@
       <caption>The "Nullscape" experience in Roblox</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/QuadraHQ/Quadra/main/assets/screenshots/servers-menu.png</image>
+      <image>https://raw.githubusercontent.com/QuadraHQ/Quadra/main/assets/screenshots/games-menu.png</image>
       <caption>Joining by link and rejoining past servers</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/QuadraHQ/Quadra/main/assets/screenshots/theme-menu.png</image>
+      <caption>Configuring themes</caption>
     </screenshot>
     <screenshot>
       <image>https://raw.githubusercontent.com/QuadraHQ/Quadra/main/assets/screenshots/settings-menu.png</image>
@@ -55,6 +59,18 @@
     <display_length compare="ge">768</display_length>
   </supports>
   <releases>
+    <release version="0.56.0" date="2027-1-2">
+      <description>
+        <ul>
+          <li>Overhauled the entirety of the user interface</li>
+          <li>Added integration with Tetra, Quadra's Android runtime</li>
+          <li>Added back VR support via Tetra</li>
+          <li>Added onboarding page</li>
+          <li>Added support for Studio MCP</li>
+          <li>Added checks for Rosemary's kernel module for ARM</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.55.1" date="2026-12-23">
       <description>
         <ul>

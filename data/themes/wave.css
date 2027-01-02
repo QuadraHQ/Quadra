@@ -1,17 +1,19 @@
 :root {
   --name: "Wave";
   --window: #2b7a99;
+  --surface: #226a87;
   --title-bar: rgba(30, 95, 125, 0.5);
   --card: rgba(255, 255, 255, 0.14);
+  --pressed: rgba(8, 45, 65, 0.35);
   --dialog: #276d8a;
   --border: rgba(127, 208, 245, 0.35);
   --strong-border: rgba(127, 208, 245, 0.7);
   --shade: rgba(8, 45, 65, 0.5);
   --text: #ffffff;
-  --dimmed: #cfeaf6;
+  --dimmed: #f2fbff;
   --accent: #eef1f8;
   --on-accent: #2e3a45;
-  --accent-text: #bfe9ff;
+  --accent-text: #f2fbff;
   --success: #9ef0c0;
   --warning: #ffe08a;
   --destructive: #ffb3a8;

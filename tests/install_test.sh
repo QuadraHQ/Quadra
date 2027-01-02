@@ -64,5 +64,37 @@ out=$(cat "$script" | run bash -s -- --help); echo "$out" | grep -q "Quadra inst
 mkdir -p "$home/.local/share/QuadraHQ/launcher"; touch "$home/.local/share/QuadraHQ/launcher/quadrahq-launcher"
 out=$(run bash "$script"); echo "$out" | grep -q "old Quadra is still installed" && check "mentions an old Quadra when one is installed" ok || check "old mention" "$out"
 
+tarball=Quadra-$tag-$(uname -m).tar.gz; unpacked=$srv/Quadra-$(uname -m)
+mkdir -p "$unpacked/bin" "$unpacked/share/icons/hicolor/256x256/apps"; touch "$unpacked/share/icons/hicolor/256x256/apps/org.quadrahq.Quadra.png"
+printf 'fake quadra' > "$unpacked/bin/quadra"; printf 'fake web window' > "$unpacked/bin/quadra-web-window"
+pack() { tar -C "$srv" -czf "$srv/Q/r/releases/download/$tag/$tarball" "${unpacked##*/}"; (cd "$srv/Q/r/releases/download/$tag" && sha256sum Quadra-* > SHA256SUMS); }
+web_window="$home/.local/bin/quadra-web-window"
+pack; out=$(run bash "$script" --tarball); [ "$(cat "$home/.local/bin/quadra")" = "fake quadra" ] && [ "$(cat "$web_window")" = "fake web window" ] && [ -x "$web_window" ] && check "--tarball installs the web window beside Quadra" ok || check "tarball" "$out"
+printf '#!/bin/sh\ncase "$1" in *web-window) echo "libwebkitgtk-6.0.so.4 => not found";; esac\n' > "$fakebin/ldd"; chmod +x "$fakebin/ldd"
+out=$(run env PATH="$fakebin:$PATH" bash "$script" --tarball); echo "$out" | grep -q "Install WebKitGTK 6.0" && ! echo "$out" | grep -q "won't start" && check "--tarball without WebKitGTK: says what needs it" ok || check "tarball webkit" "$out"
+rm "$unpacked/bin/quadra-web-window"; pack; out=$(run bash "$script" --tarball); [ ! -e "$web_window" ] && [ -x "$home/.local/bin/quadra" ] && check "--tarball of a release without the web window leaves no old one behind" ok || check "old tarball" "$out"
+printf 'fake web window' > "$unpacked/bin/quadra-web-window"; pack; run bash "$script" --tarball >/dev/null
+out=$(run bash "$script" --uninstall); [ ! -e "$web_window" ] && [ ! -e "$home/.local/bin/quadra" ] && check "--uninstall removes the web window too" ok || check "tarball uninstall" "$out"
+
+modulebin=$(mktemp -d); calls=$modulebin/calls; mkdir -p "$srv/module" "$modulebin/headers"
+printf '#!/bin/sh\n[ "$1" = -m ] && echo "${FAKE_ARCH:-aarch64}" || echo 6.0-test\n' > "$modulebin/uname"
+printf '#!/bin/sh\necho 1000\n' > "$modulebin/id"
+printf '#!/bin/sh\nshift; echo "$*" >> "%s"; [ "$1" != tee ] || cat > /dev/null\n' "$calls" > "$modulebin/sudo"
+printf '#!/bin/sh\n[ -z "$FAKE_DKMS_STATUS" ] || echo "$FAKE_DKMS_STATUS"\n' > "$modulebin/dkms"
+for t in make cc flatpak; do printf '#!/bin/sh\nexit 0\n' > "$modulebin/$t"; done
+chmod +x "$modulebin"/*; printf 'module source' > "$srv/module/rosemary.c"; echo 'Mitigation: PTI' > "$modulebin/pti"
+module() { : > "$calls"; run env PATH="$modulebin:$PATH" QUADRA_KERNEL_MODULE_URL=http://127.0.0.1:$port/module QUADRA_KERNEL_MODULE_CHECKSUMS="$(cd "$srv/module" && sha256sum rosemary.c)" QUADRA_KERNEL_HEADERS="$modulebin/headers" QUADRA_MELTDOWN_STATUS=/dev/null QUADRA_NIXOS_MARKER=/nonexistent "$@"; }
+
+out=$(module bash "$script" --kernel-module); [ $? -eq 0 ] && grep -q "^dkms install rosemary/1" "$calls" && grep -q "^modprobe rosemary" "$calls" && grep -q "^tee /etc/modules-load.d/rosemary.conf" "$calls" && ! grep -q "^dkms remove" "$calls" && echo "$out" | grep -q -- "--device=all" && check "--kernel-module builds, loads and autoloads the module, mentions the Flatpak" ok || check "kernel module" "$out | $(cat "$calls")"
+out=$(module env FAKE_DKMS_STATUS=rosemary/1 bash "$script" --kernel-module); grep -m1 "^dkms" "$calls" | grep -q "^dkms remove rosemary/1 --all" && grep -q "^dkms install" "$calls" && check "--kernel-module again replaces the installed module" ok || check "kernel module rerun" "$out | $(cat "$calls")"
+out=$(module env QUADRA_KERNEL_MODULE_CHECKSUMS="$(printf '%064d  rosemary.c' 0)" bash "$script" --kernel-module); [ $? -ne 0 ] && echo "$out" | grep -q "does not match its checksums" && [ ! -s "$calls" ] && check "--kernel-module with a bad checksum: does nothing as root" ok || check "kernel module checksum" "$out | $(cat "$calls")"
+out=$(module env QUADRA_MELTDOWN_STATUS="$modulebin/pti" bash "$script" --kernel-module); [ $? -ne 0 ] && echo "$out" | grep -q "uses KPTI" && [ ! -s "$calls" ] && check "--kernel-module on a KPTI kernel: refuses" ok || check "kernel module KPTI" "$out"
+out=$(module env QUADRA_KERNEL_HEADERS=/nonexistent bash "$script" --kernel-module); [ $? -ne 0 ] && echo "$out" | grep -q "headers of kernel 6.0-test" && [ ! -s "$calls" ] && check "--kernel-module without kernel headers: says so" ok || check "kernel module headers" "$out"
+out=$(module env QUADRA_NIXOS_MARKER="$modulebin" bash "$script" --kernel-module); [ $? -ne 0 ] && echo "$out" | grep -q "NixOS installs kernel modules from its configuration" && [ ! -s "$calls" ] && check "--kernel-module on NixOS: points to the guide" ok || check "kernel module NixOS" "$out"
+out=$(module env FAKE_ARCH=x86_64 bash "$script" --kernel-module); [ $? -ne 0 ] && echo "$out" | grep -q "only for aarch64" && [ ! -s "$calls" ] && check "--kernel-module on x86_64: refuses" ok || check "kernel module arch" "$out"
+flake=$(dirname "$script")/flake.nix; module_release=$(sed -n 's|.*rosemary-fork/\(v[^/"]*\).*|\1|p' "$flake"); [ -n "$module_release" ] && grep -q "rosemary-fork/$module_release/kernel/linux" "$script" && check "the installer and the flake use the same kernel module release" ok || check "kernel module release" "$module_release"
+run bash "$script" >/dev/null
+out=$(module env FAKE_DKMS_STATUS=rosemary/1 bash "$script" --uninstall --kernel-module); grep -q "^dkms remove rosemary/1 --all" "$calls" && grep -q "^rm -rf -- /usr/src/rosemary-1 /etc/modules-load.d/rosemary.conf" "$calls" && [ -e "$installed" ] && check "--uninstall --kernel-module removes only the module" ok || check "kernel module uninstall" "$out | $(cat "$calls")"
+
 kill "$(cat "$srv.pid")" 2>/dev/null
 echo; echo "passed=$pass failed=$failed"

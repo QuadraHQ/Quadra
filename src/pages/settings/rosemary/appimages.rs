@@ -1,8 +1,8 @@
-use super::remove_button::remove_button;
 use super::version_status::appimage_status;
-use super::versions::text_button;
 use crate::backend;
+use crate::components::buttons::{TRASH_ICON, icon_button, text_button};
 use crate::components::confirm_dialog::confirm_destruction;
+use crate::i18n::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
@@ -24,7 +24,7 @@ type AppImageRows = Rc<RefCell<Vec<AppImageRow>>>;
 pub fn appimages_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title("AppImages")
-        .description("Rosemary AppImages you added. Quadra runs its own unpacked copy of each.")
+        .description(tr!("Rosemary builds you added yourself."))
         .build();
     let rows = AppImageRows::default();
 
@@ -67,7 +67,7 @@ impl AppImageRow {
             .title(name)
             .build();
 
-        let use_button = text_button("Use");
+        let use_button = text_button(tr!("Use"));
         use_button.connect_clicked(glib::clone!(
             #[weak]
             state,
@@ -75,7 +75,7 @@ impl AppImageRow {
             runner,
             move |_| state.set_runner(runner.as_str())
         ));
-        let remove_button = remove_button(&format!("Remove {name}"));
+        let remove_button = icon_button(TRASH_ICON, &tr!("Remove {name}", name = name));
         remove_button.connect_clicked(glib::clone!(
             #[weak]
             state,
@@ -111,9 +111,9 @@ fn confirm_removal(button: &gtk::Button, state: &AppState, runner: &str, name: &
     let runner = runner.to_owned();
     confirm_destruction(
         button,
-        &format!("Remove {name}?"),
-        "Only Quadra's unpacked copy is removed, not the AppImage you chose.",
-        "Remove",
+        &tr!("Remove {name}?", name = name),
+        tr!("Only Quadra's unpacked copy is removed, not the AppImage you chose."),
+        tr!("Remove"),
         glib::clone!(
             #[strong]
             state,

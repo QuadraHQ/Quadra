@@ -3,15 +3,17 @@ use super::lists::{self, EXPORT_FILE_NAME};
 use super::log_buffer::LogBuffer;
 use super::logo::SECONDS_PER_TURN;
 use super::palette::Palette;
-use super::rows::{self, Apply, Count, Notices, Page, Perform, Row, Run, Selection};
+use super::rows::{self, Apply, CommandToRun, Count, Notices, Page, Perform, Row, Run, Selection};
 use super::sections::{self, Category};
 use super::servers::{self, ExpandedGames};
 use super::targets::{self, launch_problem};
 use super::ui::{InputView, ListView, Look, RowKind, RowView, Screen, Task, View};
 use crate::backend::{self, LaunchRequest};
 use crate::components::play_action::PlayAction;
+use crate::i18n::tr;
 use crate::state::{
-    AppState, Client, Session, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
+    AppState, Choice, Client, NextGame, Runtime, Session, TUI_ANIMATION_SPEED_STEP,
+    TUI_ANIMATION_SPEEDS, TuiAccent,
 };
 use crate::utils::format_playtime;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -55,14 +57,20 @@ impl Start {
                 continue;
             }
             if !matches!(argument, "--screen" | "--category" | "--page") {
-                return Err(format!("unknown option {argument}"));
+                return Err(tr!("unknown option {argument}", argument = argument));
             }
             let name = arguments
                 .get(index)
-                .ok_or_else(|| format!("{argument} needs a value"))?
+                .ok_or_else(|| tr!("{argument} needs a value", argument = argument))?
                 .as_str();
             index += 1;
-            let unknown = || format!("no {} called {name}", &argument[2..]);
+            let unknown = || {
+                tr!(
+                    "no {argument} called {name}",
+                    argument = &argument[2..],
+                    name = name
+                )
+            };
             match argument {
                 "--screen" => {
                     start.screen = Some(
@@ -92,6 +100,10 @@ impl Start {
         }
         Ok(start)
     }
+}
+
+pub fn is_interrupt(key: KeyEvent) -> bool {
+    key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c')
 }
 
 pub struct App {
@@ -215,12 +227,12 @@ impl App {
             .into_iter()
             .map(|client| {
                 let verb = match PlayAction::for_client(&self.state, client) {
-                    PlayAction::Install(_) => "install",
-                    PlayAction::Play(Client::Player) => "play",
-                    PlayAction::Play(Client::Studio) => "open",
-                    PlayAction::Opening => "opening",
-                    PlayAction::Stop(_) => "stop",
-                    PlayAction::Stopping => "stopping",
+                    PlayAction::Install(_) => tr!("install"),
+                    PlayAction::Play(Client::Player) => tr!("play"),
+                    PlayAction::Play(Client::Studio) => tr!("open"),
+                    PlayAction::Opening => tr!("opening"),
+                    PlayAction::Stop(_) => tr!("stop"),
+                    PlayAction::Stopping => tr!("stopping"),
                 };
                 (
                     HomeAction::PlayOrStop(client),
@@ -228,14 +240,17 @@ impl App {
                 )
             })
             .collect();
-        actions.push((HomeAction::JoinLink, "join with a roblox link".to_owned()));
+        actions.push((
+            HomeAction::JoinLink,
+            tr!("join with a roblox link").to_owned(),
+        ));
         actions.push((
             HomeAction::JoinPlace,
-            "join a game by place id or link".to_owned(),
+            tr!("join a game by place id or link").to_owned(),
         ));
         actions.push((
             HomeAction::StudioTarget,
-            "open a studio link or place file".to_owned(),
+            tr!("open a studio link or place file").to_owned(),
         ));
         actions
     }
@@ -246,9 +261,9 @@ impl App {
             .filter_map(|client| {
                 let activity = match self.state.session(client) {
                     Session::Closed => return None,
-                    Session::Opening => "opening",
-                    Session::Open => "running",
-                    Session::Stopping => "stopping",
+                    Session::Opening => tr!("opening"),
+                    Session::Open => tr!("running"),
+                    Session::Stopping => tr!("stopping"),
                 };
                 Some(format!("{activity} {}", client.name()))
             })
@@ -256,9 +271,9 @@ impl App {
         if !sessions.is_empty() {
             sessions.join(", ")
         } else if self.state.busy() {
-            "working".to_owned()
+            tr!("working").to_owned()
         } else {
-            "ready".to_owned()
+            tr!("ready").to_owned()
         }
     }
 
@@ -267,19 +282,25 @@ impl App {
             if self.state.is_installed(client) {
                 self.state.version_of(client)
             } else {
-                "not installed".to_owned()
+                tr!("not installed").to_owned()
             }
         };
         let mut facts = vec![
-            ("status".to_owned(), self.status()),
-            ("runner".to_owned(), self.state.runner()),
-            ("prefix".to_owned(), self.state.prefix()),
-            ("roblox".to_owned(), installed(Client::Player)),
-            ("studio".to_owned(), installed(Client::Studio)),
+            (tr!("status").to_owned(), self.status()),
+            match self.state.runtime() {
+                Runtime::Rosemary => (tr!("runner").to_owned(), self.state.runner()),
+                Runtime::Tetra => (tr!("runtime").to_owned(), Runtime::Tetra.label().to_owned()),
+            },
+            (
+                tr!("prefix").to_owned(),
+                crate::i18n::built_in(&self.state.prefix()).to_owned(),
+            ),
+            (tr!("roblox").to_owned(), installed(Client::Player)),
+            (tr!("studio").to_owned(), installed(Client::Studio)),
         ];
         let playtime = self.state.playtime_seconds();
         if self.state.show_playtime() && playtime > 0 {
-            facts.push(("played".to_owned(), format_playtime(playtime)));
+            facts.push((tr!("played").to_owned(), format_playtime(playtime)));
         }
         facts
             .into_iter()
@@ -297,13 +318,13 @@ impl App {
     fn appearance_rows(&self) -> Vec<Row> {
         let state = &self.state;
         vec![
-            rows::toggle(state, "transparent background", "tui-transparent")
-                .hint("transparent uses your terminal's own background"),
-            rows::choice::<TuiAccent>(state, "accent", "tui-accent"),
-            rows::toggle(state, "animate the logo", "tui-animation"),
+            rows::toggle(state, tr!("transparent background"), "tui-transparent")
+                .hint(tr!("transparent uses your terminal's own background")),
+            rows::choice::<TuiAccent>(state, tr!("accent"), "tui-accent"),
+            rows::toggle(state, tr!("animate the logo"), "tui-animation"),
             rows::number(
                 state,
-                "animation speed",
+                tr!("animation speed"),
                 "tui-animation-speed",
                 Count {
                     range: TUI_ANIMATION_SPEEDS,
@@ -312,9 +333,9 @@ impl App {
                     suffix: "%",
                 },
             ),
-            rows::toggle(state, "compact layout", "tui-compact"),
-            rows::toggle(state, "show the logo", "tui-show-logo"),
-            rows::toggle(state, "rounded borders", "tui-rounded-borders"),
+            rows::toggle(state, tr!("compact layout"), "tui-compact"),
+            rows::toggle(state, tr!("show the logo"), "tui-show-logo"),
+            rows::toggle(state, tr!("rounded borders"), "tui-rounded-borders"),
         ]
     }
 
@@ -400,7 +421,10 @@ impl App {
                 fraction: state.task_progress(),
             }),
             categories: if self.screen == Screen::Settings && self.page.is_none() {
-                visible.iter().map(|c| c.title().to_owned()).collect()
+                visible
+                    .iter()
+                    .map(|c| crate::i18n::translate(c.title()).to_owned())
+                    .collect()
             } else {
                 Vec::new()
             },
@@ -425,7 +449,7 @@ impl App {
             selected,
             list: self.list_view(),
             log,
-            log_title: format!("{} log", self.shown_log.name()).to_lowercase(),
+            log_title: tr!("{name} log", name = self.shown_log.name()).to_lowercase(),
             log_offset: self.log_offset,
             input: match &self.modal {
                 Some(Modal::Input { input, .. }) => Some(InputView {
@@ -449,7 +473,7 @@ impl App {
     fn list_view(&self) -> Option<ListView> {
         let (page, entries, selected) = self.page_entries()?;
         Some(ListView {
-            title: page.title().to_owned(),
+            title: crate::i18n::translate(page.title()).to_owned(),
             entries: entries.into_iter().map(|entry| entry.text).collect(),
             selected,
         })
@@ -457,40 +481,51 @@ impl App {
 
     fn help(&self) -> String {
         if self.notice().is_some() {
-            return "esc dismiss the notice".to_owned();
+            return tr!("esc dismiss the notice").to_owned();
         }
         match &self.modal {
             Some(Modal::Input { .. }) => {
-                return "type, left/right move, enter confirm, esc cancel".to_owned();
+                return tr!("type, left/right move, enter confirm, esc cancel").to_owned();
             }
-            Some(Modal::Confirm { .. }) => return "y confirm   n cancel".to_owned(),
+            Some(Modal::Confirm { .. }) => return tr!("y confirm   n cancel").to_owned(),
             None => {}
         }
         if let Some((page, ..)) = self.page {
             return if page.is_environment() {
-                "a add   e edit   d delete   space enable or disable   esc back".to_owned()
+                tr!("a add   e edit   d delete   space enable or disable   esc back").to_owned()
             } else {
-                "a add   e edit   d delete   space flip   i import   x export   esc back".to_owned()
+                tr!("a add   e edit   d delete   space flip   i import   x export   esc back")
+                    .to_owned()
             };
         }
-        let common = "tab next screen   1-5 jump   q quit";
+        let common = tr!("tab next screen   1-5 jump   q quit");
         let screen = match self.screen {
-            Screen::Home => "up/down choose   enter start   s stop",
-            Screen::Servers => "up/down choose   enter join   left/right hide or show servers",
+            Screen::Home => tr!("up/down choose   enter start   s stop"),
+            Screen::Servers => tr!("up/down choose   enter join   left/right hide or show servers"),
             Screen::Settings if self.category == Category::Rosemary => {
-                "up/down choose   left/right change   enter install, use or edit   d remove   [ ] category"
+                tr!(
+                    "up/down choose   left/right change   enter install, use or edit   d remove   [ ] category"
+                )
             }
-            Screen::Settings => "up/down choose   left/right change   enter edit   [ ] category",
-            Screen::Appearance => "up/down choose   left/right change   enter edit",
+            Screen::Settings => {
+                tr!("up/down choose   left/right change   enter edit   [ ] category")
+            }
+            Screen::Appearance => tr!("up/down choose   left/right change   enter edit"),
             Screen::Log => {
-                "left/right switch log   up/down scroll   pgup/pgdn page   home top   end latest   c clear"
+                tr!(
+                    "left/right switch log   up/down scroll   pgup/pgdn page   home top   end latest   c clear"
+                )
             }
         };
         format!("{screen}   {common}")
     }
 
+    pub fn take_command_to_run(&self) -> Option<CommandToRun> {
+        self.notices.take_command()
+    }
+
     pub fn handle_key(&mut self, key: KeyEvent) {
-        if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
+        if is_interrupt(key) {
             self.quit = true;
             return;
         }
@@ -538,7 +573,7 @@ impl App {
 
     fn refresh_category(&mut self) {
         match self.category {
-            Category::Roblox => backend::reload_roblox_settings(&self.state),
+            Category::General | Category::Roblox => backend::reload_roblox_settings(&self.state),
             Category::Rosemary => backend::load_rosemary_releases(&self.state),
             _ => {}
         }
@@ -578,12 +613,13 @@ impl App {
 
     fn try_to_quit(&mut self) {
         if self.state.running() {
-            self.notices
-                .say("roblox is still running. stop it first, or press ctrl-c to quit anyway.");
+            self.notices.say(tr!(
+                "roblox is still running. stop it first, or press ctrl-c to quit anyway."
+            ));
         } else if self.state.busy() {
-            self.notices.say(
-                "quadra is still working. wait for it to finish, or press ctrl-c to quit anyway.",
-            );
+            self.notices.say(tr!(
+                "quadra is still working. wait for it to finish, or press ctrl-c to quit anyway."
+            ));
         } else {
             self.quit = true;
         }
@@ -618,9 +654,9 @@ impl App {
             }
             (_, []) => {}
             (_, [only]) => backend::stop(&self.state, *only),
-            _ => self
-                .notices
-                .say("roblox and roblox studio are both running. choose the one to stop first."),
+            _ => self.notices.say(tr!(
+                "roblox and roblox studio are both running. choose the one to stop first."
+            )),
         }
     }
 
@@ -645,7 +681,7 @@ impl App {
             HomeAction::PlayOrStop(client) => self.play_or_stop(client),
             HomeAction::JoinLink => self.ask_to_launch(
                 Client::Player,
-                "roblox link, like roblox://placeid=920587237",
+                tr!("roblox link, like roblox://placeid=920587237"),
                 Rc::new(|state, _, text| {
                     let link = targets::roblox_link(text)?;
                     backend::launch(state, LaunchRequest::Roblox { link: Some(link) });
@@ -654,15 +690,15 @@ impl App {
             ),
             HomeAction::JoinPlace => self.ask_to_launch(
                 Client::Player,
-                "place id or roblox.com link of the game",
+                tr!("place id or roblox.com link of the game"),
                 Rc::new(|state, _, text| {
-                    backend::join_game(state, targets::place_id(text)?);
+                    backend::play_game(state, NextGame::any_server(targets::place_id(text)?));
                     Ok(())
                 }),
             ),
             HomeAction::StudioTarget => self.ask_to_launch(
                 Client::Studio,
-                "studio link, or the path of a place file",
+                tr!("studio link, or the path of a place file"),
                 Rc::new(|state, _, text| {
                     let target = targets::studio_target(text)?;
                     backend::launch(state, LaunchRequest::Studio(target));
@@ -720,6 +756,9 @@ impl App {
             && let Some(adjust) = &row.adjust
         {
             adjust(&self.state, direction);
+            if let Some(perform) = &row.after_adjusting {
+                perform(&self.state, &self.notices);
+            }
         }
     }
 
@@ -776,7 +815,7 @@ impl App {
                 self.page = Some((page, moved));
             }
             KeyCode::Char('a') => self.ask(
-                &format!("new entry, {}", page.item_prompt()),
+                &tr!("new entry, {item_prompt}", item_prompt = page.item_prompt()),
                 "",
                 Rc::new(move |state, _, text| lists::add(state, page, text)),
             ),
@@ -784,7 +823,7 @@ impl App {
                 if let Some(entry) = current {
                     let key = entry.key.clone();
                     self.ask(
-                        &format!("edit, {}", page.item_prompt()),
+                        &tr!("edit, {item}", item = page.item_prompt()),
                         &entry.editable_text,
                         Rc::new(move |state, _, text| {
                             lists::edit(state, page, selected, &key, text)
@@ -803,7 +842,7 @@ impl App {
                 }
             }
             KeyCode::Char('i') if !page.is_environment() => self.ask(
-                "path of a json file to import",
+                tr!("path of a json file to import"),
                 "",
                 Rc::new(move |state, notices, text| {
                     notices.say(lists::import(state, page, text)?);
@@ -811,7 +850,7 @@ impl App {
                 }),
             ),
             KeyCode::Char('x') if !page.is_environment() => self.ask(
-                "path to save the flags as json",
+                tr!("path to save the flags as json"),
                 EXPORT_FILE_NAME,
                 Rc::new(move |state, notices, text| {
                     notices.say(lists::export(state, page, text)?);
@@ -891,6 +930,15 @@ mod tests {
             .iter()
             .map(|cell| cell.symbol())
             .collect()
+    }
+
+    fn is_lowercase_outside_the_mcp_command(screen: &str, width: u16) -> bool {
+        let characters: Vec<char> = screen.chars().collect();
+        characters
+            .chunks(usize::from(width))
+            .map(String::from_iter)
+            .filter(|line| !line.contains("mcp server command"))
+            .all(|line| !line.chars().any(char::is_uppercase))
     }
 
     fn selected_label(app: &App) -> String {
@@ -1146,6 +1194,22 @@ mod tests {
     }
 
     #[test]
+    fn changing_a_row_can_show_a_command_once() {
+        let (mut app, _) = app();
+        let command_to_run = CommandToRun {
+            reason: "to reach your headset".to_owned(),
+            command: "flatpak override --user org.quadrahq.Quadra".to_owned(),
+        };
+        let shown = command_to_run.clone();
+        let row = Row::adjustable("play in vr", "off", |_, _| {})
+            .after_adjusting(move |_, notices| notices.show_command(shown.clone()));
+        assert_eq!(app.take_command_to_run(), None);
+        app.adjust(&row, 1);
+        assert_eq!(app.take_command_to_run(), Some(command_to_run));
+        assert_eq!(app.take_command_to_run(), None);
+    }
+
+    #[test]
     fn quitting_waits_while_quadra_is_busy_but_ctrl_c_always_quits() {
         let (mut app, state) = app();
         state.set_busy(true);
@@ -1350,7 +1414,7 @@ mod tests {
                     let text = drawn(&app, size.0, size.1);
                     let allowed = category == Category::Advanced && screen == Screen::Settings;
                     assert!(
-                        allowed || !text.chars().any(char::is_uppercase),
+                        allowed || is_lowercase_outside_the_mcp_command(&text, size.0),
                         "{screen:?} {category:?} {size:?}: {text}"
                     );
                 }

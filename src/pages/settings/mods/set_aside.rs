@@ -1,4 +1,5 @@
 use crate::backend;
+use crate::i18n::tr;
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::RefCell;
@@ -8,8 +9,8 @@ type Rows = Rc<RefCell<Vec<adw::ActionRow>>>;
 
 pub fn set_aside_group() -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
-        .title("Set aside by the crash guard")
-        .description("Roblox crashed soon after these were added, so they are no longer applied.")
+        .title(tr!("Set aside by the crash guard"))
+        .description(tr!("Off because Roblox crashed soon after you added them."))
         .build();
 
     let rows = Rows::default();
@@ -34,7 +35,7 @@ fn show_units(group: &adw::PreferencesGroup, rows: &Rows) {
 
 fn unit_row(unit: &str, group: &adw::PreferencesGroup, rows: &Rows) -> adw::ActionRow {
     let enable_button = gtk::Button::builder()
-        .label("Re-enable")
+        .label(tr!("Re-enable"))
         .valign(gtk::Align::Center)
         .build();
     let unit_name = unit.to_owned();
@@ -46,7 +47,11 @@ fn unit_row(unit: &str, group: &adw::PreferencesGroup, rows: &Rows) -> adw::Acti
         move |button| match backend::enable_mod(&unit_name) {
             Ok(()) => show_units(&group, &rows),
             Err(error) => {
-                button.set_tooltip_text(Some(&format!("Couldn't re-enable {unit_name}: {error}")))
+                button.set_tooltip_text(Some(&tr!(
+                    "Couldn't re-enable {unit_name}: {error}",
+                    unit_name = unit_name,
+                    error = error
+                )))
             }
         }
     ));

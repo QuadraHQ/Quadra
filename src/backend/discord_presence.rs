@@ -3,6 +3,7 @@ use super::bloxstrap_rpc::{Overrides, PresenceUpdate};
 use super::discord_ipc::{DiscordClient, Image, Link, RichPresence};
 use super::game_activity::{self, GameEvent};
 use super::game_details::{self, GameDetails};
+use crate::i18n::tr;
 use crate::state::AppState;
 use gtk::glib;
 use std::cell::RefCell;
@@ -58,7 +59,8 @@ pub fn initialize(state: &AppState) {
                         learn_universe(state, &presence, universe_id);
                     }
                     GameEvent::Connected { .. } => {}
-                    GameEvent::Left => leave_game(&presence),
+                    GameEvent::Disconnected | GameEvent::ReturnedToApp => leave_game(&presence),
+                    GameEvent::Entering => {}
                     GameEvent::PresenceUpdated(update) => {
                         update_presence(state, &presence, update);
                     }
@@ -304,7 +306,7 @@ fn show(state: &AppState, presence: &SharedPresence) {
 
 fn idle_presence(roblox_started_at: Option<i64>) -> RichPresence {
     RichPresence {
-        details: "Idle".to_owned(),
+        details: tr!("Idle").to_owned(),
         state: None,
         started_at: roblox_started_at,
         ended_at: None,
@@ -334,13 +336,13 @@ fn fitted_image(image: Image) -> Image {
 
 fn game_presence(game: &CurrentGame) -> RichPresence {
     let game_page = Link {
-        label: "See game page".to_owned(),
+        label: tr!("See game page").to_owned(),
         url: format!("https://www.roblox.com/games/{}", game.place_id),
     };
 
     let Some(details) = &game.details else {
         return RichPresence {
-            details: "Playing a game".to_owned(),
+            details: tr!("Playing a game").to_owned(),
             state: None,
             started_at: Some(game.joined_at),
             ended_at: None,

@@ -2,6 +2,7 @@ use super::background::run_quietly;
 use super::game_activity::{self, GameEvent};
 use super::req_agent::api_agent;
 use super::server_history;
+use crate::i18n::tr;
 use crate::state::AppState;
 use anyhow::Context;
 use gtk::gio;
@@ -30,7 +31,9 @@ pub fn initialize(state: &AppState) {
                 }
                 GameEvent::Connected { .. }
                 | GameEvent::JoinReported { .. }
-                | GameEvent::Left
+                | GameEvent::Entering
+                | GameEvent::Disconnected
+                | GameEvent::ReturnedToApp
                 | GameEvent::PresenceUpdated(_) => {}
             }
         }
@@ -63,9 +66,14 @@ fn fetch_location(address: Ipv4Addr) -> anyhow::Result<String> {
         .get(format!("{GEOLOCATION_URL}/{address}/json"))
         .call()
         .and_then(|mut response| response.body_mut().read_json())
-        .context("The location lookup failed")?;
+        .context(tr!("The location lookup failed"))?;
 
-    location_in(&response).with_context(|| format!("ipinfo.io doesn't know where {address} is"))
+    location_in(&response).with_context(|| {
+        tr!(
+            "ipinfo.io doesn't know where {address} is",
+            address = address
+        )
+    })
 }
 
 /// "City, Region, Country" from an ipinfo.io answer, with whichever of the
@@ -85,8 +93,11 @@ fn notify(location: &str) {
     let Some(application) = gio::Application::default() else {
         return;
     };
-    let notification = gio::Notification::new("Server joined");
-    notification.set_body(Some(&format!("Your server is located in {location}")));
+    let notification = gio::Notification::new(tr!("Server joined"));
+    notification.set_body(Some(&tr!(
+        "Your server is located in {location}",
+        location = location
+    )));
     notification.set_icon(&gio::ThemedIcon::new(crate::APP_ID));
     application.send_notification(Some(NOTIFICATION_ID), &notification);
 }

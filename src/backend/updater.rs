@@ -4,6 +4,7 @@ mod release;
 pub mod version;
 
 use super::background::{run_quietly, run_task};
+use crate::i18n::tr;
 use crate::state::AppState;
 use install_kind::InstallKind;
 use release::AppImageUpdate;
@@ -25,10 +26,10 @@ pub fn initialize(state: &AppState) {
     match INSTALL_KIND.with(Clone::clone) {
         InstallKind::AppImage(_) => check(state),
         InstallKind::Flatpak => {
-            state.set_update_status("Updates come from Flatpak, not from Quadra itself");
+            state.set_update_status(tr!("Updates come from Flatpak, not from Quadra itself"));
         }
         InstallKind::Other => {
-            state.set_update_status("Updates come from wherever you installed Quadra");
+            state.set_update_status(tr!("Updates come from wherever you installed Quadra"));
         }
     }
 }
@@ -48,7 +49,7 @@ pub fn check(state: &AppState) {
     if !can_update_itself() || CHECKING.replace(true) {
         return;
     }
-    state.set_update_status("Checking for updates…");
+    state.set_update_status(tr!("Checking for updates…"));
 
     let state = state.clone();
     run_quietly(
@@ -56,18 +57,21 @@ pub fn check(state: &AppState) {
         move |newest| {
             match newest {
                 Ok(Some(update)) => {
-                    state.set_update_status(format!("Version {} is available", update.version));
+                    state.set_update_status(tr!(
+                        "Version {version} is available",
+                        version = update.version
+                    ));
                     state.set_available_update(update.version.clone());
                     AVAILABLE_UPDATE.replace(Some(update));
                 }
                 Ok(None) => {
-                    state.set_update_status("Quadra is up to date");
+                    state.set_update_status(tr!("Quadra is up to date"));
                     state.set_available_update("");
                     AVAILABLE_UPDATE.replace(None);
                 }
                 Err(error) => {
                     eprintln!("{error:#}");
-                    state.set_update_status("Couldn't check for updates");
+                    state.set_update_status(tr!("Couldn't check for updates"));
                 }
             }
             CHECKING.set(false);
@@ -77,7 +81,9 @@ pub fn check(state: &AppState) {
 
 pub fn install(state: &AppState) {
     if state.busy() || state.running() {
-        state.report_error("Close Roblox and wait for Quadra to finish before updating.");
+        state.report_error(tr!(
+            "Close Roblox and wait for Quadra to finish before updating."
+        ));
         return;
     }
     let InstallKind::AppImage(running_appimage) = INSTALL_KIND.with(Clone::clone) else {
@@ -102,7 +108,5 @@ fn restart(state: &AppState, appimage: &Path) {
         command.env_remove(variable);
     }
     let error = command.exec();
-    state.report_error(&format!(
-        "Quadra updated, but couldn't restart itself ({error}). Open it again to use the new version."
-    ));
+    state.report_error(&tr!("Quadra updated, but couldn't restart itself ({error}). Open it again to use the new version.", error = error));
 }
