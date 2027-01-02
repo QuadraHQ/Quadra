@@ -76,9 +76,10 @@ pub use paths::logs_directory;
 pub use prefix::location_of as prefix_location;
 pub use quadra_rosemary::{
     installed_version as installed_quadra_rosemary_version,
-    load_releases as load_rosemary_releases, pinned_runner_name,
+    load_releases as load_rosemary_releases, pinned_runner_name, runner_for_version,
 };
 pub use roblox_settings::{change as change_roblox_setting, refresh as reload_roblox_settings};
+pub use runners::label as runner_label;
 pub use server_history::forget_all as forget_server_history;
 pub use studio_mcp::{
     COMMAND_LINE_OPTION as STUDIO_MCP_OPTION, client_configuration as studio_mcp_configuration,
@@ -150,6 +151,9 @@ fn start_services(state: &AppState) {
             state.set_starting_player(false);
         }
     });
+    state.connect_properties_notify(&["newer-quadra-rosemary"], |state| {
+        state.set_available_runners(runners::offered(state));
+    });
     server_history::initialize(state);
     server_location::initialize(state);
     refresh(state);
@@ -160,14 +164,8 @@ fn start_services(state: &AppState) {
 }
 
 pub fn refresh(state: &AppState) {
-    let runners = runners::discover(&state.custom_runner_path());
-    state.set_available_runners(
-        runners
-            .iter()
-            .map(|runner| runner.name.clone())
-            .collect::<Vec<_>>(),
-    );
     quadra_rosemary::refresh_versions(state);
+    state.set_available_runners(runners::offered(state));
     refresh_available_prefixes(state);
     refresh_darwin_base(state);
     quadra_rosemary::forget_installed_update(state);
@@ -348,6 +346,10 @@ pub fn install_rosemary_version(state: &AppState, version: &str) {
             quadra_rosemary::look_for_update(state);
         },
     );
+}
+
+pub fn use_rosemary_version(state: &AppState, version: &str) {
+    state.set_runner(runner_for_version(state, version));
 }
 
 pub fn remove_rosemary_version(state: &AppState, version: &str) {

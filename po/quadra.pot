@@ -544,6 +544,14 @@ msgid "System"
 msgstr ""
 
 #: src/backend/runners.rs
+msgid "Quadra (latest) {version}"
+msgstr ""
+
+#: src/backend/runners.rs
+msgid "Quadra (latest)"
+msgstr ""
+
+#: src/backend/runners.rs
 msgid "Custom ({path_for_display})"
 msgstr ""
 
@@ -2686,7 +2694,7 @@ msgid ", in use by Roblox Studio"
 msgstr ""
 
 #: src/pages/settings/rosemary/version_status.rs
-msgid ", the Quadra runner uses it"
+msgid ", Quadra (latest) uses it"
 msgstr ""
 
 #: src/pages/settings/rosemary/version_status.rs
@@ -2702,7 +2710,7 @@ msgid "Versions"
 msgstr ""
 
 #: src/pages/settings/rosemary/versions.rs
-msgid "The newest one is used and updates itself. Use one to stay on it."
+msgid "The latest one updates itself. Use an older one to stay on it."
 msgstr ""
 
 #: src/pages/settings/rosemary/versions.rs
@@ -4119,7 +4127,7 @@ msgid "prefixes"
 msgstr ""
 
 #: src/tui/rosemary_rows.rs
-msgid "enter stays on this version, d removes it"
+msgid "enter uses this version, d removes it"
 msgstr ""
 
 #: src/tui/rosemary_rows.rs

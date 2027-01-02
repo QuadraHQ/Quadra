@@ -40,10 +40,10 @@ pub fn rows(state: &AppState) -> Vec<Row> {
             .disabled_when(state.busy() || state.running()),
         );
     }
-    rows.push(rows::pick(
+    rows.push(rows::pick_runner(
         state,
         tr!("runner"),
-        tr!("runner"),
+        "runner",
         "available-runners",
     ));
     rows.push(
@@ -125,9 +125,9 @@ fn installed_version_row(state: &AppState, version: &RosemaryVersion) -> Row {
     let used_version = version.name.clone();
     let removed_version = version.name.clone();
     Row::action(&label, status, None, move |state, _| {
-        state.set_runner(backend::pinned_runner_name(&used_version));
+        backend::use_rosemary_version(state, &used_version);
     })
-    .hint(tr!("enter stays on this version, d removes it"))
+    .hint(tr!("enter uses this version, d removes it"))
     .removable(
         tr!(
             "remove rosemary {label}? you can install it again while it's in the list of releases.",
@@ -313,11 +313,23 @@ mod tests {
     }
 
     #[test]
-    fn using_an_installed_version_selects_the_runner_pinned_to_it() {
+    fn using_an_installed_version_pins_it_unless_it_is_the_latest() {
         let state = state();
         assert_eq!(
             row(&state, INSTALLED).value,
-            "installed (steam tool), the quadra runner uses it"
+            "installed (steam tool), in use"
+        );
+        enter(&state, INSTALLED);
+        assert_eq!(state.runner(), QUADRA_RUNNER);
+
+        state.set_newer_quadra_rosemary(MISSING);
+        assert_eq!(
+            row(&state, INSTALLED).value,
+            "installed (steam tool), quadra (latest) uses it"
+        );
+        assert_eq!(
+            row(&state, "runner").value,
+            format!("quadra (latest) {MISSING}")
         );
         enter(&state, INSTALLED);
         assert_eq!(state.runner(), format!("Quadra {INSTALLED}"));

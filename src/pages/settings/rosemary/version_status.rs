@@ -12,6 +12,11 @@ pub fn appimage_status(state: &AppState, runner: &str) -> &'static str {
     }
 }
 
+pub fn runs_version(state: &AppState, runner: &str, version: &str) -> bool {
+    runner == backend::pinned_runner_name(version)
+        || runner == backend::runner_for_version(state, version)
+}
+
 pub fn version_status(state: &AppState, version: &RosemaryVersion) -> String {
     let Some(package) = version.installed else {
         let preferred = state.rosemary_package();
@@ -21,13 +26,12 @@ pub fn version_status(state: &AppState, version: &RosemaryVersion) -> String {
             tr!("No {label} package", label = preferred.label())
         };
     };
-    let pinned_runner = backend::pinned_runner_name(&version.name);
-    let usage = if state.runner() == pinned_runner {
+    let usage = if runs_version(state, &state.runner(), &version.name) {
         tr!(", in use")
-    } else if state.studio_runner() == pinned_runner {
+    } else if runs_version(state, &state.studio_runner(), &version.name) {
         tr!(", in use by Roblox Studio")
     } else if state.rosemary_versions().newest_installed() == Some(version.name.as_str()) {
-        tr!(", the Quadra runner uses it")
+        tr!(", Quadra (latest) uses it")
     } else {
         ""
     };

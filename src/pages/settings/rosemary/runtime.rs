@@ -32,6 +32,7 @@ pub fn rosemary_runtime_group(state: &AppState) -> adw::PreferencesGroup {
         "runner",
         "available-runners",
         tr!("Runner for Roblox"),
+        backend::runner_label,
         Some(choose_custom_runner),
     );
     state.follow_properties(
@@ -48,6 +49,7 @@ pub fn rosemary_runtime_group(state: &AppState) -> adw::PreferencesGroup {
         "studio-runner",
         "available-studio-runners",
         tr!("Runner for Studio"),
+        backend::runner_label,
         None,
     );
     studio_runner_row.set_subtitle(tr!("The Rosemary that runs Roblox Studio."));

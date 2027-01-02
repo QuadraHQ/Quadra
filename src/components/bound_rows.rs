@@ -253,6 +253,16 @@ pub fn show_when<T: glib::value::ValueType>(
 
 const NOTHING_CHOSEN_LABEL: &str = tr_noop!("None");
 
+pub type LabelOfName = fn(&AppState, &str) -> String;
+
+#[derive(Clone, Copy)]
+struct NamedChoices {
+    selected_property: &'static str,
+    options_property: &'static str,
+    label_of: LabelOfName,
+    action_label: Option<&'static str>,
+}
+
 pub struct ChoiceAction {
     pub label: &'static str,
     pub perform: Box<dyn Fn(&adw::ComboRow)>,
@@ -280,6 +290,7 @@ pub fn named_choice_row(
     selected_property: &'static str,
     options_property: &'static str,
     title: &str,
+    label_of: LabelOfName,
     action: Option<ChoiceAction>,
 ) -> adw::ComboRow {
     let options = gtk::StringList::new(&[]);
@@ -289,17 +300,14 @@ pub fn named_choice_row(
         .build();
     fit_to_widest_choice(&row);
     let is_updating_row = Rc::new(Cell::new(false));
-    let action_label = action.as_ref().map(|action| action.label);
-
-    show_choices(
-        &row,
-        &options,
-        state,
+    let choices = NamedChoices {
         selected_property,
         options_property,
-        action_label,
-        &is_updating_row,
-    );
+        label_of,
+        action_label: action.as_ref().map(|action| action.label),
+    };
+
+    show_choices(&row, &options, state, choices, &is_updating_row);
 
     row.connect_selected_notify(glib::clone!(
         #[weak]
@@ -336,7 +344,7 @@ pub fn named_choice_row(
                 &row,
                 &choice_entries(
                     &state.property::<Vec<String>>(options_property),
-                    action_label.is_some()
+                    choices.action_label.is_some()
                 ),
                 &state.property::<String>(selected_property),
                 &is_updating_row
@@ -353,15 +361,7 @@ pub fn named_choice_row(
             options,
             #[strong]
             is_updating_row,
-            move |state, _| show_choices(
-                &row,
-                &options,
-                state,
-                selected_property,
-                options_property,
-                action_label,
-                &is_updating_row
-            )
+            move |state, _| show_choices(&row, &options, state, choices, &is_updating_row)
         ),
     );
 
@@ -372,23 +372,28 @@ fn show_choices(
     row: &adw::ComboRow,
     options: &gtk::StringList,
     state: &AppState,
-    selected_property: &str,
-    options_property: &str,
-    action_label: Option<&str>,
+    choices: NamedChoices,
     is_updating_row: &Cell<bool>,
 ) {
+    let NamedChoices {
+        selected_property,
+        options_property,
+        label_of,
+        action_label,
+    } = choices;
     let names = state.property::<Vec<String>>(options_property);
     let saved_choice = state.property::<String>(selected_property);
     let entries = choice_entries(&names, action_label.is_some());
 
-    let labels: Vec<&str> = entries
+    let labels: Vec<String> = entries
         .iter()
         .map(|entry| match entry {
-            ChoiceEntry::Name(name) => crate::i18n::built_in(name),
-            ChoiceEntry::NothingChosen => crate::i18n::translate(NOTHING_CHOSEN_LABEL),
-            ChoiceEntry::Action => action_label.unwrap_or_default(),
+            ChoiceEntry::Name(name) => label_of(state, name),
+            ChoiceEntry::NothingChosen => crate::i18n::translate(NOTHING_CHOSEN_LABEL).to_owned(),
+            ChoiceEntry::Action => action_label.unwrap_or_default().to_owned(),
         })
         .collect();
+    let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
     is_updating_row.set(true);
     options.splice(0, options.n_items(), &labels);
     is_updating_row.set(false);

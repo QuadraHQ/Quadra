@@ -1,3 +1,4 @@
+use crate::backend;
 use crate::i18n::tr;
 use crate::state::{AppState, Choice};
 use gtk::glib;
@@ -299,6 +300,19 @@ pub fn pick(
             state.set_property(property, next);
         }
     })
+}
+
+pub fn pick_runner(
+    state: &AppState,
+    label: &str,
+    property: &'static str,
+    options_property: &'static str,
+) -> Row {
+    let selected = state.property::<String>(property);
+    Row {
+        value: backend::runner_label(state, &selected).to_lowercase(),
+        ..pick(state, label, property, options_property)
+    }
 }
 
 pub struct Count {

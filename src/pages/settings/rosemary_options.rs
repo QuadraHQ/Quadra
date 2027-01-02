@@ -5,7 +5,7 @@ use crate::backend;
 use crate::components::bound_rows::{
     FIELD_WIDTH, choice_row, explain, named_choice_row, switch_row,
 };
-use crate::i18n::tr;
+use crate::i18n::{built_in, tr};
 use crate::state::{
     AppState, Client, CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar,
     USE_MONITOR_REFRESH_RATE,
@@ -147,6 +147,7 @@ fn gpu_row(state: &AppState, client: Client) -> adw::ComboRow {
         client.option("gpu"),
         "available-gpus",
         tr!("GPU"),
+        |_, name| built_in(name).to_owned(),
         None,
     );
     explain(

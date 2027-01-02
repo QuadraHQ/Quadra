@@ -11,7 +11,8 @@ use super::req_agent::get_text;
 use super::updater::version::Version;
 use crate::i18n::tr;
 use crate::state::{
-    AppState, Choice, PreferredPackage, RosemaryPackage, RosemaryVersion, RosemaryVersions,
+    AppState, Choice, PreferredPackage, QUADRA_RUNNER, RosemaryPackage, RosemaryVersion,
+    RosemaryVersions,
 };
 use crate::utils::program_starts;
 use anyhow::{Context, bail, ensure};
@@ -44,6 +45,26 @@ pub fn executable_of(version: &str) -> PathBuf {
 
 pub fn pinned_runner_name(version: &str) -> String {
     format!("Quadra {version}")
+}
+
+pub fn latest_version(state: &AppState) -> Option<String> {
+    let newer = state.newer_quadra_rosemary();
+    if newer.is_empty() {
+        state
+            .rosemary_versions()
+            .newest_installed()
+            .map(str::to_owned)
+    } else {
+        Some(newer)
+    }
+}
+
+pub fn runner_for_version(state: &AppState, version: &str) -> String {
+    if latest_version(state).as_deref() == Some(version) {
+        QUADRA_RUNNER.to_owned()
+    } else {
+        pinned_runner_name(version)
+    }
 }
 
 pub fn installed_version() -> Option<String> {
@@ -168,15 +189,31 @@ pub fn look_for_update(state: &AppState) {
 
     let state = state.clone();
     run_quietly(
-        move || release::newest_after(&installed),
+        {
+            let installed = installed.clone();
+            move || release::newest_after(&installed)
+        },
         move |newest| match newest {
             Ok(newest) => {
+                if newest.is_none() {
+                    replace_pin_with_latest(&state, &installed);
+                }
                 set_available_update(&state, newest);
                 forget_installed_update(&state);
             }
             Err(error) => eprintln!("Couldn't check for a newer Rosemary: {error:#}"),
         },
     );
+}
+
+fn replace_pin_with_latest(state: &AppState, latest: &str) {
+    let pinned_to_latest = pinned_runner_name(latest);
+    if state.runner() == pinned_to_latest {
+        state.set_runner(QUADRA_RUNNER);
+    }
+    if state.studio_runner() == pinned_to_latest {
+        state.set_studio_runner(QUADRA_RUNNER);
+    }
 }
 
 fn set_available_update(state: &AppState, release: Option<RosemaryRelease>) {
@@ -404,7 +441,6 @@ fn unpack_tar(archive: &Path, destination: &Path) -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::QUADRA_RUNNER;
     use crate::utils::find_in_path;
     use gtk::glib;
     use std::os::unix::fs::symlink;
@@ -647,6 +683,38 @@ mod tests {
         remove_from(&versions, "v0.5.0-quadra.10").unwrap();
         assert_eq!(installed_versions_in(&versions), ["v0.5.0-quadra.9"]);
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    fn state_with_installed(versions: &[&str]) -> AppState {
+        let state: AppState = glib::Object::new();
+        let installed = versions
+            .iter()
+            .map(|version| ((*version).to_owned(), RosemaryPackage::SteamTool))
+            .collect();
+        state.set_rosemary_versions(installed_and_released(&installed, &HashMap::new()));
+        state
+    }
+
+    #[test]
+    fn only_the_latest_version_is_run_by_the_quadra_runner() {
+        let state = state_with_installed(&["v0.6.0-quadra.1", "v0.5.0-quadra.12"]);
+        let runner = |version| runner_for_version(&state, version);
+        assert_eq!(runner("v0.6.0-quadra.1"), QUADRA_RUNNER);
+        assert_eq!(runner("v0.5.0-quadra.12"), "Quadra v0.5.0-quadra.12");
+
+        state.set_newer_quadra_rosemary("v0.6.1-quadra.1");
+        assert_eq!(runner("v0.6.1-quadra.1"), QUADRA_RUNNER);
+        assert_eq!(runner("v0.6.0-quadra.1"), "Quadra v0.6.0-quadra.1");
+    }
+
+    #[test]
+    fn only_a_pin_to_the_latest_version_is_replaced() {
+        let state: AppState = glib::Object::new();
+        state.set_runner(pinned_runner_name("v0.6.0-quadra.1"));
+        state.set_studio_runner(pinned_runner_name("v0.5.0-quadra.12"));
+        replace_pin_with_latest(&state, "v0.6.0-quadra.1");
+        assert_eq!(state.runner(), QUADRA_RUNNER);
+        assert_eq!(state.studio_runner(), "Quadra v0.5.0-quadra.12");
     }
 
     #[test]

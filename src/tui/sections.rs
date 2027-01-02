@@ -576,7 +576,7 @@ fn mods(state: &AppState) -> Vec<Row> {
 fn studio(state: &AppState) -> Vec<Row> {
     let mut rows = vec![
         Row::header(tr!("roblox studio")),
-        rows::pick(
+        rows::pick_runner(
             state,
             tr!("runner"),
             "studio-runner",

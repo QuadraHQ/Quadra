@@ -1,4 +1,4 @@
-use super::version_status::{install_label, version_status};
+use super::version_status::{install_label, runs_version, version_status};
 use crate::backend;
 use crate::components::bound_rows::choice_row;
 use crate::components::buttons::{TRASH_ICON, icon_button, text_button};
@@ -10,7 +10,8 @@ use gtk::glib;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-const PROPERTIES_THAT_DECIDE_VERSION_ROWS: [&str; 5] = [
+const PROPERTIES_THAT_DECIDE_VERSION_ROWS: [&str; 6] = [
+    "newer-quadra-rosemary",
     "runner",
     "studio-runner",
     "rosemary-package",
@@ -32,7 +33,7 @@ pub fn versions_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title(tr!("Versions"))
         .description(tr!(
-            "The newest one is used and updates itself. Use one to stay on it."
+            "The latest one updates itself. Use an older one to stay on it."
         ))
         .build();
     group.add(&package_row(state));
@@ -98,7 +99,7 @@ impl VersionRow {
             state,
             #[strong]
             name,
-            move |_| state.set_runner(backend::pinned_runner_name(&name))
+            move |_| backend::use_rosemary_version(&state, &name)
         ));
         let install_button = text_button(tr!("Install"));
         install_button.connect_clicked(glib::clone!(
@@ -134,7 +135,7 @@ impl VersionRow {
 
     fn follow(&self, state: &AppState) {
         let is_idle = !state.busy() && !state.running();
-        let is_selected = state.runner() == backend::pinned_runner_name(&self.version.name);
+        let is_selected = runs_version(state, &state.runner(), &self.version.name);
         self.row.set_subtitle(&version_status(state, &self.version));
         self.install_button
             .set_label(&install_label(state, &self.version));
