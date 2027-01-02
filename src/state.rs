@@ -36,7 +36,9 @@ pub use mods::{CursorStyle, DeathSound, FontStyle};
 pub use playing::{LeavingQuestion, NextGame, RunningPlace, StartFailure, StartProblem};
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
-pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
+pub use rosemary_options::{
+    CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar, VirtualDesktop,
+};
 pub use rosemary_packages::{PreferredPackage, RosemaryPackage};
 pub use rosemary_versions::{RosemaryVersion, RosemaryVersions};
 pub use runtime::{AndroidStore, RobloxEdition, Runtime, TETRA_SUPPORTS_VR};
@@ -206,12 +208,14 @@ mod imp {
             renderer: Renderer,
             presentation_mode: PresentationMode,
             opengl_swap_interval: SwapInterval,
+            virtual_desktop: VirtualDesktop,
             title_bar: TitleBar,
             rosemary_package: PreferredPackage,
             command_key: CommandKey,
             studio_renderer: Renderer,
             studio_presentation_mode: PresentationMode,
             studio_opengl_swap_interval: SwapInterval,
+            studio_virtual_desktop: VirtualDesktop,
             studio_title_bar: TitleBar,
             studio_command_key: CommandKey,
             death_sound: DeathSound,
@@ -239,6 +243,7 @@ mod imp {
             prefix: String = QUADRA_PREFIX.to_owned(),
             gpu: String = AUTOMATIC_GPU.to_owned(),
             mangohud: bool,
+            use_x11: bool,
             display_sync: bool,
             fast_color_blending: bool = true,
             refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
@@ -257,6 +262,7 @@ mod imp {
             studio_shares_graphics: bool = true,
             studio_gpu: String = AUTOMATIC_GPU.to_owned(),
             studio_mangohud: bool,
+            studio_use_x11: bool,
             studio_display_sync: bool,
             studio_fast_color_blending: bool = true,
             studio_refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,

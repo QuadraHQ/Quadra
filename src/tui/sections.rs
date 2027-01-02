@@ -8,9 +8,9 @@ use crate::i18n::{language_can_be_chosen, languages, tr, tr_noop};
 use crate::state::{
     AppState, Client, ClientOptions, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags,
     FontStyle, FpsLimit, Interface, LaunchMode, PresentationMode, Renderer, Runtime,
-    SYSTEM_LANGUAGE, SwapInterval, TitleBar,
+    SYSTEM_LANGUAGE, SwapInterval, TitleBar, VirtualDesktop,
 };
-use crate::utils::is_running_in_flatpak;
+use crate::utils::{is_running_in_flatpak, x11_is_available};
 use gtk::prelude::*;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -267,6 +267,22 @@ fn graphics(state: &AppState, client: Client) -> Vec<Row> {
             client.option("opengl-swap-interval"),
         )
         .disabled_when(metal),
+    );
+    rows.push(
+        rows::choice::<VirtualDesktop>(
+            state,
+            tr!("virtual desktop"),
+            client.option("virtual-desktop"),
+        )
+        .hint(tr!(
+            "shows every window inside one, which can be slower. only with vulkan"
+        ))
+        .disabled_when(!metal),
+    );
+    rows.push(
+        rows::toggle(state, tr!("run under x11"), client.option("use-x11"))
+            .hint(tr!("uses x11 instead of wayland"))
+            .disabled_when(!x11_is_available()),
     );
     if client == Client::Player {
         rows.push(fps_limit(state));

@@ -10,9 +10,9 @@ use crate::i18n::tr;
 use crate::state::TETRA_SUPPORTS_VR;
 use crate::state::{
     AppState, Client, CommandKey, EnvironmentVariables, PresentationMode, Renderer, Session,
-    SwapInterval, TitleBar, USE_MONITOR_REFRESH_RATE,
+    SwapInterval, TitleBar, USE_MONITOR_REFRESH_RATE, VirtualDesktop,
 };
-use crate::utils::{find_in_path, is_executable_file};
+use crate::utils::{find_in_path, is_executable_file, x11_is_available};
 use anyhow::Context;
 use gtk::glib;
 use nix::sys::prctl::set_pdeathsig;
@@ -35,6 +35,8 @@ const PROTOCOL_STRING_ARGUMENT: &str = "-protocolString";
 const VULKAN_DRIVERS_VARIABLE: &str = "VK_DRIVER_FILES";
 const GIO_MODULES_VARIABLE: &str = "GIO_EXTRA_MODULES";
 const MANGOHUD_VARIABLE: &str = "MANGOHUD";
+const VIRTUAL_DESKTOP_VARIABLE: &str = "ROSEMARY_DESKTOP";
+const VIDEO_DRIVER_VARIABLE: &str = "SDL_VIDEO_DRIVER";
 const TETRA_COOKIES_VARIABLE: &str = "TETRA_COOKIES_FILE";
 const LOWEST_TETRA_FRAME_RATE: u32 = 15;
 const PREFIX_SERVER_VARIABLE: &str = "ROSEMARY_SERVER";
@@ -456,9 +458,20 @@ fn rosemary_environment(state: &AppState, client: Client) -> Vec<(String, String
             "ROSEMARY_METAL_MAP_MIX_TO_FMIX",
             switch_value(state.option_used_by(client, "fast-color-blending")).to_owned(),
         ));
+        if let Some(desktop) =
+            virtual_desktop_value(state.option_used_by(client, "virtual-desktop"))
+        {
+            environment.push((VIRTUAL_DESKTOP_VARIABLE, desktop.to_owned()));
+        }
         environment.extend(gpu_environment(
             &state.option_used_by::<String>(client, "gpu"),
         ));
+    }
+
+    if let Some(driver) =
+        video_driver_value(state.option_used_by(client, "use-x11"), x11_is_available())
+    {
+        environment.push((VIDEO_DRIVER_VARIABLE, driver.to_owned()));
     }
 
     if let Some(megabytes) = video_memory_value(state.option_used_by(client, "video-memory-mb")) {
@@ -567,6 +580,21 @@ fn presentation_mode_value(mode: PresentationMode) -> Option<&'static str> {
     }
 }
 
+fn virtual_desktop_value(desktop: VirtualDesktop) -> Option<&'static str> {
+    match desktop {
+        VirtualDesktop::Off => None,
+        VirtualDesktop::FullScreen => Some("fullscreen"),
+        VirtualDesktop::Hd => Some("1280x720"),
+        VirtualDesktop::HdPlus => Some("1600x900"),
+        VirtualDesktop::FullHd => Some("1920x1080"),
+        VirtualDesktop::QuadHd => Some("2560x1440"),
+    }
+}
+
+fn video_driver_value(use_x11: bool, x11_is_available: bool) -> Option<&'static str> {
+    (use_x11 && x11_is_available).then_some("x11")
+}
+
 fn swap_interval_value(interval: SwapInterval) -> Option<&'static str> {
     match interval {
         SwapInterval::Default => None,
@@ -637,6 +665,28 @@ mod tests {
 
         state.set_renderer(Renderer::OpenGl);
         assert_eq!(sent_to_rosemary(&state, FAST_MIX), None);
+    }
+
+    #[test]
+    fn a_virtual_desktop_needs_the_vulkan_renderer() {
+        let state: AppState = gtk::glib::Object::new();
+        let sent = |state: &AppState| sent_to_rosemary(state, VIRTUAL_DESKTOP_VARIABLE);
+        assert_eq!(sent(&state), None);
+
+        state.set_virtual_desktop(VirtualDesktop::FullScreen);
+        assert_eq!(sent(&state).as_deref(), Some("fullscreen"));
+        state.set_virtual_desktop(VirtualDesktop::HdPlus);
+        assert_eq!(sent(&state).as_deref(), Some("1600x900"));
+
+        state.set_renderer(Renderer::OpenGl);
+        assert_eq!(sent(&state), None);
+    }
+
+    #[test]
+    fn x11_is_only_forced_when_chosen_and_available() {
+        assert_eq!(video_driver_value(true, true), Some("x11"));
+        assert_eq!(video_driver_value(true, false), None);
+        assert_eq!(video_driver_value(false, true), None);
     }
 
     #[test]

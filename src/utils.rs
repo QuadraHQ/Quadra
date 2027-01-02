@@ -185,6 +185,10 @@ pub fn path_for_display(path: &std::path::Path) -> String {
     }
 }
 
+pub fn x11_is_available() -> bool {
+    std::env::var_os("DISPLAY").is_some_and(|display| !display.is_empty())
+}
+
 pub fn is_running_in_flatpak() -> bool {
     cfg!(debug_assertions) && std::env::var_os("QUADRA_PRETEND_FLATPAK").is_some()
         || std::path::Path::new("/.flatpak-info").exists()

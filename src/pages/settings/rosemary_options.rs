@@ -8,8 +8,9 @@ use crate::components::bound_rows::{
 use crate::i18n::{built_in, tr};
 use crate::state::{
     AppState, Client, CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar,
-    USE_MONITOR_REFRESH_RATE,
+    USE_MONITOR_REFRESH_RATE, VirtualDesktop,
 };
+use crate::utils::x11_is_available;
 use adw::prelude::*;
 
 pub fn graphics_group(state: &AppState, client: Client) -> adw::PreferencesGroup {
@@ -68,43 +69,38 @@ pub fn graphics_group(state: &AppState, client: Client) -> adw::PreferencesGroup
         tr!("Used instead of the presentation mode with the OpenGL renderer."),
     );
 
-    state
-        .bind_property(client.option("renderer"), &gpu_row, "sensitive")
-        .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::Metal))
-        .sync_create()
-        .build();
+    let virtual_desktop_row = choice_row::<VirtualDesktop>(
+        state,
+        client.option("virtual-desktop"),
+        tr!("Virtual desktop"),
+    );
+    explain(
+        &virtual_desktop_row,
+        &tr!(
+            "All of {app}'s windows inside one. Only with Vulkan",
+            app = client.short_name()
+        ),
+        tr!(
+            "Every frame is copied into the desktop's window, so games can run slower. The title bar and presentation mode settings have no effect in it."
+        ),
+    );
 
-    state
-        .bind_property(
-            client.option("renderer"),
-            &presentation_mode_row,
-            "sensitive",
-        )
-        .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::Metal))
-        .sync_create()
-        .build();
-
-    state
-        .bind_property(client.option("renderer"), &display_sync_row, "sensitive")
-        .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::Metal))
-        .sync_create()
-        .build();
-
-    state
-        .bind_property(
-            client.option("renderer"),
-            &fast_color_blending_row,
-            "sensitive",
-        )
-        .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::Metal))
-        .sync_create()
-        .build();
-
-    state
-        .bind_property(client.option("renderer"), &swap_interval_row, "sensitive")
-        .transform_to(|_, renderer: Renderer| Some(renderer == Renderer::OpenGl))
-        .sync_create()
-        .build();
+    let vulkan_rows: [&gtk::Widget; 5] = [
+        gpu_row.upcast_ref(),
+        presentation_mode_row.upcast_ref(),
+        display_sync_row.upcast_ref(),
+        fast_color_blending_row.upcast_ref(),
+        virtual_desktop_row.upcast_ref(),
+    ];
+    for row in vulkan_rows {
+        allow_only_with(Renderer::Metal, row, state, client);
+    }
+    allow_only_with(
+        Renderer::OpenGl,
+        swap_interval_row.upcast_ref(),
+        state,
+        client,
+    );
 
     let group = adw::PreferencesGroup::builder()
         .title(tr!("Graphics"))
@@ -119,6 +115,8 @@ pub fn graphics_group(state: &AppState, client: Client) -> adw::PreferencesGroup
     group.add(&display_sync_row);
     group.add(&fast_color_blending_row);
     group.add(&swap_interval_row);
+    group.add(&virtual_desktop_row);
+    group.add(&x11_row(state, client));
     match client {
         Client::Player => group.add(&rosemary_fps_limit_row(state)),
         Client::Studio => group.add(&refresh_rate_row(state, client)),
@@ -126,6 +124,31 @@ pub fn graphics_group(state: &AppState, client: Client) -> adw::PreferencesGroup
     group.add(&mangohud_row(state, client));
 
     group
+}
+
+fn allow_only_with(renderer: Renderer, row: &gtk::Widget, state: &AppState, client: Client) {
+    state
+        .bind_property(client.option("renderer"), row, "sensitive")
+        .transform_to(move |_, chosen: Renderer| Some(chosen == renderer))
+        .sync_create()
+        .build();
+}
+
+fn x11_row(state: &AppState, client: Client) -> adw::SwitchRow {
+    let row = switch_row(state, client.option("use-x11"), tr!("Run under X11"));
+    let can_use_x11 = x11_is_available();
+    let subtitle = if can_use_x11 {
+        tr!("Uses X11 instead of Wayland")
+    } else {
+        tr!("Quadra can't find an X11 display")
+    };
+    explain(
+        &row,
+        subtitle,
+        tr!("Can help if the window or mouse misbehaves on Wayland."),
+    );
+    row.set_sensitive(can_use_x11);
+    row
 }
 
 pub fn tetra_graphics_group(state: &AppState) -> adw::PreferencesGroup {

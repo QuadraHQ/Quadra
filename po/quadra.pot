@@ -1920,6 +1920,7 @@ msgid "On"
 msgstr ""
 
 #: src/pages/settings/fast_flags.rs
+#: src/state/rosemary_options.rs
 msgid "Off"
 msgstr ""
 
@@ -2790,7 +2791,35 @@ msgid "Used instead of the presentation mode with the OpenGL renderer."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
+msgid "Virtual desktop"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "All of {app}'s windows inside one. Only with Vulkan"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Every frame is copied into the desktop's window, so games can run slower. The title bar and presentation mode settings have no effect in it."
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
 msgid "Rosemary options for how {app} draws to the screen."
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Run under X11"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Uses X11 instead of Wayland"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Quadra can't find an X11 display"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Can help if the window or mouse misbehaves on Wayland."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
@@ -3414,6 +3443,10 @@ msgstr ""
 
 #: src/state/rosemary_options.rs
 msgid "Adaptive V-Sync"
+msgstr ""
+
+#: src/state/rosemary_options.rs
+msgid "Full screen"
 msgstr ""
 
 #: src/state/rosemary_options.rs
@@ -4378,6 +4411,22 @@ msgstr ""
 
 #: src/tui/sections.rs
 msgid "opengl swap interval"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "virtual desktop"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "shows every window inside one, which can be slower. only with vulkan"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "run under x11"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "uses x11 instead of wayland"
 msgstr ""
 
 #: src/tui/sections.rs

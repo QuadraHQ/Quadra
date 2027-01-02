@@ -2,13 +2,15 @@ use super::{AppState, Client};
 use gtk::glib;
 use gtk::prelude::*;
 
-const GRAPHICS: [(&str, &str); 10] = [
+const GRAPHICS: [(&str, &str); 12] = [
     ("renderer", "studio-renderer"),
     ("gpu", "studio-gpu"),
     ("presentation-mode", "studio-presentation-mode"),
     ("display-sync", "studio-display-sync"),
     ("fast-color-blending", "studio-fast-color-blending"),
     ("opengl-swap-interval", "studio-opengl-swap-interval"),
+    ("virtual-desktop", "studio-virtual-desktop"),
+    ("use-x11", "studio-use-x11"),
     ("refresh-rate", "studio-refresh-rate"),
     ("mangohud", "studio-mangohud"),
     ("cpu-core-limit", "studio-cpu-core-limit"),
