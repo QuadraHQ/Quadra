@@ -55,6 +55,18 @@
     <display_length compare="ge">768</display_length>
   </supports>
   <releases>
+    <release version="0.56.0" date="2027-1-2">
+      <description>
+        <ul>
+          <li>Overhauled the entirety of the user interface</li>
+          <li>Added integration with Tetra, Quadra's Android runtime</li>
+          <li>Added back VR support via Tetra</li>
+          <li>Added onboarding page</li>
+          <li>Added support for Studio MCP</li>
+          <li>Added checks for Rosemary's kernel module for ARM</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.55.1" date="2026-12-23">
       <description>
         <ul>
