@@ -990,6 +990,7 @@ msgstr ""
 #: src/components/cover.rs
 #: src/components/finder/entries.rs
 #: src/components/play_action.rs
+#: src/pages/classic/servers/history_group.rs
 #: src/pages/games/details_box.rs
 #: src/pages/play/hero_buttons.rs
 #: src/quadra.rs
@@ -1317,6 +1318,7 @@ msgid "Sets Roblox and Rosemary together"
 msgstr ""
 
 #: src/components/game_names.rs
+#: src/pages/classic/servers/history_group.rs
 msgid "Place {id}"
 msgstr ""
 
@@ -1472,6 +1474,90 @@ msgstr ""
 msgid "Maximize"
 msgstr ""
 
+#: src/pages/classic/home/logs_button.rs
+msgid "Show Logs"
+msgstr ""
+
+#: src/pages/classic/home/playtime_label.rs
+msgid "Played for {format_playtime}"
+msgstr ""
+
+#: src/pages/classic/servers/history_group.rs
+msgid "Unknown location"
+msgstr ""
+
+#: src/pages/classic/servers/history_group.rs
+msgid "Server history"
+msgstr ""
+
+#: src/pages/classic/servers/history_group.rs
+msgid "Servers you joined with Quadra. Rejoining asks Roblox for the same server, and Roblox picks a new one if it has closed."
+msgstr ""
+
+#: src/pages/classic/servers/history_group.rs
+#: src/pages/games/mod.rs
+msgid "Clear history"
+msgstr ""
+
+#: src/pages/classic/servers/history_group.rs
+msgid "No servers yet"
+msgstr ""
+
+#: src/pages/classic/servers/history_group.rs
+#: src/pages/games/mod.rs
+msgid "Games you join will show up here."
+msgstr ""
+
+#: src/pages/classic/servers/history_group.rs
+#: src/pages/games/details_box.rs
+#: src/pages/play/hero_buttons.rs
+msgid "Rejoin"
+msgstr ""
+
+#: src/pages/classic/servers/join_by_link_row.rs
+msgid "Join a game by ID or roblox.com link"
+msgstr ""
+
+#: src/pages/classic/servers/mod.rs
+msgid "Joining"
+msgstr ""
+
+#: src/pages/classic/servers/mod.rs
+msgid "With a preferred region, games started from this page join a server there, picked from RoValra's server list (apis.rovalra.com). RoValra sees the game and the region, not your account."
+msgstr ""
+
+#: src/pages/classic/servers/mod.rs
+#: src/pages/games/mod.rs
+msgid "Unavailable for now"
+msgstr ""
+
+#: src/pages/classic/servers/region_row.rs
+#: src/pages/games/region_row.rs
+msgid "No preference"
+msgstr ""
+
+#: src/pages/classic/servers/region_row.rs
+#: src/pages/games/region_row.rs
+msgid "Preferred region"
+msgstr ""
+
+#: src/pages/classic/servers/time_since.rs
+msgid "{max} min ago"
+msgstr ""
+
+#: src/pages/classic/servers/time_since.rs
+msgid "{hours} h ago"
+msgstr ""
+
+#: src/pages/classic/servers/time_since.rs
+msgid "1 day ago"
+msgstr ""
+
+#: src/pages/classic/servers/time_since.rs
+#: src/pages/games/time_since.rs
+msgid "{days} days ago"
+msgstr ""
+
 #: src/pages/games/details_box.rs
 #: src/pages/play/moment.rs
 msgid "Played {when}"
@@ -1487,11 +1573,6 @@ msgstr ""
 
 #: src/pages/games/details_box.rs
 msgid "Show all {count}"
-msgstr ""
-
-#: src/pages/games/details_box.rs
-#: src/pages/play/hero_buttons.rs
-msgid "Rejoin"
 msgstr ""
 
 #: src/pages/games/join_by_link_row.rs
@@ -1523,19 +1604,7 @@ msgid "Games started from Quadra join a server there, picked from RoValra's serv
 msgstr ""
 
 #: src/pages/games/mod.rs
-msgid "Unavailable for now"
-msgstr ""
-
-#: src/pages/games/mod.rs
 msgid "No games yet"
-msgstr ""
-
-#: src/pages/games/mod.rs
-msgid "Games you join will show up here."
-msgstr ""
-
-#: src/pages/games/mod.rs
-msgid "Clear history"
 msgstr ""
 
 #: src/pages/games/mod.rs
@@ -1544,14 +1613,6 @@ msgstr ""
 
 #: src/pages/games/mod.rs
 msgid "Quadra forgets the games and servers you joined, and their pictures."
-msgstr ""
-
-#: src/pages/games/region_row.rs
-msgid "No preference"
-msgstr ""
-
-#: src/pages/games/region_row.rs
-msgid "Preferred region"
 msgstr ""
 
 #: src/pages/games/time_since.rs
@@ -1572,10 +1633,6 @@ msgstr ""
 
 #: src/pages/games/time_since.rs
 msgid "yesterday"
-msgstr ""
-
-#: src/pages/games/time_since.rs
-msgid "{days} days ago"
 msgstr ""
 
 #: src/pages/games/time_since.rs
@@ -1974,6 +2031,14 @@ msgstr ""
 
 #: src/pages/settings/general.rs
 msgid "Only enable if you know what you're doing."
+msgstr ""
+
+#: src/pages/settings/general.rs
+msgid "Use classic interface"
+msgstr ""
+
+#: src/pages/settings/general.rs
+msgid "Use the Home, Servers and Settings tabs from before 0.56"
 msgstr ""
 
 #: src/pages/settings/general.rs
@@ -3351,6 +3416,14 @@ msgstr ""
 
 #: src/quadra.rs
 msgid "Change graphics, controls, mods and more"
+msgstr ""
+
+#: src/quadra.rs
+msgid "Home"
+msgstr ""
+
+#: src/quadra.rs
+msgid "Servers"
 msgstr ""
 
 #: src/state/client.rs

@@ -1,3 +1,4 @@
+pub mod classic;
 pub mod games;
 pub mod onboarding;
 pub mod play;
