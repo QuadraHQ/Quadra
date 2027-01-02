@@ -2,6 +2,8 @@ use crate::i18n::tr;
 use crate::state::{AppState, Client};
 use adw::prelude::*;
 use gtk::glib;
+use std::cell::Cell;
+use std::rc::Rc;
 
 const EMPTY_PAGE: &str = "empty";
 const LOG_PAGE: &str = "log";
@@ -10,16 +12,12 @@ const DISTANCE_THAT_STILL_COUNTS_AS_BOTTOM: f64 = 32.0;
 #[derive(Clone)]
 struct LiveLog {
     pages: gtk::Stack,
-    scrolled_window: gtk::ScrolledWindow,
-    text_view: gtk::TextView,
     buffer: gtk::TextBuffer,
-    end: gtk::TextMark,
 }
 
 impl LiveLog {
     fn new() -> Self {
         let buffer = gtk::TextBuffer::new(None);
-        let end = buffer.create_mark(None, &buffer.end_iter(), false);
 
         let text_view = gtk::TextView::builder()
             .buffer(&buffer)
@@ -38,6 +36,7 @@ impl LiveLog {
             .child(&text_view)
             .vexpand(true)
             .build();
+        stay_at_bottom(&scrolled_window.vadjustment());
 
         let empty_page = adw::StatusPage::builder()
             .icon_name("utilities-terminal-symbolic")
@@ -49,40 +48,17 @@ impl LiveLog {
         pages.add_named(&empty_page, Some(EMPTY_PAGE));
         pages.add_named(&scrolled_window, Some(LOG_PAGE));
 
-        Self {
-            pages,
-            scrolled_window,
-            text_view,
-            buffer,
-            end,
-        }
+        Self { pages, buffer }
     }
 
     fn replace(&self, text: &str) {
         self.buffer.set_text(text);
         self.show_matching_page();
-        self.scroll_to_end();
     }
 
     fn append(&self, text: &str) {
-        let was_following_output = self.is_scrolled_to_bottom();
         self.buffer.insert(&mut self.buffer.end_iter(), text);
         self.show_matching_page();
-        if was_following_output {
-            self.scroll_to_end();
-        }
-    }
-
-    fn is_scrolled_to_bottom(&self) -> bool {
-        let adjustment = self.scrolled_window.vadjustment();
-        let distance_from_bottom =
-            adjustment.upper() - (adjustment.value() + adjustment.page_size());
-        distance_from_bottom <= DISTANCE_THAT_STILL_COUNTS_AS_BOTTOM
-    }
-
-    fn scroll_to_end(&self) {
-        self.text_view
-            .scroll_to_mark(&self.end, 0.0, false, 0.0, 1.0);
     }
 
     fn show_matching_page(&self) {
@@ -93,6 +69,36 @@ impl LiveLog {
         };
         self.pages.set_visible_child_name(page);
     }
+}
+
+fn stay_at_bottom(position: &gtk::Adjustment) {
+    let is_at_bottom = Rc::new(Cell::new(true));
+    position.connect_value_changed(glib::clone!(
+        #[strong]
+        is_at_bottom,
+        move |position| {
+            let distance_from_bottom = position.upper() - (position.value() + position.page_size());
+            is_at_bottom.set(distance_from_bottom <= DISTANCE_THAT_STILL_COUNTS_AS_BOTTOM);
+        }
+    ));
+    position.connect_changed(move |position| {
+        if is_at_bottom.get() {
+            scroll_to_bottom_after_layout(position);
+        }
+    });
+}
+
+fn scroll_to_bottom_after_layout(position: &gtk::Adjustment) {
+    glib::idle_add_local_once(glib::clone!(
+        #[weak]
+        position,
+        move || {
+            let has_been_laid_out = position.page_size() > 0.0;
+            if has_been_laid_out {
+                position.set_value(position.upper());
+            }
+        }
+    ));
 }
 
 pub fn logs_dialog(state: &AppState, client: Client) -> adw::Dialog {
@@ -129,7 +135,7 @@ pub fn logs_dialog(state: &AppState, client: Client) -> adw::Dialog {
         .child(&toolbar_view)
         .build();
 
-    let handlers = std::cell::Cell::new(Some([appended, cleared]));
+    let handlers = Cell::new(Some([appended, cleared]));
     dialog.connect_closed(glib::clone!(
         #[strong]
         state,
