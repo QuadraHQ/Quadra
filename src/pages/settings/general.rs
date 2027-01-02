@@ -39,6 +39,8 @@ fn quadra_group(state: &AppState) -> adw::PreferencesGroup {
     ));
     let advanced_row = switch_row(state, "advanced-settings-visible", tr!("Advanced settings"));
     advanced_row.set_subtitle(tr!("Only enable if you know what you're doing."));
+    let classic_interface_row = switch_row(state, "classic-interface", tr!("Use classic interface"));
+    classic_interface_row.set_subtitle(tr!("Use the Home, Servers and Settings tabs from before 0.56"));
 
     let group = adw::PreferencesGroup::builder()
         .title("Quadra")
@@ -50,6 +52,7 @@ fn quadra_group(state: &AppState) -> adw::PreferencesGroup {
     }
     group.add(&launch_mode_row);
     group.add(&interface_row(state));
+    group.add(&classic_interface_row);
     group.add(&run_in_background_row);
     group.add(&advanced_row);
     group

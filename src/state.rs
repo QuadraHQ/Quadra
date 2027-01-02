@@ -231,6 +231,7 @@ mod imp {
         }
         saved {
             onboarded: bool = true,
+            classic_interface: bool,
             roblox_awaits_fps_limit: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             language: String,

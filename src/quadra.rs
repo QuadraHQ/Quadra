@@ -94,6 +94,7 @@ pub struct Quadra {
     tray_icon: RefCell<Option<TrayIcon>>,
     launched_directly: Cell<bool>,
     quits_once_roblox_exits: Cell<bool>,
+    close_when_idle: Cell<bool>,
 }
 
 impl Quadra {
@@ -111,6 +112,7 @@ impl Quadra {
             tray_icon: RefCell::new(None),
             launched_directly: Cell::new(false),
             quits_once_roblox_exits: Cell::new(false),
+            close_when_idle: Cell::new(false),
         });
 
         run_after_first_frame(
@@ -140,6 +142,18 @@ impl Quadra {
             move |_| quadra.adjust_window_to_running_roblox()
         ));
         state.connect_properties_notify(
+            &["busy"],
+            glib::clone!(
+                #[weak]
+                quadra,
+                move |state| {
+                    if !state.busy() && quadra.close_when_idle.replace(false) {
+                        quadra.confirm_quit();
+                    }
+                }
+            ),
+        );
+        state.connect_properties_notify(
             &PROPERTIES_THAT_DECIDE_STAYING_OPEN,
             glib::clone!(
                 #[weak]
@@ -153,6 +167,14 @@ impl Quadra {
                 #[weak]
                 quadra,
                 move |_| quadra.show_in_new_language()
+            ),
+        );
+        state.connect_properties_settled(
+            &["classic-interface"],
+            glib::clone!(
+                #[weak]
+                quadra,
+                move |_| quadra.rebuild_window()
             ),
         );
         state.follow_properties(
@@ -194,8 +216,33 @@ impl Quadra {
 
     fn show(&self, page: Page) {
         self.launched_directly.set(false);
-        self.pages.borrow().set_visible_child_name(page.name());
+        let name = match (self.state.classic_interface(), page) {
+            (false, page) => page.name(),
+            (true, Page::Play) => "home",
+            (true, Page::Games) => "servers",
+            (true, Page::Theme) => "theme",
+            (true, Page::Settings) => "settings",
+        };
+        self.pages.borrow().set_visible_child_name(name);
         self.window.present();
+    }
+
+    fn rebuild_window(&self) {
+        let previous = self.pages.borrow().visible_child_name();
+        let pages = fill_window(&self.window, &self.fade, &self.state);
+        let valid_previous = previous.filter(|name| match self.state.classic_interface() {
+            false => Page::ALL.iter().any(|page| page.name() == name.as_str()),
+            true => ["home", "servers", "theme", "settings"].contains(&name.as_str()),
+        });
+        if let Some(previous) = valid_previous {
+            pages.set_visible_child_name(previous.as_str());
+        } else {
+            pages.set_visible_child_name(match self.state.classic_interface() {
+                false => Page::Play.name(),
+                true => "home",
+            });
+        }
+        self.pages.replace(pages);
     }
 
     fn show_in_new_language(self: &Rc<Self>) {
@@ -227,11 +274,13 @@ impl Quadra {
     }
 
     fn close_window(self: &Rc<Self>) -> glib::Propagation {
-        if self.state.running() && !self.should_keep_running_without_window() {
+        if self.state.busy() {
+            self.close_when_idle.set(true);
+            self.window.set_visible(false);
+        } else {
             self.confirm_quit();
-            return glib::Propagation::Stop;
         }
-        glib::Propagation::Proceed
+        glib::Propagation::Stop
     }
 
     fn confirm_quit(self: &Rc<Self>) {
@@ -290,6 +339,7 @@ impl Quadra {
             || is_launching_right_away
             || is_hidden_while_playing
             || is_closing_roblox_first
+            || self.close_when_idle.get()
     }
 
     fn quit_if_nothing_keeps_it_open(&self) {
@@ -379,6 +429,75 @@ fn main_window(app: &Application, state: &AppState) -> (ApplicationWindow, gtk::
 }
 
 fn fill_window(window: &ApplicationWindow, fade: &gtk::Overlay, state: &AppState) -> ViewStack {
+    match state.classic_interface() {
+        false => fill_modern_window(window, fade, state),
+        true => fill_classic_window(window, fade, state),
+    }
+}
+
+fn fill_classic_window(
+    _window: &ApplicationWindow,
+    fade: &gtk::Overlay,
+    state: &AppState,
+) -> ViewStack {
+    let pages = ViewStack::builder()
+        .vexpand(true)
+        .hexpand(true)
+        .build();
+    pages.add_titled_with_icon(
+        &crate::pages::classic::home_page(state),
+        Some("home"),
+        tr!("Home"),
+        "go-home-symbolic",
+    );
+    let servers = pages.add_titled_with_icon(
+        &crate::pages::classic::servers_page(state),
+        Some("servers"),
+        tr!("Servers"),
+        "network-server-symbolic",
+    );
+    state
+        .bind_property("selected-client", &servers, "visible")
+        .transform_to(|_, client: Client| Some(client == Client::Player))
+        .sync_create()
+        .build();
+    let theme = crate::pages::theme::theme_page(state);
+    pages.add_titled_with_icon(
+        &theme.parts.content,
+        Some("theme"),
+        tr!("Theme"),
+        "preferences-desktop-appearance-symbolic",
+    );
+    let settings = crate::pages::settings::settings_page(state);
+    pages.add_titled_with_icon(
+        &settings.parts.content,
+        Some("settings"),
+        tr!("Settings"),
+        "emblem-system-symbolic",
+    );
+
+    let switcher = adw::ViewSwitcher::builder()
+        .stack(&pages)
+        .policy(adw::ViewSwitcherPolicy::Wide)
+        .build();
+    let header = adw::HeaderBar::builder().title_widget(&switcher).build();
+    let toolbar = adw::ToolbarView::new();
+    toolbar.add_top_bar(&header);
+    toolbar.add_top_bar(&update_banner(state));
+    toolbar.set_content(Some(&pages));
+
+    let layers = gtk::Overlay::builder().child(&scenery(state)).build();
+    layers.add_overlay(&toolbar);
+    layers.set_measure_overlay(&toolbar, true);
+    fade.set_child(Some(&layers));
+    pages
+}
+
+fn fill_modern_window(
+    window: &ApplicationWindow,
+    fade: &gtk::Overlay,
+    state: &AppState,
+) -> ViewStack {
     let play = play_page(state);
     let theme = theme_page(state);
     let settings = settings_page(state);
