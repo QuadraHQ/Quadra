@@ -566,6 +566,10 @@ fn scene_called(state: &AppState, chosen: &str) -> Option<String> {
     animations::source(chosen).map(|_| chosen.to_owned())
 }
 
+pub fn plays_chosen_animation(state: &AppState) -> bool {
+    !state.background_animation().is_empty() && wanted_animation(state).is_some()
+}
+
 fn wanted_animation(state: &AppState) -> Option<Wanted> {
     if !state.animated_backgrounds() {
         return None;

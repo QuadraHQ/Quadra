@@ -722,6 +722,19 @@ mod tests {
     }
 
     #[test]
+    fn bundled_themes_only_name_animations_that_exist() {
+        for theme in bundled() {
+            if let Some(animation) = &theme.animation {
+                assert!(
+                    animations::source(animation).is_some(),
+                    "{}: {animation}",
+                    theme.name
+                );
+            }
+        }
+    }
+
+    #[test]
     fn reads_the_animation_and_its_colours() {
         let theme = parsed(
             ":root { --window: #000; --animation: Embers; --animation-colors: #ff0000, rgba(0, 255, 0, 0.5), blue; }",

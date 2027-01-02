@@ -1,5 +1,6 @@
 use super::look::PROPERTIES_THAT_DECIDE_LOOK;
 use super::palette::background_is_replaced;
+use super::scene_backdrop::plays_chosen_animation;
 use crate::backend::themes::{self, Pattern};
 use crate::state::AppState;
 use gtk::prelude::*;
@@ -177,14 +178,19 @@ pub fn line_field_backdrop(state: &AppState) -> gtk::Picture {
         }
     ));
 
+    let decided_by: Vec<&str> = PROPERTIES_THAT_DECIDE_LOOK
+        .into_iter()
+        .chain(["animated-backgrounds", "background-animation"])
+        .collect();
     state.follow_properties(
-        &PROPERTIES_THAT_DECIDE_LOOK,
+        &decided_by,
         glib::clone!(
             #[weak]
             backdrop,
             move |state| backdrop.set_visible(
                 themes::shown(state).pattern == Some(Pattern::Lines)
                     && !background_is_replaced(state)
+                    && !plays_chosen_animation(state)
             )
         ),
     );

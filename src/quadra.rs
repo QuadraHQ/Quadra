@@ -468,10 +468,10 @@ fn scenery(state: &AppState) -> gtk::Overlay {
         .can_target(false)
         .build();
     scenery.add_overlay(&grid_backdrop(state));
+    scenery.add_overlay(&line_field_backdrop(state));
     scenery.add_overlay(&picture);
     scenery.add_overlay(&scrim);
     scenery.add_overlay(&scene_backdrop(state));
-    scenery.add_overlay(&line_field_backdrop(state));
     scenery
 }
 
