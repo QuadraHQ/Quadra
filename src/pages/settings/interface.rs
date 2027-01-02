@@ -40,7 +40,7 @@ pub fn interface_row(state: &AppState) -> adw::ActionRow {
 fn show_interface(row: &adw::ActionRow, button: &gtk::Button, state: &AppState) {
     let (title, subtitle, label) = match state.interface() {
         Interface::Graphical => (
-            tr!("Use TUI launcher"),
+            tr!("Use Quadra in a terminal"),
             tr!("Your Quadra shortcut opens the terminal interface instead of this window"),
             tr!("Switch"),
         ),

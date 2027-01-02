@@ -10,9 +10,7 @@ type Rows = Rc<RefCell<Vec<adw::ActionRow>>>;
 pub fn set_aside_group() -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title(tr!("Set aside by the crash guard"))
-        .description(tr!(
-            "Roblox crashed soon after these were added, so they are no longer applied."
-        ))
+        .description(tr!("Off because Roblox crashed soon after you added them."))
         .build();
 
     let rows = Rows::default();

@@ -5,13 +5,12 @@ use crate::pages::settings::roblox_settings::choices::{
     CAMERA_MOVEMENT_MODES, CONTROL_MODES, CUSTOM_CAMERA_MODES, FRAME_RATES, MOVEMENT_MODES,
     OPTIMIZATION_MODES, PEOPLE_PAGE_LAYOUTS, SAVED_QUALITY_LEVELS, TEXT_SIZES, VR_COMFORT_PRESETS,
 };
-use crate::state::{AppState, RobloxSetting, RobloxSettings, SettingValue};
+use crate::state::{AppState, ROBLOX_FRAME_RATE, RobloxSetting, RobloxSettings, SettingValue};
 
 type Choices = &'static [(i64, &'static str)];
 
 const PERCENT: f64 = 100.0;
 const UNLISTED_LABEL: &str = "other";
-const FRAME_RATE: RobloxSetting = RobloxSetting::integer("FramerateCap");
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum ShownAs {
@@ -214,7 +213,7 @@ fn number(state: &AppState, setting: RobloxSetting, title: &str, range: Range) -
 }
 
 fn frame_rate(state: &AppState) -> Row {
-    let saved = saved_number(state, FRAME_RATE);
+    let saved = state.roblox_frame_rate();
     let value = saved.map_or_else(
         || tr!("unavailable").to_owned(),
         |saved| label_of(FRAME_RATES, saved),
@@ -224,13 +223,13 @@ fn frame_rate(state: &AppState) -> Row {
         .map(|saved| saved.to_string())
         .unwrap_or_default();
     Row::adjustable(tr!("frame rate limit"), value, |state, direction| {
-        let Some(saved) = saved_number(state, FRAME_RATE) else {
+        let Some(saved) = state.roblox_frame_rate() else {
             return;
         };
         let values = offered_values(FRAME_RATES, saved);
         let position = values.iter().position(|&value| value == saved);
         let next = values[cycled_index(values.len(), position, direction)];
-        change(state, FRAME_RATE, SettingValue::Integer(next));
+        change(state, ROBLOX_FRAME_RATE, SettingValue::Integer(next));
     })
     .with_edit(
         tr!("frame rate limit (frames per second)"),
@@ -238,7 +237,7 @@ fn frame_rate(state: &AppState) -> Row {
         |state, _, text| {
             let frame_rate = parse_frame_rate(text)
                 .ok_or_else(|| tr!("enter a whole number from 1 to 2147483647").to_owned())?;
-            change(state, FRAME_RATE, SettingValue::Integer(frame_rate));
+            change(state, ROBLOX_FRAME_RATE, SettingValue::Integer(frame_rate));
             Ok(())
         },
     )

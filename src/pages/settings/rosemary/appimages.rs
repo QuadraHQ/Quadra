@@ -1,7 +1,6 @@
-use super::remove_button::remove_button;
 use super::version_status::appimage_status;
-use super::versions::text_button;
 use crate::backend;
+use crate::components::buttons::{TRASH_ICON, icon_button, text_button};
 use crate::components::confirm_dialog::confirm_destruction;
 use crate::i18n::tr;
 use crate::state::AppState;
@@ -25,9 +24,7 @@ type AppImageRows = Rc<RefCell<Vec<AppImageRow>>>;
 pub fn appimages_group(state: &AppState) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title("AppImages")
-        .description(tr!(
-            "Rosemary AppImages you added. Quadra runs its own unpacked copy of each."
-        ))
+        .description(tr!("Rosemary builds you added yourself."))
         .build();
     let rows = AppImageRows::default();
 
@@ -78,7 +75,7 @@ impl AppImageRow {
             runner,
             move |_| state.set_runner(runner.as_str())
         ));
-        let remove_button = remove_button(&tr!("Remove {name}", name = name));
+        let remove_button = icon_button(TRASH_ICON, &tr!("Remove {name}", name = name));
         remove_button.connect_clicked(glib::clone!(
             #[weak]
             state,

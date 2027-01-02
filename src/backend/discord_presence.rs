@@ -59,7 +59,8 @@ pub fn initialize(state: &AppState) {
                         learn_universe(state, &presence, universe_id);
                     }
                     GameEvent::Connected { .. } => {}
-                    GameEvent::Left => leave_game(&presence),
+                    GameEvent::Disconnected | GameEvent::ReturnedToApp => leave_game(&presence),
+                    GameEvent::Entering => {}
                     GameEvent::PresenceUpdated(update) => {
                         update_presence(state, &presence, update);
                     }

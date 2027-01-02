@@ -45,17 +45,40 @@ struct Icon {
     image_url: Option<String>,
 }
 
+#[derive(Deserialize)]
+struct Thumbnails {
+    #[serde(default)]
+    thumbnails: Vec<Icon>,
+}
+
 pub fn fetch(place_id: u64) -> anyhow::Result<GameDetails> {
+    fetch_universe(universe_of(place_id)?)
+}
+
+pub fn universe_of(place_id: u64) -> anyhow::Result<u64> {
     let universe: Universe = get_json(&format!(
         "https://apis.roblox.com/universes/v1/places/{place_id}/universe"
     ))?;
-    let universe_id = universe.universe_id.with_context(|| {
+    universe.universe_id.with_context(|| {
         tr!(
             "Place {place_id} doesn't belong to a game",
             place_id = place_id
         )
-    })?;
-    fetch_universe(universe_id)
+    })
+}
+
+pub fn thumbnail_url(universe_id: u64) -> anyhow::Result<Option<String>> {
+    let games: Listing<Thumbnails> = get_json(&format!(
+        "https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds={universe_id}&countPerUniverse=1&size=768x432&format=Png"
+    ))?;
+    Ok(first_thumbnail(games))
+}
+
+fn first_thumbnail(games: Listing<Thumbnails>) -> Option<String> {
+    let first = games.data.into_iter().next()?;
+    completed_image_url(Listing {
+        data: first.thumbnails.into_iter().take(1).collect(),
+    })
 }
 
 pub fn fetch_universe(universe_id: u64) -> anyhow::Result<GameDetails> {
@@ -101,4 +124,29 @@ fn completed_image_url(images: Listing<Icon>) -> Option<String> {
         .find(|image| image.state == ICON_IS_READY)
         .and_then(|image| image.image_url)
         .filter(|url| !url.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_thumbnail_is_used_only_once_it_is_ready() {
+        let url = |reply: &str| first_thumbnail(serde_json::from_str(reply).unwrap());
+        assert_eq!(
+            url(
+                r#"{"data":[{"universeId":1,"error":null,"thumbnails":[{"targetId":2,"state":"Completed","imageUrl":"https://tr.rbxcdn.com/a.png","version":"x"}]}]}"#
+            ),
+            Some("https://tr.rbxcdn.com/a.png".to_owned())
+        );
+        for reply in [
+            r#"{"data":[]}"#,
+            r#"{"data":[{"universeId":1,"thumbnails":[]}]}"#,
+            r#"{"data":[{"universeId":1,"error":{"code":1}}]}"#,
+            r#"{"data":[{"thumbnails":[{"state":"Pending","imageUrl":""}]}]}"#,
+            r#"{"data":[{"thumbnails":[{"state":"Blocked","imageUrl":null}]}]}"#,
+        ] {
+            assert_eq!(url(reply), None, "{reply}");
+        }
+    }
 }

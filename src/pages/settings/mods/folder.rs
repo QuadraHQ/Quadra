@@ -1,6 +1,6 @@
 use crate::backend;
+use crate::components::bound_rows::switch_row;
 use crate::i18n::tr;
-use crate::pages::settings::bound_rows::switch_row;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::{gio, glib};

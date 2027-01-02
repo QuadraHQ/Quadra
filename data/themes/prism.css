@@ -1,6 +1,7 @@
 :root {
   --name: "Prism";
   --window: #0d0e22;
+  --surface: #191b3a;
   --title-bar: rgba(13, 14, 34, 0.6);
   --card: rgba(150, 160, 255, 0.06);
   --dialog: #15173a;

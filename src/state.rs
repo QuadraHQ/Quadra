@@ -1,39 +1,55 @@
 mod choice;
 mod client;
+mod client_options;
+mod color_history;
 mod environment_variables;
 mod fast_flags;
+mod fps_limit;
+mod game_art;
 mod interface;
 mod launch_mode;
 mod mods;
+mod playing;
 mod regions;
 mod roblox_settings;
 mod rosemary_options;
 mod rosemary_packages;
 mod rosemary_versions;
+mod runtime;
 mod server_history;
 mod session;
+mod shape;
 mod tui;
 
 use crate::i18n::{tr, tr_noop};
 pub use choice::Choice;
 pub use client::Client;
+pub use client_options::ClientOptions;
+pub use color_history::{ColorChoice, ColorHistory};
 pub use environment_variables::{EnvironmentVariable, EnvironmentVariables};
 pub use fast_flags::{FastFlagValue, FastFlags};
+pub use fps_limit::{FpsLimit, ROBLOX_FRAME_RATE};
+pub use game_art::{Art, GameArt, Pixels, ShownArt};
 pub use interface::Interface;
 pub use launch_mode::LaunchMode;
 pub use mods::{CursorStyle, DeathSound, FontStyle};
+pub use playing::{LeavingQuestion, NextGame, RunningPlace, StartFailure, StartProblem};
 pub use regions::{Region, Regions, country_and_city_of};
 pub use roblox_settings::{RobloxSetting, RobloxSettings, SettingKind, SettingValue};
-pub use rosemary_options::{CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar};
+pub use rosemary_options::{
+    CommandKey, PresentationMode, Renderer, SwapInterval, TitleBar, VirtualDesktop,
+};
 pub use rosemary_packages::{PreferredPackage, RosemaryPackage};
 pub use rosemary_versions::{RosemaryVersion, RosemaryVersions};
-pub use server_history::{JoinedServer, PlayedGame, ServerHistory};
+pub use runtime::{AndroidStore, RobloxEdition, Runtime, TETRA_SUPPORTS_VR};
+pub use server_history::{Game, JoinedServer, PlayedGame, ServerHistory};
 pub use session::Session;
+pub use shape::{BarPlace, Corners, Depth, PlayBackdrop, Spacing};
 pub use tui::{
     DEFAULT_TUI_ANIMATION_SPEED, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
 };
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::error::Error;
 use std::fs;
 use std::io::ErrorKind;
@@ -51,45 +67,25 @@ pub const USE_MONITOR_REFRESH_RATE: u32 = 0;
 pub const QUADRA_RUNNER: &str = "Quadra";
 pub const QUADRA_PREFIX: &str = "Quadra";
 pub const ROSEMARY_DEFAULT_PREFIX: &str = tr_noop!("Rosemary default");
-pub const SAME_RUNNER_AS_PLAYER: &str = tr_noop!("Same as Player");
+pub const SYSTEM_LANGUAGE: &str = "";
+pub const SAME_RUNNER_AS_PLAYER: &str = "Same as Player";
 pub const AUTOMATIC_GPU: &str = tr_noop!("Automatic");
 pub const TEXT_SIZES: std::ops::RangeInclusive<u32> = 80..=150;
 pub const TEXT_SIZE_STEP: u32 = 10;
 const DEFAULT_TEXT_SIZE: u32 = 100;
-pub const DEFAULT_THEME_NAME: &str = "Aurora";
+pub const DAY_THEME: &str = "Grid Light";
+pub const NIGHT_THEME: &str = "Grid Dark";
+const MONOCHROME_THEME: &str = "Monochrome";
 
 const SAVE_DELAY_AFTER_LAST_CHANGE: Duration = Duration::from_millis(500);
-const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 4] = [
+const PROPERTIES_THAT_DECIDE_CAN_PLAY: [&str; 5] = [
     "roblox-installed",
     "studio-installed",
     "rosemary-installed",
     "runner",
+    "runtime",
 ];
 const PROPERTIES_THAT_DECIDE_RUNNING: [&str; 2] = ["player-session", "studio-session"];
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
-#[enum_type(name = "QuadraTheme")]
-#[serde(rename_all = "lowercase")]
-pub enum Theme {
-    Adwaita,
-    Grid,
-    Monochrome,
-    #[default]
-    Imported,
-}
-
-impl Choice for Theme {
-    const ALL: &'static [Self] = &[Self::Adwaita, Self::Grid, Self::Monochrome, Self::Imported];
-
-    fn label(self) -> &'static str {
-        match self {
-            Self::Adwaita => "Adwaita",
-            Self::Grid => tr!("Grid"),
-            Self::Monochrome => tr!("Monochrome"),
-            Self::Imported => tr!("Imported theme"),
-        }
-    }
-}
 
 const LOG_CLEARED: &str = "log-cleared";
 const LOG_APPENDED: &str = "log-appended";
@@ -110,6 +106,7 @@ macro_rules! app_state_properties {
             $($(#[$saved_attribute:meta])* $saved_field:ident: $saved_value:ty $(= $saved_default:expr)?,)*
         }
         unsaved { $($field:ident: $value:ty $(= $default:expr)?,)* }
+        absent_at_first { $($absent_field:ident: $absent_value:ty,)* }
         read_only { $($read_only_field:ident: $read_only_value:ty,)* }
         internal { $($internal_field:ident: $internal_value:ty,)* }
     ) => {
@@ -127,6 +124,10 @@ macro_rules! app_state_properties {
             $(
                 #[property(get, set $(, builder($default))?)]
                 $field: RefCell<$value>,
+            )*
+            $(
+                #[property(get, set, nullable)]
+                $absent_field: RefCell<Option<$absent_value>>,
             )*
             $(
                 #[property(get)]
@@ -166,6 +167,30 @@ macro_rules! app_state_properties {
                 $(state.$saved_field.replace(self.$saved_field);)*
             }
         }
+
+        impl super::AppState {
+            pub fn saved_value(&self, name: &str) -> Option<toml::Value> {
+                match name {
+                    $(stringify!($choice) => toml::Value::try_from(self.$choice()).ok(),)*
+                    $(stringify!($saved_field) => toml::Value::try_from(self.$saved_field()).ok(),)*
+                    _ => None,
+                }
+            }
+
+            pub fn set_saved_value(&self, name: &str, value: toml::Value) -> bool {
+                match name {
+                    $(stringify!($choice) => value
+                        .try_into::<$choice_value>()
+                        .map(|value| self.set_property(stringify!($choice), value))
+                        .is_ok(),)*
+                    $(stringify!($saved_field) => value
+                        .try_into::<$saved_value>()
+                        .map(|value| self.set_property(stringify!($saved_field), value))
+                        .is_ok(),)*
+                    _ => false,
+                }
+            }
+        }
     };
 }
 
@@ -178,20 +203,38 @@ mod imp {
     app_state_properties! {
         saved_choices {
             launch_mode: LaunchMode,
+            runtime: Runtime,
+            android_store: AndroidStore,
             renderer: Renderer,
             presentation_mode: PresentationMode,
             opengl_swap_interval: SwapInterval,
+            virtual_desktop: VirtualDesktop,
             title_bar: TitleBar,
             rosemary_package: PreferredPackage,
             command_key: CommandKey,
+            studio_renderer: Renderer,
+            studio_presentation_mode: PresentationMode,
+            studio_opengl_swap_interval: SwapInterval,
+            studio_virtual_desktop: VirtualDesktop,
+            studio_title_bar: TitleBar,
+            studio_command_key: CommandKey,
             death_sound: DeathSound,
             cursor_style: CursorStyle,
             font_style: FontStyle,
-            theme: Theme,
+            corners: Corners,
+            spacing: Spacing,
+            depth: Depth,
+            bar_place: BarPlace,
+            play_backdrop: PlayBackdrop,
             tui_accent: TuiAccent,
             interface: Interface,
         }
         saved {
+            onboarded: bool = true,
+            roblox_awaits_fps_limit: bool,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            language: String,
+            tetra_vr: bool,
             run_in_background: bool,
             discord_rich_presence: bool,
             runner: String = QUADRA_RUNNER.to_owned(),
@@ -200,6 +243,7 @@ mod imp {
             prefix: String = QUADRA_PREFIX.to_owned(),
             gpu: String = AUTOMATIC_GPU.to_owned(),
             mangohud: bool,
+            use_x11: bool,
             display_sync: bool,
             fast_color_blending: bool = true,
             refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
@@ -215,6 +259,20 @@ mod imp {
             studio_environment_variables: EnvironmentVariables,
             studio_launch_wrapper: String,
             studio_fast_flags: FastFlags,
+            studio_shares_graphics: bool = true,
+            studio_gpu: String = AUTOMATIC_GPU.to_owned(),
+            studio_mangohud: bool,
+            studio_use_x11: bool,
+            studio_display_sync: bool,
+            studio_fast_color_blending: bool = true,
+            studio_refresh_rate: u32 = USE_MONITOR_REFRESH_RATE,
+            studio_cpu_core_limit: u32,
+            studio_video_memory_mb: u32,
+            studio_shares_input: bool = true,
+            studio_show_menu_bar: bool = true,
+            studio_ctrl_for_edit_shortcuts: bool = true,
+            studio_plain_ctrl_click: bool = true,
+            studio_web_compositing: bool,
             #[serde(skip_serializing_if = "String::is_empty")]
             preferred_region: String,
             #[serde(skip_serializing_if = "String::is_empty")]
@@ -227,6 +285,7 @@ mod imp {
             custom_mods: bool = true,
             hide_launcher_while_playing: bool,
             open_after_exit: bool,
+            close_after_leaving: bool,
             show_playtime: bool = true,
             playtime_seconds: u64,
             notify_server_location: bool,
@@ -236,11 +295,26 @@ mod imp {
             web_window: bool,
             web_compositing: bool,
             advanced_settings_visible: bool,
-            imported_theme: String = DEFAULT_THEME_NAME.to_owned(),
+            show_recent_games: bool = true,
+            get_game_art: bool = true,
+            blur_game_art: bool = true,
+            adaptive: bool = true,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            background_color: String,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            panel_color: String,
+            #[serde(skip_serializing_if = "String::is_empty")]
+            accent_color: String,
+            theme: String = NIGHT_THEME.to_owned(),
+            theme_follows_system: bool = true,
+            day_theme: String = DAY_THEME.to_owned(),
+            night_theme: String = NIGHT_THEME.to_owned(),
+            #[serde(skip_serializing_if = "String::is_empty")]
+            background_animation: String,
             #[serde(skip_serializing_if = "String::is_empty")]
             ui_font: String,
             text_size: u32 = DEFAULT_TEXT_SIZE,
-            animated_backgrounds: bool,
+            animated_backgrounds: bool = true,
             #[serde(skip_serializing_if = "String::is_empty")]
             background_picture: String,
             tui_transparent: bool,
@@ -264,13 +338,24 @@ mod imp {
             regions: Regions,
             roblox_settings: RobloxSettings,
             server_history: ServerHistory,
+            game_art: GameArt,
+            shown_place_id: u64,
+            recent_games_open: bool,
+            starting_player: bool,
+            minutes_played: u32,
+            can_cancel_start: bool,
+            color_history: ColorHistory,
+            system_prefers_dark: bool,
             signed_in: bool,
+            signed_in_to_meta: bool,
             available_update: String,
             update_status: String,
             first_launch: bool,
             roblox_version: String,
             studio_version: String,
             selected_client: Client = Client::default(),
+            settings_client: Client = Client::default(),
+            settings_runtime: Runtime = Runtime::default(),
             player_session: Session = Session::default(),
             studio_session: Session = Session::default(),
             busy: bool,
@@ -280,6 +365,13 @@ mod imp {
             roblox_installed: bool,
             studio_installed: bool,
             rosemary_installed: bool,
+        }
+        absent_at_first {
+            shown_art: ShownArt,
+            running_place: RunningPlace,
+            next_game: NextGame,
+            start_problem: StartProblem,
+            leaving_question: LeavingQuestion,
         }
         read_only {
             can_play: bool,
@@ -321,7 +413,71 @@ glib::wrapper! {
     pub struct AppState(ObjectSubclass<imp::AppState>);
 }
 
+impl Default for AppState {
+    fn default() -> Self {
+        glib::Object::new()
+    }
+}
+
+fn clamped(value: u32, range: &std::ops::RangeInclusive<u32>) -> u32 {
+    value.clamp(*range.start(), *range.end())
+}
+
 impl AppState {
+    #[cfg(test)]
+    pub fn pretend_roblox_can_be_played(&self) {
+        self.imp().can_play.replace(true);
+    }
+
+    pub fn put_back(&self, properties: &[&str]) {
+        let usual = Self::default();
+        SavedSettings::default().apply_to(usual.imp());
+        for property in properties {
+            let setting = property.replace('-', "_");
+            if let Some(value) = usual.saved_value(&setting) {
+                self.set_saved_value(&setting, value);
+            }
+        }
+    }
+
+    pub fn shown_game(&self) -> Option<Game> {
+        let mut games = self.server_history().games();
+        let shown = self.shown_place_id();
+        let position = games
+            .iter()
+            .position(|game| game.places.contains(&shown))
+            .unwrap_or_default();
+        (position < games.len()).then(|| games.swap_remove(position))
+    }
+
+    pub fn picked_game(&self) -> Option<Game> {
+        if !self.recent_games_open() {
+            return None;
+        }
+        let picked = self.shown_place_id();
+        self.server_history()
+            .games()
+            .into_iter()
+            .find(|game| game.places.contains(&picked))
+    }
+
+    pub fn pick_game(&self, place_id: u64) {
+        self.set_recent_games_open(true);
+        self.set_shown_place_id(place_id);
+    }
+
+    pub fn pick_or_unpick_game(&self, place_id: u64) {
+        let is_picked = self
+            .picked_game()
+            .is_some_and(|game| game.places.contains(&place_id));
+        self.pick_game(if is_picked { 0 } else { place_id });
+    }
+
+    pub fn open_recent_games(&self, open: bool) {
+        self.set_recent_games_open(open);
+        self.set_shown_place_id(0u64);
+    }
+
     pub fn load() -> Self {
         let LoadedSettings {
             mut settings,
@@ -332,22 +488,24 @@ impl AppState {
         if settings.font_style == FontStyle::Stock && !settings.custom_font.is_empty() {
             settings.font_style = FontStyle::Custom;
         }
-        settings.text_size = settings
-            .text_size
-            .clamp(*TEXT_SIZES.start(), *TEXT_SIZES.end());
-        settings.tui_animation_speed = settings
-            .tui_animation_speed
-            .clamp(*TUI_ANIMATION_SPEEDS.start(), *TUI_ANIMATION_SPEEDS.end());
+        settings.text_size = clamped(settings.text_size, &TEXT_SIZES);
+        settings.tui_animation_speed = clamped(settings.tui_animation_speed, &TUI_ANIMATION_SPEEDS);
         let state: Self = glib::Object::builder()
             .property("available-runners", vec![QUADRA_RUNNER.to_owned()])
             .property(
                 "available-prefixes",
                 vec![QUADRA_PREFIX.to_owned(), ROSEMARY_DEFAULT_PREFIX.to_owned()],
             )
-            .property("available-gpus", gpus_until_listed(&settings.gpu))
+            .property(
+                "available-gpus",
+                gpus_until_listed([&settings.gpu, &settings.studio_gpu]),
+            )
             .property("first-launch", !file_existed)
             .build();
         settings.apply_to(state.imp());
+        state.follow_properties(&["language"], |state| {
+            crate::i18n::use_language(&state.language());
+        });
 
         state.connect_notify_local(None, |state, property| {
             if SavedSettings::FIELDS.contains(&property.name().replace('-', "_").as_str()) {
@@ -355,6 +513,7 @@ impl AppState {
             }
         });
         state.follow_properties(&["available-runners"], Self::offer_runners_to_studio);
+        state.start_studios_own_options_from_players();
         state.follow_properties(&PROPERTIES_THAT_DECIDE_CAN_PLAY, Self::update_can_play);
         state.follow_properties(&PROPERTIES_THAT_DECIDE_RUNNING, Self::update_running);
 
@@ -407,6 +566,26 @@ impl AppState {
     pub fn follow_properties(&self, properties: &[&str], handler: impl Fn(&Self) + 'static) {
         handler(self);
         self.connect_properties_notify(properties, handler);
+    }
+
+    pub fn connect_properties_settled(
+        &self,
+        properties: &[&str],
+        handler: impl Fn(&Self) + 'static,
+    ) {
+        let handler = Rc::new(handler);
+        let is_waiting = Rc::new(Cell::new(false));
+        self.connect_properties_notify(properties, move |state| {
+            if is_waiting.replace(true) {
+                return;
+            }
+            let (state, handler, is_waiting) = (state.clone(), handler.clone(), is_waiting.clone());
+            glib::idle_add_local_full(glib::Priority::HIGH, move || {
+                is_waiting.set(false);
+                handler(&state);
+                glib::ControlFlow::Break
+            });
+        });
     }
 
     pub fn report_error(&self, message: &str) {
@@ -539,7 +718,8 @@ impl AppState {
         let runner_will_be_installed_on_play = self.runner() == QUADRA_RUNNER;
         let runner_is_ready = self.rosemary_installed() || runner_will_be_installed_on_play;
 
-        let can_play = self.roblox_installed() && runner_is_ready;
+        let roblox_needs_runner = self.runtime() == Runtime::Rosemary;
+        let can_play = self.roblox_installed() && (runner_is_ready || !roblox_needs_runner);
         let could_play = self.imp().can_play.replace(can_play);
         if could_play != can_play {
             self.notify_can_play();
@@ -576,10 +756,12 @@ impl AppState {
     }
 }
 
-fn gpus_until_listed(saved_gpu: &str) -> Vec<String> {
+fn gpus_until_listed(saved_gpus: [&String; 2]) -> Vec<String> {
     let mut gpus = vec![AUTOMATIC_GPU.to_owned()];
-    if saved_gpu != AUTOMATIC_GPU {
-        gpus.push(saved_gpu.to_owned());
+    for saved_gpu in saved_gpus {
+        if !gpus.contains(saved_gpu) {
+            gpus.push(saved_gpu.clone());
+        }
     }
     gpus
 }
@@ -600,6 +782,7 @@ fn parse_settings(contents: &str) -> (SavedSettings, Option<SettingsProblem>) {
     let table = hidden_title_bar_as_hidden_menu_bar(table);
     let table = forced_opengl_as_renderer(table);
     let table = studio_copies_players_launch_options(table);
+    let table = theme_from_older_versions(table);
     if let Ok(settings) = table.clone().try_into::<SavedSettings>() {
         return (settings, None);
     }
@@ -647,6 +830,26 @@ fn studio_copies_players_launch_options(mut table: toml::Table) -> toml::Table {
             table.insert(studio_option.to_owned(), players);
         }
     }
+    table
+}
+
+fn theme_from_older_versions(mut table: toml::Table) -> toml::Table {
+    if table.contains_key("theme_follows_system") {
+        return table;
+    }
+    let imported = table.remove("imported_theme");
+    let saved = table.remove("theme");
+    let theme = match saved.as_ref().and_then(toml::Value::as_str) {
+        Some("grid") => Some(NIGHT_THEME.into()),
+        Some("monochrome") => Some(MONOCHROME_THEME.into()),
+        Some("imported") => imported,
+        _ => None,
+    };
+    table.insert("theme_follows_system".to_owned(), theme.is_none().into());
+    if let Some(theme) = theme {
+        table.insert("theme".to_owned(), theme);
+    }
+    table.entry("adaptive").or_insert(false.into());
     table
 }
 
@@ -711,7 +914,7 @@ fn read_saved_settings() -> LoadedSettings {
         Ok(contents) => contents,
         Err(error) if error.kind() == ErrorKind::NotFound => {
             return LoadedSettings {
-                settings: SavedSettings::default(),
+                settings: SavedSettings::of_a_new_user(),
                 file_existed: false,
                 problem: None,
                 save_repaired_settings: false,
@@ -741,6 +944,15 @@ fn read_saved_settings() -> LoadedSettings {
         file_existed: true,
         problem,
         save_repaired_settings: kept_copy.is_some(),
+    }
+}
+
+impl SavedSettings {
+    fn of_a_new_user() -> Self {
+        Self {
+            onboarded: false,
+            ..Self::default()
+        }
     }
 }
 
@@ -859,17 +1071,64 @@ mod tests {
     }
 
     #[test]
+    fn themes_saved_by_older_versions_stay_chosen() {
+        let chosen = |contents: &str| {
+            let (settings, problem) = parse_settings(contents);
+            assert!(problem.is_none());
+            assert!(!settings.adaptive);
+            (!settings.theme_follows_system).then_some(settings.theme)
+        };
+        let named = |name: &str| Some(name.to_owned());
+        assert_eq!(chosen("theme = \"grid\""), named(NIGHT_THEME));
+        assert_eq!(chosen("theme = \"monochrome\""), named(MONOCHROME_THEME));
+        assert_eq!(
+            chosen("theme = \"adwaita\"\nimported_theme = \"Aurora\""),
+            None
+        );
+        assert_eq!(
+            chosen("theme = \"imported\"\nimported_theme = \"My theme\""),
+            named("My theme")
+        );
+    }
+
+    #[test]
+    fn a_new_install_takes_its_colors_from_the_shown_game() {
+        assert!(SavedSettings::default().adaptive);
+    }
+
+    #[test]
+    fn a_tab_put_back_has_its_usual_values_and_leaves_others_alone() {
+        let state = AppState::default();
+        state.set_mangohud(true);
+        state.set_refresh_rate(144u32);
+        state.set_show_menu_bar(false);
+        state.put_back(&["mangohud", "refresh_rate"]);
+        assert!(!state.mangohud());
+        assert_eq!(state.refresh_rate(), USE_MONITOR_REFRESH_RATE);
+        assert!(!state.show_menu_bar());
+    }
+
+    #[test]
+    fn only_someone_without_settings_is_shown_around() {
+        assert!(!SavedSettings::of_a_new_user().onboarded);
+        let (settings, _) = parse_settings("mangohud = true\n");
+        assert!(settings.onboarded);
+        let saved = toml::to_string_pretty(&SavedSettings::of_a_new_user()).unwrap();
+        assert!(!parse_settings(&saved).0.onboarded);
+    }
+
+    #[test]
     fn saving_and_loading_keeps_every_setting() {
         let settings = SavedSettings {
             runner: "Butter".to_owned(),
-            theme: Theme::Grid,
+            theme: "Forest".to_owned(),
             launch_wrapper: "gamemoderun".to_owned(),
             ..SavedSettings::default()
         };
         let (loaded, problem) = parse_settings(&toml::to_string_pretty(&settings).unwrap());
         assert!(problem.is_none());
         assert_eq!(loaded.runner, "Butter");
-        assert_eq!(loaded.theme, Theme::Grid);
+        assert_eq!(loaded.theme, "Forest");
         assert_eq!(loaded.studio_launch_wrapper, "");
     }
 

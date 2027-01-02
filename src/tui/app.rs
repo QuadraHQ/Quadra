@@ -3,7 +3,7 @@ use super::lists::{self, EXPORT_FILE_NAME};
 use super::log_buffer::LogBuffer;
 use super::logo::SECONDS_PER_TURN;
 use super::palette::Palette;
-use super::rows::{self, Apply, Count, Notices, Page, Perform, Row, Run, Selection};
+use super::rows::{self, Apply, CommandToRun, Count, Notices, Page, Perform, Row, Run, Selection};
 use super::sections::{self, Category};
 use super::servers::{self, ExpandedGames};
 use super::targets::{self, launch_problem};
@@ -12,7 +12,8 @@ use crate::backend::{self, LaunchRequest};
 use crate::components::play_action::PlayAction;
 use crate::i18n::tr;
 use crate::state::{
-    AppState, Client, Session, TUI_ANIMATION_SPEED_STEP, TUI_ANIMATION_SPEEDS, TuiAccent,
+    AppState, Choice, Client, NextGame, Runtime, Session, TUI_ANIMATION_SPEED_STEP,
+    TUI_ANIMATION_SPEEDS, TuiAccent,
 };
 use crate::utils::format_playtime;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -99,6 +100,10 @@ impl Start {
         }
         Ok(start)
     }
+}
+
+pub fn is_interrupt(key: KeyEvent) -> bool {
+    key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c')
 }
 
 pub struct App {
@@ -282,7 +287,10 @@ impl App {
         };
         let mut facts = vec![
             (tr!("status").to_owned(), self.status()),
-            (tr!("runner").to_owned(), self.state.runner()),
+            match self.state.runtime() {
+                Runtime::Rosemary => (tr!("runner").to_owned(), self.state.runner()),
+                Runtime::Tetra => (tr!("runtime").to_owned(), Runtime::Tetra.label().to_owned()),
+            },
             (
                 tr!("prefix").to_owned(),
                 crate::i18n::built_in(&self.state.prefix()).to_owned(),
@@ -512,8 +520,12 @@ impl App {
         format!("{screen}   {common}")
     }
 
+    pub fn take_command_to_run(&self) -> Option<CommandToRun> {
+        self.notices.take_command()
+    }
+
     pub fn handle_key(&mut self, key: KeyEvent) {
-        if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
+        if is_interrupt(key) {
             self.quit = true;
             return;
         }
@@ -561,7 +573,7 @@ impl App {
 
     fn refresh_category(&mut self) {
         match self.category {
-            Category::Roblox => backend::reload_roblox_settings(&self.state),
+            Category::General | Category::Roblox => backend::reload_roblox_settings(&self.state),
             Category::Rosemary => backend::load_rosemary_releases(&self.state),
             _ => {}
         }
@@ -680,7 +692,7 @@ impl App {
                 Client::Player,
                 tr!("place id or roblox.com link of the game"),
                 Rc::new(|state, _, text| {
-                    backend::join_game(state, targets::place_id(text)?);
+                    backend::play_game(state, NextGame::any_server(targets::place_id(text)?));
                     Ok(())
                 }),
             ),
@@ -744,6 +756,9 @@ impl App {
             && let Some(adjust) = &row.adjust
         {
             adjust(&self.state, direction);
+            if let Some(perform) = &row.after_adjusting {
+                perform(&self.state, &self.notices);
+            }
         }
     }
 
@@ -1176,6 +1191,22 @@ mod tests {
             state.fast_flags().get("FFlagMine"),
             Some(crate::state::FastFlagValue::Toggle(false))
         );
+    }
+
+    #[test]
+    fn changing_a_row_can_show_a_command_once() {
+        let (mut app, _) = app();
+        let command_to_run = CommandToRun {
+            reason: "to reach your headset".to_owned(),
+            command: "flatpak override --user org.quadrahq.Quadra".to_owned(),
+        };
+        let shown = command_to_run.clone();
+        let row = Row::adjustable("play in vr", "off", |_, _| {})
+            .after_adjusting(move |_, notices| notices.show_command(shown.clone()));
+        assert_eq!(app.take_command_to_run(), None);
+        app.adjust(&row, 1);
+        assert_eq!(app.take_command_to_run(), Some(command_to_run));
+        assert_eq!(app.take_command_to_run(), None);
     }
 
     #[test]

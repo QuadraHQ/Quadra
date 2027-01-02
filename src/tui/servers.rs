@@ -2,8 +2,8 @@ use super::rows::{Notices, Row};
 use super::targets::launch_problem;
 use crate::backend;
 use crate::i18n::tr;
-use crate::pages::servers::time_since::time_since;
-use crate::state::{AppState, Client, JoinedServer, PlayedGame};
+use crate::pages::games::time_since::time_since;
+use crate::state::{AppState, Client, JoinedServer, NextGame, PlayedGame};
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -44,7 +44,8 @@ pub fn rows(state: &AppState, expanded: &ExpandedGames) -> Vec<Row> {
             rows.extend(
                 game.servers
                     .iter()
-                    .map(|server| server_row(game.place_id, server)),
+                    .map(|server| server_row(game.place_id, server))
+                    .map(|row| row.disabled_when(!state.can_choose_server())),
             );
         }
     }
@@ -67,7 +68,9 @@ fn game_row(game: &PlayedGame, expanded: &ExpandedGames) -> Row {
     let last_played = game.last_played_at().map(time_since).unwrap_or_default();
     let expanded = expanded.clone();
     Row::action(&label, last_played, None, move |state, notices| {
-        join(state, notices, |state| backend::join_game(state, place_id));
+        join(state, notices, |state| {
+            backend::play_game(state, NextGame::any_server(place_id))
+        });
     })
     .with_adjust(move |_, direction| expanded.set(place_id, direction > 0))
     .hint(tr!(
@@ -89,7 +92,7 @@ fn server_row(place_id: u64, server: &JoinedServer) -> Row {
         None,
         move |state, notices| {
             join(state, notices, |state| {
-                backend::rejoin_server(state, place_id, &job_id);
+                backend::play_game(state, NextGame::server(place_id, job_id.clone()));
             });
         },
     )

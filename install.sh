@@ -27,6 +27,7 @@ CONFIG_HOME=${XDG_CONFIG_HOME:-$HOME/.config}
 CACHE_HOME=${XDG_CACHE_HOME:-$HOME/.cache}
 APPIMAGE_PATH=$BIN_HOME/Quadra.AppImage
 NATIVE_PATH=$BIN_HOME/quadra
+WEB_WINDOW_PATH=$BIN_HOME/quadra-web-window
 SOURCE_DIRECTORY=$DATA_HOME/quadra/source
 
 MINIMUM_GTK=4.18
@@ -194,6 +195,12 @@ install_flatpak() {
     say "Installed the Flatpak. Start it from the app menu or with: flatpak run $FLATPAK_ID"
 }
 
+missing_libraries() {
+    if [ -f "$1" ] && command -v ldd >/dev/null 2>&1; then
+        ldd "$1" 2>/dev/null | awk '/not found/ { print $1 }'
+    fi
+}
+
 install_tarball() {
     need tar "Install it with your package manager and run this again."
     local archive work unpacked missing
@@ -209,19 +216,23 @@ install_tarball() {
     [ -f "$unpacked/bin/quadra" ] || fail "Quadra-$tag-$ARCH.tar.gz has no Quadra in it."
 
     install -m 755 -- "$unpacked/bin/quadra" "$NATIVE_PATH"
+    rm -f -- "$WEB_WINDOW_PATH"
+    if [ -f "$unpacked/bin/quadra-web-window" ]; then
+        install -m 755 -- "$unpacked/bin/quadra-web-window" "$WEB_WINDOW_PATH"
+    fi
     install -m 644 -- "$unpacked/share/icons/hicolor/256x256/apps/org.quadrahq.Quadra.png" \
         "$DATA_HOME/quadra/icons/org.quadrahq.Quadra.png"
     rm -f -- "$archive"
     write_menu_entry "$NATIVE_PATH"
     say "Installed $NATIVE_PATH"
 
-    if command -v ldd >/dev/null 2>&1; then
-        missing=$(ldd "$NATIVE_PATH" 2>/dev/null | awk '/not found/ { print $1 }')
-        if [ -n "$missing" ]; then
-            say "Quadra won't start until these libraries are installed:"
-            printf '%s\n' "$missing" | sed 's/^/    - /'
-            say "Install GTK $MINIMUM_GTK and libadwaita $MINIMUM_LIBADWAITA or newer, or use the AppImage."
-        fi
+    missing=$(missing_libraries "$NATIVE_PATH")
+    if [ -n "$missing" ]; then
+        say "Quadra won't start until these libraries are installed:"
+        printf '%s\n' "$missing" | sed 's/^/    - /'
+        say "Install GTK $MINIMUM_GTK and libadwaita $MINIMUM_LIBADWAITA or newer, or use the AppImage."
+    elif [ -n "$(missing_libraries "$WEB_WINDOW_PATH")" ]; then
+        say "Install WebKitGTK 6.0 to sign in to Meta and to open Roblox's web pages in their own window."
     fi
 }
 
@@ -371,6 +382,7 @@ uninstall() {
             say "Removed $executable"
         fi
     done
+    rm -f -- "$WEB_WINDOW_PATH"
     if command -v flatpak >/dev/null 2>&1 && flatpak info --user "$FLATPAK_ID" >/dev/null 2>&1; then
         if flatpak uninstall --user -y --noninteractive "$FLATPAK_ID"; then
             say "Removed the Flatpak"

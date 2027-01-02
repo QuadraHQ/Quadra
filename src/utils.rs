@@ -1,19 +1,9 @@
-use crate::state::{AppState, Client};
-use gtk::prelude::*;
+use adw::prelude::*;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
+use std::process::{Command, Stdio};
 use std::rc::Rc;
-
-pub fn scrollable(child: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
-    let clamp = adw::Clamp::builder().maximum_size(600).child(child).build();
-
-    gtk::ScrolledWindow::builder()
-        .hscrollbar_policy(gtk::PolicyType::Never)
-        .child(&clamp)
-        .vexpand(true)
-        .build()
-}
 
 pub const APP_ICON_PNG: &[u8] =
     include_bytes!("../data/icons/hicolor/256x256/apps/org.quadrahq.Quadra.png");
@@ -48,14 +38,6 @@ fn register_font(
     }
     font_map.add_font_file(file)?;
     Ok(())
-}
-
-pub fn show_only_while_roblox_is_selected(target: &impl IsA<gtk::glib::Object>, state: &AppState) {
-    state
-        .bind_property("selected-client", target, "visible")
-        .transform_to(|_, client: Client| Some(client == Client::Player))
-        .sync_create()
-        .build();
 }
 
 pub fn scroll_into_view_once_shown(widget: &impl IsA<gtk::Widget>) {
@@ -131,6 +113,49 @@ pub fn unfocus_on_outside_click(container: &impl IsA<gtk::Widget>) {
     container.add_controller(gesture);
 }
 
+pub fn point_at_what_is_clickable(window: &adw::ApplicationWindow) {
+    point_at_what_is_clickable_in(window);
+    window.connect_visible_dialog_notify(|window| {
+        if let Some(dialog) = window.visible_dialog() {
+            point_at_what_is_clickable_in(&dialog);
+        }
+    });
+}
+
+fn point_at_what_is_clickable_in(container: &impl IsA<gtk::Widget>) {
+    let motion = gtk::EventControllerMotion::new();
+    motion.set_propagation_phase(gtk::PropagationPhase::Capture);
+    motion.connect_motion(|motion, x, y| {
+        let hovered = motion
+            .widget()
+            .and_then(|container| container.pick(x, y, gtk::PickFlags::DEFAULT));
+        if let Some(clickable) = hovered.and_then(clickable_around)
+            && clickable.cursor().is_none()
+        {
+            clickable.set_cursor_from_name(Some("pointer"));
+        }
+    });
+    container.add_controller(motion);
+}
+
+fn clickable_around(widget: gtk::Widget) -> Option<gtk::Widget> {
+    let mut around = Some(widget);
+    while let Some(widget) = around {
+        if is_clickable(&widget) {
+            return Some(widget);
+        }
+        around = widget.parent();
+    }
+    None
+}
+
+fn is_clickable(widget: &gtk::Widget) -> bool {
+    let is_clickable_row = widget
+        .downcast_ref::<gtk::ListBoxRow>()
+        .is_some_and(ListBoxRowExt::is_activatable);
+    is_clickable_row || widget.is::<gtk::Button>() || widget.is::<gtk::Switch>()
+}
+
 pub fn find_in_path(program: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
     std::env::split_paths(&path)
@@ -143,11 +168,25 @@ pub fn is_executable_file(path: &std::path::Path) -> bool {
         .is_ok_and(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0)
 }
 
+pub fn program_starts(program: &std::path::Path) -> bool {
+    Command::new(program)
+        .arg("--version")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success())
+}
+
 pub fn path_for_display(path: &std::path::Path) -> String {
     match path.strip_prefix(gtk::glib::home_dir()) {
         Ok(path_inside_home) => format!("~/{}", path_inside_home.display()),
         Err(_) => path.display().to_string(),
     }
+}
+
+pub fn x11_is_available() -> bool {
+    std::env::var_os("DISPLAY").is_some_and(|display| !display.is_empty())
 }
 
 pub fn is_running_in_flatpak() -> bool {
@@ -198,6 +237,40 @@ pub fn decode_base64(text: &str) -> Option<Vec<u8>> {
     Some(decoded)
 }
 
+pub fn choose_file(
+    widget: &impl IsA<gtk::Widget>,
+    extensions: &[&str],
+    when_chosen: impl FnOnce(&std::path::Path) + 'static,
+) {
+    let filter = gtk::FileFilter::new();
+    for extension in extensions {
+        filter.add_suffix(extension);
+    }
+    let dialog = gtk::FileDialog::builder()
+        .modal(true)
+        .default_filter(&filter)
+        .build();
+    let window = widget.root().and_downcast::<gtk::Window>();
+    dialog.open(
+        window.as_ref(),
+        gtk::gio::Cancellable::NONE,
+        move |chosen| {
+            if let Some(path) = chosen.ok().and_then(|file| file.path()) {
+                when_chosen(&path);
+            }
+        },
+    );
+}
+
+pub fn format_playtime(seconds: u64) -> String {
+    let minutes = seconds / 60;
+    match (minutes / 60, minutes % 60) {
+        (0, minutes) => format!("{minutes} min"),
+        (hours, 0) => format!("{hours} h"),
+        (hours, minutes) => format!("{hours} h {minutes} min"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::decode_base64;
@@ -208,15 +281,6 @@ mod tests {
         assert_eq!(decode_base64("aGVsbG8").unwrap(), b"hello");
         assert_eq!(decode_base64("eyJBIjoxfQ").unwrap(), br#"{"A":1}"#);
         assert!(decode_base64("a*b").is_none());
-    }
-}
-
-pub fn format_playtime(seconds: u64) -> String {
-    let minutes = seconds / 60;
-    match (minutes / 60, minutes % 60) {
-        (0, minutes) => format!("{minutes} min"),
-        (hours, 0) => format!("{hours} h"),
-        (hours, minutes) => format!("{hours} h {minutes} min"),
     }
 }
 

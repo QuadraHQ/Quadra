@@ -2,7 +2,7 @@ use crate::backend::{self, StudioTarget};
 use crate::i18n::tr;
 use crate::state::{AppState, Client, Session};
 
-pub const PROPERTIES_THAT_DECIDE_PLAY_ACTION: [&str; 9] = [
+pub const PROPERTIES_THAT_DECIDE_PLAY_ACTION: [&str; 10] = [
     "player-session",
     "studio-session",
     "selected-client",
@@ -12,6 +12,7 @@ pub const PROPERTIES_THAT_DECIDE_PLAY_ACTION: [&str; 9] = [
     "roblox-installed",
     "studio-installed",
     "rosemary-installed",
+    "runtime",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,6 +83,14 @@ impl PlayAction {
             Self::Opening | Self::Stopping => {}
         }
     }
+}
+
+pub fn can_join(state: &AppState) -> bool {
+    let is_between_games = matches!(
+        state.session(Client::Player),
+        Session::Closed | Session::Open
+    );
+    state.can_start(Client::Player) && !state.busy() && is_between_games
 }
 
 #[cfg(test)]

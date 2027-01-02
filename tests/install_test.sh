@@ -64,6 +64,18 @@ out=$(cat "$script" | run bash -s -- --help); echo "$out" | grep -q "Quadra inst
 mkdir -p "$home/.local/share/QuadraHQ/launcher"; touch "$home/.local/share/QuadraHQ/launcher/quadrahq-launcher"
 out=$(run bash "$script"); echo "$out" | grep -q "old Quadra is still installed" && check "mentions an old Quadra when one is installed" ok || check "old mention" "$out"
 
+tarball=Quadra-$tag-$(uname -m).tar.gz; unpacked=$srv/Quadra-$(uname -m)
+mkdir -p "$unpacked/bin" "$unpacked/share/icons/hicolor/256x256/apps"; touch "$unpacked/share/icons/hicolor/256x256/apps/org.quadrahq.Quadra.png"
+printf 'fake quadra' > "$unpacked/bin/quadra"; printf 'fake web window' > "$unpacked/bin/quadra-web-window"
+pack() { tar -C "$srv" -czf "$srv/Q/r/releases/download/$tag/$tarball" "${unpacked##*/}"; (cd "$srv/Q/r/releases/download/$tag" && sha256sum Quadra-* > SHA256SUMS); }
+web_window="$home/.local/bin/quadra-web-window"
+pack; out=$(run bash "$script" --tarball); [ "$(cat "$home/.local/bin/quadra")" = "fake quadra" ] && [ "$(cat "$web_window")" = "fake web window" ] && [ -x "$web_window" ] && check "--tarball installs the web window beside Quadra" ok || check "tarball" "$out"
+printf '#!/bin/sh\ncase "$1" in *web-window) echo "libwebkitgtk-6.0.so.4 => not found";; esac\n' > "$fakebin/ldd"; chmod +x "$fakebin/ldd"
+out=$(run env PATH="$fakebin:$PATH" bash "$script" --tarball); echo "$out" | grep -q "Install WebKitGTK 6.0" && ! echo "$out" | grep -q "won't start" && check "--tarball without WebKitGTK: says what needs it" ok || check "tarball webkit" "$out"
+rm "$unpacked/bin/quadra-web-window"; pack; out=$(run bash "$script" --tarball); [ ! -e "$web_window" ] && [ -x "$home/.local/bin/quadra" ] && check "--tarball of a release without the web window leaves no old one behind" ok || check "old tarball" "$out"
+printf 'fake web window' > "$unpacked/bin/quadra-web-window"; pack; run bash "$script" --tarball >/dev/null
+out=$(run bash "$script" --uninstall); [ ! -e "$web_window" ] && [ ! -e "$home/.local/bin/quadra" ] && check "--uninstall removes the web window too" ok || check "tarball uninstall" "$out"
+
 modulebin=$(mktemp -d); calls=$modulebin/calls; mkdir -p "$srv/module" "$modulebin/headers"
 printf '#!/bin/sh\n[ "$1" = -m ] && echo "${FAKE_ARCH:-aarch64}" || echo 6.0-test\n' > "$modulebin/uname"
 printf '#!/bin/sh\necho 1000\n' > "$modulebin/id"

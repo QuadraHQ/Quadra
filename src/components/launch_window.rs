@@ -2,6 +2,7 @@ use super::icon::app_icon;
 use super::roblox_status::{PROPERTIES_THAT_DECIDE_STATUS, status_text};
 use crate::i18n::tr;
 use crate::state::{AppState, Session};
+use crate::utils::point_at_what_is_clickable;
 use adw::prelude::*;
 use gtk::glib;
 use std::cell::RefCell;
@@ -120,6 +121,7 @@ pub fn launch_window(app: &adw::Application, state: &AppState) -> adw::Applicati
         .hide_on_close(true)
         .content(&toolbar_view)
         .build();
+    point_at_what_is_clickable(&window);
 
     state.follow_properties(
         &PROPERTIES_THAT_DECIDE_STATUS,

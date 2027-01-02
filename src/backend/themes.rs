@@ -1,51 +1,49 @@
-//! Themes imported from CSS files.
-//!
-//! A theme is a CSS file that declares custom properties such as `--window`
-//! and `--accent` in a `:root` block. This is the same format the iced build
-//! of Quadra reads, so one file works in both. Only the colour and shape
-//! properties are used here; properties this build doesn't draw (animations
-//! and patterns) are accepted and ignored.
-
+use super::animations;
+use crate::components::look::Look;
+use crate::components::palette::{Color, background_is_replaced, mix, pole_of};
 use crate::i18n::tr;
-use crate::state::AppState;
-use anyhow::{Context, anyhow};
-use gtk::gdk;
+use crate::state::{AppState, NIGHT_THEME};
+use anyhow::{Context, anyhow, ensure};
 use gtk::glib;
+use std::cell::RefCell;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 const THEME_EXTENSION: &str = "css";
 const LARGEST_THEME_FILE: u64 = 256 * 1024;
 const LARGEST_RADIUS: f32 = 48.0;
+const LONGEST_NAME: usize = 60;
+const MOST_ANIMATION_COLORS: usize = 3;
+const DEFAULT_PATTERN_OPACITY: f32 = 0.08;
 
-/// Properties that the iced build uses and this one deliberately skips.
-const UNUSED_PROPERTIES: [&str; 3] = ["pattern", "pattern-color", "mono-font"];
-const MOST_PALETTE_COLORS: usize = 3;
+thread_local! {
+    static KNOWN: RefCell<Option<Rc<Vec<Theme>>>> = const { RefCell::new(None) };
+}
 
-/// The colours a theme's gallery preview is drawn with.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Swatch {
-    pub window: gdk::RGBA,
-    pub card: gdk::RGBA,
-    pub accent: gdk::RGBA,
-    pub text: gdk::RGBA,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pattern {
+    Grid,
+    Lines,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ImportedTheme {
+pub struct Theme {
     pub name: String,
-    pub dark: bool,
-    pub css: String,
-    pub swatch: Swatch,
-    /// The background animation the theme asks for, if any.
-    pub scene: Option<String>,
-    /// Colours for that animation: `--animation-colors`, else accent and text.
-    pub palette: Vec<gdk::RGBA>,
+    pub look: Look,
+    pub background: Option<String>,
+    pub pattern: Option<Pattern>,
+    pub pattern_color: Color,
+    pub animation: Option<String>,
+    pub animation_colors: Vec<Color>,
     pub problems: Vec<String>,
 }
 
-/// Themes that ship with Quadra. Files in the themes folder can replace them.
-const BUNDLED: [&str; 11] = [
+const BUNDLED: [&str; 14] = [
+    include_str!("../../data/themes/grid-light.css"),
+    include_str!("../../data/themes/grid-dark.css"),
+    include_str!("../../data/themes/monochrome.css"),
     include_str!("../../data/themes/aurora.css"),
     include_str!("../../data/themes/wave.css"),
     include_str!("../../data/themes/ember.css"),
@@ -59,23 +57,49 @@ const BUNDLED: [&str; 11] = [
     include_str!("../../data/themes/niko.css"),
 ];
 
-fn bundled() -> Vec<ImportedTheme> {
+pub fn bundled() -> Vec<Theme> {
     BUNDLED
         .iter()
         .filter_map(|css| parse_theme("", css).ok())
         .collect()
 }
 
-/// Every theme the gallery offers beyond the three built into the app.
-pub fn gallery() -> Vec<ImportedTheme> {
-    let mut themes = bundled();
-    for file in theme_files() {
-        if let Ok(theme) = read_theme(&file) {
-            themes.retain(|known| known.name != theme.name);
-            themes.push(theme);
-        }
+pub fn gallery() -> Rc<Vec<Theme>> {
+    KNOWN.with_borrow_mut(|known| {
+        known
+            .get_or_insert_with(|| Rc::new(with_theme_files(bundled())))
+            .clone()
+    })
+}
+
+fn with_theme_files(mut themes: Vec<Theme>) -> Vec<Theme> {
+    for theme in theme_files()
+        .iter()
+        .filter_map(|file| read_theme(file).ok())
+    {
+        themes.retain(|known| known.name != theme.name);
+        themes.push(theme);
     }
     themes
+}
+
+pub fn shown(state: &AppState) -> Theme {
+    find(&state.theme())
+        .or_else(|| find(NIGHT_THEME))
+        .unwrap_or_else(|| theme_looking_like(NIGHT_THEME, Look::fallback(true)))
+}
+
+fn theme_looking_like(name: &str, look: Look) -> Theme {
+    Theme {
+        name: name.to_owned(),
+        background: None,
+        pattern: None,
+        pattern_color: look.text.with_alpha(DEFAULT_PATTERN_OPACITY),
+        animation: None,
+        animation_colors: Vec::new(),
+        problems: Vec::new(),
+        look,
+    }
 }
 
 pub fn folder() -> PathBuf {
@@ -83,10 +107,16 @@ pub fn folder() -> PathBuf {
 }
 
 pub fn load(state: &AppState) {
+    KNOWN.set(None);
     let names = theme_files()
         .into_iter()
         .filter_map(|file| match read_theme(&file) {
-            Ok(theme) => Some(theme.name),
+            Ok(theme) => {
+                for problem in &theme.problems {
+                    eprintln!("Theme {} skipped {problem}", file.display());
+                }
+                Some(theme.name)
+            }
             Err(error) => {
                 eprintln!("Couldn't use the theme {}: {error:#}", file.display());
                 None
@@ -96,16 +126,47 @@ pub fn load(state: &AppState) {
     state.set_imported_themes(names);
 }
 
-pub fn import(state: &AppState, file: &Path) -> anyhow::Result<()> {
+pub fn import(state: &AppState, file: &Path) -> anyhow::Result<String> {
     let theme = read_theme(file)?;
-    let file_name = file
-        .file_name()
-        .context(tr!("The theme file has no name"))?;
+    let file_name = name_once_imported(file).context(tr!("The theme file has no name"))?;
     fs::create_dir_all(folder()).context(tr!("Couldn't make Quadra's themes folder"))?;
     fs::copy(file, folder().join(file_name)).context(tr!("Couldn't copy the theme"))?;
     load(state);
-    state.set_imported_theme(theme.name);
-    Ok(())
+    Ok(theme.name)
+}
+
+fn name_once_imported(file: &Path) -> Option<PathBuf> {
+    let name = Path::new(file.file_name()?);
+    Some(if is_theme_file(name) {
+        name.to_owned()
+    } else {
+        name.with_extension(THEME_EXTENSION)
+    })
+}
+
+fn is_theme_file(file: &Path) -> bool {
+    file.extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case(THEME_EXTENSION))
+}
+
+pub fn save(state: &AppState, typed_name: &str) -> anyhow::Result<String> {
+    let name = cleaned(typed_name);
+    ensure!(
+        !name.is_empty(),
+        "{}",
+        tr!("Give the theme a name with letters")
+    );
+    let known = gallery();
+    let name = free_name(&name, |name| {
+        known
+            .iter()
+            .any(|theme| theme.name.eq_ignore_ascii_case(name))
+    });
+    let look = Look::of(state);
+    let scenery = scenery_of(&shown(state), &look, background_is_replaced(state));
+    write_new(&name, &css_of(&name, &look, &scenery))?;
+    load(state);
+    Ok(name)
 }
 
 pub fn remove(state: &AppState, name: &str) -> anyhow::Result<()> {
@@ -114,16 +175,134 @@ pub fn remove(state: &AppState, name: &str) -> anyhow::Result<()> {
         .find(|file| read_theme(file).is_ok_and(|theme| theme.name == name))
         .with_context(|| tr!("Couldn't find the file for the theme {name}", name = name))?;
     fs::remove_file(&file).with_context(|| tr!("Couldn't remove {file}", file = file.display()))?;
-    if state.imported_theme() == name {
-        state.set_imported_theme("");
-    }
     load(state);
+    if state.theme() == name && find(name).is_none() {
+        state.set_theme(NIGHT_THEME);
+    }
     Ok(())
 }
 
-/// The theme called `name`, if it ships with Quadra or its file is still there.
-pub fn find(name: &str) -> Option<ImportedTheme> {
-    gallery().into_iter().find(|theme| theme.name == name)
+pub fn find(name: &str) -> Option<Theme> {
+    gallery().iter().find(|theme| theme.name == name).cloned()
+}
+
+fn write_new(name: &str, css: &str) -> anyhow::Result<()> {
+    fs::create_dir_all(folder()).context(tr!("Couldn't make Quadra's themes folder"))?;
+    let file_of = |stem: &str| folder().join(format!("{stem}.{THEME_EXTENSION}"));
+    let file = file_of(&free_name(&file_name_for(name), |stem| {
+        file_of(stem).exists()
+    }));
+    fs::File::create_new(&file)
+        .and_then(|mut created| created.write_all(css.as_bytes()))
+        .with_context(|| tr!("Couldn't write {file}", file = file.display()))
+}
+
+fn cleaned(name: &str) -> String {
+    let kept: String = name
+        .chars()
+        .filter(|character| !"\"';{}*/".contains(*character) && !character.is_control())
+        .take(LONGEST_NAME)
+        .collect();
+    kept.trim().to_owned()
+}
+
+fn free_name(name: &str, is_taken: impl Fn(&str) -> bool) -> String {
+    (1..)
+        .map(|number| match number {
+            1 => name.to_owned(),
+            number => {
+                let suffix = format!(" {number}");
+                let room = LONGEST_NAME.saturating_sub(suffix.len());
+                let start: String = name.chars().take(room).collect();
+                format!("{}{suffix}", start.trim_end())
+            }
+        })
+        .find(|name| !is_taken(name))
+        .unwrap_or_default()
+}
+
+fn file_name_for(name: &str) -> String {
+    name.chars()
+        .map(|character| {
+            if character.is_alphanumeric() || character == ' ' {
+                character
+            } else {
+                '-'
+            }
+        })
+        .collect::<String>()
+        .to_lowercase()
+}
+
+fn scenery_of(theme: &Theme, look: &Look, is_recolored: bool) -> Vec<(&'static str, String)> {
+    let mut scenery = Vec::new();
+    if let Some(background) = theme.background.as_ref().filter(|_| !is_recolored) {
+        scenery.push(("background", background.clone()));
+    }
+    match theme.pattern {
+        Some(Pattern::Grid) => {
+            let opacity = theme.pattern_color.a;
+            let color = if is_recolored {
+                look.text.with_alpha(opacity)
+            } else {
+                theme.pattern_color
+            };
+            scenery.push(("pattern", "grid".to_owned()));
+            scenery.push(("pattern-color", color.css()));
+        }
+        Some(Pattern::Lines) if !is_recolored => scenery.push(("pattern", "lines".to_owned())),
+        _ => {}
+    }
+    if let Some(animation) = &theme.animation {
+        let colors = if is_recolored {
+            look.animation_lights().to_vec()
+        } else {
+            theme.animation_colors.clone()
+        };
+        scenery.push(("animation", animation.clone()));
+        let colors: Vec<String> = colors.into_iter().map(Color::css).collect();
+        if !colors.is_empty() {
+            scenery.push(("animation-colors", colors.join(", ")));
+        }
+    }
+    scenery
+}
+
+fn css_of(name: &str, look: &Look, scenery: &[(&'static str, String)]) -> String {
+    let colors = [
+        ("window", look.window),
+        ("surface", look.surface),
+        ("dialog", look.dialog),
+        ("field", look.field),
+        ("raised", look.raised),
+        ("hovered", look.hovered),
+        ("pressed", look.pressed),
+        ("border", look.border),
+        ("strong-border", look.strong_border),
+        ("shade", look.shade),
+        ("text", look.text),
+        ("dimmed", look.dimmed),
+        ("accent", look.accent),
+        ("on-accent", look.on_accent),
+        ("accent-text", look.accent_text),
+        ("success", look.success),
+        ("warning", look.warning),
+        ("destructive", look.destructive),
+    ];
+    let mut css = format!(":root {{\n  --name: \"{name}\";\n");
+    for (property, color) in colors {
+        css.push_str(&format!("  --{property}: {};\n", color.css()));
+    }
+    for (property, value) in scenery {
+        css.push_str(&format!("  --{property}: {value};\n"));
+    }
+    for (property, font) in [("font", &look.font), ("mono-font", &look.mono_font)] {
+        if let Some(font) = font {
+            css.push_str(&format!("  --{property}: \"{font}\";\n"));
+        }
+    }
+    css.push_str(&format!("  --radius: {}px;\n}}\n", look.radius));
+    css
 }
 
 fn theme_files() -> Vec<PathBuf> {
@@ -132,16 +311,13 @@ fn theme_files() -> Vec<PathBuf> {
     };
     let mut files: Vec<PathBuf> = entries
         .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-        .filter(|path| {
-            path.extension()
-                .is_some_and(|extension| extension.eq_ignore_ascii_case(THEME_EXTENSION))
-        })
+        .filter(|path| is_theme_file(path))
         .collect();
     files.sort();
     files
 }
 
-fn read_theme(file: &Path) -> anyhow::Result<ImportedTheme> {
+fn read_theme(file: &Path) -> anyhow::Result<Theme> {
     let size = fs::metadata(file)
         .with_context(|| tr!("Couldn't read {file}", file = file.display()))?
         .len();
@@ -157,7 +333,6 @@ fn read_theme(file: &Path) -> anyhow::Result<ImportedTheme> {
     parse_theme(&file_name, &css).map_err(|problem| anyhow!(problem))
 }
 
-/// Reads the `--property: value;` declarations out of a theme file.
 fn declarations(css: &str) -> Vec<(String, String)> {
     let mut without_comments = String::with_capacity(css.len());
     let mut rest = css;
@@ -219,7 +394,6 @@ fn declarations(css: &str) -> Vec<(String, String)> {
     found
 }
 
-/// Splits `a, rgba(1, 2, 3, 0.5), b` at the commas outside parentheses.
 fn split_top_level(value: &str) -> Vec<&str> {
     let mut parts = Vec::new();
     let (mut depth, mut start) = (0u32, 0);
@@ -242,21 +416,6 @@ fn unquoted(value: &str) -> &str {
     value.trim().trim_matches(|c| c == '"' || c == '\'').trim()
 }
 
-fn color(value: &str) -> Option<gdk::RGBA> {
-    gdk::RGBA::parse(value.trim()).ok()
-}
-
-/// The CSS text for a colour, safe to place in a stylesheet.
-fn css_color(color: &gdk::RGBA) -> String {
-    format!(
-        "rgba({}, {}, {}, {:.3})",
-        (color.red() * 255.0).round(),
-        (color.green() * 255.0).round(),
-        (color.blue() * 255.0).round(),
-        color.alpha()
-    )
-}
-
 fn is_plain_font_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 80
@@ -276,18 +435,21 @@ fn is_background(value: &str) -> bool {
         && !lowered.contains('}')
         && !lowered.contains(';')
         && !lowered.contains('@');
-    plain && (gradient || color(value).is_some())
+    plain && (gradient || Color::parse(value).is_some())
 }
 
-pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> {
+pub fn parse_theme(file_name: &str, css: &str) -> Result<Theme, String> {
     let mut problems = Vec::new();
     let mut name = None;
-    let mut colors: Vec<(String, gdk::RGBA)> = Vec::new();
+    let mut colors: Vec<(String, Color)> = Vec::new();
     let mut radius = None;
     let mut font = None;
     let mut background = None;
-    let mut scene = None;
-    let mut palette = Vec::new();
+    let mut mono_font = None;
+    let mut pattern = None;
+    let mut pattern_color = None;
+    let mut animation = None;
+    let mut animation_colors = Vec::new();
     let mut understood = 0;
 
     for (property, value) in declarations(css) {
@@ -295,7 +457,7 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
         match property.as_str() {
             "name" => {
                 let value = unquoted(&value);
-                if value.is_empty() || value.len() > 60 {
+                if value.is_empty() || value.chars().count() > LONGEST_NAME {
                     problems.push(problem(tr!("needs a name up to 60 characters long")));
                 } else {
                     name = Some(value.to_owned());
@@ -316,10 +478,15 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
                 }
                 None => problems.push(problem(tr!("needs a size in pixels, like 12px"))),
             },
-            "font" => {
+            "font" | "mono-font" => {
                 let value = unquoted(&value);
                 if is_plain_font_name(value) {
-                    font = Some(value.to_owned());
+                    let chosen = if property == "font" {
+                        &mut font
+                    } else {
+                        &mut mono_font
+                    };
+                    *chosen = Some(value.to_owned());
                     understood += 1;
                 } else {
                     problems.push(problem(tr!("needs a plain font family name")));
@@ -335,21 +502,42 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
             }
             "animation" => {
                 let value = unquoted(&value).to_ascii_lowercase();
-                if value != "none" {
-                    scene = Some(value);
+                if animations::is_plain_name(&value) {
+                    animation = Some(value).filter(|name| name != "none");
+                    understood += 1;
+                } else {
+                    problems.push(problem(tr!("needs the name of an animation")));
                 }
-                understood += 1;
             }
             "animation-colors" => {
-                palette = split_top_level(&value)
-                    .iter()
-                    .filter_map(|part| color(part))
-                    .take(MOST_PALETTE_COLORS)
-                    .collect();
+                let parts = split_top_level(&value);
+                let parsed: Vec<Color> =
+                    parts.iter().filter_map(|part| Color::parse(part)).collect();
+                if parsed.len() < parts.len() {
+                    problems.push(problem(tr!("isn't a colour Quadra understands")));
+                }
+                if !parsed.is_empty() {
+                    animation_colors = parsed;
+                    animation_colors.truncate(MOST_ANIMATION_COLORS);
+                    understood += 1;
+                }
+            }
+            "pattern" => {
+                pattern = match unquoted(&value).to_ascii_lowercase().as_str() {
+                    "grid" => Some(Pattern::Grid),
+                    "lines" => Some(Pattern::Lines),
+                    _ => None,
+                };
                 understood += 1;
             }
-            known if UNUSED_PROPERTIES.contains(&known) => understood += 1,
-            other if COLOR_PROPERTIES.contains(&other) => match color(&value) {
+            "pattern-color" => match Color::parse(&value) {
+                Some(parsed) => {
+                    pattern_color = Some(parsed);
+                    understood += 1;
+                }
+                None => problems.push(problem(tr!("isn't a colour Quadra understands"))),
+            },
+            other if COLOR_PROPERTIES.contains(&other) => match Color::parse(&value) {
                 Some(parsed) => {
                     colors.push((other.to_owned(), parsed));
                     understood += 1;
@@ -370,42 +558,22 @@ pub fn parse_theme(file_name: &str, css: &str) -> Result<ImportedTheme, String> 
         });
     }
 
-    let get = |wanted: &str| {
-        colors
-            .iter()
-            .rev()
-            .find(|(property, _)| property == wanted)
-            .map(|(_, color)| *color)
-    };
-    let dark = get("window").is_none_or(|window| luminance(&window) < 0.5);
-    let name = name.unwrap_or_else(|| file_name.to_owned());
-    let css = stylesheet(&get, radius, font.as_deref(), background.as_deref());
-    let swatch = Swatch {
-        window: get("window").unwrap_or(if dark { DARK_WINDOW } else { LIGHT_WINDOW }),
-        card: get("card").unwrap_or(get("window").unwrap_or(DARK_WINDOW)),
-        accent: get("accent").unwrap_or(DEFAULT_ACCENT),
-        text: get("text").unwrap_or(if dark { LIGHT_WINDOW } else { DARK_WINDOW }),
-    };
-    if palette.is_empty() {
-        palette = vec![swatch.accent, swatch.text];
-    }
-    Ok(ImportedTheme {
-        name,
-        dark,
-        css,
-        swatch,
-        scene,
-        palette,
+    let look = look_from(&colors, radius, font, mono_font);
+    Ok(Theme {
+        name: name.unwrap_or_else(|| file_name.to_owned()),
+        background,
+        pattern,
+        pattern_color: pattern_color.unwrap_or(look.text.with_alpha(DEFAULT_PATTERN_OPACITY)),
+        animation,
+        animation_colors,
         problems,
+        look,
     })
 }
 
-const DARK_WINDOW: gdk::RGBA = gdk::RGBA::new(0.12, 0.12, 0.12, 1.0);
-const LIGHT_WINDOW: gdk::RGBA = gdk::RGBA::new(0.96, 0.96, 0.96, 1.0);
-const DEFAULT_ACCENT: gdk::RGBA = gdk::RGBA::new(0.21, 0.52, 0.89, 1.0);
-
-const COLOR_PROPERTIES: [&str; 19] = [
+const COLOR_PROPERTIES: [&str; 20] = [
     "window",
+    "surface",
     "card",
     "border",
     "strong-border",
@@ -426,100 +594,60 @@ const COLOR_PROPERTIES: [&str; 19] = [
     "warning",
 ];
 
-fn luminance(color: &gdk::RGBA) -> f32 {
-    0.2126 * color.red() + 0.7152 * color.green() + 0.0722 * color.blue()
-}
+const CARD_ON_LIGHT: Color = Color::WHITE;
+const CARD_ON_DARK: Color = Color::WHITE.with_alpha(0.08);
 
-/// Translates a theme into libadwaita's named colours plus a few rules.
-fn stylesheet(
-    get: &impl Fn(&str) -> Option<gdk::RGBA>,
+fn look_from(
+    colors: &[(String, Color)],
     radius: Option<f32>,
-    font: Option<&str>,
-    background: Option<&str>,
-) -> String {
-    let mut css = String::new();
-    let mut define = |names: &[&str], value: Option<gdk::RGBA>| {
-        if let Some(value) = value {
-            for name in names {
-                css.push_str(&format!("@define-color {name} {};\n", css_color(&value)));
-            }
-        }
+    font: Option<String>,
+    mono_font: Option<String>,
+) -> Look {
+    let declared = |wanted: &str| {
+        colors
+            .iter()
+            .rev()
+            .find(|(property, _)| property == wanted)
+            .map(|(_, color)| *color)
     };
+    let dark = declared("window").is_none_or(|window| pole_of(window) == Color::WHITE);
+    let base = Look::fallback(dark);
+    let window = declared("window").unwrap_or(base.window);
+    let text = declared("text").unwrap_or(base.text);
+    let accent = declared("accent").unwrap_or(base.accent);
+    let toward_text = |amount| mix(window, text, amount);
+    let card = declared("card").unwrap_or(if dark { CARD_ON_DARK } else { CARD_ON_LIGHT });
+    let title_bar = declared("title-bar").unwrap_or_else(|| toward_text(0.04));
+    let surface = declared("surface").unwrap_or(if title_bar.a == 1.0 {
+        title_bar
+    } else {
+        mix(window, card.with_alpha(1.0), card.a)
+    });
 
-    let window = get("window");
-    let text = get("text");
-    define(
-        &[
-            "window_bg_color",
-            "view_bg_color",
-            "sidebar_bg_color",
-            "secondary_sidebar_bg_color",
-            "popover_bg_color",
-            "thumbnail_bg_color",
-        ],
+    Look {
         window,
-    );
-    define(
-        &[
-            "window_fg_color",
-            "view_fg_color",
-            "headerbar_fg_color",
-            "sidebar_fg_color",
-            "secondary_sidebar_fg_color",
-            "card_fg_color",
-            "popover_fg_color",
-            "dialog_fg_color",
-            "thumbnail_fg_color",
-        ],
+        surface: surface.with_alpha(1.0),
+        border: declared("border").unwrap_or(base.border),
+        strong_border: declared("strong-border").unwrap_or(base.strong_border),
         text,
-    );
-    let title_bar = get("title-bar").or(window);
-    define(
-        &["headerbar_bg_color", "headerbar_backdrop_color"],
-        title_bar,
-    );
-    define(&["card_bg_color"], get("card"));
-    define(&["dialog_bg_color"], get("dialog").or(window));
-    define(
-        &["headerbar_border_color", "sidebar_border_color"],
-        get("border"),
-    );
-    define(&["card_shade_color"], get("strong-border"));
-    define(&["shade_color"], get("shade"));
-    define(&["accent_bg_color"], get("accent"));
-    define(&["accent_fg_color"], get("on-accent"));
-    define(
-        &["accent_color"],
-        get("accent-text").or_else(|| get("accent")),
-    );
-    define(
-        &["destructive_bg_color", "error_bg_color"],
-        get("destructive"),
-    );
-    define(&["destructive_color", "error_color"], get("destructive"));
-    define(&["success_bg_color", "success_color"], get("success"));
-    define(&["warning_bg_color", "warning_color"], get("warning"));
-    css.push_str("@define-color headerbar_shade_color rgba(0, 0, 0, 0);\n");
-    css.push_str("@define-color headerbar_darker_shade_color rgba(0, 0, 0, 0);\n");
-    css.push_str("@define-color sidebar_shade_color rgba(0, 0, 0, 0);\n");
-    css.push_str("@define-color scrollbar_outline_color rgba(0, 0, 0, 0);\n");
-
-    if let Some(radius) = radius {
-        css.push_str(&format!(
-            "button, entry, spinbutton, .card, .boxed-list, row, popover > contents {{ border-radius: {radius}px; }}\n"
-        ));
+        dimmed: declared("dimmed").unwrap_or_else(|| toward_text(0.6)),
+        accent,
+        on_accent: declared("on-accent").unwrap_or_else(|| pole_of(accent)),
+        accent_text: declared("accent-text").unwrap_or(accent),
+        raised: declared("raised").unwrap_or(base.raised),
+        hovered: declared("hovered").unwrap_or(base.hovered),
+        pressed: declared("pressed").unwrap_or(base.pressed),
+        field: declared("field").unwrap_or(base.field),
+        dialog: declared("dialog").unwrap_or_else(|| toward_text(0.07)),
+        shade: declared("shade").unwrap_or(base.shade),
+        destructive: declared("destructive").unwrap_or(base.destructive),
+        success: declared("success").unwrap_or(base.success),
+        warning: declared("warning").unwrap_or(base.warning),
+        radius: radius.unwrap_or(base.radius),
+        font,
+        mono_font,
+        ..base
     }
-    if let Some(font) = font {
-        css.push_str(&format!(
-            "window, popover, tooltip {{ font-family: \"{font}\", sans-serif; }}\n"
-        ));
-    }
-    if let Some(background) = background {
-        css.push_str(&format!(
-            ".quadra-backdrop {{ background: {background}; }}\n"
-        ));
-    }
-    css
 }
 
 #[cfg(test)]
@@ -540,7 +668,7 @@ mod tests {
       --animation: aurora;
     }"#;
 
-    fn parsed(css: &str) -> Result<ImportedTheme, String> {
+    fn parsed(css: &str) -> Result<Theme, String> {
         parse_theme("file", css)
     }
 
@@ -563,14 +691,15 @@ mod tests {
     }
 
     #[test]
-    fn translates_a_theme_into_named_colours() {
+    fn reads_a_theme_into_a_look() {
         let theme = parsed(AURORA).unwrap();
         assert_eq!(theme.name, "Aurora");
-        assert!(theme.dark);
-        assert!(theme.css.contains("@define-color window_bg_color"));
-        assert!(theme.css.contains("@define-color accent_bg_color"));
-        assert!(theme.css.contains("border-radius: 12px"));
-        assert!(theme.css.contains("linear-gradient(135deg"));
+        assert!(theme.look.dark);
+        assert_eq!(theme.look.window.hex(), "#140d24");
+        assert_eq!(theme.look.accent.hex(), "#ff5fa2");
+        assert_eq!(theme.look.radius, 12.0);
+        assert_eq!(theme.look.font.as_deref(), Some("Inter"));
+        assert!(theme.background.unwrap().starts_with("linear-gradient"));
         assert!(theme.problems.is_empty());
     }
 
@@ -593,23 +722,36 @@ mod tests {
     }
 
     #[test]
+    fn bundled_themes_only_name_animations_that_exist() {
+        for theme in bundled() {
+            if let Some(animation) = &theme.animation {
+                assert!(
+                    animations::source(animation).is_some(),
+                    "{}: {animation}",
+                    theme.name
+                );
+            }
+        }
+    }
+
+    #[test]
     fn reads_the_animation_and_its_colours() {
         let theme = parsed(
             ":root { --window: #000; --animation: Embers; --animation-colors: #ff0000, rgba(0, 255, 0, 0.5), blue; }",
         )
         .unwrap();
-        assert_eq!(theme.scene.as_deref(), Some("embers"));
-        assert_eq!(theme.palette.len(), 3);
+        assert_eq!(theme.animation.as_deref(), Some("embers"));
+        assert_eq!(theme.animation_colors.len(), 3);
         let plain = parsed(":root { --window: #000; --accent: #f00; --animation: none; }").unwrap();
-        assert_eq!(plain.scene, None);
-        assert_eq!(plain.palette.len(), 2);
+        assert_eq!(plain.animation, None);
+        assert_eq!(plain.animation_colors.len(), 0);
     }
 
     #[test]
     fn falls_back_to_the_file_name() {
         let theme = parsed(":root { --window: #ffffff; }").unwrap();
         assert_eq!(theme.name, "file");
-        assert!(!theme.dark);
+        assert!(!theme.look.dark);
     }
 
     #[test]
@@ -629,5 +771,65 @@ mod tests {
     fn refuses_font_names_that_could_inject_css() {
         assert!(!is_plain_font_name("x\"; } * { display: none; } a { b: \""));
         assert!(is_plain_font_name("JetBrains Mono"));
+    }
+
+    #[test]
+    fn a_saved_theme_reads_back_with_the_same_colors() {
+        let theme = bundled().into_iter().find(|it| it.name == "Ember").unwrap();
+        let css = css_of("Mine", &theme.look, &scenery_of(&theme, &theme.look, false));
+        let saved = parsed(&css).unwrap();
+        assert_eq!(saved.name, "Mine");
+        assert_eq!(saved.look, theme.look);
+        assert_eq!(saved.animation, theme.animation);
+        assert!(saved.problems.is_empty(), "{:?}", saved.problems);
+    }
+
+    #[test]
+    fn a_name_cannot_break_out_of_the_theme_file() {
+        assert_eq!(cleaned(" My \"theme\"; } * { "), "My theme");
+        assert_eq!(file_name_for("../Night Sky"), "---night sky");
+    }
+
+    #[test]
+    fn a_numbered_name_is_never_too_long_to_read_back() {
+        let longest = "é".repeat(LONGEST_NAME);
+        let free = free_name(&longest, |name| name == longest || name.ends_with(" 2"));
+        assert_eq!(free.chars().count(), LONGEST_NAME);
+        assert!(free.ends_with(" 3"));
+        let look = Look::fallback(true);
+        assert_eq!(parsed(&css_of(&free, &look, &[])).unwrap().name, free);
+    }
+
+    #[test]
+    fn an_imported_file_always_gets_listed_as_a_theme() {
+        for (file, imported) in [
+            ("/a/night.css", "night.css"),
+            ("/a/night.CSS", "night.CSS"),
+            ("/a/night.txt", "night.css"),
+            ("/a/night", "night.css"),
+        ] {
+            let name = name_once_imported(Path::new(file)).unwrap();
+            assert_eq!(name, Path::new(imported));
+            assert!(is_theme_file(&name));
+        }
+    }
+
+    #[test]
+    fn an_animation_name_cannot_break_out_of_the_theme_file() {
+        let theme =
+            parsed(":root { --window: #000; --animation: \"x; } * { color: red\"; }").unwrap();
+        assert_eq!(theme.animation, None);
+        assert_eq!(theme.problems.len(), 1);
+    }
+
+    #[test]
+    fn scenery_colors_that_are_no_colors_are_reported() {
+        let theme = parsed(
+            ":root { --window: #000; --pattern-color: #fff; --pattern-color: nope; --animation-colors: #f00, nope; }",
+        )
+        .unwrap();
+        assert_eq!(theme.problems.len(), 2);
+        assert_eq!(theme.pattern_color, Color::WHITE);
+        assert_eq!(theme.animation_colors.len(), 1);
     }
 }

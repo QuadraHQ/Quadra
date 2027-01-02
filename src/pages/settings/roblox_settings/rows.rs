@@ -1,4 +1,5 @@
 use crate::backend;
+use crate::components::choice_width::fit_to_widest_choice;
 use crate::i18n::tr_noop;
 use crate::state::{AppState, RobloxSetting, SettingValue};
 use adw::prelude::*;
@@ -168,6 +169,7 @@ pub fn choice_row(
         .subtitle(subtitle)
         .model(&labels)
         .build();
+    fit_to_widest_choice(&row);
     let offered: Rc<RefCell<Vec<i64>>> = Rc::default();
     let is_showing_saved_value = Rc::new(Cell::new(false));
 

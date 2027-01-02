@@ -12,11 +12,14 @@ const PROGRAM: &str = "quadra-web-window";
 const BRIDGE_VARIABLE: &str = "ROSEMARY_WEBKIT_BRIDGE";
 const DEFAULT_PREFIX_DATA: &str = "default";
 const PREFIX_DIGEST_BYTES: usize = 8;
+const META_DATA: &str = "meta";
+const SAVED_COOKIES: &str = "cookies.sqlite";
 
 pub struct WebWindow {
     program: PathBuf,
     socket: PathBuf,
     data_directory: PathBuf,
+    sign_in_title: Option<&'static str>,
 }
 
 pub struct RunningWebWindow {
@@ -30,7 +33,21 @@ impl WebWindow {
             program: program()?,
             socket: glib::user_runtime_dir().join(format!("quadra-web-{}.sock", process::id())),
             data_directory: data_directory(prefix_directory),
+            sign_in_title: None,
         })
+    }
+
+    pub fn for_meta_sign_in(title: &'static str) -> Option<Self> {
+        Some(Self {
+            program: program()?,
+            socket: glib::user_runtime_dir().join(format!("quadra-meta-{}.sock", process::id())),
+            data_directory: meta_data_directory(),
+            sign_in_title: Some(title),
+        })
+    }
+
+    pub fn socket(&self) -> &Path {
+        &self.socket
     }
 
     pub fn rosemary_environment(&self) -> (&'static str, &Path) {
@@ -39,7 +56,10 @@ impl WebWindow {
 
     pub fn command(&self) -> Command {
         let mut command = Command::new(&self.program);
-        command.arg(&self.socket).arg(&self.data_directory);
+        command
+            .arg(&self.socket)
+            .arg(&self.data_directory)
+            .args(self.sign_in_title);
         command
     }
 
@@ -48,6 +68,12 @@ impl WebWindow {
             process,
             socket: self.socket,
         }
+    }
+}
+
+impl RunningWebWindow {
+    pub fn is_running(&mut self) -> bool {
+        matches!(self.process.try_wait(), Ok(None))
     }
 }
 
@@ -73,6 +99,18 @@ fn program() -> Option<PathBuf> {
 
 pub fn forget_prefix(prefix_directory: &Path) -> anyhow::Result<()> {
     remove_directory_if_present(&data_directory(Some(prefix_directory)))
+}
+
+pub fn has_meta_sign_in() -> bool {
+    meta_data_directory().join(SAVED_COOKIES).is_file()
+}
+
+pub fn forget_meta_sign_in() -> anyhow::Result<()> {
+    remove_directory_if_present(&meta_data_directory())
+}
+
+fn meta_data_directory() -> PathBuf {
+    paths::web_window_directory().join(META_DATA)
 }
 
 fn data_directory(prefix_directory: Option<&Path>) -> PathBuf {

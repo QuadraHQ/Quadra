@@ -1,11 +1,18 @@
 use crate::backend;
+use crate::components::boxes::boxes_page;
 use crate::components::command_dialog::show_code_dialog;
 use crate::i18n::tr;
 use crate::state::AppState;
 use adw::prelude::*;
 use gtk::glib;
 
-pub fn studio_mcp_row(state: &AppState) -> adw::ActionRow {
+pub fn studio_mcp_tab(state: &AppState) -> gtk::ScrolledWindow {
+    let group = adw::PreferencesGroup::new();
+    group.add(&studio_mcp_row(state));
+    boxes_page(&[group])
+}
+
+fn studio_mcp_row(state: &AppState) -> adw::ActionRow {
     let button = gtk::Button::builder()
         .label(tr!("Show how"))
         .valign(gtk::Align::Center)

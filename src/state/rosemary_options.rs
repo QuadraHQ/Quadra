@@ -86,6 +86,46 @@ impl Choice for SwapInterval {
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
+#[enum_type(name = "QuadraVirtualDesktop")]
+pub enum VirtualDesktop {
+    #[default]
+    #[serde(rename = "off")]
+    Off,
+    #[serde(rename = "fullscreen")]
+    FullScreen,
+    #[serde(rename = "1280x720")]
+    Hd,
+    #[serde(rename = "1600x900")]
+    HdPlus,
+    #[serde(rename = "1920x1080")]
+    FullHd,
+    #[serde(rename = "2560x1440")]
+    QuadHd,
+}
+
+impl Choice for VirtualDesktop {
+    const ALL: &'static [Self] = &[
+        Self::Off,
+        Self::FullScreen,
+        Self::Hd,
+        Self::HdPlus,
+        Self::FullHd,
+        Self::QuadHd,
+    ];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Off => tr!("Off"),
+            Self::FullScreen => tr!("Full screen"),
+            Self::Hd => "1280 × 720",
+            Self::HdPlus => "1600 × 900",
+            Self::FullHd => "1920 × 1080",
+            Self::QuadHd => "2560 × 1440",
+        }
+    }
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, glib::Enum, Serialize, Deserialize)]
 #[enum_type(name = "QuadraTitleBar")]
 #[serde(rename_all = "snake_case")]
 pub enum TitleBar {

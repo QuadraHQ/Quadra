@@ -14,6 +14,7 @@
 
 <p align="center">
   A bootstrapper for the macOS Roblox Player & Studio client through <a href="https://github.com/microlift/rosemary">Rosemary</a>.
+  It can also run Roblox for Android through <a href="https://github.com/QuadraHQ/Tetra">Tetra</a>.
 </p>
 
 ## Install
@@ -179,6 +180,7 @@ The AppImage is written to `build/appimage/Quadra-<arch>.AppImage`, where `<arch
 ## Relevant directories
 
 - `~/.local/share/quadra`: Where Quadra stores its data
+- `~/.local/share/tetra/roblox`: Roblox for Android, installed by Tetra
 
 ## License
 

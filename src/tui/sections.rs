@@ -1,14 +1,16 @@
 use super::roblox_rows;
 use super::rosemary_rows;
-use super::rows::{self, Count, Notices, Page, Row};
+use super::rows::{self, Count, Notices, Page, Row, cycled_index};
+use super::tetra_rows;
 use crate::backend::{self, Handler, Shortcut};
-use crate::i18n::{tr, tr_noop};
-use crate::pages::settings::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKind};
+use crate::components::fast_flag_allowlist::{ALLOWLIST, AllowlistedFlag, FlagKind};
+use crate::i18n::{language_can_be_chosen, languages, tr, tr_noop};
 use crate::state::{
-    AppState, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags, FontStyle, Interface,
-    LaunchMode, PresentationMode, Renderer, SwapInterval, TitleBar,
+    AppState, Client, ClientOptions, CommandKey, CursorStyle, DeathSound, FastFlagValue, FastFlags,
+    FontStyle, FpsLimit, Interface, LaunchMode, PresentationMode, Renderer, Runtime,
+    SYSTEM_LANGUAGE, SwapInterval, TitleBar, VirtualDesktop,
 };
-use crate::utils::is_running_in_flatpak;
+use crate::utils::{is_running_in_flatpak, x11_is_available};
 use gtk::prelude::*;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -20,6 +22,7 @@ const BYTES_PER_MEGABYTE: u64 = 1_000_000;
 pub enum Category {
     General,
     Rosemary,
+    Tetra,
     Roblox,
     Mods,
     Studio,
@@ -28,9 +31,10 @@ pub enum Category {
 }
 
 impl Category {
-    pub const ALL: [Category; 7] = [
+    pub const ALL: [Category; 8] = [
         Self::General,
         Self::Rosemary,
+        Self::Tetra,
         Self::Roblox,
         Self::Mods,
         Self::Studio,
@@ -42,6 +46,7 @@ impl Category {
         match self {
             Self::General => tr_noop!("general"),
             Self::Rosemary => tr_noop!("rosemary"),
+            Self::Tetra => tr_noop!("tetra"),
             Self::Roblox => tr_noop!("roblox"),
             Self::Mods => tr_noop!("mods"),
             Self::Studio => tr_noop!("studio"),
@@ -64,6 +69,7 @@ pub fn visible(state: &AppState) -> Vec<Category> {
         .into_iter()
         .filter(|category| match category {
             Category::Advanced => advanced,
+            Category::Roblox | Category::Mods => state.runtime() == Runtime::Rosemary,
             Category::Integration => !is_running_in_flatpak(),
             _ => true,
         })
@@ -74,6 +80,7 @@ pub fn rows(state: &AppState, category: Category) -> Vec<Row> {
     match category {
         Category::General => general(state),
         Category::Rosemary => rosemary_rows::rows(state),
+        Category::Tetra => tetra_rows::rows(state),
         Category::Roblox => roblox_rows::rows(state),
         Category::Mods => mods(state),
         Category::Studio => studio(state),
@@ -106,6 +113,9 @@ fn general(state: &AppState) -> Vec<Row> {
             );
         }
     }
+    if language_can_be_chosen() {
+        rows.push(language(state));
+    }
     rows.push(rows::choice::<LaunchMode>(
         state,
         tr!("when quadra starts"),
@@ -130,86 +140,18 @@ fn general(state: &AppState) -> Vec<Row> {
     ));
 
     rows.push(Row::header(tr!("graphics")));
-    let metal = state.renderer() == Renderer::Metal;
-    rows.push(rows::choice::<Renderer>(
-        state,
-        tr!("renderer"),
-        tr!("renderer"),
-    ));
-    rows.push(rows::pick(state, tr!("gpu"), tr!("gpu"), "available-gpus").disabled_when(!metal));
-    rows.push(
-        rows::choice::<PresentationMode>(
-            state,
-            tr!("vulkan presentation mode"),
-            "presentation-mode",
-        )
-        .disabled_when(!metal),
-    );
-    rows.push(
-        rows::toggle(state, tr!("limit fps to the refresh rate"), "display-sync")
-            .hint(tr!(
-                "one frame per refresh, at the refresh rate below or the monitor's. less gpu load"
-            ))
-            .disabled_when(!metal),
-    );
-    rows.push(
-        rows::toggle(state, tr!("fast color blending"), "fast-color-blending")
-            .hint(tr!(
-                "faster shaders, but fog and colors can look slightly different"
-            ))
-            .disabled_when(!metal),
-    );
-    rows.push(
-        rows::choice::<SwapInterval>(state, tr!("opengl swap interval"), "opengl-swap-interval")
-            .disabled_when(metal),
-    );
-    rows.push(refresh_rate(state));
-    rows.push(rows::toggle(state, tr!("mangohud overlay"), "mangohud"));
-
-    rows.push(Row::header(tr!("input and windows")));
-    rows.push(rows::choice::<TitleBar>(
-        state,
-        tr!("title bar"),
-        "title-bar",
-    ));
-    rows.push(rows::toggle(
-        state,
-        tr!("show roblox's menus"),
-        "show-menu-bar",
-    ));
-    rows.push(rows::choice::<CommandKey>(
-        state,
-        tr!("command key"),
-        "command-key",
-    ));
-    rows.push(
-        rows::toggle(
-            state,
-            tr!("ctrl for editing shortcuts"),
-            "ctrl-for-edit-shortcuts",
-        )
-        .disabled_when(state.command_key() == CommandKey::Ctrl),
-    );
-    rows.push(rows::toggle(
-        state,
-        tr!("plain ctrl+click"),
-        "plain-ctrl-click",
-    ));
-    rows.push(
-        rows::toggle(
-            state,
-            tr!("open web pages in a separate window"),
-            "web-window",
-        )
-        .disabled_when(!backend::web_window_is_installed()),
-    );
-    rows.push(rows::toggle(
-        state,
-        tr!("force web page compositing"),
-        "web-compositing",
-    ));
+    rows.extend(graphics(state, Client::Player));
+    if state.runtime() == Runtime::Rosemary {
+        rows.push(Row::header(tr!("input and windows")));
+        rows.extend(input(state, Client::Player));
+    }
 
     rows.push(Row::header(tr!("while playing")));
+    rows.push(rows::toggle(
+        state,
+        tr!("close roblox after leaving a game"),
+        "close-after-leaving",
+    ));
     rows.push(rows::toggle(
         state,
         tr!("hide quadra while playing"),
@@ -226,36 +168,14 @@ fn general(state: &AppState) -> Vec<Row> {
         tr!("notify of server location"),
         "notify-server-location",
     ));
-    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u32);
-    rows.push(rows::number(
-        state,
-        tr!("limit cpu cores"),
-        "cpu-core-limit",
-        Count {
-            range: 0..=cores,
-            step: 1,
-            zero_means: tr!("off"),
-            suffix: "",
-        },
-    ));
-    rows.push(rows::number(
-        state,
-        tr!("video memory"),
-        "video-memory-mb",
-        Count {
-            range: 0..=MAX_VIDEO_MEMORY_MB,
-            step: VIDEO_MEMORY_STEP_MB,
-            zero_means: tr!("detect"),
-            suffix: " mb",
-        },
-    ));
-
-    rows.push(Row::header(tr!("privacy")));
-    rows.push(rows::toggle(
-        state,
-        tr!("block roblox telemetry"),
-        "block-telemetry",
-    ));
+    if state.runtime() == Runtime::Rosemary {
+        rows.push(Row::header(tr!("privacy")));
+        rows.push(rows::toggle(
+            state,
+            tr!("block roblox telemetry"),
+            "block-telemetry",
+        ));
+    }
 
     rows.push(Row::header(tr!("account")));
     rows.push(account(state));
@@ -289,6 +209,187 @@ fn general(state: &AppState) -> Vec<Row> {
         .disabled_when(state.busy()),
     );
     rows
+}
+
+fn graphics(state: &AppState, client: Client) -> Vec<Row> {
+    if state.runtime_of(client) == Runtime::Tetra {
+        return vec![
+            rows::pick(state, tr!("gpu"), "gpu", "available-gpus"),
+            fps_limit(state),
+            rows::toggle(state, tr!("mangohud overlay"), "mangohud"),
+            cpu_core_limit(state, client),
+        ];
+    }
+    let mut rows = Vec::new();
+    let metal = state.property::<Renderer>(client.option("renderer")) == Renderer::Metal;
+    rows.push(rows::choice::<Renderer>(
+        state,
+        tr!("renderer"),
+        client.option("renderer"),
+    ));
+    rows.push(
+        rows::pick(state, tr!("gpu"), client.option("gpu"), "available-gpus").disabled_when(!metal),
+    );
+    rows.push(
+        rows::choice::<PresentationMode>(
+            state,
+            tr!("vulkan presentation mode"),
+            client.option("presentation-mode"),
+        )
+        .disabled_when(!metal),
+    );
+    rows.push(
+        rows::toggle(
+            state,
+            tr!("limit fps to the refresh rate"),
+            client.option("display-sync"),
+        )
+        .hint(tr!(
+            "one frame per refresh, at the refresh rate below or the monitor's. less gpu load"
+        ))
+        .disabled_when(!metal),
+    );
+    rows.push(
+        rows::toggle(
+            state,
+            tr!("fast color blending"),
+            client.option("fast-color-blending"),
+        )
+        .hint(tr!(
+            "faster shaders, but fog and colors can look slightly different"
+        ))
+        .disabled_when(!metal),
+    );
+    rows.push(
+        rows::choice::<SwapInterval>(
+            state,
+            tr!("opengl swap interval"),
+            client.option("opengl-swap-interval"),
+        )
+        .disabled_when(metal),
+    );
+    rows.push(
+        rows::choice::<VirtualDesktop>(
+            state,
+            tr!("virtual desktop"),
+            client.option("virtual-desktop"),
+        )
+        .hint(tr!(
+            "shows every window inside one, which can be slower. only with vulkan"
+        ))
+        .disabled_when(!metal),
+    );
+    rows.push(
+        rows::toggle(state, tr!("run under x11"), client.option("use-x11"))
+            .hint(tr!("uses x11 instead of wayland"))
+            .disabled_when(!x11_is_available()),
+    );
+    if client == Client::Player {
+        rows.push(fps_limit(state));
+    }
+    rows.push(refresh_rate(state, client));
+    rows.push(rows::toggle(
+        state,
+        tr!("mangohud overlay"),
+        client.option("mangohud"),
+    ));
+    rows.push(cpu_core_limit(state, client));
+    rows.push(rows::number(
+        state,
+        tr!("video memory"),
+        client.option("video-memory-mb"),
+        Count {
+            range: 0..=MAX_VIDEO_MEMORY_MB,
+            step: VIDEO_MEMORY_STEP_MB,
+            zero_means: tr!("detect"),
+            suffix: " mb",
+        },
+    ));
+    rows
+}
+
+fn cpu_core_limit(state: &AppState, client: Client) -> Row {
+    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u32);
+    rows::number(
+        state,
+        tr!("limit cpu cores"),
+        client.option("cpu-core-limit"),
+        Count {
+            range: 0..=cores,
+            step: 1,
+            zero_means: tr!("off"),
+            suffix: "",
+        },
+    )
+}
+
+fn input(state: &AppState, client: Client) -> Vec<Row> {
+    let mut rows = vec![rows::choice::<TitleBar>(
+        state,
+        tr!("title bar"),
+        client.option("title-bar"),
+    )];
+    rows.push(rows::toggle(
+        state,
+        tr!("show the menu bar"),
+        client.option("show-menu-bar"),
+    ));
+    rows.push(rows::choice::<CommandKey>(
+        state,
+        tr!("command key"),
+        client.option("command-key"),
+    ));
+    rows.push(
+        rows::toggle(
+            state,
+            tr!("ctrl for editing shortcuts"),
+            client.option("ctrl-for-edit-shortcuts"),
+        )
+        .disabled_when(
+            state.property::<CommandKey>(client.option("command-key")) == CommandKey::Ctrl,
+        ),
+    );
+    rows.push(rows::toggle(
+        state,
+        tr!("plain ctrl+click"),
+        client.option("plain-ctrl-click"),
+    ));
+    if client == Client::Player {
+        rows.push(
+            rows::toggle(
+                state,
+                tr!("open web pages in a separate window"),
+                "web-window",
+            )
+            .disabled_when(!backend::web_window_is_installed()),
+        );
+    }
+    rows.push(rows::toggle(
+        state,
+        tr!("force web page compositing"),
+        client.option("web-compositing"),
+    ));
+    rows
+}
+
+fn language(state: &AppState) -> Row {
+    let languages = languages();
+    let codes: Vec<&str> = std::iter::once(SYSTEM_LANGUAGE)
+        .chain(languages.iter().map(|language| language.code))
+        .collect();
+    let chosen = state.language();
+    let name = languages
+        .iter()
+        .find(|language| language.code == chosen)
+        .map_or(tr!("same as your system"), |language| language.name);
+    Row::adjustable(
+        tr!("language"),
+        name.to_lowercase(),
+        move |state, direction| {
+            let position = codes.iter().position(|code| *code == state.language());
+            state.set_language(codes[cycled_index(codes.len(), position, direction)]);
+        },
+    )
 }
 
 fn interface(state: &AppState) -> Row {
@@ -331,8 +432,36 @@ fn launcher_version(state: &AppState) -> String {
     }
 }
 
-fn refresh_rate(state: &AppState) -> Row {
-    let rate = state.refresh_rate();
+fn fps_limit(state: &AppState) -> Row {
+    let (value, initial) = match state.fps_limit(state.runtime()) {
+        FpsLimit::Default => (tr!("default").to_owned(), String::new()),
+        FpsLimit::At(rate) => (rate.to_string(), rate.to_string()),
+        FpsLimit::Different => (tr!("different").to_owned(), String::new()),
+    };
+    Row::editable(
+        tr!("fps limit"),
+        value,
+        tr!("fps limit (empty for the default)"),
+        initial,
+        |state, _, text| {
+            let limit = FpsLimit::from_text(text)
+                .ok_or_else(|| tr!("enter a whole number from 1 to 2147483647").to_owned())?;
+            backend::set_fps_limit(state, state.runtime(), limit);
+            Ok(())
+        },
+    )
+    .hint(match state.runtime() {
+        Runtime::Rosemary => {
+            tr!("sets the refresh rate below and roblox's frame rate limit together")
+        }
+        Runtime::Tetra => tr!("empty follows your monitor"),
+    })
+    .disabled_when(!state.fps_limit_can_be_changed(state.runtime()))
+}
+
+fn refresh_rate(state: &AppState, client: Client) -> Row {
+    let property = client.option("refresh-rate");
+    let rate: u32 = state.property(property);
     let value = if rate == 0 {
         tr!("the monitor's").to_owned()
     } else {
@@ -348,15 +477,15 @@ fn refresh_rate(state: &AppState) -> Row {
         value,
         tr!("refresh rate in hz (empty for the monitor's)"),
         initial,
-        |state, _, text| {
+        move |state, _, text| {
             let text = text.trim();
-            let rate = if text.is_empty() {
+            let rate: u32 = if text.is_empty() {
                 0
             } else {
                 text.parse()
                     .map_err(|_| tr!("enter a whole number of hz").to_owned())?
             };
-            state.set_refresh_rate(rate);
+            state.set_property(property, rate);
             Ok(())
         },
     )
@@ -461,9 +590,9 @@ fn mods(state: &AppState) -> Vec<Row> {
 }
 
 fn studio(state: &AppState) -> Vec<Row> {
-    vec![
+    let mut rows = vec![
         Row::header(tr!("roblox studio")),
-        rows::pick(
+        rows::pick_runner(
             state,
             tr!("runner"),
             "studio-runner",
@@ -487,7 +616,36 @@ fn studio(state: &AppState) -> Vec<Row> {
             flag_count(state, "studio-fast-flags", false),
             Page::StudioFlags,
         ),
-    ]
+    ];
+    rows.push(Row::header(tr!("graphics")));
+    rows.extend(shared_or_own(
+        state,
+        ClientOptions::Graphics,
+        tr!("graphics same as roblox"),
+        graphics,
+    ));
+    rows.push(Row::header(tr!("input and windows")));
+    rows.extend(shared_or_own(
+        state,
+        ClientOptions::Input,
+        tr!("input same as roblox"),
+        input,
+    ));
+    rows
+}
+
+fn shared_or_own(
+    state: &AppState,
+    options: ClientOptions,
+    label: &str,
+    own: fn(&AppState, Client) -> Vec<Row>,
+) -> Vec<Row> {
+    let shared = options.shared_with_studio();
+    let mut rows = vec![rows::toggle(state, label, shared)];
+    if !state.property::<bool>(shared) {
+        rows.extend(own(state, Client::Studio));
+    }
+    rows
 }
 
 fn count_text(state: &AppState, property: &str) -> String {
@@ -501,7 +659,7 @@ fn flag_count(state: &AppState, property: &str, hide_allowlisted: bool) -> Strin
         .0
         .keys()
         .filter(|name| {
-            !(hide_allowlisted && crate::pages::settings::fast_flag_allowlist::is_listed(name))
+            !(hide_allowlisted && crate::components::fast_flag_allowlist::is_listed(name))
         })
         .count();
     tr!("{count} set", count = count)
@@ -528,7 +686,7 @@ fn launch_wrapper(state: &AppState, property: &'static str) -> Row {
             Ok(())
         },
     )
-    .hint(tr!("programs that start rosemary, they can be chained"))
+    .hint(tr!("programs that start roblox, they can be chained"))
 }
 
 fn integration(_state: &AppState) -> Vec<Row> {
@@ -589,6 +747,9 @@ fn advanced(state: &AppState) -> Vec<Row> {
             Page::PlayerEnvironment,
         ),
     ];
+    if state.runtime() == Runtime::Tetra {
+        return rows;
+    }
     for category in ALLOWLIST {
         rows.push(Row::header(&format!(
             "fastflags: {}",
@@ -741,8 +902,7 @@ mod tests {
                     "{category:?}: {}",
                     row.label
                 );
-                let names_a_flag =
-                    crate::pages::settings::fast_flag_allowlist::is_listed(&row.hint);
+                let names_a_flag = crate::components::fast_flag_allowlist::is_listed(&row.hint);
                 assert!(
                     names_a_flag || !row.hint.chars().any(char::is_uppercase),
                     "{}",
@@ -770,15 +930,17 @@ mod tests {
             "vulkan presentation mode",
             "limit fps to the refresh rate",
             "opengl swap interval",
+            "fps limit",
             "refresh rate",
             "mangohud overlay",
             "title bar",
-            "show roblox's menus",
+            "show the menu bar",
             "command key",
             "ctrl for editing shortcuts",
             "plain ctrl+click",
             "open web pages in a separate window",
             "force web page compositing",
+            "close roblox after leaving a game",
             "hide quadra while playing",
             "open quadra after roblox exits",
             "show playtime",
@@ -822,6 +984,32 @@ mod tests {
                 .any(|row| row.open == Some(Page::StudioEnvironment))
         );
         assert!(rows.iter().any(|row| row.open == Some(Page::StudioFlags)));
+    }
+
+    #[test]
+    fn studio_shows_its_own_options_once_they_are_not_shared() {
+        let state = state();
+        let has_renderer = || {
+            rows(&state, Category::Studio)
+                .iter()
+                .any(|row| row.label == "renderer")
+        };
+        state.set_studio_shares_graphics(true);
+        assert!(!has_renderer());
+        state.set_studio_shares_graphics(false);
+        assert!(has_renderer());
+    }
+
+    #[test]
+    fn studio_changes_its_own_command_key() {
+        let state = state();
+        state.set_studio_shares_input(false);
+        let before = (state.command_key(), state.studio_command_key());
+        let rows = rows(&state, Category::Studio);
+        let row = rows.iter().find(|row| row.label == "command key").unwrap();
+        row.adjust.as_ref().unwrap()(&state, 1);
+        assert_eq!(state.command_key(), before.0);
+        assert_ne!(state.studio_command_key(), before.1);
     }
 
     #[test]
