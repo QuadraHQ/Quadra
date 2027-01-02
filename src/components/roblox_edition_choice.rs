@@ -1,3 +1,5 @@
+use super::command_dialog::show_command_dialog;
+use crate::backend;
 use crate::i18n::tr;
 use crate::state::{AppState, Choice, RobloxEdition};
 use gtk::glib;
@@ -27,10 +29,29 @@ pub fn roblox_edition_choice(state: &AppState) -> gtk::DropDown {
         #[strong]
         state,
         move |choice| {
-            if let Some(edition) = RobloxEdition::at_position(choice.selected()) {
-                state.use_roblox_edition(edition);
+            let chosen = RobloxEdition::at_position(choice.selected())
+                .filter(|&edition| edition != state.roblox_edition());
+            let Some(edition) = chosen else {
+                return;
+            };
+            state.use_roblox_edition(edition);
+            if edition == RobloxEdition::Vr {
+                ask_for_vr_access(choice);
             }
         }
     ));
     choice
+}
+
+fn ask_for_vr_access(choice: &gtk::DropDown) {
+    if let Some(command) = backend::missing_vr_access() {
+        show_command_dialog(
+            choice,
+            tr!("Let Quadra reach your headset"),
+            tr!(
+                "Quadra runs as a Flatpak, so it can't reach this computer's VR software yet. Run this in a terminal to let it find WiVRn or Monado and talk to it, then restart Quadra:"
+            ),
+            &command,
+        );
+    }
 }

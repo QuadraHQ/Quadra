@@ -3,14 +3,14 @@ use super::runners::Runner;
 use super::tetra::roblox::AndroidRoblox;
 use super::web_window::{RunningWebWindow, WebWindow};
 use super::{
-    account, cpu_limit, fast_flags, gpus, live_log, mods, paths, playing, prefix, release_channel,
-    roblox, telemetry, tetra,
+    account, cpu_limit, fast_flags, gpus, live_log, mods, openxr_runtime, paths, playing, prefix,
+    release_channel, roblox, telemetry, tetra,
 };
 use crate::i18n::tr;
 use crate::state::TETRA_SUPPORTS_VR;
 use crate::state::{
-    AppState, Client, CommandKey, EnvironmentVariables, PresentationMode, Renderer, Session,
-    SwapInterval, TitleBar, USE_MONITOR_REFRESH_RATE, VirtualDesktop,
+    AppState, Client, CommandKey, EnvironmentVariables, PresentationMode, Renderer, RobloxEdition,
+    Session, SwapInterval, TitleBar, USE_MONITOR_REFRESH_RATE, VirtualDesktop,
 };
 use crate::utils::{find_in_path, is_executable_file, x11_is_available};
 use anyhow::Context;
@@ -143,6 +143,14 @@ fn tetra_environment(state: &AppState) -> Vec<(String, String)> {
     let mut environment = gpu_environment(&state.gpu());
     if state.mangohud() {
         environment.push((MANGOHUD_VARIABLE, "1".to_owned()));
+    }
+    if state.roblox_edition() == RobloxEdition::Vr
+        && let Some(manifest) = openxr_runtime::manifest_reachable_from_flatpak()
+    {
+        environment.push((
+            openxr_runtime::MANIFEST_VARIABLE,
+            manifest.display().to_string(),
+        ));
     }
     with_users_variables(environment, &state.environment_variables())
 }

@@ -32,6 +32,7 @@ mod mangohud;
 mod mime_defaults;
 mod mods;
 mod native_arm64;
+mod openxr_runtime;
 mod paths;
 pub mod playing;
 mod prefix;
@@ -50,6 +51,7 @@ mod telemetry;
 mod tetra;
 pub mod themes;
 mod updater;
+mod vr_access;
 mod web_window;
 
 use crate::i18n::tr;
@@ -87,6 +89,7 @@ pub use studio_mcp::{
 };
 pub use tetra::is_installed as tetra_is_installed;
 pub use updater::{can_update_itself, check as check_for_updates, install as install_update};
+pub use vr_access::missing as missing_vr_access;
 pub use web_window::is_installed as web_window_is_installed;
 
 pub const ROVALRA_IS_ENABLED: bool = true;

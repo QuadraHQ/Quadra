@@ -1412,6 +1412,14 @@ msgstr ""
 msgid "Which Roblox to play"
 msgstr ""
 
+#: src/components/roblox_edition_choice.rs
+msgid "Let Quadra reach your headset"
+msgstr ""
+
+#: src/components/roblox_edition_choice.rs
+msgid "Quadra runs as a Flatpak, so it can't reach this computer's VR software yet. Run this in a terminal to let it find WiVRn or Monado and talk to it, then restart Quadra:"
+msgstr ""
+
 #: src/components/roblox_status.rs
 msgid "Starting…"
 msgstr ""
