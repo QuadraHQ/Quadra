@@ -1,1076 +1,1416 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Quadra\n"
-"PO-Revision-Date: 2026-12-29 01:25+0000\n"
-"Last-Translator: none\n"
+"PO-Revision-Date: 2026-12-29 02:20+0000\n"
+"Last-Translator: mrmariixx <248965667+mrmariixx@users.noreply.github.com>\n"
 "Language-Team: Italian\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: src/command_line.rs
+msgid "Start Roblox without opening Quadra, following a roblox:// link if given"
+msgstr "Avvia Roblox senza aprire Quadra, seguendo un link roblox:// se dato"
+
+#: src/command_line.rs
+msgid "Start Roblox Studio without opening Quadra, following a link or opening a place file if given"
+msgstr "Avvia Roblox Studio senza aprire Quadra, seguendo un link o aprendo un file di gioco se dato"
+
+#: src/command_line.rs
+msgid "Connect an MCP client to the open Roblox Studio over standard input and output"
+msgstr ""
+
+#: src/command_line.rs
+msgid "Print the hardware and driver details useful for bug reports, then exit"
+msgstr "Mostra i dettagli su hardware e driver utili per segnalare problemi, poi esci"
+
+#: src/command_line.rs
+msgid "Save a diagnostics archive (in the given folder, or Documents), then exit"
+msgstr "Salva un archivio di diagnostica nella cartella indicata o, se non specificata, in Documenti, poi esci"
+
+#: src/command_line.rs
+msgid "Open Quadra in the terminal instead of a window (also: quadra tui)"
+msgstr "Apri Quadra nel terminale anziché in una finestra (anche con quadra tui)"
+
+#: src/quadra.rs
+msgid "Home"
+msgstr "Home"
+
+#: src/quadra.rs
+msgid "Servers"
+msgstr "Server"
+
+#: src/state/client.rs
+msgid "Quadra Studio"
+msgstr "Quadra Studio"
+
+#: src/state/fast_flags.rs
+msgid "The text isn't a JSON object of flags."
+msgstr "Il testo non è un oggetto JSON contenente flag."
+
+#: src/state/interface.rs
+msgid "Graphical"
+msgstr "Grafica"
+
+#: src/state/interface.rs
+msgid "Terminal"
+msgstr "Terminale"
+
+#: src/state/launch_mode.rs
+msgid "Launch Roblox"
+msgstr "Avvia Roblox"
+
+#: src/state/mods.rs
+msgid "Classic OOF"
+msgstr "OOF classico"
+
+#: src/state/mods.rs
+msgid "Custom file"
+msgstr "File personalizzato"
+
+#: src/state/mods.rs
+msgid "Purple cross"
+msgstr "Croce viola"
+
+#: src/state/mods.rs
+msgid "Dot"
+msgstr "Punto"
+
+#: src/state/mods.rs
+msgid "Modern arrow"
+msgstr "Freccia moderna"
+
+#: src/state/mods.rs
+msgid "Dark arrow"
+msgstr "Freccia scura"
+
+#: src/state/mods.rs
+msgid "Neon arrow"
+msgstr "Freccia al neon"
+
+#: src/state/mods.rs
+msgid "Crosshair"
+msgstr "Mirino"
+
+#: src/state/mods.rs
+msgid "Ring"
+msgstr "Anello"
+
+#: src/state/mods.rs
+msgid "Custom file or folder"
+msgstr "File o cartella personalizzati"
+
+#: src/state/playing.rs
+msgid "Couldn't join. You seem to be offline."
+msgstr ""
+
+#: src/state/playing.rs
+msgid "Roblox closed unexpectedly."
+msgstr ""
+
+#: src/state/playing.rs
+msgid "Couldn't start. {reason}"
+msgstr ""
+
+#: src/state/rosemary_options.rs
+msgid "Metal (via Vulkan)"
+msgstr "Metal (tramite Vulkan)"
+
+#: src/state/rosemary_options.rs
+msgid "Immediate (no V-Sync)"
+msgstr "Immediata (senza V-Sync)"
+
+#: src/state/rosemary_options.rs
+msgid "FIFO (V-Sync)"
+msgstr "FIFO (V-Sync)"
+
+#: src/state/rosemary_options.rs
+msgid "FIFO relaxed (adaptive V-Sync)"
+msgstr "FIFO rilassata (V-Sync adattivo)"
+
+#: src/state/rosemary_options.rs
+msgid "Mailbox"
+msgstr "Mailbox"
+
+#: src/state/rosemary_options.rs
+msgid "Adaptive V-Sync"
+msgstr "V-Sync adattivo"
+
+#: src/state/rosemary_options.rs
+msgid "Full screen"
+msgstr ""
+
+#: src/state/rosemary_options.rs
+msgid "Mac-style"
+msgstr "Stile Mac"
+
+#: src/state/rosemary_options.rs
+msgid "Super"
+msgstr "Super"
+
+#: src/state/rosemary_packages.rs
+msgid "System libraries"
+msgstr "Librerie di sistema"
+
+#: src/state/rosemary_packages.rs
+msgid "Steam tool"
+msgstr "Strumento di Steam"
+
+#: src/state/rosemary_packages.rs
+msgid "Uses your system's libraries when they work, or a package that bundles them."
+msgstr "Usa le librerie di sistema se sono compatibili, altrimenti usa un pacchetto che le include."
+
+#: src/state/rosemary_packages.rs
+msgid "The smallest. Needs WebKitGTK 6.0 and other libraries on your system."
+msgstr "La versione più leggera. Richiede WebKitGTK 6.0 e altre librerie di sistema."
+
+#: src/state/rosemary_packages.rs
+msgid "Bundles WebKitGTK and the other libraries it needs."
+msgstr "Include WebKitGTK e le altre librerie necessarie."
+
+#: src/state/rosemary_packages.rs
+msgid "Bundles the same libraries as the Steam tool. Doesn't need FUSE."
+msgstr "Include le stesse librerie dello strumento di Steam. Non richiede FUSE."
+
+#: src/state/runtime.rs
+msgid "Google Play"
+msgstr ""
+
+#: src/state/runtime.rs
+msgid "Meta Quest"
+msgstr ""
+
+#: src/state/runtime.rs
+msgid "VR (Meta Quest)"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Square"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Soft"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Round"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Roomy"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Compact"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Flat"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Left"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Bottom"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Game art"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Animation"
+msgstr ""
+
+#: src/state/shape.rs
+msgid "Plain"
+msgstr ""
+
+#: src/state/tui.rs
+msgid "ocean"
+msgstr "oceano"
+
+#: src/state/tui.rs
+msgid "forest"
+msgstr "foresta"
+
+#: src/state/tui.rs
+msgid "sunset"
+msgstr "tramonto"
+
+#: src/state/tui.rs
+msgid "mono"
+msgstr "monocromatico"
+
+#: src/state.rs
+msgid "Rosemary default"
+msgstr "Predefinito di Rosemary"
+
+#: src/state.rs
+msgid "Same as Player"
+msgstr "Come in Player"
+
+#: src/state.rs
+msgid "Imported theme"
+msgstr "Tema importato"
+
+#: src/state.rs
+msgid "Quadra couldn't read your settings file, so every setting is back to its default."
+msgstr "Quadra non ha potuto leggere il file delle impostazioni e ha ripristinato tutti i valori predefiniti."
+
+#: src/state.rs
+msgid "Some of your settings had values Quadra doesn't understand, so they're back to their defaults: {value}."
+msgstr "Quadra non ha riconosciuto i valori di alcune impostazioni e ha ripristinato i valori predefiniti per le seguenti voci: {value}."
+
+#: src/state.rs
+msgid "{what_happened} A copy of the old file is at {copy}."
+msgstr "{what_happened} Una copia del file precedente si trova in {copy}."
+
+#: src/state.rs
+msgid "Quadra couldn't open your settings file at {path} ({error}), so it's using the default settings for now."
+msgstr "Quadra non ha potuto aprire il file delle impostazioni in {path} ({error}). Per il momento usa le impostazioni predefinite."
+
 #: src/backend/account.rs
 msgid "Close Roblox before signing out, or it would save the session again."
-msgstr ""
+msgstr "Chiudi Roblox prima di disconnetterti, altrimenti salverà di nuovo la sessione."
 
 #: src/backend/account.rs
 msgid "Quadra can only sign out of its own prefix."
-msgstr ""
+msgstr "Quadra può disconnetterti solo dal proprio prefisso."
 
 #: src/backend/account.rs
 msgid "Couldn't sign out:\n{value}"
-msgstr ""
+msgstr "Impossibile disconnettersi:\n{value}"
 
 #: src/backend/appimage_runners.rs
 msgid "Unpacking {name}"
-msgstr ""
+msgstr "Estrazione di {name} in corso"
 
 #: src/backend/appimage_runners.rs
 msgid "{name} isn't a Rosemary AppImage, so it can't be used as a runner."
-msgstr ""
+msgstr "{name} non è un’AppImage di Rosemary e non può essere usata come runner."
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't read {appimage}"
-msgstr ""
+msgstr "Impossibile leggere {appimage}"
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't unpack {appimage}. Check that it was made for {arch} computers"
-msgstr ""
+msgstr "Impossibile estrarre {appimage}. Verifica che sia stata creata per l’architettura {arch}"
 
 #: src/backend/appimage_runners.rs
 msgid "Couldn't unpack {appimage} ({status}):\n{output}"
-msgstr ""
+msgstr "Impossibile estrarre {appimage} ({status}):\n{output}"
 
 #: src/backend/appimage_runners.rs
 msgid "{runner_name} isn't installed."
-msgstr ""
+msgstr "{runner_name} non è installato."
 
 #: src/backend/appimage_runners.rs
 msgid "The AppImage needs a file name."
-msgstr ""
+msgstr "Specifica un nome per il file AppImage."
 
 #: src/backend/background.rs
 msgid "The background task stopped unexpectedly."
-msgstr ""
+msgstr "L’attività in background si è interrotta in modo imprevisto."
 
 #: src/backend/cache.rs
 msgid "Close Roblox before clearing its cache."
-msgstr ""
+msgstr "Chiudi Roblox prima di svuotare la cache."
 
 #: src/backend/cache.rs
 msgid "Quadra can only clear the cache of its own prefix."
-msgstr ""
+msgstr "Quadra può svuotare solo la cache del proprio prefisso."
 
 #: src/backend/cache.rs
 msgid "Clearing the Roblox cache"
-msgstr ""
+msgstr "Svuotamento della cache di Roblox in corso"
 
 #: src/backend/cache.rs
 msgid "Couldn't clear the cache:\n{value}"
-msgstr ""
+msgstr "Impossibile svuotare la cache:\n{value}"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't find Quadra's Flatpak ID"
-msgstr ""
+msgstr "Impossibile trovare l’ID Flatpak di Quadra"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't find Quadra's executable"
-msgstr ""
+msgstr "Impossibile trovare l’eseguibile di Quadra"
 
 #: src/backend/desktop_entries.rs
 msgid "couldn't run gio to open the shortcut"
-msgstr ""
+msgstr "impossibile eseguire gio per aprire il collegamento"
 
 #: src/backend/desktop_entries.rs
 msgid "gio couldn't open the shortcut ({status})"
-msgstr ""
+msgstr "gio non ha potuto aprire il collegamento ({status})"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't save the icon to {icon}"
-msgstr ""
+msgstr "Impossibile salvare l’icona in {icon}"
 
 #: src/backend/desktop_entries.rs
 msgid "Couldn't add {path}"
-msgstr ""
+msgstr "Impossibile aggiungere {path}"
 
 #: src/backend/desktop_entries.rs
 #: src/backend/handlers.rs
 msgid "Couldn't remove {path}"
-msgstr ""
+msgstr "Impossibile rimuovere {path}"
 
 #: src/backend/desktop_entries.rs
 msgid "Open Quadra's TUI"
-msgstr ""
+msgstr "Apri l’interfaccia testuale di Quadra"
 
 #: src/backend/desktop_entries.rs
 msgid "Opens Quadra"
-msgstr ""
+msgstr "Apre Quadra"
 
 #: src/backend/desktop_entries.rs
 msgid "Starts Roblox without opening Quadra"
-msgstr ""
+msgstr "Avvia Roblox senza aprire Quadra"
 
 #: src/backend/desktop_entries.rs
 #: src/backend/handlers.rs
 #: src/pages/settings/studio.rs
 #: src/state/client.rs
 msgid "Roblox Studio"
-msgstr ""
+msgstr "Roblox Studio"
 
 #: src/backend/desktop_entries.rs
 msgid "Starts Roblox Studio without opening Quadra"
-msgstr ""
+msgstr "Avvia Roblox Studio senza aprire Quadra"
 
 #: src/backend/destination.rs
 msgid "Looking for a server in {region_label}"
-msgstr ""
+msgstr "Ricerca di un server in {region_label} in corso"
 
 #: src/backend/discord_ipc.rs
 msgid "unknown error"
-msgstr ""
+msgstr "errore sconosciuto"
 
 #: src/backend/discord_ipc.rs
 msgid "Discord refused it: {message}"
-msgstr ""
+msgstr "Discord ha rifiutato la richiesta: {message}"
 
 #: src/backend/discord_presence.rs
 msgid "Idle"
-msgstr ""
+msgstr "Inattivo"
 
 #: src/backend/discord_presence.rs
 msgid "See game page"
-msgstr ""
+msgstr "Vedi pagina del gioco"
 
 #: src/backend/discord_presence.rs
 msgid "Playing a game"
-msgstr ""
+msgstr "In gioco"
 
 #: src/backend/download.rs
 msgid "Couldn't download {url}"
-msgstr ""
+msgstr "Impossibile scaricare {url}"
 
 #: src/backend/download.rs
 msgid "The download of {url} was interrupted"
-msgstr ""
+msgstr "Il download di {url} è stato interrotto"
 
 #: src/backend/download.rs
 msgid "Couldn't remove {destination}"
-msgstr ""
+msgstr "Impossibile rimuovere {destination}"
 
 #: src/backend/download.rs
 msgid "Couldn't move files into {destination}"
-msgstr ""
+msgstr "Impossibile spostare i file in {destination}"
 
 #: src/backend/download.rs
 msgid "Couldn't remove {directory}"
-msgstr ""
+msgstr "Impossibile rimuovere {directory}"
 
 #: src/backend/fast_flag_allowlist.rs
 msgid "Couldn't download Roblox's FastFlag allowlist"
-msgstr ""
+msgstr "Impossibile scaricare l’elenco dei FastFlag consentiti da Roblox"
 
 #: src/backend/fast_flag_allowlist.rs
 msgid "Roblox's settings have no FastFlag allowlist"
-msgstr ""
+msgstr "Le impostazioni di Roblox non contengono un elenco dei FastFlag consentiti"
 
 #: src/backend/fast_flag_allowlist.rs
 msgid "The FastFlag allowlist isn't base64"
-msgstr ""
+msgstr "L’elenco dei FastFlag consentiti non è codificato in Base64"
 
 #: src/backend/fast_flag_allowlist.rs
 msgid "Roblox's FastFlag allowlist is empty"
-msgstr ""
+msgstr "L’elenco dei FastFlag consentiti da Roblox è vuoto"
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't put the FastFlags back into {destination}"
-msgstr ""
+msgstr "Impossibile ripristinare i FastFlag in {destination}"
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't write the FastFlags to {path}"
-msgstr ""
+msgstr "Impossibile scrivere i FastFlag in {path}"
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't write the FastFlags hash to {hash_path}"
-msgstr ""
+msgstr "Impossibile scrivere l’hash dei FastFlag in {hash_path}"
 
 #: src/backend/fast_flags.rs
 msgid "Couldn't create {directory}"
-msgstr ""
+msgstr "Impossibile creare {directory}"
 
 #: src/backend/fonts.rs
 msgid "The font file has no name"
-msgstr ""
+msgstr "Il file del carattere non ha un nome"
 
 #: src/backend/fonts.rs
 msgid "Couldn't make Quadra's fonts folder"
-msgstr ""
+msgstr "Impossibile creare la cartella dei caratteri di Quadra"
 
 #: src/backend/fonts.rs
 msgid "Couldn't copy the font"
-msgstr ""
+msgstr "Impossibile copiare il carattere"
 
 #: src/backend/fonts.rs
 msgid "Couldn't find the file for the font {family}"
-msgstr ""
+msgstr "Impossibile trovare il file del carattere {family}"
 
 #: src/backend/fonts.rs
 #: src/backend/themes.rs
 msgid "Couldn't remove {file}"
-msgstr ""
+msgstr "Impossibile rimuovere {file}"
 
 #: src/backend/fonts.rs
 msgid "Pango couldn't load {file}"
-msgstr ""
+msgstr "Pango non ha potuto caricare {file}"
 
 #: src/backend/fonts.rs
 #: src/backend/themes.rs
 msgid "Couldn't read {file}"
-msgstr ""
+msgstr "Impossibile leggere {file}"
 
 #: src/backend/fonts.rs
 msgid "The font file is too big"
-msgstr ""
+msgstr "Il file del carattere è troppo grande"
 
 #: src/backend/fonts.rs
 msgid "It isn't a font Quadra can read"
-msgstr ""
+msgstr "Quadra non riesce a leggere questo carattere"
 
 #: src/backend/fonts.rs
 msgid "The font has no family name"
-msgstr ""
+msgstr "Il carattere non ha un nome di famiglia"
 
 #: src/backend/game_details.rs
 msgid "Place {place_id} doesn't belong to a game"
-msgstr ""
+msgstr "Il luogo {place_id} non appartiene a nessun gioco"
 
 #: src/backend/game_details.rs
 msgid "Roblox has no details for game {universe_id}"
-msgstr ""
+msgstr "Roblox non ha informazioni sul gioco {universe_id}"
 
 #: src/backend/gpus.rs
 msgid "Vulkan isn't installed"
-msgstr ""
+msgstr "Vulkan non è installato"
 
 #: src/backend/gpus.rs
 msgid "Unknown GPU"
-msgstr ""
+msgstr "GPU sconosciuta"
 
 #: src/backend/handlers.rs
 msgid "Open Roblox links with Quadra"
-msgstr ""
+msgstr "Apri i link di Roblox con Quadra"
 
 #: src/backend/handlers.rs
 msgid "Open Roblox Studio links with Quadra"
-msgstr ""
+msgstr "Apri i link di Roblox Studio con Quadra"
 
 #: src/backend/handlers.rs
 msgid "Open place files with Quadra"
-msgstr ""
+msgstr "Apri i file dei luoghi con Quadra"
 
 #: src/backend/handlers.rs
 msgid "roblox:// and roblox-player: links, like Play buttons on the website"
-msgstr ""
+msgstr "Link roblox:// e roblox-player: come quelli dei pulsanti Gioca sul sito"
 
 #: src/backend/handlers.rs
 msgid "roblox-studio: and roblox-studio-auth: links, like Edit in Studio and signing in"
-msgstr ""
+msgstr "Link roblox-studio: e roblox-studio-auth: come quelli per modificare in Studio e accedere"
 
 #: src/backend/handlers.rs
 msgid "Opens Roblox links with Quadra"
-msgstr ""
+msgstr "Apre i link di Roblox con Quadra"
 
 #: src/backend/handlers.rs
 msgid "Opens Roblox Studio links with Quadra"
-msgstr ""
+msgstr "Apre i link di Roblox Studio con Quadra"
 
 #: src/backend/handlers.rs
 msgid "Opens Roblox places in Roblox Studio with Quadra"
-msgstr ""
+msgstr "Apre i luoghi di Roblox in Roblox Studio tramite Quadra"
 
 #: src/backend/handlers.rs
 msgid "Couldn't add the place file types to {path}"
-msgstr ""
+msgstr "Impossibile aggiungere i tipi di file dei luoghi a {path}"
 
 #: src/backend/handlers.rs
 msgid "Couldn't run update-mime-database to register place files"
-msgstr ""
+msgstr "Impossibile eseguire update-mime-database per registrare i file dei luoghi"
 
 #: src/backend/handlers.rs
 msgid "update-mime-database couldn't register place files"
-msgstr ""
+msgstr "update-mime-database non ha potuto registrare i file dei luoghi"
 
 #: src/backend/launch.rs
 msgid "Couldn't start {get_program}"
-msgstr ""
+msgstr "Impossibile avviare {get_program}"
 
 #: src/backend/launch.rs
 msgid "Roblox crashed soon after starting with new mods, so Quadra set them aside: {value}. You can turn them back on in Settings."
-msgstr ""
+msgstr "Roblox si è chiuso in modo anomalo subito dopo l’avvio con le nuove mod. Quadra ha quindi disattivato queste mod: {value}. Puoi riattivarle nelle impostazioni."
 
 #: src/backend/launch.rs
 msgid "{name} isn't running."
+msgstr "{name} non è in esecuzione."
+
+#: src/backend/launch.rs
+msgid "Tetra can't take a sign-in from the browser. Sign in inside Roblox instead."
 msgstr ""
 
 #: src/backend/launch.rs
 msgid "Couldn't pass the sign-in to Roblox"
-msgstr ""
+msgstr "Impossibile trasmettere i dati di accesso a Roblox"
 
 #: src/backend/launch.rs
 msgid "{program} isn't installed, or isn't in PATH."
-msgstr ""
+msgstr "{program} non è installato o non è in PATH."
 
 #: src/backend/launch.rs
 msgid "The launch wrapper has a quote that's never closed."
-msgstr ""
+msgstr "Nel comando di avvio è rimasta aperta una virgoletta."
 
 #: src/backend/mime_defaults.rs
 msgid "Couldn't read {path}"
-msgstr ""
+msgstr "Impossibile leggere {path}"
 
 #: src/backend/mime_defaults.rs
 msgid "Couldn't understand {path}"
-msgstr ""
+msgstr "Impossibile interpretare {path}"
 
 #: src/backend/mime_defaults.rs
 msgid "Couldn't save {path}"
-msgstr ""
+msgstr "Impossibile salvare {path}"
 
 #: src/backend/mods/crash_guard.rs
 msgid "{unit} already exists in the modifications folder."
-msgstr ""
+msgstr "{unit} esiste già nella cartella delle modifiche."
 
 #: src/backend/mods/folder_overlay.rs
 msgid "Place custom files here to override Roblox content.\nFor example: textures/Cursors/KeyboardMouse/ArrowCursor.png\nor sounds/ouch.ogg\nName a file like ouch_Delete.ogg to remove the original sounds/ouch.ogg.\n"
-msgstr ""
+msgstr "Inserisci qui i file personalizzati per sostituire i contenuti di Roblox.\nAd esempio: textures/Cursors/KeyboardMouse/ArrowCursor.png\noppure sounds/ouch.ogg\nPer rimuovere il file originale sounds/ouch.ogg, usa un nome come ouch_Delete.ogg.\n"
 
 #: src/backend/mods.rs
 msgid "Couldn't undo the previous mods"
-msgstr ""
+msgstr "Impossibile annullare le modifiche apportate dalle mod precedenti"
 
 #: src/backend/mods.rs
 #: src/tui/sections.rs
 msgid "death sound"
-msgstr ""
+msgstr "suono di morte"
 
 #: src/backend/mods.rs
 #: src/tui/sections.rs
 msgid "classic movement sounds"
-msgstr ""
+msgstr "suoni di movimento classici"
 
 #: src/backend/mods.rs
 msgid "modifications folder"
-msgstr ""
+msgstr "cartella delle modifiche"
 
 #: src/backend/mods.rs
 msgid "Couldn't record the applied mods"
-msgstr ""
+msgstr "Impossibile registrare le mod applicate"
 
 #: src/backend/prefix.rs
 msgid "`rosemary prefix update` installs it"
-msgstr ""
+msgstr "per installarlo usa `rosemary prefix update`"
 
 #: src/backend/prefix.rs
 msgid "There's already a prefix called {taken}."
-msgstr ""
+msgstr "Esiste già un prefisso chiamato {taken}."
 
 #: src/backend/prefix.rs
 msgid "A prefix needs a name."
-msgstr ""
+msgstr "Specifica un nome per il prefisso."
 
 #: src/backend/prefix.rs
 msgid "A prefix name can have at most {max} characters."
-msgstr ""
+msgstr "Il nome del prefisso può contenere al massimo {max} caratteri."
 
 #: src/backend/prefix.rs
 msgid "A prefix name can't contain slashes or control characters."
-msgstr ""
+msgstr "Il nome del prefisso non può contenere barre o caratteri di controllo."
 
 #: src/backend/prefix.rs
 msgid "A prefix name can't start with a dot."
-msgstr ""
+msgstr "Il nome del prefisso non può iniziare con un punto."
 
 #: src/backend/prefix.rs
 msgid "Updating the Darwin base to {newer_release}"
-msgstr ""
+msgstr "Aggiornamento della base Darwin alla versione {newer_release}"
 
 #: src/backend/prefix.rs
+#: src/backend.rs
 msgid "Couldn't start {rosemary}"
-msgstr ""
+msgstr "Impossibile avviare {rosemary}"
 
 #: src/backend/prefix.rs
 msgid "`rosemary prefix info` failed ({status}):\n{trim}"
-msgstr ""
+msgstr "`rosemary prefix info` non riuscito ({status}):\n{trim}"
 
 #: src/backend/prefix.rs
 msgid "`rosemary prefix {action}` failed ({status}):\n{value}"
-msgstr ""
+msgstr "`rosemary prefix {action}` non riuscito ({status}):\n{value}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "Finding the latest Rosemary"
-msgstr ""
+msgstr "Ricerca dell’ultima versione di Rosemary"
 
 #: src/backend/quadra_rosemary.rs
 msgid "No Quadra build of Rosemary has been released for {arch} computers yet. Install Rosemary yourself or with Butter instead."
-msgstr ""
+msgstr "Quadra non ha ancora pubblicato una versione di Rosemary per l’architettura {arch}. Installa Rosemary manualmente o con Butter."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Rosemary {version} isn't installed."
-msgstr ""
+msgstr "Rosemary {version} non è installato."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Finding the checksum of Rosemary {version}"
-msgstr ""
+msgstr "Ricerca della somma di controllo di Rosemary {version}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "Rosemary {version} has no \"{package}\" package. Choose another package in Settings."
-msgstr ""
+msgstr "Il pacchetto «{package}» non è disponibile per Rosemary {version}. Scegli un altro pacchetto nelle impostazioni."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Rosemary {version} can't use this system's libraries. It needs WebKitGTK 6.0, libcurl, libxkbcommon, zlib and glibc 2.39 or newer. Install them, or choose a package that bundles its libraries."
-msgstr ""
+msgstr "Rosemary {version} non può usare le librerie di questo sistema. Richiede WebKitGTK 6.0, libcurl, libxkbcommon, zlib e glibc 2.39 o versioni successive. Installa queste librerie o scegli un pacchetto che le includa."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Rosemary {version}'s checksums don't list {name}, so it wasn't installed."
-msgstr ""
+msgstr "{name} non compare nell’elenco delle somme di controllo di Rosemary {version}. L’installazione è stata annullata."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Downloading Rosemary {version}"
-msgstr ""
+msgstr "Download di Rosemary {version}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "Verifying Rosemary"
-msgstr ""
+msgstr "Verifica di Rosemary"
 
 #: src/backend/quadra_rosemary.rs
 msgid "The Rosemary download is damaged: its SHA-256 is {checksum}, but {expected_checksum} was expected."
-msgstr ""
+msgstr "Il file scaricato di Rosemary è danneggiato. L’hash SHA-256 è {checksum}, quello previsto era {expected_checksum}."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Unpacking Rosemary {version}"
-msgstr ""
+msgstr "Estrazione di Rosemary {version}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "The Rosemary AppImage is empty."
-msgstr ""
+msgstr "L’AppImage di Rosemary è vuota."
 
 #: src/backend/quadra_rosemary.rs
 msgid "The Rosemary download has no {file}."
-msgstr ""
+msgstr "Il pacchetto di Rosemary scaricato non contiene {file}."
 
 #: src/backend/quadra_rosemary.rs
 msgid "Couldn't unpack {path}"
-msgstr ""
+msgstr "Impossibile estrarre {path}"
 
 #: src/backend/quadra_rosemary.rs
 msgid "Refused to unpack {path}: it points outside the archive."
-msgstr ""
+msgstr "Estrazione di {path} bloccata perché il percorso punta all’esterno dell’archivio."
 
 #: src/backend/regions.rs
 msgid "Couldn't ask RoValra for servers in the region"
-msgstr ""
+msgstr "Impossibile richiedere a RoValra i server della regione"
 
 #: src/backend/req_agent.rs
 msgid "Couldn't get {url}"
-msgstr ""
+msgstr "Impossibile recuperare {url}"
 
 #: src/backend/roblox.rs
 msgid "Couldn't check for the latest {name} version"
-msgstr ""
+msgstr "Impossibile verificare l’ultima versione di {name}"
 
 #: src/backend/roblox.rs
 msgid "Downloading the {name} {version} update"
-msgstr ""
+msgstr "Download dell’aggiornamento di {name} alla versione {version}"
 
 #: src/backend/roblox.rs
 msgid "Downloading {name} {version}"
-msgstr ""
+msgstr "Download di {name} {version}"
 
 #: src/backend/roblox.rs
 msgid "Updating {name} to {version}"
-msgstr ""
+msgstr "Aggiornamento di {name} alla versione {version}"
 
 #: src/backend/roblox.rs
 msgid "Installing {name} {version}"
-msgstr ""
+msgstr "Installazione di {name} {version}"
 
 #: src/backend/roblox.rs
 msgid "Couldn't unpack the {name} download"
-msgstr ""
+msgstr "Impossibile estrarre il pacchetto scaricato di {name}"
 
 #: src/backend/roblox.rs
 msgid "The {name} download has no {file}."
-msgstr ""
+msgstr "Il pacchetto di {name} scaricato non contiene {file}."
 
 #: src/backend/roblox.rs
 msgid "Checking for {name} updates"
-msgstr ""
+msgstr "Ricerca di aggiornamenti per {name}"
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file ends in the middle of a section."
-msgstr ""
+msgstr "Il file termina a metà di una sezione."
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file ends in the middle of a tag."
-msgstr ""
+msgstr "Il file termina a metà di un tag."
 
 #: src/backend/roblox_settings/document.rs
 msgid "A tag is closed but was never opened."
-msgstr ""
+msgstr "È stato chiuso un tag mai aperto."
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file is incomplete."
-msgstr ""
+msgstr "Il file è incompleto."
 
 #: src/backend/roblox_settings/document.rs
 msgid "The file has no {SETTINGS_ITEM_CLASS}."
-msgstr ""
+msgstr "Il file non contiene {SETTINGS_ITEM_CLASS}."
 
 #: src/backend/roblox_settings.rs
 msgid "Close Roblox before changing its settings, or it would overwrite them."
-msgstr ""
+msgstr "Chiudi Roblox prima di modificarne le impostazioni, altrimenti le sovrascriverà."
 
 #: src/backend/roblox_settings.rs
 msgid "Roblox hasn't created its settings file in this prefix yet."
-msgstr ""
+msgstr "Roblox non ha ancora creato il file delle impostazioni in questo prefisso."
 
 #: src/backend/roblox_settings.rs
 msgid "Couldn't change Roblox's settings in {file}"
-msgstr ""
+msgstr "Impossibile modificare le impostazioni di Roblox in {file}"
 
 #: src/backend/roblox_settings.rs
 msgid "The file has no {name} setting."
-msgstr ""
+msgstr "Il file non contiene l’impostazione {name}."
 
 #: src/backend/roblox_settings.rs
 msgid "{value} isn't a valid value for {name}."
-msgstr ""
+msgstr "{value} non è un valore valido per {name}."
 
 #: src/backend/runners.rs
 #: src/state/rosemary_options.rs
 msgid "System"
+msgstr "Sistema"
+
+#: src/backend/runners.rs
+msgid "Quadra (latest) {version}"
+msgstr ""
+
+#: src/backend/runners.rs
+msgid "Quadra (latest)"
 msgstr ""
 
 #: src/backend/runners.rs
 msgid "Custom ({path_for_display})"
-msgstr ""
+msgstr "Personalizzato ({path_for_display})"
 
 #: src/backend/server_location.rs
 msgid "The location lookup failed"
-msgstr ""
+msgstr "Ricerca della posizione non riuscita"
 
 #: src/backend/server_location.rs
 msgid "ipinfo.io doesn't know where {address} is"
-msgstr ""
+msgstr "ipinfo.io non conosce la posizione di {address}"
 
 #: src/backend/server_location.rs
 msgid "Server joined"
-msgstr ""
+msgstr "Connessione al server riuscita"
 
 #: src/backend/server_location.rs
 msgid "Your server is located in {location}"
+msgstr "Il server si trova in {location}"
+
+#: src/backend/tetra/joining.rs
+msgid "Tetra can't open this link yet. To use it, play Roblox for macOS instead."
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "Waiting for you to sign in to Meta"
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "Sign in to Meta"
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "This build of Quadra doesn't include the web page window, so it can't sign in to Meta. Use Roblox from Google Play instead."
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "Couldn't open the Meta sign-in"
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "Couldn't open the Meta sign-in. It needs WebKitGTK 6.0"
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "Roblox for Meta Quest needs your Meta account, and the sign-in was closed."
+msgstr ""
+
+#: src/backend/tetra/meta_account.rs
+msgid "The Meta sign-in stopped unexpectedly."
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Getting Roblox from Google Play"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Checking for a newer Roblox for Meta Quest"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Installing Roblox for Meta Quest"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Meta refused the download (error {status}). Your Meta account needs Roblox, which is free at {store}"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Downloading Roblox for Meta Quest"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Couldn't download Roblox from Meta"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "The download from Meta was interrupted"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Couldn't start Tetra"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Tetra couldn't install Roblox. {problem}"
+msgstr ""
+
+#: src/backend/tetra/roblox.rs
+msgid "Tetra finished, but Roblox isn't there. Try again."
+msgstr ""
+
+#: src/backend/tetra.rs
+msgid "Checking for a newer Tetra"
+msgstr ""
+
+#: src/backend/tetra.rs
+msgid "The newest Tetra has no checksum."
+msgstr ""
+
+#: src/backend/tetra.rs
+msgid "Downloading Tetra"
+msgstr ""
+
+#: src/backend/tetra.rs
+msgid "The downloaded Tetra is damaged. Try again."
+msgstr ""
+
+#: src/backend/tetra.rs
+msgid "Tetra can't start on this system. It needs SDL3. Install it and try again."
+msgstr ""
+
+#: src/backend/tetra.rs
+msgid "There is no Tetra for {arch} computers."
 msgstr ""
 
 #: src/backend/themes.rs
 msgid "The theme file has no name"
-msgstr ""
+msgstr "Il file del tema non ha un nome"
 
 #: src/backend/themes.rs
 msgid "Couldn't make Quadra's themes folder"
-msgstr ""
+msgstr "Impossibile creare la cartella dei temi di Quadra"
 
 #: src/backend/themes.rs
 msgid "Couldn't copy the theme"
+msgstr "Impossibile copiare il tema"
+
+#: src/backend/themes.rs
+msgid "Give the theme a name with letters"
 msgstr ""
 
 #: src/backend/themes.rs
 msgid "Couldn't find the file for the theme {name}"
+msgstr "Impossibile trovare il file del tema {name}"
+
+#: src/backend/themes.rs
+msgid "Couldn't write {file}"
 msgstr ""
 
 #: src/backend/themes.rs
 msgid "The file is too big to be a theme"
-msgstr ""
+msgstr "Il file è troppo grande per essere un tema"
 
 #: src/backend/themes.rs
 msgid "needs a name up to 60 characters long"
-msgstr ""
+msgstr "richiede un nome di massimo 60 caratteri"
 
 #: src/backend/themes.rs
 msgid "needs a size in pixels, like 12px"
-msgstr ""
+msgstr "richiede una dimensione in pixel, ad esempio 12px"
 
 #: src/backend/themes.rs
 msgid "needs a plain font family name"
-msgstr ""
+msgstr "richiede il semplice nome di una famiglia di caratteri"
 
 #: src/backend/themes.rs
 msgid "needs a colour or a gradient"
+msgstr "richiede un colore o una sfumatura"
+
+#: src/backend/themes.rs
+msgid "needs the name of an animation"
 msgstr ""
 
 #: src/backend/themes.rs
 msgid "isn't a colour Quadra understands"
-msgstr ""
+msgstr "non è un colore riconosciuto da Quadra"
 
 #: src/backend/themes.rs
 msgid "The file doesn't set any theme properties, like --window or --accent."
-msgstr ""
+msgstr "Il file non definisce alcuna proprietà del tema, come --window o --accent."
 
 #: src/backend/themes.rs
 msgid "None of its properties could be used: {value}"
-msgstr ""
+msgstr "Nessuna delle proprietà è utilizzabile: {value}"
 
 #: src/backend/updater/appimage.rs
 msgid "The AppImage has no folder"
-msgstr ""
+msgstr "L’AppImage non ha una cartella"
 
 #: src/backend/updater/appimage.rs
 msgid "Quadra can't write to {folder}. Move the AppImage to a folder you own, or download the new one from the releases page."
-msgstr ""
+msgstr "Quadra non può scrivere in {folder}. Sposta l’AppImage in una cartella di tua proprietà o scarica la nuova versione dalla pagina delle versioni."
 
 #: src/backend/updater/appimage.rs
 msgid "This release has no checksums, so Quadra won't install it."
-msgstr ""
+msgstr "Questa versione è priva di somme di controllo, quindi Quadra non la installerà."
 
 #: src/backend/updater/appimage.rs
 msgid "Downloading Quadra {version}"
-msgstr ""
+msgstr "Download di Quadra {version}"
 
 #: src/backend/updater/appimage.rs
 msgid "Checking the download"
-msgstr ""
+msgstr "Verifica del file scaricato"
 
 #: src/backend/updater/appimage.rs
 msgid "The release's checksums don't list {file_name}"
-msgstr ""
+msgstr "{file_name} non compare nell’elenco delle somme di controllo di questa versione"
 
 #: src/backend/updater/appimage.rs
 msgid "The downloaded {file_name} doesn't match its checksum, so it wasn't installed."
-msgstr ""
+msgstr "La somma di controllo del file scaricato {file_name} non corrisponde a quella prevista. L’installazione è stata annullata."
 
 #: src/backend/updater/appimage.rs
 msgid "Couldn't replace {running_appimage}"
-msgstr ""
+msgstr "Impossibile sostituire {running_appimage}"
 
 #: src/backend/updater/release.rs
 msgid "Couldn't check GitHub for new Quadra releases"
-msgstr ""
+msgstr "Impossibile cercare nuove versioni di Quadra su GitHub"
 
 #: src/backend/updater/release.rs
 msgid "Couldn't download the release's checksums"
-msgstr ""
+msgstr "Impossibile scaricare le somme di controllo di questa versione"
 
 #: src/backend/updater.rs
 msgid "Updates come from Flatpak, not from Quadra itself"
-msgstr ""
+msgstr "Gli aggiornamenti sono gestiti da Flatpak, non direttamente da Quadra"
 
 #: src/backend/updater.rs
 msgid "Updates come from wherever you installed Quadra"
-msgstr ""
+msgstr "Gli aggiornamenti provengono dalla stessa fonte da cui hai installato Quadra"
 
 #: src/backend/updater.rs
 msgid "Checking for updates…"
-msgstr ""
+msgstr "Ricerca di aggiornamenti…"
 
 #: src/backend/updater.rs
 msgid "Version {version} is available"
-msgstr ""
+msgstr "È disponibile la versione {version}"
 
 #: src/backend/updater.rs
 msgid "Quadra is up to date"
-msgstr ""
+msgstr "Quadra è aggiornato"
 
 #: src/backend/updater.rs
 msgid "Couldn't check for updates"
-msgstr ""
+msgstr "Impossibile cercare aggiornamenti"
 
 #: src/backend/updater.rs
 msgid "Close Roblox and wait for Quadra to finish before updating."
-msgstr ""
+msgstr "Prima di aggiornare, chiudi Roblox e attendi che Quadra termini le operazioni in corso."
 
 #: src/backend/updater.rs
 msgid "Quadra updated, but couldn't restart itself ({error}). Open it again to use the new version."
-msgstr ""
+msgstr "Quadra è stato aggiornato, ma non è riuscito a riavviarsi ({error}). Riaprilo per usare la nuova versione."
 
 #: src/backend.rs
 msgid "Setting up the prefix"
-msgstr ""
+msgstr "Configurazione del prefisso"
 
 #: src/backend.rs
 msgid "Finding the latest {name} version"
-msgstr ""
+msgstr "Ricerca dell’ultima versione di {name}"
 
 #: src/backend.rs
 msgid "Close Roblox before installing a Rosemary version."
-msgstr ""
+msgstr "Chiudi Roblox prima di installare una versione di Rosemary."
 
 #: src/backend.rs
 msgid "Close Roblox before removing a Rosemary version."
-msgstr ""
+msgstr "Chiudi Roblox prima di rimuovere una versione di Rosemary."
 
 #: src/backend.rs
 msgid "Removing Rosemary {removed_version}"
-msgstr ""
+msgstr "Rimozione di Rosemary {removed_version}"
 
 #: src/backend.rs
 msgid "Installing the Darwin base"
-msgstr ""
+msgstr "Installazione della base Darwin"
 
 #: src/backend.rs
 msgid "Repairing the prefix"
-msgstr ""
+msgstr "Riparazione del prefisso"
 
 #: src/backend.rs
 msgid "Updating the Darwin base"
-msgstr ""
+msgstr "Aggiornamento della base Darwin"
 
 #: src/backend.rs
 msgid "That name is already taken."
-msgstr ""
+msgstr "Il nome è già in uso."
 
 #: src/backend.rs
 msgid "Quadra is busy, try again when it is idle."
-msgstr ""
+msgstr "Quadra è occupato. Riprova al termine delle operazioni in corso."
 
 #: src/backend.rs
 msgid "Creating the prefix {name}"
-msgstr ""
+msgstr "Creazione del prefisso {name}"
 
 #: src/backend.rs
 msgid "Only prefixes you created can be deleted."
-msgstr ""
+msgstr "Puoi eliminare solo i prefissi che hai creato."
 
 #: src/backend.rs
 msgid "Close Roblox before deleting a prefix."
-msgstr ""
+msgstr "Chiudi Roblox prima di eliminare un prefisso."
 
 #: src/backend.rs
 msgid "Deleting the prefix {name}"
-msgstr ""
+msgstr "Eliminazione del prefisso {name}"
 
 #: src/backend.rs
 msgid "Collecting diagnostics"
-msgstr ""
+msgstr "Raccolta dei dati di diagnostica"
 
 #: src/backend.rs
 msgid "The selected runner can't be found. Choose another one in Settings."
-msgstr ""
+msgstr "Impossibile trovare il runner selezionato. Scegline un altro nelle impostazioni."
 
 #: src/backend.rs
 msgid "Applying mods"
-msgstr ""
+msgstr "Applicazione delle mod"
 
 #: src/backend.rs
 msgid "The runner chosen for Studio can't be found. Choose another one in Settings."
+msgstr "Impossibile trovare il runner scelto per Studio. Scegline un altro nelle impostazioni."
+
+#: src/backend.rs
+msgid "Couldn't import the theme: {error}"
+msgstr ""
+
+#: src/backend.rs
+msgid "Couldn't save the theme: {error}"
+msgstr ""
+
+#: src/backend.rs
+msgid "Roblox Studio isn't installed, or is too old to have an MCP server. Open it in Quadra to install or update it."
+msgstr ""
+
+#: src/backend.rs
+msgid "Couldn't open Tetra: {error}"
 msgstr ""
 
 #: src/backend.rs
 msgid "{executable} isn't an executable file, so it can't be used as a runner."
-msgstr ""
+msgstr "{executable} non è un file eseguibile e non può essere usato come runner."
 
 #: src/backend.rs
 msgid "Close Roblox before adding an AppImage."
-msgstr ""
+msgstr "Chiudi Roblox prima di aggiungere un’AppImage."
 
 #: src/backend.rs
 msgid "Close Roblox before removing an AppImage."
-msgstr ""
+msgstr "Chiudi Roblox prima di rimuovere un’AppImage."
 
 #: src/backend.rs
 msgid "Removing {removed_runner}"
-msgstr ""
+msgstr "Rimozione di {removed_runner}"
 
 #: src/backend.rs
 msgid "The selected runner isn't installed. Install it first."
-msgstr ""
-
-#: src/command_line.rs
-msgid "Start Roblox without opening Quadra, following a roblox:// link if given"
-msgstr ""
-
-#: src/command_line.rs
-msgid "Start Roblox Studio without opening Quadra, following a link or opening a place file if given"
-msgstr ""
-
-#: src/command_line.rs
-msgid "Print the hardware and driver details useful for bug reports, then exit"
-msgstr ""
-
-#: src/command_line.rs
-msgid "Save a diagnostics archive (in the given folder, or Documents), then exit"
-msgstr ""
-
-#: src/command_line.rs
-msgid "Open Quadra in the terminal instead of a window (also: quadra tui)"
-msgstr ""
-
-#: src/components/close_roblox_dialog.rs
-msgid "Close Roblox too?"
-msgstr ""
-
-#: src/components/close_roblox_dialog.rs
-msgid "Roblox is still running. Quitting Quadra closes Roblox as well."
-msgstr ""
-
-#: src/components/close_roblox_dialog.rs
-msgid "Keep playing"
-msgstr ""
-
-#: src/components/close_roblox_dialog.rs
-msgid "Close Roblox"
-msgstr ""
-
-#: src/components/command_dialog.rs
-#: src/components/error_dialog.rs
-#: src/pages/settings/custom_flags/transfer.rs
-#: src/pages/settings/mangohud.rs
-msgid "Close"
-msgstr ""
-
-#: src/components/command_dialog.rs
-#: src/pages/settings/mangohud.rs
-msgid "Copy command"
-msgstr ""
-
-#: src/components/confirm_dialog.rs
-#: src/pages/settings/account.rs
-#: src/pages/settings/custom_flags/transfer.rs
-#: src/pages/settings/interface.rs
-msgid "Cancel"
-msgstr ""
-
-#: src/components/error_dialog.rs
-msgid "Something went wrong"
-msgstr ""
-
-#: src/components/file_row.rs
-msgid "Nothing chosen"
-msgstr ""
-
-#: src/components/file_row.rs
-#: src/pages/settings/support.rs
-msgid "Clear"
-msgstr ""
-
-#: src/components/file_row.rs
-msgid "Choose a file"
-msgstr ""
-
-#: src/components/file_row.rs
-msgid "Choose a folder"
-msgstr ""
-
-#: src/components/ignored_flag_icon.rs
-msgid "Roblox ignores this FastFlag, so it has no effect"
-msgstr ""
-
-#: src/components/launch_window.rs
-msgid "Starting {name}"
-msgstr ""
-
-#: src/components/logs_dialog.rs
-msgid "No Logs Yet"
-msgstr ""
-
-#: src/components/logs_dialog.rs
-msgid "Roblox's output shows up here while it runs."
-msgstr ""
-
-#: src/components/logs_dialog.rs
-msgid "Logs"
-msgstr ""
-
-#: src/components/play_action.rs
-msgid "The selected runner isn't installed. Choose another one in Settings."
-msgstr ""
-
-#: src/components/play_action.rs
-msgid "Install Roblox"
-msgstr ""
-
-#: src/components/play_action.rs
-msgid "Install Roblox Studio"
-msgstr ""
-
-#: src/components/play_action.rs
-#: src/pages/servers/history_group.rs
-msgid "Play"
-msgstr ""
-
-#: src/components/play_action.rs
-msgid "Opening…"
-msgstr ""
-
-#: src/components/play_action.rs
-msgid "Stop"
-msgstr ""
-
-#: src/components/play_action.rs
-msgid "Stopping…"
-msgstr ""
-
-#: src/components/roblox_status.rs
-msgid "Starting…"
-msgstr ""
-
-#: src/components/roblox_status.rs
-msgid "Opening {name}…"
-msgstr ""
-
-#: src/components/roblox_status.rs
-msgid "{name} isn't installed"
-msgstr ""
-
-#: src/components/scene_backdrop.rs
-msgid "there is no animation called \"{name}\""
-msgstr ""
-
-#: src/components/scene_backdrop.rs
-msgid "the {label} shader didn't compile:\n{log}"
-msgstr ""
-
-#: src/components/scene_backdrop.rs
-msgid "the animation didn't link:\n{log}"
-msgstr ""
-
-#: src/components/tray.rs
-#: src/state/launch_mode.rs
-msgid "Open Quadra"
-msgstr ""
-
-#: src/components/tray.rs
-#: src/quadra.rs
-msgid "Settings"
-msgstr ""
-
-#: src/components/tray.rs
-msgid "Quit"
-msgstr ""
-
-#: src/components/update_banner.rs
-#: src/pages/settings/rosemary/prefixes.rs
-#: src/pages/settings/rosemary/runtime.rs
-#: src/pages/settings/updates.rs
-msgid "Update"
-msgstr ""
-
-#: src/components/update_banner.rs
-msgid "Quadra {version} is available"
-msgstr ""
+msgstr "Il runner selezionato non è installato. Installalo prima di procedere."
 
 #: src/pages/home/logs_button.rs
 msgid "Show Logs"
-msgstr ""
+msgstr "Mostra registri"
 
 #: src/pages/home/playtime_label.rs
 msgid "Played for {format_playtime}"
-msgstr ""
+msgstr "Tempo di gioco: {format_playtime}"
 
 #: src/pages/servers/history_group.rs
 msgid "Unknown location"
-msgstr ""
+msgstr "Posizione sconosciuta"
 
 #: src/pages/servers/history_group.rs
 msgid "Server history"
-msgstr ""
+msgstr "Cronologia dei server"
 
 #: src/pages/servers/history_group.rs
 msgid "Servers you joined with Quadra. Rejoining asks Roblox for the same server, and Roblox picks a new one if it has closed."
-msgstr ""
+msgstr "I server a cui hai effettuato l’accesso con Quadra. Quando rientri, Quadra richiede a Roblox lo stesso server. Se è stato chiuso, Roblox ne sceglie un altro."
 
 #: src/pages/servers/history_group.rs
 msgid "Clear history"
+msgstr "Cancella cronologia"
+
+#: src/pages/games/mod.rs
+msgid "Clear your game history?"
+msgstr ""
+
+#: src/pages/games/mod.rs
+msgid "Quadra forgets the games and servers you joined, and their pictures."
 msgstr ""
 
 #: src/pages/servers/history_group.rs
 msgid "No servers yet"
-msgstr ""
+msgstr "Ancora nessun server"
 
 #: src/pages/servers/history_group.rs
 msgid "Games you join will show up here."
-msgstr ""
+msgstr "Qui vedrai i giochi a cui partecipi."
 
 #: src/pages/servers/history_group.rs
 msgid "Place {id}"
+msgstr "Luogo {id}"
+
+#: src/components/game_names.rs
+msgid "{when} in {city}"
 msgstr ""
 
 #: src/pages/servers/history_group.rs
 msgid "Rejoin"
+msgstr "Rientra"
+
+#: src/pages/games/join_by_link_row.rs
+msgid "Paste a game's link or ID"
+msgstr ""
+
+#: src/pages/games/join_by_link_row.rs
+msgid "Join"
+msgstr ""
+
+#: src/pages/games/join_by_link_row.rs
+msgid "That isn't a roblox.com game link or ID"
+msgstr ""
+
+#: src/pages/games/mod.rs
+msgid "Join a game"
+msgstr ""
+
+#: src/pages/games/mod.rs
+msgid "Quadra asks for a server here first, through RoValra"
+msgstr ""
+
+#: src/pages/games/mod.rs
+msgid "Roblox chooses the server when it runs with Tetra"
+msgstr ""
+
+#: src/pages/games/mod.rs
+msgid "Games started from Quadra join a server there, picked from RoValra's server list (apis.rovalra.com). RoValra sees the game and the region, not your account."
 msgstr ""
 
 #: src/pages/servers/join_by_link_row.rs
 msgid "Join a game by ID or roblox.com link"
-msgstr ""
+msgstr "Entra in un gioco tramite ID o link di roblox.com"
 
 #: src/pages/servers/mod.rs
 msgid "Joining"
-msgstr ""
+msgstr "Connessione in corso"
 
 #: src/pages/servers/mod.rs
 msgid "With a preferred region, games started from this page join a server there, picked from RoValra's server list (apis.rovalra.com). RoValra sees the game and the region, not your account."
-msgstr ""
+msgstr "Se scegli una regione preferita, i giochi avviati da questa pagina si connettono a un server della regione selezionato dall’elenco di RoValra (apis.rovalra.com). RoValra vede il gioco e la regione, ma non il tuo account."
 
 #: src/pages/servers/mod.rs
 msgid "Unavailable for now"
+msgstr "Al momento non disponibile"
+
+#: src/pages/games/mod.rs
+msgid "No games yet"
 msgstr ""
 
 #: src/pages/servers/region_row.rs
 msgid "No preference"
-msgstr ""
+msgstr "Nessuna preferenza"
 
 #: src/pages/servers/region_row.rs
 msgid "Preferred region"
+msgstr "Regione preferita"
+
+#: src/pages/games/time_since.rs
+msgid "1 minute ago"
+msgstr ""
+
+#: src/pages/games/time_since.rs
+msgid "{minutes} minutes ago"
+msgstr ""
+
+#: src/pages/games/time_since.rs
+msgid "1 hour ago"
+msgstr ""
+
+#: src/pages/games/time_since.rs
+msgid "{hours} hours ago"
+msgstr ""
+
+#: src/pages/games/time_since.rs
+msgid "yesterday"
 msgstr ""
 
 #: src/pages/servers/time_since.rs
 msgid "{max} min ago"
-msgstr ""
+msgstr "{max} min fa"
 
 #: src/pages/servers/time_since.rs
 msgid "{hours} h ago"
-msgstr ""
+msgstr "{hours} h fa"
 
 #: src/pages/servers/time_since.rs
 msgid "1 day ago"
-msgstr ""
+msgstr "1 giorno fa"
 
 #: src/pages/servers/time_since.rs
 msgid "{days} days ago"
+msgstr "{days} giorni fa"
+
+#: src/pages/games/time_since.rs
+msgid "yesterday, {clock}"
+msgstr ""
+
+#: src/pages/onboarding/clients.rs
+msgid "What do you want to use?"
+msgstr ""
+
+#: src/pages/onboarding/clients.rs
+msgid "Quadra downloads what you choose, and Rosemary, which runs it on Linux. You can add more later from the Play page."
+msgstr ""
+
+#: src/pages/onboarding/clients.rs
+msgid "Installed"
+msgstr ""
+
+#: src/pages/onboarding/clients.rs
+msgid "Play games"
+msgstr ""
+
+#: src/pages/onboarding/clients.rs
+msgid "Make games"
+msgstr ""
+
+#: src/pages/onboarding/footer.rs
+msgid "Back"
+msgstr ""
+
+#: src/pages/onboarding/footer.rs
+msgid "Skip setup"
+msgstr ""
+
+#: src/pages/onboarding/footer.rs
+#: src/pages/onboarding/mod.rs
+msgid "Get started"
+msgstr ""
+
+#: src/pages/onboarding/frame_rate.rs
+msgid "Unlimited"
 msgstr ""
 
 #: src/pages/settings/about.rs
 msgid "A bootstrapper for the macOS Roblox Player and Studio, running on Linux through Rosemary."
-msgstr ""
+msgstr "Un programma di avvio per eseguire le versioni macOS di Roblox Player e Studio su Linux tramite Rosemary."
 
 #: src/pages/settings/account.rs
 msgid "Sign out"
-msgstr ""
+msgstr "Disconnetti"
 
 #: src/pages/settings/account.rs
 msgid "Roblox account"
-msgstr ""
+msgstr "Account Roblox"
 
 #: src/pages/settings/account.rs
 msgid "Account"
-msgstr ""
+msgstr "Account"
 
 #: src/pages/settings/account.rs
 msgid "Signed in. The session is stored only on this computer"
-msgstr ""
+msgstr "Accesso effettuato. La sessione è salvata solo su questo computer"
 
 #: src/pages/settings/account.rs
 msgid "Not signed in"
-msgstr ""
+msgstr "Accesso non effettuato"
 
 #: src/pages/settings/account.rs
 msgid "Sign out of Roblox?"
-msgstr ""
+msgstr "Vuoi disconnetterti da Roblox?"
 
 #: src/pages/settings/account.rs
 msgid "Quadra deletes the saved session. You'll sign in again the next time you play."
+msgstr "Quadra eliminerà la sessione salvata. Dovrai accedere di nuovo la prossima volta che giochi."
+
+#: src/pages/settings/advanced.rs
+msgid "These options can break Quadra or Roblox"
+msgstr ""
+
+#: src/pages/settings/advanced.rs
+msgid "Only change them if you know what you're doing."
 msgstr ""
 
 #: src/pages/settings/advanced.rs
 msgid "⚠️ Advanced settings\nThese options can break Quadra or Roblox if misconfigured. Only change them if you know what you're doing."
-msgstr ""
+msgstr "⚠️ Impostazioni avanzate\nUna configurazione errata di queste opzioni può impedire il funzionamento di Quadra o Roblox. Modificale solo se sai cosa stai facendo."
 
 #: src/pages/settings/appearance.rs
 #: src/pages/settings/fast_flags.rs
@@ -1078,996 +1418,1360 @@ msgstr ""
 #: src/state/mods.rs
 #: src/state/rosemary_options.rs
 msgid "Default"
+msgstr "Predefinito"
+
+#: src/components/fps_limit_entry.rs
+msgid "Empty follows your monitor"
+msgstr ""
+
+#: src/components/fps_limit_entry.rs
+msgid "Close Roblox to change this"
+msgstr ""
+
+#: src/components/fps_limit_entry.rs
+msgid "Takes full effect after you play once"
+msgstr ""
+
+#: src/components/fps_limit_entry.rs
+msgid "Sets Roblox and Rosemary together"
 msgstr ""
 
 #: src/pages/settings/appearance.rs
 msgid "Appearance"
-msgstr ""
+msgstr "Aspetto"
 
 #: src/pages/settings/appearance.rs
 msgid "How Quadra itself looks"
-msgstr ""
+msgstr "L’aspetto di Quadra"
 
 #: src/pages/settings/appearance.rs
 msgid "Theme"
+msgstr "Tema"
+
+#: src/pages/theme/mod.rs
+msgid "Colours"
+msgstr ""
+
+#: src/pages/theme/mod.rs
+msgid "Layout"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Import CSS theme"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "High Contrast always keeps its own colours"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Takes its colours from the game you pick, and from {theme} when there are none"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Theme gallery"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Your own theme"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Remove the theme {name}?"
+msgstr ""
+
+#: src/pages/theme/themes_group.rs
+msgid "Its file is deleted from Quadra's themes folder."
 msgstr ""
 
 #: src/pages/settings/appearance.rs
 msgid "Text size (%)"
-msgstr ""
+msgstr "Dimensione del testo (%)"
 
 #: src/pages/settings/appearance.rs
 msgid "Scales the text in Quadra's own windows"
-msgstr ""
+msgstr "Regola la dimensione del testo nelle finestre di Quadra"
 
 #: src/pages/settings/appearance.rs
 msgid "Animated backgrounds"
+msgstr "Sfondi animati"
+
+#: src/pages/theme/animations_group.rs
+msgid "Off saves power"
+msgstr ""
+
+#: src/pages/theme/animations_group.rs
+msgid "Plays the animation behind the window. Restart Quadra after turning it on"
+msgstr ""
+
+#: src/pages/theme/animations_group.rs
+msgid "Background animation"
+msgstr ""
+
+#: src/pages/theme/animations_group.rs
+#: src/pages/theme/appearance.rs
+#: src/state/shape.rs
+msgid "Theme's own"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Depth"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Soft raises buttons and sinks fields a little"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Makes Quadra's text larger or smaller"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Shape"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Corners"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Spacing"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Narrow windows always have it at the bottom"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Window"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Get game art from Roblox"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Only for games you've played, without signing in"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Blur game art"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Only behind the Play page, covers stay sharp"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Play page"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "What greets you."
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Backdrop"
+msgstr ""
+
+#: src/pages/theme/appearance.rs
+msgid "Picture"
 msgstr ""
 
 #: src/pages/settings/appearance.rs
 msgid "Plays the theme's animation behind the window. Off saves power; restart Quadra after turning it on"
-msgstr ""
+msgstr "Riproduce l’animazione del tema sullo sfondo della finestra. Disattiva l’opzione per risparmiare energia. Dopo averla attivata, riavvia Quadra"
 
 #: src/pages/settings/appearance.rs
 msgid "Background picture"
+msgstr "Immagine di sfondo"
+
+#: src/pages/theme/appearance.rs
+msgid "The font Quadra's own text uses"
 msgstr ""
 
 #: src/pages/settings/appearance.rs
 msgid "Import a theme"
-msgstr ""
+msgstr "Importa un tema"
 
 #: src/pages/settings/appearance.rs
 msgid "A CSS file that sets --window, --accent and friends"
-msgstr ""
+msgstr "Un file CSS che definisce --window, --accent e altre proprietà"
 
 #: src/pages/settings/appearance.rs
 msgid "Remove this theme"
-msgstr ""
+msgstr "Rimuovi questo tema"
 
 #: src/pages/settings/appearance.rs
 msgid "Deletes the imported file from Quadra's themes folder"
-msgstr ""
+msgstr "Elimina il file importato dalla cartella dei temi di Quadra"
 
 #: src/pages/settings/appearance.rs
 msgid "Couldn't remove the theme: {error}"
+msgstr "Impossibile rimuovere il tema: {error}"
+
+#: src/quadra.rs
+msgid "Open Roblox or Studio, or go back to a recent game"
+msgstr ""
+
+#: src/quadra.rs
+msgid "Rejoin a server, join by link and choose a region"
+msgstr ""
+
+#: src/quadra.rs
+msgid "Change the colors, fonts and background"
+msgstr ""
+
+#: src/quadra.rs
+msgid "Change graphics, controls, mods and more"
 msgstr ""
 
 #: src/pages/settings/appearance.rs
 msgid "Interface font"
-msgstr ""
+msgstr "Carattere dell’interfaccia"
 
 #: src/pages/settings/appearance.rs
 msgid "Choose an imported .ttf or .otf, or import another"
-msgstr ""
+msgstr "Scegli un file .ttf o .otf già importato oppure importane un altro"
 
 #: src/pages/settings/appearance.rs
 msgid "Import a font…"
-msgstr ""
+msgstr "Importa un carattere…"
 
 #: src/pages/settings/appearance.rs
 msgid "Remove this font"
-msgstr ""
+msgstr "Rimuovi questo carattere"
 
 #: src/pages/settings/appearance.rs
 msgid "Couldn't remove the font: {error}"
+msgstr "Impossibile rimuovere il carattere: {error}"
+
+#: src/pages/theme/colors_group.rs
+msgid "Three colours, background, panels and accent"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Adaptive: colours from {game}"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Changes with the game you pick. Click a colour to make it your own theme."
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Three colours, one theme"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Click a colour to change it. Quadra keeps the text easy to read."
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Colour picker"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Shuffle"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Undo"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Copy code"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Colour code, shuffle, undo, copy, paste and save theme"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Paste code"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "What you copied doesn't have three colours, like #0f1117"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Theme name"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Save theme"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "The accent is hard to see here"
+msgstr ""
+
+#: src/pages/theme/colors_group.rs
+msgid "Easy to read"
+msgstr ""
+
+#: src/pages/theme/day_and_night_group.rs
+msgid "Follow the desktop"
+msgstr ""
+
+#: src/pages/theme/day_and_night_group.rs
+msgid "One theme by day, another by night"
+msgstr ""
+
+#: src/pages/theme/day_and_night_group.rs
+msgid "Day and night"
+msgstr ""
+
+#: src/pages/theme/day_and_night_group.rs
+msgid "By day"
+msgstr ""
+
+#: src/pages/theme/day_and_night_group.rs
+msgid "By night"
 msgstr ""
 
 #: src/pages/settings/appearance.rs
 msgid "Couldn't import {path}: {error}"
-msgstr ""
+msgstr "Impossibile importare {path}: {error}"
 
 #: src/pages/settings/bound_rows.rs
 msgid "None"
-msgstr ""
+msgstr "Nessuno"
 
 #: src/pages/settings/butter_access.rs
+#: src/pages/settings/kernel_module_access.rs
+#: src/pages/settings/studio_mcp.rs
 msgid "Show how"
-msgstr ""
+msgstr "Mostra come fare"
 
 #: src/pages/settings/butter_access.rs
 msgid "Looking for Butter runners?"
-msgstr ""
+msgstr "Cerchi i runner di Butter?"
 
 #: src/pages/settings/butter_access.rs
 msgid "Quadra runs as a Flatpak, so it can only list the runners Butter installed once you allow it."
-msgstr ""
+msgstr "Quadra è in esecuzione come Flatpak e può elencare i runner installati da Butter solo con il tuo permesso."
 
 #: src/pages/settings/butter_access.rs
 msgid "Let Quadra see Butter runners"
-msgstr ""
+msgstr "Consenti a Quadra di rilevare i runner di Butter"
 
 #: src/pages/settings/butter_access.rs
 msgid "Run this in a terminal to let Quadra read the runners Butter installed, then restart Quadra:"
+msgstr "Esegui questo comando nel terminale per consentire a Quadra di leggere i runner installati da Butter, poi riavvia Quadra:"
+
+#: src/pages/settings/client_tabs.rs
+#: src/pages/settings/game_tabs.rs
+msgid "Input"
 msgstr ""
 
 #: src/pages/settings/controller_access.rs
 msgid "Enable controller support"
-msgstr ""
+msgstr "Abilita il supporto per i controller"
 
 #: src/pages/settings/controller_access.rs
 msgid "Quadra runs as a Flatpak, so it needs your permission to see controllers."
-msgstr ""
+msgstr "Quadra è in esecuzione come Flatpak e ha bisogno del tuo permesso per rilevare i controller."
 
 #: src/pages/settings/controller_access.rs
 msgid "Let Quadra see controllers"
-msgstr ""
+msgstr "Consenti a Quadra di rilevare i controller"
 
 #: src/pages/settings/controller_access.rs
 msgid "Run this in a terminal to let Quadra and Roblox use your controllers, then restart Quadra:"
-msgstr ""
+msgstr "Esegui questo comando nel terminale per consentire a Quadra e Roblox di usare i controller, poi riavvia Quadra:"
 
 #: src/pages/settings/controller_access.rs
 msgid "Stop Quadra from seeing controllers"
-msgstr ""
+msgstr "Impedisci a Quadra di rilevare i controller"
 
 #: src/pages/settings/controller_access.rs
 msgid "Run this in a terminal to take away Quadra's access to your devices, then restart Quadra:"
-msgstr ""
+msgstr "Esegui questo comando nel terminale per revocare a Quadra l’accesso ai dispositivi, poi riavvia Quadra:"
 
 #: src/pages/settings/custom_flags/flag_rows.rs
 msgid "Remove this flag"
+msgstr "Rimuovi questo flag"
+
+#: src/components/custom_flags/mod.rs
+msgid "Any other flag, written as NAME=value."
 msgstr ""
 
 #: src/pages/settings/custom_flags/mod.rs
 msgid "Any other FastFlag, written as NAME=value. Roblox only honours allowlisted flags."
-msgstr ""
+msgstr "Qualsiasi altro FastFlag nel formato NAME=value. Roblox applica solo i flag consentiti."
 
 #: src/pages/settings/custom_flags/mod.rs
 msgid "FastFlags for Roblox Studio, written as NAME=value."
-msgstr ""
+msgstr "FastFlag per Roblox Studio nel formato NAME=value."
 
 #: src/pages/settings/custom_flags/mod.rs
 msgid "Add a flag"
-msgstr ""
+msgstr "Aggiungi un flag"
 
 #: src/pages/settings/custom_flags/mod.rs
 msgid "Import flags from JSON"
-msgstr ""
+msgstr "Importa flag da JSON"
 
 #: src/pages/settings/custom_flags/mod.rs
 #: src/pages/settings/custom_flags/transfer.rs
 msgid "Import"
-msgstr ""
+msgstr "Importa"
 
 #: src/pages/settings/custom_flags/mod.rs
 msgid "Export flags as JSON"
-msgstr ""
+msgstr "Esporta flag in formato JSON"
 
 #: src/pages/settings/custom_flags/mod.rs
 msgid "Export"
-msgstr ""
+msgstr "Esporta"
 
 #: src/pages/settings/custom_flags/mod.rs
 msgid "Custom flags"
-msgstr ""
+msgstr "Flag personalizzati"
 
 #: src/pages/settings/custom_flags/transfer.rs
 msgid "Import FastFlags"
-msgstr ""
+msgstr "Importa FastFlag"
 
 #: src/pages/settings/custom_flags/transfer.rs
 msgid "Paste JSON like {\"FlagName\": value}. The flags are added to your current ones."
-msgstr ""
+msgstr "Incolla del codice JSON come {\"FlagName\": value}. I flag verranno aggiunti a quelli esistenti."
 
 #: src/pages/settings/custom_flags/transfer.rs
 msgid "Couldn't import the flags: {error}"
-msgstr ""
+msgstr "Impossibile importare i flag: {error}"
 
 #: src/pages/settings/custom_flags/transfer.rs
 msgid "Export FastFlags"
-msgstr ""
+msgstr "Esporta FastFlag"
 
 #: src/pages/settings/custom_flags/transfer.rs
 msgid "Copy your flags or save them to a file."
-msgstr ""
+msgstr "Copia i flag o salvali in un file."
 
 #: src/pages/settings/custom_flags/transfer.rs
 msgid "Save to file…"
-msgstr ""
+msgstr "Salva su file…"
 
 #: src/pages/settings/custom_flags/transfer.rs
+#: src/pages/settings/studio_mcp.rs
 msgid "Copy"
-msgstr ""
+msgstr "Copia"
 
 #: src/pages/settings/custom_flags/transfer.rs
 msgid "Save FastFlags"
-msgstr ""
+msgstr "Salva FastFlag"
 
 #: src/pages/settings/custom_flags/transfer.rs
 msgid "Couldn't save to {path}: {error}"
-msgstr ""
+msgstr "Impossibile salvare in {path}: {error}"
 
 #: src/pages/settings/discord_access.rs
 msgid "Quadra couldn't find Discord running, so this allows every Discord app it supports. To allow only yours, open Discord and turn this on again."
-msgstr ""
+msgstr "Quadra non ha rilevato Discord in esecuzione, quindi verrà consentito l’accesso a tutte le app Discord supportate. Per limitare l’accesso alla tua app, apri Discord e riattiva questa opzione."
 
 #: src/pages/settings/discord_access.rs
 msgid "Quadra found {value} running, but runs as a Flatpak, so it can't reach it yet."
-msgstr ""
+msgstr "Quadra ha rilevato {value} in esecuzione, ma essendo un Flatpak non può ancora accedervi."
 
 #: src/pages/settings/discord_access.rs
 msgid " and "
-msgstr ""
+msgstr " e "
 
 #: src/pages/settings/discord_access.rs
 msgid "Let Quadra reach Discord"
-msgstr ""
+msgstr "Consenti a Quadra di accedere a Discord"
 
 #: src/pages/settings/discord_access.rs
 msgid "{found} Run this in a terminal to allow it, then restart Quadra:"
-msgstr ""
+msgstr "{found} Esegui questo comando nel terminale per consentire l’accesso, poi riavvia Quadra:"
 
 #: src/pages/settings/environment_variables.rs
 msgid "Add a variable"
-msgstr ""
+msgstr "Aggiungi una variabile"
 
 #: src/pages/settings/environment_variables.rs
 msgid "Environment variables"
+msgstr "Variabili d’ambiente"
+
+#: src/components/environment_variables.rs
+msgid "For Roblox at launch, like NAME=value."
 msgstr ""
 
 #: src/pages/settings/environment_variables.rs
 msgid "Extra variables passed to Rosemary when Roblox starts, written as NAME=value."
-msgstr ""
+msgstr "Variabili aggiuntive passate a Rosemary all’avvio di Roblox, nel formato NAME=value."
 
 #: src/pages/settings/environment_variables.rs
 msgid "Pass this variable to Rosemary"
-msgstr ""
+msgstr "Passa questa variabile a Rosemary"
 
 #: src/pages/settings/environment_variables.rs
 msgid "Remove this variable"
-msgstr ""
+msgstr "Rimuovi questa variabile"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Geometry"
-msgstr ""
+msgstr "Geometria"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Level of detail switching distance"
-msgstr ""
+msgstr "Distanza di cambio del livello di dettaglio"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Level 1 to 2 switching distance"
-msgstr ""
+msgstr "Distanza di passaggio dal livello 1 al 2"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Level 2 to 3 switching distance"
-msgstr ""
+msgstr "Distanza di passaggio dal livello 2 al 3"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Level 3 to 4 switching distance"
-msgstr ""
+msgstr "Distanza di passaggio dal livello 3 al 4"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Rendering"
-msgstr ""
+msgstr "Rendering"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Handle Alt+Enter fullscreen manually"
-msgstr ""
+msgstr "Gestisci manualmente il passaggio a schermo intero con Alt+Invio"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Override texture quality"
-msgstr ""
+msgstr "Forza la qualità delle texture"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Texture quality"
-msgstr ""
+msgstr "Qualità delle texture"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Antialiasing samples"
-msgstr ""
+msgstr "Campioni di antialiasing"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Disable DPI scaling"
-msgstr ""
+msgstr "Disattiva il ridimensionamento DPI"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Gray sky"
-msgstr ""
+msgstr "Cielo grigio"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Pause the voxelizer"
-msgstr ""
+msgstr "Sospendi la voxelizzazione"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Graphics quality level"
-msgstr ""
+msgstr "Livello di qualità grafica"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Maximum grass distance"
-msgstr ""
+msgstr "Distanza massima di visualizzazione dell’erba"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Minimum grass distance"
-msgstr ""
+msgstr "Distanza minima di visualizzazione dell’erba"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "User interface"
-msgstr ""
+msgstr "Interfaccia utente"
 
 #: src/pages/settings/fast_flag_allowlist.rs
 msgid "Grass movement with reduced motion"
-msgstr ""
+msgstr "Movimento dell’erba con animazioni ridotte"
 
 #: src/pages/settings/fast_flags.rs
 msgid "On"
-msgstr ""
+msgstr "Attivo"
 
 #: src/pages/settings/fast_flags.rs
 msgid "Off"
-msgstr ""
+msgstr "Disattivo"
 
 #: src/pages/settings/fast_flags.rs
 msgid "View the allowlist"
+msgstr "Vedi i flag consentiti"
+
+#: src/pages/settings/fast_flags.rs
+msgid "Hidden switches of Roblox. It only follows the ones it allows."
 msgstr ""
 
 #: src/pages/settings/fast_flags.rs
 msgid "Roblox only applies flags on its allowlist. Quadra writes the flags you set to ClientAppSettings.json each time Roblox starts."
-msgstr ""
+msgstr "Roblox applica solo i flag inclusi nel proprio elenco di flag consentiti. A ogni avvio di Roblox, Quadra scrive i flag impostati in ClientAppSettings.json."
 
 #: src/pages/settings/fast_flags.rs
 msgid "Enter a whole number, or leave it empty for the default"
+msgstr "Inserisci un numero intero o lascia il campo vuoto per usare il valore predefinito"
+
+#: src/pages/settings/game_tabs.rs
+msgid "Same as Roblox"
+msgstr ""
+
+#: src/pages/settings/game_tabs.rs
+msgid "Turn off to give Studio its own settings"
 msgstr ""
 
 #: src/pages/settings/general.rs
 #: src/quadra.rs
 msgid "Quadra"
-msgstr ""
+msgstr "Quadra"
 
 #: src/pages/settings/general.rs
 msgid "When Quadra starts"
-msgstr ""
+msgstr "All’avvio di Quadra"
 
 #: src/pages/settings/general.rs
 msgid "Settings stay available from the system tray"
-msgstr ""
+msgstr "Le impostazioni restano accessibili dall’area di notifica"
 
 #: src/pages/settings/general.rs
 msgid "Run in the background"
-msgstr ""
+msgstr "Esegui in background"
 
 #: src/pages/settings/general.rs
 msgid "Keep Quadra in the system tray after its window closes"
-msgstr ""
+msgstr "Mantieni Quadra nell’area di notifica dopo la chiusura della finestra"
 
 #: src/pages/settings/general.rs
 msgid "Advanced settings"
-msgstr ""
+msgstr "Impostazioni avanzate"
 
 #: src/pages/settings/general.rs
 msgid "Only enable if you know what you're doing."
-msgstr ""
+msgstr "Attivale solo se sai cosa stai facendo."
 
 #: src/pages/settings/general.rs
 msgid "Show what you're playing"
-msgstr ""
+msgstr "Mostra a cosa stai giocando"
 
 #: src/pages/settings/general.rs
 msgid "Show the Roblox game you're in on your Discord profile"
-msgstr ""
+msgstr "Mostra sul tuo profilo Discord il gioco di Roblox a cui stai giocando"
 
 #: src/pages/settings/general.rs
 msgid "Discord"
-msgstr ""
+msgstr "Discord"
 
 #: src/pages/settings/integration.rs
 msgid "App menu"
+msgstr "Menu delle applicazioni"
+
+#: src/pages/settings/integration.rs
+msgid "Start Roblox or Studio straight from your app menu."
 msgstr ""
 
 #: src/pages/settings/integration.rs
 msgid "Adds entries to your app menu. The Roblox and Roblox Studio entries start them straight away, showing only their progress while they open."
-msgstr ""
+msgstr "Aggiunge voci al menu delle applicazioni. Le voci Roblox e Roblox Studio avviano direttamente i rispettivi programmi e mostrano solo l’avanzamento durante l’apertura."
 
 #: src/pages/settings/integration.rs
 msgid "Links and files"
-msgstr ""
+msgstr "Link e file"
 
 #: src/pages/settings/integration.rs
 msgid "Makes Quadra the app your system uses for these."
-msgstr ""
+msgstr "Imposta Quadra come applicazione predefinita per questi link e file."
 
 #: src/pages/settings/integration.rs
 #: src/pages/settings/rosemary/appimages.rs
 #: src/pages/settings/rosemary/versions.rs
 msgid "Remove"
-msgstr ""
+msgstr "Rimuovi"
 
 #: src/pages/settings/integration.rs
 msgid "Add"
-msgstr ""
+msgstr "Aggiungi"
 
 #: src/pages/settings/interface.rs
 msgid "Not available in the Flatpak, which can't manage Quadra's shortcut"
+msgstr "Opzione non disponibile nella versione Flatpak, che non può gestire il collegamento di Quadra"
+
+#: src/pages/settings/interface.rs
+msgid "Use Quadra in a terminal"
 msgstr ""
 
 #: src/pages/settings/interface.rs
 msgid "Use TUI launcher"
-msgstr ""
+msgstr "Usa il launcher testuale"
 
 #: src/pages/settings/interface.rs
 msgid "Your Quadra shortcut opens the terminal interface instead of this window"
-msgstr ""
+msgstr "Il collegamento di Quadra apre l’interfaccia nel terminale al posto di questa finestra"
 
 #: src/pages/settings/interface.rs
 msgid "Switch"
-msgstr ""
+msgstr "Cambia"
 
 #: src/pages/settings/interface.rs
 msgid "Use the graphical interface"
-msgstr ""
+msgstr "Usa l’interfaccia grafica"
 
 #: src/pages/settings/interface.rs
 msgid "Your Quadra shortcut opens the terminal interface. Switch back to open this window again"
-msgstr ""
+msgstr "Il collegamento di Quadra apre l’interfaccia nel terminale. Ripristina l’interfaccia grafica per riaprire questa finestra"
 
 #: src/pages/settings/interface.rs
 msgid "Switch back"
-msgstr ""
+msgstr "Ripristina"
 
 #: src/pages/settings/interface.rs
 msgid "Use the TUI launcher?"
-msgstr ""
+msgstr "Usare il launcher testuale?"
 
 #: src/pages/settings/interface.rs
 msgid "Your Quadra shortcut will open the terminal interface instead of this window. Running quadra without options still opens this window, and you can switch back from the terminal interface's settings."
-msgstr ""
+msgstr "Il collegamento di Quadra aprirà l’interfaccia nel terminale al posto di questa finestra. Il comando quadra senza opzioni continuerà ad aprire questa finestra. Puoi ripristinare l’interfaccia grafica dalle impostazioni dell’interfaccia testuale."
 
 #: src/pages/settings/interface.rs
 msgid "Couldn't open the terminal interface: {error}"
+msgstr "Impossibile aprire l’interfaccia nel terminale: {error}"
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Run Roblox without emulation"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Rosemary's kernel module is loaded, but Quadra runs as a Flatpak and can only use it once you allow it."
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Let Quadra use Rosemary's kernel module"
+msgstr ""
+
+#: src/pages/settings/kernel_module_access.rs
+msgid "Run this in a terminal to let Quadra and Roblox use your devices, including the kernel module, then restart Quadra:"
+msgstr ""
+
+#: src/pages/settings/mangohud.rs
+msgid "Shows the frame rate and GPU use on top"
 msgstr ""
 
 #: src/pages/settings/launch_wrapper.rs
 msgid "Programs that start Rosemary, like gamemoderun or gamescope -f --. They can be chained."
-msgstr ""
+msgstr "Programmi che avviano Rosemary, come gamemoderun o gamescope -f --. Puoi concatenarne più di uno."
 
 #: src/pages/settings/launch_wrapper.rs
 msgid "Launch wrapper"
-msgstr ""
+msgstr "Wrapper di avvio"
 
 #: src/pages/settings/mangohud.rs
 msgid "Show an overlay with the frame rate, frame times and GPU usage"
-msgstr ""
+msgstr "Mostra in sovrimpressione la frequenza e i tempi dei fotogrammi e l’utilizzo della GPU"
 
 #: src/pages/settings/mangohud.rs
 msgid "Install MangoHud for Flatpak"
-msgstr ""
+msgstr "Installa MangoHud per Flatpak"
 
 #: src/pages/settings/mangohud.rs
 msgid "Quadra runs as a Flatpak, so it can't use the MangoHud installed on your system. Install the MangoHud Flatpak extension, then restart Quadra:\n\n{FLATPAK_INSTALL_COMMAND}"
-msgstr ""
+msgstr "Quadra è in esecuzione come Flatpak e non può usare il MangoHud installato sul sistema. Installa l’estensione Flatpak di MangoHud, poi riavvia Quadra:\n\n{FLATPAK_INSTALL_COMMAND}"
 
 #: src/pages/settings/mod.rs
 msgid "General"
-msgstr ""
+msgstr "Generali"
 
 #: src/pages/settings/mod.rs
 msgid "Mods"
-msgstr ""
+msgstr "Mod"
 
 #: src/pages/settings/mod.rs
 #: src/state/client.rs
 msgid "Studio"
-msgstr ""
+msgstr "Studio"
 
 #: src/pages/settings/mod.rs
 msgid "Integration"
-msgstr ""
+msgstr "Integrazione"
 
 #: src/pages/settings/mod.rs
 msgid "Advanced"
+msgstr "Avanzate"
+
+#: src/pages/settings/client_tabs.rs
+msgid "{tab} for {app}"
 msgstr ""
 
 #: src/pages/settings/mods/cursors.rs
 msgid "Cursor style"
-msgstr ""
+msgstr "Stile del cursore"
 
 #: src/pages/settings/mods/cursors.rs
 msgid "Replaces the mouse cursors inside the game"
-msgstr ""
+msgstr "Sostituisce i cursori del mouse nel gioco"
 
 #: src/pages/settings/mods/cursors.rs
 msgid "Custom cursor"
-msgstr ""
+msgstr "Cursore personalizzato"
 
 #: src/pages/settings/mods/cursors.rs
 msgid "Cursors"
-msgstr ""
+msgstr "Cursori"
 
 #: src/pages/settings/mods/folder.rs
 msgid "Use the modifications folder"
-msgstr ""
+msgstr "Usa la cartella delle modifiche"
 
 #: src/pages/settings/mods/folder.rs
 msgid "Overlays its files onto the Roblox client when it starts"
-msgstr ""
+msgstr "All’avvio del client Roblox, i file di questa cartella hanno la precedenza sugli originali"
 
 #: src/pages/settings/mods/folder.rs
 msgid "Open"
-msgstr ""
+msgstr "Apri"
 
 #: src/pages/settings/mods/folder.rs
 msgid "Modifications folder"
-msgstr ""
+msgstr "Cartella delle modifiche"
 
 #: src/pages/settings/mods/folder.rs
 msgid "Drop your own textures, sounds and models here"
-msgstr ""
+msgstr "Trascina qui le tue texture, i tuoi suoni e i tuoi modelli"
 
 #: src/pages/settings/mods/folder.rs
 msgid "User modifications"
-msgstr ""
+msgstr "Modifiche dell’utente"
 
 #: src/pages/settings/mods/folder.rs
 msgid "Couldn't open the modifications folder: {error}"
-msgstr ""
+msgstr "Impossibile aprire la cartella delle modifiche: {error}"
 
 #: src/pages/settings/mods/set_aside.rs
 msgid "Set aside by the crash guard"
+msgstr "Mod disattivate dalla protezione contro i crash"
+
+#: src/pages/settings/mods/set_aside.rs
+msgid "Off because Roblox crashed soon after you added them."
 msgstr ""
 
 #: src/pages/settings/mods/set_aside.rs
 msgid "Roblox crashed soon after these were added, so they are no longer applied."
-msgstr ""
+msgstr "Roblox si è chiuso in modo anomalo poco dopo l’aggiunta di queste mod, che quindi non vengono più applicate."
 
 #: src/pages/settings/mods/set_aside.rs
 msgid "Re-enable"
-msgstr ""
+msgstr "Riattiva"
 
 #: src/pages/settings/mods/set_aside.rs
 msgid "Couldn't re-enable {unit_name}: {error}"
-msgstr ""
+msgstr "Impossibile riattivare {unit_name}: {error}"
 
 #: src/pages/settings/mods/sounds.rs
 msgid "Death sound"
-msgstr ""
+msgstr "Suono di morte"
 
 #: src/pages/settings/mods/sounds.rs
 msgid "The sound played when your character resets or dies"
-msgstr ""
+msgstr "Il suono riprodotto quando il personaggio si rigenera o muore"
 
 #: src/pages/settings/mods/sounds.rs
 msgid "Custom death sound"
-msgstr ""
+msgstr "Suono di morte personalizzato"
 
 #: src/pages/settings/mods/sounds.rs
 msgid "Sounds"
-msgstr ""
+msgstr "Suoni"
 
 #: src/pages/settings/mods/sounds.rs
 msgid "Classic movement sounds"
-msgstr ""
+msgstr "Suoni di movimento classici"
 
 #: src/pages/settings/mods/typography.rs
 msgid "Font"
-msgstr ""
+msgstr "Carattere"
 
 #: src/pages/settings/mods/typography.rs
 msgid "Replaces the text font inside the game"
-msgstr ""
+msgstr "Sostituisce il carattere del testo nel gioco"
 
 #: src/pages/settings/mods/typography.rs
 msgid "Custom font"
-msgstr ""
+msgstr "Carattere personalizzato"
 
 #: src/pages/settings/mods/typography.rs
 msgid "Typography"
-msgstr ""
+msgstr "Tipografia"
 
 #: src/pages/settings/privacy.rs
 msgid "Block Roblox telemetry"
+msgstr "Blocca la telemetria di Roblox"
+
+#: src/pages/settings/privacy.rs
+msgid "Roblox can't send usage and crash reports. Tetra has its own switch in its settings"
 msgstr ""
 
 #: src/pages/settings/privacy.rs
 msgid "Makes Roblox's telemetry and crash-upload hosts unreachable. Applies the next time Roblox starts"
-msgstr ""
+msgstr "Rende irraggiungibili i server a cui Roblox invia i dati di telemetria e i rapporti sui crash. La modifica avrà effetto al prossimo avvio di Roblox"
 
 #: src/pages/settings/privacy.rs
 msgid "Privacy"
-msgstr ""
+msgstr "Privacy"
 
 #: src/pages/settings/roblox_settings/choices.rs
 #: src/state/rosemary_packages.rs
 #: src/state.rs
 msgid "Automatic"
-msgstr ""
+msgstr "Automatica"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Performance"
-msgstr ""
+msgstr "Prestazioni"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Balanced"
-msgstr ""
+msgstr "Bilanciata"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Quality"
-msgstr ""
+msgstr "Qualità"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Classic"
-msgstr ""
+msgstr "Classica"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Follow"
-msgstr ""
+msgstr "Inseguimento"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Orbital"
-msgstr ""
+msgstr "Orbitale"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Camera toggle"
-msgstr ""
+msgstr "Attiva/disattiva visuale"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Keyboard and mouse"
-msgstr ""
+msgstr "Tastiera e mouse"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Click to move"
-msgstr ""
+msgstr "Clic per muoverti"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Mouse lock switch"
-msgstr ""
+msgstr "Interruttore blocco mouse"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Card"
-msgstr ""
+msgstr "Schede"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "List"
-msgstr ""
+msgstr "Elenco"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Medium"
-msgstr ""
+msgstr "Medio"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Large"
-msgstr ""
+msgstr "Grande"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Larger"
-msgstr ""
+msgstr "Più grande"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Largest"
-msgstr ""
+msgstr "Massimo"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Comfort"
-msgstr ""
+msgstr "Comfort"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Normal"
-msgstr ""
+msgstr "Normale"
 
 #: src/pages/settings/roblox_settings/choices.rs
 msgid "Expert"
-msgstr ""
+msgstr "Esperto"
 
 #: src/pages/settings/roblox_settings/choices.rs
 #: src/pages/settings/roblox_settings/frame_rate.rs
 msgid "Custom"
+msgstr "Personalizzato"
+
+#: src/pages/onboarding/frame_rate.rs
+msgid "Set an FPS limit"
+msgstr ""
+
+#: src/pages/onboarding/frame_rate.rs
+msgid "Choose how many frames per second Roblox may draw. Your monitor's refresh rate is a good choice. You can change it later in Settings."
+msgstr ""
+
+#: src/pages/onboarding/frame_rate.rs
+msgid "Custom FPS limit"
+msgstr ""
+
+#: src/pages/onboarding/language.rs
+msgid "Choose your language"
+msgstr ""
+
+#: src/pages/onboarding/language.rs
+msgid "Anything that isn't translated yet is shown in English. You can change this later in Settings."
 msgstr ""
 
 #: src/pages/settings/roblox_settings/frame_rate.rs
 msgid "Press Enter to apply"
-msgstr ""
+msgstr "Premi Invio per applicare"
 
 #: src/pages/settings/roblox_settings/frame_rate.rs
 msgid "Enter a whole number from 1 to 2147483647"
-msgstr ""
+msgstr "Inserisci un numero intero da 1 a 2147483647"
 
 #: src/pages/settings/roblox_settings/frame_rate.rs
 msgid "Frame rate limit"
+msgstr "Limite di FPS"
+
+#: src/pages/settings/roblox_settings/frame_rate.rs
+msgid "Roblox's own limit, in frames per second"
 msgstr ""
 
 #: src/pages/settings/roblox_settings/frame_rate.rs
 msgid "Frames per second"
-msgstr ""
+msgstr "Fotogrammi al secondo"
 
 #: src/pages/settings/roblox_settings/frame_rate.rs
 msgid "Custom frame rate limit"
-msgstr ""
+msgstr "Limite di FPS personalizzato"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Roblox settings"
-msgstr ""
+msgstr "Impostazioni di Roblox"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Roblox hasn't saved any settings in this prefix yet. Play once, then come back."
-msgstr ""
+msgstr "Roblox non ha ancora salvato alcuna impostazione in questo prefisso. Gioca una volta, poi torna qui."
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Quadra couldn't read Roblox's settings file: {reason}"
-msgstr ""
+msgstr "Quadra non ha potuto leggere il file delle impostazioni di Roblox: {reason}"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Close Roblox to change these. It overwrites its settings file while it runs."
+msgstr "Chiudi Roblox per modificare queste impostazioni. Durante l’esecuzione, Roblox sovrascrive il file delle impostazioni."
+
+#: src/pages/settings/roblox_settings/mod.rs
+msgid "Roblox's own settings. Change them while Roblox is closed."
 msgstr ""
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "The settings Roblox keeps in its GlobalBasicSettings file. Change them while Roblox is closed. Some may have no effect."
-msgstr ""
+msgstr "Le impostazioni che Roblox salva nel file GlobalBasicSettings. Modificale con Roblox chiuso. Alcune potrebbero non avere effetto."
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Graphics and display"
-msgstr ""
+msgstr "Grafica e schermo"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Graphics quality"
-msgstr ""
+msgstr "Qualità grafica"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "The level Roblox applies when it next starts"
-msgstr ""
+msgstr "Il livello che Roblox applicherà al prossimo avvio"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Manual quality preference"
-msgstr ""
+msgstr "Qualità manuale preferita"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Has no effect while graphics quality is automatic"
-msgstr ""
+msgstr "Non ha effetto se la qualità grafica è impostata su automatica"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Current quality level"
-msgstr ""
+msgstr "Livello di qualità attuale"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "A separate value from graphics quality, on its own scale"
-msgstr ""
+msgstr "Un valore indipendente dalla qualità grafica, con una scala propria"
 
 #: src/pages/settings/roblox_settings/mod.rs
 #: src/tui/roblox_rows.rs
 msgid "Fullscreen"
-msgstr ""
+msgstr "Schermo intero"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Show performance stats"
-msgstr ""
+msgstr "Mostra statistiche sulle prestazioni"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Audio"
-msgstr ""
+msgstr "Audio"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Volume (%)"
-msgstr ""
+msgstr "Volume (%)"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Voice chat volume (%)"
-msgstr ""
+msgstr "Volume della chat vocale (%)"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Party voice volume (%)"
-msgstr ""
+msgstr "Volume della chat vocale del gruppo (%)"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Camera and movement"
-msgstr ""
+msgstr "Visuale e movimento"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Camera mode"
-msgstr ""
+msgstr "Modalità visuale"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Custom camera mode"
-msgstr ""
+msgstr "Modalità visuale personalizzata"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Stored separately from camera mode"
-msgstr ""
+msgstr "Salvata separatamente dalla modalità visuale"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Movement mode"
-msgstr ""
+msgstr "Modalità di movimento"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Control mode"
-msgstr ""
+msgstr "Modalità di controllo"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Mouse lock switch lets you toggle locking the mouse"
-msgstr ""
+msgstr "L’interruttore del blocco mouse consente di bloccare e sbloccare il mouse"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Invert vertical camera"
-msgstr ""
+msgstr "Inverti l’asse verticale della visuale"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Camera sensitivity"
-msgstr ""
+msgstr "Sensibilità della visuale"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "First person sensitivity (X)"
-msgstr ""
+msgstr "Sensibilità in prima persona (X)"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "First person sensitivity (Y)"
-msgstr ""
+msgstr "Sensibilità in prima persona (Y)"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Third person sensitivity (X)"
-msgstr ""
+msgstr "Sensibilità in terza persona (X)"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Third person sensitivity (Y)"
-msgstr ""
+msgstr "Sensibilità in terza persona (Y)"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Gamepad"
-msgstr ""
+msgstr "Gamepad"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Gamepad camera sensitivity"
-msgstr ""
+msgstr "Sensibilità della visuale con il gamepad"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Vibration strength (%)"
-msgstr ""
+msgstr "Intensità della vibrazione (%)"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Interface and chat"
-msgstr ""
+msgstr "Interfaccia e chat"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Show chat"
-msgstr ""
+msgstr "Mostra chat"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Show the player list"
-msgstr ""
+msgstr "Mostra elenco giocatori"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Show player names"
-msgstr ""
+msgstr "Mostra nomi dei giocatori"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Show badge notifications"
-msgstr ""
+msgstr "Mostra notifiche dei distintivi"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "People page layout"
-msgstr ""
+msgstr "Layout della pagina Persone"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Chat translation"
-msgstr ""
+msgstr "Traduzione della chat"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Chat translation toggle"
-msgstr ""
+msgstr "Interruttore per la traduzione della chat"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "UI navigation key"
-msgstr ""
+msgstr "Tasto di navigazione nell’interfaccia"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Disable all tutorials"
-msgstr ""
+msgstr "Disattiva tutti i tutorial"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Accessibility"
-msgstr ""
+msgstr "Accessibilità"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Text size"
-msgstr ""
+msgstr "Dimensione del testo"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Background transparency (%)"
-msgstr ""
+msgstr "Trasparenza dello sfondo (%)"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "100 is the default, 0 makes backgrounds solid"
-msgstr ""
+msgstr "100 è il valore predefinito, 0 rende gli sfondi opachi"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Reduce motion"
-msgstr ""
+msgstr "Riduci animazioni"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Read aloud"
-msgstr ""
+msgstr "Leggi ad alta voce"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "VR comfort"
-msgstr ""
+msgstr "Comfort in VR"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Comfort preset"
-msgstr ""
+msgstr "Profilo comfort"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Custom lets the options be set one by one"
-msgstr ""
+msgstr "Il profilo personalizzato consente di impostare ogni opzione singolarmente"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Vignette"
-msgstr ""
+msgstr "Vignettatura"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Smooth rotation"
-msgstr ""
+msgstr "Rotazione fluida"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Third person follow camera"
-msgstr ""
+msgstr "Visuale a inseguimento in terza persona"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Custom preset: vignette"
-msgstr ""
+msgstr "Profilo personalizzato: vignettatura"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Custom preset: smooth rotation"
-msgstr ""
+msgstr "Profilo personalizzato: rotazione fluida"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Custom preset: third person follow camera"
-msgstr ""
+msgstr "Profilo personalizzato: visuale a inseguimento in terza persona"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "On-screen profiler"
-msgstr ""
+msgstr "Profiler a schermo"
 
 #: src/pages/settings/roblox_settings/mod.rs
 msgid "Profiler web server"
-msgstr ""
+msgstr "Server web del profiler"
 
 #: src/pages/settings/roblox_settings/rows.rs
 msgid "Other"
+msgstr "Altro"
+
+#: src/pages/settings/rosemary/appimages.rs
+msgid "Rosemary builds you added yourself."
 msgstr ""
 
 #: src/pages/settings/rosemary/appimages.rs
 msgid "Rosemary AppImages you added. Quadra runs its own unpacked copy of each."
-msgstr ""
+msgstr "Le AppImage di Rosemary che hai aggiunto. Quadra estrae ed esegue una propria copia di ciascuna."
 
 #: src/pages/settings/rosemary/appimages.rs
 #: src/pages/settings/rosemary/versions.rs
 msgid "Use"
+msgstr "Usa"
+
+#: src/components/finder/entries.rs
+#: src/pages/play/hero_buttons.rs
+msgid "Open Roblox"
+msgstr ""
+
+#: src/components/finder/entries.rs
+msgid "Open Studio"
+msgstr ""
+
+#: src/components/finder/entries.rs
+#: src/pages/play/hero_buttons.rs
+msgid "Show logs"
+msgstr ""
+
+#: src/components/finder/entries.rs
+msgid "error crash problem"
+msgstr ""
+
+#: src/components/finder/entries.rs
+msgid "Shuffle colours"
 msgstr ""
 
 #: src/pages/settings/rosemary/appimages.rs
 msgid "Remove {name}"
-msgstr ""
+msgstr "Rimuovi {name}"
 
 #: src/pages/settings/rosemary/appimages.rs
 msgid "Remove {name}?"
-msgstr ""
+msgstr "Rimuovere {name}?"
 
 #: src/pages/settings/rosemary/appimages.rs
 msgid "Only Quadra's unpacked copy is removed, not the AppImage you chose."
-msgstr ""
+msgstr "Verrà rimossa solo la copia estratta da Quadra. L’AppImage scelta resterà intatta."
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "Prefixes"
-msgstr ""
+msgstr "Prefissi"
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "The Darwin filesystem Roblox runs in. Each one has its own Roblox sign-in, settings and files."
-msgstr ""
+msgstr "I file system Darwin in cui viene eseguito Roblox. Ogni prefisso ha dati di accesso a Roblox, impostazioni e file propri."
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "Delete the prefix {name}"
-msgstr ""
+msgstr "Elimina il prefisso {name}"
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "Delete the prefix {name}?"
-msgstr ""
+msgstr "Eliminare il prefisso {name}?"
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "The Roblox sign-in, settings and files inside it are deleted."
-msgstr ""
+msgstr "I dati di accesso a Roblox, le impostazioni e i file al suo interno verranno eliminati."
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "Delete"
-msgstr ""
+msgstr "Elimina"
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "Create a prefix"
+msgstr "Crea un prefisso"
+
+#: src/pages/settings/rosemary/prefixes.rs
+msgid "Create"
 msgstr ""
 
 #: src/pages/settings/rosemary/prefixes.rs
@@ -2075,1713 +2779,2336 @@ msgstr ""
 #: src/pages/settings/rosemary/version_status.rs
 #: src/pages/settings/rosemary/versions.rs
 msgid "Install"
+msgstr "Installa"
+
+#: src/pages/onboarding/mod.rs
+msgid "Continue"
+msgstr ""
+
+#: src/pages/onboarding/mod.rs
+#: src/pages/theme/colors_group.rs
+msgid "Done"
+msgstr ""
+
+#: src/pages/onboarding/theme.rs
+msgid "Pick a theme"
+msgstr ""
+
+#: src/pages/onboarding/theme.rs
+msgid "You can change its colours later, or import your own, on the Theme page."
+msgstr ""
+
+#: src/pages/onboarding/tour.rs
+msgid "Press Ctrl+K to find any game or setting"
+msgstr ""
+
+#: src/pages/onboarding/tour.rs
+msgid "Where to find things"
+msgstr ""
+
+#: src/pages/onboarding/tour.rs
+msgid "Quadra has four pages, and one search for all of them."
+msgstr ""
+
+#: src/pages/onboarding/welcome.rs
+msgid "Welcome to Quadra"
+msgstr ""
+
+#: src/pages/onboarding/welcome.rs
+msgid "Quadra runs Roblox and Roblox Studio on Linux. Setting it up takes a few clicks."
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Switch to this game"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Try again"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Back to {game}"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Stay"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Leave and play"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Rejoin {city}"
+msgstr ""
+
+#: src/pages/play/hero_buttons.rs
+msgid "Rejoin last server"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Quadra downloads Roblox, then you can play."
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Joining a server"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Playing now, {minutes} min"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "{game} is running"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Roblox is running"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Leave {game} and join it again?"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Leave {running} and play {game}?"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Close Roblox and play {game}?"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Closing Roblox"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Open Roblox and play something. Your games show up here."
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "Ready to play"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "1 minute in total"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "{minutes} minutes in total"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "1 hour in total"
+msgstr ""
+
+#: src/pages/play/moment.rs
+msgid "{hours} hours in total"
+msgstr ""
+
+#: src/pages/play/recent_games.rs
+#: src/pages/theme/appearance.rs
+msgid "Recent games"
 msgstr ""
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "Repair"
-msgstr ""
+msgstr "Ripara"
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "Prefix status"
-msgstr ""
+msgstr "Stato del prefisso"
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "Darwin base not installed"
-msgstr ""
+msgstr "Base Darwin non installata"
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "Darwin base {newer_darwin_base} is available, it installs when you play"
-msgstr ""
+msgstr "È disponibile la base Darwin {newer_darwin_base}. Verrà installata quando giocherai"
 
 #: src/pages/settings/rosemary/prefixes.rs
 msgid "Darwin base installed"
-msgstr ""
+msgstr "Base Darwin installata"
 
 #: src/pages/settings/rosemary/runtime.rs
 msgid "Choose a file or AppImage…"
+msgstr "Scegli un file o un’AppImage…"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "Runner for Roblox"
+msgstr ""
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "Runner for Studio"
 msgstr ""
 
 #: src/pages/settings/rosemary/runtime.rs
 #: src/pages/settings/studio.rs
 msgid "Runner"
-msgstr ""
+msgstr "Runner"
 
 #: src/pages/settings/rosemary/runtime.rs
 msgid "Rosemary"
+msgstr "Rosemary"
+
+#: src/pages/settings/rosemary/runtime.rs
+msgid "Which Rosemary runs Roblox and Studio."
 msgstr ""
 
 #: src/pages/settings/rosemary/runtime.rs
 msgid "Which Rosemary runs Roblox."
-msgstr ""
+msgstr "La versione di Rosemary che esegue Roblox."
 
 #: src/pages/settings/rosemary/runtime.rs
 msgid "Rosemary isn't installed"
-msgstr ""
+msgstr "Rosemary non è installato"
 
 #: src/pages/settings/rosemary/runtime.rs
 msgid "Install the latest Quadra's Rosemary to run Roblox."
-msgstr ""
+msgstr "Installa l’ultima versione di Rosemary distribuita da Quadra per eseguire Roblox."
 
 #: src/pages/settings/rosemary/runtime.rs
 msgid "A newer Rosemary is available"
-msgstr ""
+msgstr "È disponibile una nuova versione di Rosemary"
 
 #: src/pages/settings/rosemary/runtime.rs
 msgid "Rosemary {newer_version} installs when you play, or update now."
-msgstr ""
+msgstr "Rosemary {newer_version} verrà installato quando giocherai. Puoi anche aggiornarlo ora."
 
 #: src/pages/settings/rosemary/runtime.rs
 msgid "Choose a Rosemary runner"
-msgstr ""
+msgstr "Scegli un runner di Rosemary"
 
 #: src/pages/settings/rosemary/runtime.rs
 msgid "Use as runner"
-msgstr ""
+msgstr "Usa come runner"
 
 #: src/pages/settings/rosemary/runtime.rs
 msgid "The latest Quadra's Rosemary will be installed when you play."
-msgstr ""
+msgstr "L’ultima versione di Rosemary distribuita da Quadra verrà installata quando giocherai."
 
 #: src/pages/settings/rosemary/runtime.rs
 msgid "The Rosemary build that runs Roblox."
-msgstr ""
+msgstr "La build di Rosemary che esegue Roblox."
 
 #: src/pages/settings/rosemary/version_status.rs
 msgid "In use"
-msgstr ""
+msgstr "In uso"
 
 #: src/pages/settings/rosemary/version_status.rs
 msgid "In use by Roblox Studio"
-msgstr ""
+msgstr "In uso da Roblox Studio"
 
 #: src/pages/settings/rosemary/version_status.rs
 msgid "Not installed"
-msgstr ""
+msgstr "Non installato"
 
 #: src/pages/settings/rosemary/version_status.rs
 msgid "No {label} package"
-msgstr ""
+msgstr "Pacchetto {label} non disponibile"
 
 #: src/pages/settings/rosemary/version_status.rs
 msgid ", in use"
-msgstr ""
+msgstr ", in uso"
 
 #: src/pages/settings/rosemary/version_status.rs
 msgid ", in use by Roblox Studio"
+msgstr ", in uso da Roblox Studio"
+
+#: src/pages/settings/rosemary/version_status.rs
+msgid ", Quadra (latest) uses it"
 msgstr ""
 
 #: src/pages/settings/rosemary/version_status.rs
 msgid ", the Quadra runner uses it"
-msgstr ""
+msgstr ", in uso dal runner di Quadra"
 
 #: src/pages/settings/rosemary/version_status.rs
 msgid "Installed ({label}){usage}"
-msgstr ""
+msgstr "Installato ({label}){usage}"
 
 #: src/pages/settings/rosemary/version_status.rs
 msgid "Switch to {label}"
-msgstr ""
+msgstr "Passa a {label}"
 
 #: src/pages/settings/rosemary/versions.rs
 msgid "Versions"
+msgstr "Versioni"
+
+#: src/pages/settings/rosemary/versions.rs
+msgid "The latest one updates itself. Use an older one to stay on it."
 msgstr ""
 
 #: src/pages/settings/rosemary/versions.rs
 msgid "Releases of Quadra's Rosemary. The Quadra runner uses the newest one installed and updates itself. Use a version to stay on it."
-msgstr ""
+msgstr "Versioni di Rosemary distribuite da Quadra. Il runner di Quadra usa la versione più recente installata e si aggiorna automaticamente. Seleziona una versione specifica per mantenerla."
 
 #: src/pages/settings/rosemary/versions.rs
 msgid "Package"
-msgstr ""
+msgstr "Pacchetto"
 
 #: src/pages/settings/rosemary/versions.rs
 msgid "Remove Rosemary {name}"
-msgstr ""
+msgstr "Rimuovi Rosemary {name}"
 
 #: src/pages/settings/rosemary/versions.rs
 msgid "Remove Rosemary {version}?"
-msgstr ""
+msgstr "Rimuovere Rosemary {version}?"
 
 #: src/pages/settings/rosemary/versions.rs
 msgid "You can install it again as long as it's in the list of releases."
-msgstr ""
+msgstr "Puoi reinstallare questa versione finché compare nell’elenco delle versioni disponibili."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Renderer"
+msgstr "Motore di rendering"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "OpenGL is for older graphics cards"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "The graphics API used for Rosemary. Use OpenGL if you have older hardware."
-msgstr ""
+msgstr "L’API grafica usata da Rosemary. Usa OpenGL se l’hardware è datato."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "GPU"
+msgstr "GPU"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Which graphics card is used"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "The graphics card Metal runs on through Vulkan."
-msgstr ""
+msgstr "La scheda video su cui viene eseguito Metal tramite Vulkan."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Vulkan presentation mode"
+msgstr "Modalità di presentazione Vulkan"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Immediate turns V-Sync off"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "How frames are shown on screen. Immediate turns V-Sync off."
-msgstr ""
+msgstr "Determina come vengono mostrati i fotogrammi sullo schermo. La modalità immediata disattiva il V-Sync."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Limit FPS to the refresh rate"
+msgstr "Limita gli FPS alla frequenza di aggiornamento"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "One frame per refresh. Less heat and power"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Draws one frame per refresh, as on a Mac: the Refresh rate below if set, else the monitor's. Less GPU load and power."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Roblox draws one frame per refresh, as on a Mac: the Refresh rate below if set, else the monitor's. Less GPU load and power."
-msgstr ""
+msgstr "Roblox genera un fotogramma per ogni aggiornamento dello schermo, come su Mac. Usa la frequenza indicata sotto, se impostata, altrimenti quella del monitor. Riduce il carico sulla GPU e il consumo energetico."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Fast color blending"
+msgstr "Fusione rapida dei colori"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Faster, but fog and colours can look a little different"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Faster shaders, but fog and colors can look slightly different."
-msgstr ""
+msgstr "Shader più veloci, ma la nebbia e i colori potrebbero apparire leggermente diversi."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "OpenGL swap interval"
+msgstr "Intervallo di scambio OpenGL"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Only with the OpenGL renderer"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Used instead of the presentation mode with the OpenGL renderer."
+msgstr "Con il motore di rendering OpenGL sostituisce la modalità di presentazione."
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Virtual desktop"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "All of {app}'s windows inside one. Only with Vulkan"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Every frame is copied into the desktop's window, so games can run slower. The title bar and presentation mode settings have no effect in it."
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Rosemary options for how {app} draws to the screen."
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Run under X11"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Uses X11 instead of Wayland"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Quadra can't find an X11 display"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Can help if the window or mouse misbehaves on Wayland."
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "How Roblox draws to the screen. Tetra's own settings have more."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Graphics"
+msgstr "Grafica"
+
+#: src/pages/settings/client_tabs.rs
+msgid "In-game"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Rosemary options for how Roblox draws to the screen."
-msgstr ""
+msgstr "Opzioni di Rosemary per la visualizzazione di Roblox sullo schermo."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Title bar"
+msgstr "Barra del titolo"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Mac-style shows {app}'s menus in the title bar"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Show {app}'s menus"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Their shortcuts work when hidden, too"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Menus like Edit and Window. Their shortcuts keep working when hidden."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Mac-style shows Roblox's menus inside the title bar."
-msgstr ""
+msgstr "Lo stile Mac mostra i menu di Roblox nella barra del titolo."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Show Roblox's menus"
-msgstr ""
+msgstr "Mostra i menu di Roblox"
 
 #: src/pages/settings/rosemary_options.rs
 msgid "The Roblox, Edit and Window menus. Their shortcuts keep working when hidden."
-msgstr ""
+msgstr "I menu Roblox, Modifica e Finestra. Le scorciatoie funzionano anche quando i menu sono nascosti."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Command key"
+msgstr "Tasto Comando"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "The key {app} sees as ⌘ Command"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "The key Roblox sees as ⌘ Command."
-msgstr ""
+msgstr "Il tasto che Roblox riconosce come ⌘ Comando."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Ctrl for editing shortcuts"
+msgstr "Ctrl per le scorciatoie di modifica"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Copy, paste and undo work with Ctrl"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Ctrl+A, C, V, X, Y and Z act as their ⌘ Command versions."
-msgstr ""
+msgstr "Le combinazioni Ctrl+A, C, V, X, Y e Z funzionano come le corrispondenti combinazioni con ⌘ Comando."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Plain Ctrl+click"
+msgstr "Ctrl+clic normale"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Ctrl and a click stays a normal click"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Treat Ctrl+left click as a left click instead of a right click."
-msgstr ""
+msgstr "Interpreta Ctrl+clic sinistro come un clic sinistro anziché destro."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Input &amp; windows"
-msgstr ""
+msgstr "Input e finestre"
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Rosemary options for the keyboard, mouse and window."
-msgstr ""
+msgstr "Opzioni di Rosemary per tastiera, mouse e finestra."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Open web pages in a separate window"
-msgstr ""
+msgstr "Apri le pagine web in una finestra separata"
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Try this if Roblox's web pages are blank or freeze. Works with Quadra's Rosemary."
-msgstr ""
+msgstr "Prova questa opzione se le pagine web di Roblox sono vuote o si bloccano. Funziona con la versione di Rosemary distribuita da Quadra."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "This build of Quadra doesn't include the web page window."
-msgstr ""
+msgstr "Questa build di Quadra non include la finestra per le pagine web."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Force web page compositing"
+msgstr "Forza il compositing delle pagine web"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Try this if web pages are blank or flicker"
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Try this if Roblox's web pages are blank or flicker."
-msgstr ""
+msgstr "Prova questa opzione se le pagine web di Roblox sono vuote o sfarfallano."
 
 #: src/pages/settings/rosemary_options.rs
 msgid "The monitor's"
-msgstr ""
+msgstr "Quella del monitor"
 
 #: src/pages/settings/rosemary_options.rs
 msgid "Refresh rate (Hz)"
+msgstr "Frequenza di aggiornamento (Hz)"
+
+#: src/pages/settings/rosemary_options.rs
+msgid "What {app} is told your monitor does"
+msgstr ""
+
+#: src/pages/settings/rosemary_options.rs
+msgid "Defaults to the monitor's refresh rate."
 msgstr ""
 
 #: src/pages/settings/rosemary_options.rs
 msgid "The refresh rate Roblox is told the display has. Default's to the monitor's refresh rate."
-msgstr ""
+msgstr "La frequenza di aggiornamento dello schermo comunicata a Roblox. Per impostazione predefinita viene usata quella del monitor."
 
 #: src/pages/settings/search.rs
 msgid "Search settings"
-msgstr ""
+msgstr "Cerca nelle impostazioni"
 
 #: src/pages/settings/search.rs
 msgid "No settings match “{query}”"
-msgstr ""
+msgstr "Nessuna impostazione corrisponde a «{query}»"
 
 #: src/pages/settings/session.rs
 msgid "Hide Quadra while playing"
+msgstr "Nascondi Quadra durante il gioco"
+
+#: src/pages/settings/session.rs
+msgid "The window closes once Roblox opens"
 msgstr ""
 
 #: src/pages/settings/session.rs
 msgid "Closes the window once Roblox opens. Quadra quits with the game"
-msgstr ""
+msgstr "Chiude la finestra all’apertura di Roblox. Quadra si chiude insieme al gioco"
 
 #: src/pages/settings/session.rs
 msgid "Open Quadra after Roblox exits"
+msgstr "Apri Quadra alla chiusura di Roblox"
+
+#: src/pages/settings/session.rs
+msgid "Close Roblox after leaving a game"
+msgstr ""
+
+#: src/pages/settings/session.rs
+msgid "Instead of going back to Roblox's home page"
 msgstr ""
 
 #: src/pages/settings/session.rs
 msgid "Show playtime"
+msgstr "Mostra tempo di gioco"
+
+#: src/pages/settings/session.rs
+msgid "Show your total Roblox playtime on the Play page"
 msgstr ""
 
 #: src/pages/settings/session.rs
 msgid "Show your total Roblox playtime on the home page"
-msgstr ""
+msgstr "Mostra il tempo di gioco totale su Roblox nella pagina iniziale"
 
 #: src/pages/settings/session.rs
 msgid "Notify of server location"
+msgstr "Notifica la posizione del server"
+
+#: src/pages/settings/session.rs
+msgid "Says which city your server is in, through ipinfo.io"
+msgstr ""
+
+#: src/pages/settings/session.rs
+msgid "Looks up where your server is through ipinfo.io and shows a notification. ipinfo.io is sent the server's IP address and also sees yours"
+msgstr ""
+
+#: src/pages/settings/session.rs
+msgid "Playtime and servers"
 msgstr ""
 
 #: src/pages/settings/session.rs
 msgid "Looks up where your server is through ipinfo.io and shows a notification. ipinfo.io is sent the server's address and sees your own"
-msgstr ""
+msgstr "Cerca la posizione del server tramite ipinfo.io e mostra una notifica. Il servizio ipinfo.io riceve l’indirizzo IP del server e vede anche il tuo"
 
 #: src/pages/settings/session.rs
 msgid "While playing"
-msgstr ""
+msgstr "Durante il gioco"
 
 #: src/pages/settings/session.rs
 msgid "Limit CPU cores"
+msgstr "Limita i core della CPU"
+
+#: src/pages/settings/session.rs
+msgid "Experimental. 0 means no limit"
 msgstr ""
 
 #: src/pages/settings/session.rs
 msgid "Experimental. 0 lets Roblox use every core"
-msgstr ""
+msgstr "Sperimentale. Con 0 Roblox può usare tutti i core"
 
 #: src/pages/settings/session.rs
 msgid "Video memory (MB)"
+msgstr "Memoria video (MB)"
+
+#: src/pages/settings/session.rs
+msgid "Raise it if textures look blurry. 0 detects it"
 msgstr ""
 
 #: src/pages/settings/session.rs
 msgid "Tells Roblox how much video memory you have. 0 detects it. Raise it if textures look blurry on an integrated GPU"
-msgstr ""
+msgstr "Indica a Roblox quanta memoria video hai. Con 0 il rilevamento è automatico. Aumenta il valore se usi una GPU integrata e le texture appaiono sfocate"
 
 #: src/pages/settings/studio.rs
 msgid "The Rosemary that runs Roblox Studio."
-msgstr ""
+msgstr "La versione di Rosemary che esegue Roblox Studio."
 
 #: src/pages/settings/studio.rs
 msgid "These settings apply to Roblox Studio only. Everything else is shared."
+msgstr "Queste impostazioni si applicano solo a Roblox Studio. Tutte le altre sono condivise."
+
+#: src/pages/settings/studio_mcp.rs
+msgid "MCP server"
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "Lets AI tools such as Claude Code and Cursor work in your open Studio."
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "Connect an AI tool to Studio"
+msgstr ""
+
+#: src/pages/settings/studio_mcp.rs
+msgid "In Studio, open Assistant, choose Manage MCP Servers from its … menu and turn on Enable Studio as MCP server. Then add this to your AI tool's MCP configuration and restart it:"
+msgstr ""
+
+#: src/pages/settings/support.rs
+msgid "Helps when Roblox looks broken. You stay signed in"
 msgstr ""
 
 #: src/pages/settings/support.rs
 msgid "Deletes the downloaded interface updates and assets. Your sign-in is kept, and the next launch downloads them again"
-msgstr ""
+msgstr "Elimina gli aggiornamenti dell’interfaccia e le risorse scaricate. L’accesso viene mantenuto e le risorse verranno scaricate di nuovo al prossimo avvio"
 
 #: src/pages/settings/support.rs
 msgid "Collect"
-msgstr ""
+msgstr "Raccogli"
 
 #: src/pages/settings/support.rs
 msgid "Diagnostics"
+msgstr "Diagnostica"
+
+#: src/pages/settings/support.rs
+msgid "Everything needed for a bug report, without passwords"
 msgstr ""
 
 #: src/pages/settings/support.rs
 msgid "Save your settings, hardware details and recent Roblox log for a bug report. Cookies and join tickets are removed"
-msgstr ""
+msgstr "Salva le impostazioni, i dettagli dell’hardware e il registro recente di Roblox per segnalare un problema. I cookie e i ticket di accesso ai server vengono rimossi"
 
 #: src/pages/settings/support.rs
 msgid "Roblox cache"
-msgstr ""
+msgstr "Cache di Roblox"
 
 #: src/pages/settings/support.rs
 msgid "Cleared {bytes_per_megabyte} MB"
+msgstr "Liberati {bytes_per_megabyte} MB"
+
+#: src/pages/settings/support.rs
+msgid "Show"
 msgstr ""
 
 #: src/pages/settings/support.rs
 msgid "About Quadra"
-msgstr ""
+msgstr "Informazioni su Quadra"
 
 #: src/pages/settings/support.rs
 msgid "Support"
+msgstr "Assistenza"
+
+#: src/pages/settings/support.rs
+msgid "Roblox log"
+msgstr ""
+
+#: src/pages/settings/support.rs
+msgid "See what went wrong"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Tetra runs Roblox for Android and VR. Choose which Roblox to play on the Play page."
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Meta account"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Signed in. Only used to download Roblox, and stored only on this computer"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Tetra's own settings"
+msgstr ""
+
+#: src/pages/settings/tetra.rs
+msgid "Graphics, mods, fast flags and in-game settings for Tetra"
 msgstr ""
 
 #: src/pages/settings/theme_gallery.rs
 #: src/state.rs
 msgid "Grid"
-msgstr ""
+msgstr "Griglia"
 
 #: src/pages/settings/theme_gallery.rs
 #: src/state.rs
 msgid "Monochrome"
-msgstr ""
+msgstr "Monocromatico"
 
 #: src/pages/settings/updates.rs
 msgid "Check for updates"
+msgstr "Cerca aggiornamenti"
+
+#: src/components/finder/matches.rs
+#: src/pages/games/mod.rs
+#: src/quadra.rs
+msgid "Games"
 msgstr ""
 
 #: src/pages/settings/updates.rs
 msgid "Launcher version"
-msgstr ""
-
-#: src/quadra.rs
-msgid "Home"
-msgstr ""
-
-#: src/quadra.rs
-msgid "Servers"
-msgstr ""
-
-#: src/state/client.rs
-msgid "Quadra Studio"
-msgstr ""
-
-#: src/state/fast_flags.rs
-msgid "The text isn't a JSON object of flags."
-msgstr ""
-
-#: src/state/interface.rs
-msgid "Graphical"
-msgstr ""
-
-#: src/state/interface.rs
-msgid "Terminal"
-msgstr ""
-
-#: src/state/launch_mode.rs
-msgid "Launch Roblox"
-msgstr ""
-
-#: src/state/mods.rs
-msgid "Classic OOF"
-msgstr ""
-
-#: src/state/mods.rs
-msgid "Custom file"
-msgstr ""
-
-#: src/state/mods.rs
-msgid "Purple cross"
-msgstr ""
-
-#: src/state/mods.rs
-msgid "Dot"
-msgstr ""
-
-#: src/state/mods.rs
-msgid "Modern arrow"
-msgstr ""
-
-#: src/state/mods.rs
-msgid "Dark arrow"
-msgstr ""
-
-#: src/state/mods.rs
-msgid "Neon arrow"
-msgstr ""
-
-#: src/state/mods.rs
-msgid "Crosshair"
-msgstr ""
-
-#: src/state/mods.rs
-msgid "Ring"
-msgstr ""
-
-#: src/state/mods.rs
-msgid "Custom file or folder"
-msgstr ""
-
-#: src/state/rosemary_options.rs
-msgid "Metal (via Vulkan)"
-msgstr ""
-
-#: src/state/rosemary_options.rs
-msgid "Immediate (no V-Sync)"
-msgstr ""
-
-#: src/state/rosemary_options.rs
-msgid "FIFO (V-Sync)"
-msgstr ""
-
-#: src/state/rosemary_options.rs
-msgid "FIFO relaxed (adaptive V-Sync)"
-msgstr ""
-
-#: src/state/rosemary_options.rs
-msgid "Mailbox"
-msgstr ""
-
-#: src/state/rosemary_options.rs
-msgid "Adaptive V-Sync"
-msgstr ""
-
-#: src/state/rosemary_options.rs
-msgid "Mac-style"
-msgstr ""
-
-#: src/state/rosemary_options.rs
-msgid "Super"
-msgstr ""
-
-#: src/state/rosemary_packages.rs
-msgid "System libraries"
-msgstr ""
-
-#: src/state/rosemary_packages.rs
-msgid "Steam tool"
-msgstr ""
-
-#: src/state/rosemary_packages.rs
-msgid "Uses your system's libraries when they work, or a package that bundles them."
-msgstr ""
-
-#: src/state/rosemary_packages.rs
-msgid "The smallest. Needs WebKitGTK 6.0 and other libraries on your system."
-msgstr ""
-
-#: src/state/rosemary_packages.rs
-msgid "Bundles WebKitGTK and the other libraries it needs."
-msgstr ""
-
-#: src/state/rosemary_packages.rs
-msgid "Bundles the same libraries as the Steam tool. Doesn't need FUSE."
-msgstr ""
-
-#: src/state/tui.rs
-msgid "ocean"
-msgstr ""
-
-#: src/state/tui.rs
-msgid "forest"
-msgstr ""
-
-#: src/state/tui.rs
-msgid "sunset"
-msgstr ""
-
-#: src/state/tui.rs
-msgid "mono"
-msgstr ""
-
-#: src/state.rs
-msgid "Rosemary default"
-msgstr ""
-
-#: src/state.rs
-msgid "Same as Player"
-msgstr ""
-
-#: src/state.rs
-msgid "Imported theme"
-msgstr ""
-
-#: src/state.rs
-msgid "Quadra couldn't read your settings file, so every setting is back to its default."
-msgstr ""
-
-#: src/state.rs
-msgid "Some of your settings had values Quadra doesn't understand, so they're back to their defaults: {value}."
-msgstr ""
-
-#: src/state.rs
-msgid "{what_happened} A copy of the old file is at {copy}."
-msgstr ""
-
-#: src/state.rs
-msgid "Quadra couldn't open your settings file at {path} ({error}), so it's using the default settings for now."
-msgstr ""
+msgstr "Versione del launcher"
 
 #: src/tui/app.rs
 msgid "unknown option {argument}"
-msgstr ""
+msgstr "opzione sconosciuta {argument}"
 
 #: src/tui/app.rs
 msgid "{argument} needs a value"
-msgstr ""
+msgstr "{argument} richiede un valore"
 
 #: src/tui/app.rs
 msgid "no {argument} called {name}"
-msgstr ""
+msgstr "nessun elemento di tipo {argument} chiamato {name}"
 
 #: src/tui/app.rs
 msgid "install"
-msgstr ""
+msgstr "installa"
 
 #: src/tui/app.rs
 msgid "play"
-msgstr ""
+msgstr "gioca"
 
 #: src/tui/app.rs
 msgid "open"
-msgstr ""
+msgstr "apri"
 
 #: src/tui/app.rs
 msgid "opening"
-msgstr ""
+msgstr "apertura in corso"
 
 #: src/tui/app.rs
 msgid "stop"
-msgstr ""
+msgstr "arresta"
 
 #: src/tui/app.rs
 msgid "stopping"
-msgstr ""
+msgstr "arresto in corso"
 
 #: src/tui/app.rs
 msgid "join with a roblox link"
-msgstr ""
+msgstr "entra con un link di roblox"
 
 #: src/tui/app.rs
 msgid "join a game by place id or link"
-msgstr ""
+msgstr "entra in un gioco tramite id del luogo o link"
 
 #: src/tui/app.rs
 msgid "open a studio link or place file"
-msgstr ""
+msgstr "apri un link di studio o un file di un luogo"
 
 #: src/tui/app.rs
 msgid "running"
-msgstr ""
+msgstr "in esecuzione"
 
 #: src/tui/app.rs
 msgid "working"
-msgstr ""
+msgstr "operazione in corso"
 
 #: src/tui/app.rs
 msgid "ready"
-msgstr ""
+msgstr "pronto"
 
 #: src/tui/app.rs
 #: src/tui/rosemary_rows.rs
 msgid "not installed"
-msgstr ""
+msgstr "non installato"
 
 #: src/tui/app.rs
 #: src/tui/roblox_rows.rs
 msgid "status"
-msgstr ""
+msgstr "stato"
 
 #: src/tui/app.rs
 #: src/tui/rosemary_rows.rs
 #: src/tui/sections.rs
 msgid "runner"
+msgstr "runner"
+
+#: src/tui/app.rs
+msgid "runtime"
 msgstr ""
 
 #: src/tui/app.rs
 msgid "prefix"
-msgstr ""
+msgstr "prefisso"
 
 #: src/tui/app.rs
 #: src/tui/sections.rs
 msgid "roblox"
-msgstr ""
+msgstr "roblox"
 
 #: src/tui/app.rs
 #: src/tui/sections.rs
 msgid "studio"
-msgstr ""
+msgstr "studio"
 
 #: src/tui/app.rs
 msgid "played"
-msgstr ""
+msgstr "tempo di gioco"
 
 #: src/tui/app.rs
 msgid "transparent background"
-msgstr ""
+msgstr "sfondo trasparente"
 
 #: src/tui/app.rs
 msgid "transparent uses your terminal's own background"
-msgstr ""
+msgstr "la trasparenza usa lo sfondo del terminale"
 
 #: src/tui/app.rs
 msgid "accent"
-msgstr ""
+msgstr "colore principale"
 
 #: src/tui/app.rs
 msgid "animate the logo"
-msgstr ""
+msgstr "anima il logo"
 
 #: src/tui/app.rs
 msgid "animation speed"
-msgstr ""
+msgstr "velocità dell’animazione"
 
 #: src/tui/app.rs
 msgid "compact layout"
-msgstr ""
+msgstr "layout compatto"
 
 #: src/tui/app.rs
 msgid "show the logo"
-msgstr ""
+msgstr "mostra il logo"
 
 #: src/tui/app.rs
 msgid "rounded borders"
-msgstr ""
+msgstr "bordi arrotondati"
 
 #: src/tui/app.rs
 msgid "{name} log"
-msgstr ""
+msgstr "registro di {name}"
 
 #: src/tui/app.rs
 msgid "esc dismiss the notice"
-msgstr ""
+msgstr "esc chiudi avviso"
 
 #: src/tui/app.rs
 msgid "type, left/right move, enter confirm, esc cancel"
-msgstr ""
+msgstr "scrivi, ←/→ sposta, invio conferma, esc annulla"
 
 #: src/tui/app.rs
 msgid "y confirm   n cancel"
-msgstr ""
+msgstr "y conferma   n annulla"
 
 #: src/tui/app.rs
 msgid "a add   e edit   d delete   space enable or disable   esc back"
-msgstr ""
+msgstr "a aggiungi   e modifica   d elimina   spazio attiva o disattiva   esc indietro"
 
 #: src/tui/app.rs
 msgid "a add   e edit   d delete   space flip   i import   x export   esc back"
-msgstr ""
+msgstr "a aggiungi   e modifica   d elimina   spazio inverti   i importa   x esporta   esc indietro"
 
 #: src/tui/app.rs
 msgid "tab next screen   1-5 jump   q quit"
-msgstr ""
+msgstr "tab schermata successiva   1-5 vai a   q esci"
 
 #: src/tui/app.rs
 msgid "up/down choose   enter start   s stop"
-msgstr ""
+msgstr "↑/↓ scegli   invio avvia   s arresta"
 
 #: src/tui/app.rs
 msgid "up/down choose   enter join   left/right hide or show servers"
-msgstr ""
+msgstr "↑/↓ scegli   invio entra   ←/→ nascondi o mostra server"
 
 #: src/tui/app.rs
 msgid "up/down choose   left/right change   enter install, use or edit   d remove   [ ] category"
-msgstr ""
+msgstr "↑/↓ scegli   ←/→ cambia   invio installa, usa o modifica   d rimuovi   [ ] categoria"
 
 #: src/tui/app.rs
 msgid "up/down choose   left/right change   enter edit   [ ] category"
-msgstr ""
+msgstr "↑/↓ scegli   ←/→ cambia   invio modifica   [ ] categoria"
 
 #: src/tui/app.rs
 msgid "up/down choose   left/right change   enter edit"
-msgstr ""
+msgstr "↑/↓ scegli   ←/→ cambia   invio modifica"
 
 #: src/tui/app.rs
 msgid "left/right switch log   up/down scroll   pgup/pgdn page   home top   end latest   c clear"
-msgstr ""
+msgstr "←/→ cambia registro   ↑/↓ scorri   pgup/pgdn pagina   home inizio   end fine   c cancella"
 
 #: src/tui/app.rs
 msgid "roblox is still running. stop it first, or press ctrl-c to quit anyway."
-msgstr ""
+msgstr "roblox è ancora in esecuzione. arrestalo prima o premi ctrl-c per uscire comunque."
 
 #: src/tui/app.rs
 msgid "quadra is still working. wait for it to finish, or press ctrl-c to quit anyway."
-msgstr ""
+msgstr "quadra sta ancora lavorando. attendi il termine dell’operazione o premi ctrl-c per uscire comunque."
 
 #: src/tui/app.rs
 msgid "roblox and roblox studio are both running. choose the one to stop first."
-msgstr ""
+msgstr "roblox e roblox studio sono entrambi in esecuzione. scegli quale arrestare per primo."
 
 #: src/tui/app.rs
 msgid "roblox link, like roblox://placeid=920587237"
-msgstr ""
+msgstr "link di roblox, ad esempio roblox://placeid=920587237"
 
 #: src/tui/app.rs
 msgid "place id or roblox.com link of the game"
-msgstr ""
+msgstr "id del luogo o link di roblox.com al gioco"
 
 #: src/tui/app.rs
 msgid "studio link, or the path of a place file"
-msgstr ""
+msgstr "link di studio o percorso del file di un luogo"
 
 #: src/tui/app.rs
 msgid "new entry, {item_prompt}"
-msgstr ""
+msgstr "nuova voce, {item_prompt}"
 
 #: src/tui/app.rs
 msgid "edit, {item}"
-msgstr ""
+msgstr "modifica, {item}"
 
 #: src/tui/app.rs
 msgid "path of a json file to import"
-msgstr ""
+msgstr "percorso del file json da importare"
 
 #: src/tui/app.rs
 msgid "path to save the flags as json"
-msgstr ""
+msgstr "percorso in cui salvare i flag in formato json"
 
 #: src/tui/lists.rs
 #: src/tui/sections.rs
 msgid "environment variables"
-msgstr ""
+msgstr "variabili d’ambiente"
 
 #: src/tui/lists.rs
 msgid "studio environment variables"
-msgstr ""
+msgstr "variabili d’ambiente di studio"
 
 #: src/tui/lists.rs
 #: src/tui/sections.rs
 msgid "custom fastflags"
-msgstr ""
+msgstr "fastflag personalizzati"
 
 #: src/tui/lists.rs
 msgid "studio custom fastflags"
-msgstr ""
+msgstr "fastflag personalizzati di studio"
 
 #: src/tui/lists.rs
 msgid "name=value"
-msgstr ""
+msgstr "nome=valore"
 
 #: src/tui/lists.rs
 msgid "a variable needs a name"
-msgstr ""
+msgstr "specifica un nome per la variabile"
 
 #: src/tui/lists.rs
 msgid "that variable is gone"
-msgstr ""
+msgstr "la variabile non esiste più"
 
 #: src/tui/lists.rs
 msgid "a flag needs a name"
-msgstr ""
+msgstr "specifica un nome per il flag"
 
 #: src/tui/lists.rs
 msgid "{assignment}   (roblox ignores this flag)"
-msgstr ""
+msgstr "{assignment}   (roblox ignora questo flag)"
 
 #: src/tui/lists.rs
 msgid "couldn't read that file: {error}"
-msgstr ""
+msgstr "impossibile leggere il file: {error}"
 
 #: src/tui/lists.rs
 msgid "couldn't import the flags: {error}"
-msgstr ""
+msgstr "impossibile importare i flag: {error}"
 
 #: src/tui/lists.rs
 msgid "imported {count} flags"
-msgstr ""
+msgstr "flag importati: {count}"
 
 #: src/tui/lists.rs
 msgid "couldn't save to {path}: {error}"
-msgstr ""
+msgstr "impossibile salvare in {path}: {error}"
 
 #: src/tui/lists.rs
 msgid "saved the flags to {path}"
-msgstr ""
+msgstr "flag salvati in {path}"
 
 #: src/tui/roblox_rows.rs
 msgid "enter a number"
-msgstr ""
+msgstr "inserisci un numero"
 
 #: src/tui/roblox_rows.rs
 msgid "enter a number from {text} to {text2}"
-msgstr ""
+msgstr "inserisci un numero da {text} a {text2}"
 
 #: src/tui/roblox_rows.rs
 #: src/tui/rows.rs
 #: src/tui/sections.rs
 msgid "on"
-msgstr ""
+msgstr "attivo"
 
 #: src/tui/roblox_rows.rs
 #: src/tui/rows.rs
 #: src/tui/sections.rs
 msgid "off"
-msgstr ""
+msgstr "disattivo"
 
 #: src/tui/roblox_rows.rs
 msgid "unavailable"
-msgstr ""
+msgstr "non disponibile"
 
 #: src/tui/roblox_rows.rs
 msgid "frame rate limit"
-msgstr ""
+msgstr "limite di fps"
 
 #: src/tui/roblox_rows.rs
 msgid "frame rate limit (frames per second)"
-msgstr ""
+msgstr "limite di fps (fotogrammi al secondo)"
 
 #: src/tui/roblox_rows.rs
 msgid "enter a whole number from 1 to 2147483647"
-msgstr ""
+msgstr "inserisci un numero intero da 1 a 2147483647"
 
 #: src/tui/roblox_rows.rs
 msgid "left and right pick a preset, enter types any rate"
-msgstr ""
+msgstr "←/→ scegli un profilo, invio inserisci un valore a piacere"
 
 #: src/tui/roblox_rows.rs
 msgid "roblox has not saved any settings in this prefix yet. play once, then come back."
-msgstr ""
+msgstr "roblox non ha ancora salvato alcuna impostazione in questo prefisso. gioca una volta, poi torna qui."
 
 #: src/tui/roblox_rows.rs
 msgid "could not read roblox's settings file: {reason}"
-msgstr ""
+msgstr "impossibile leggere il file delle impostazioni di roblox: {reason}"
 
 #: src/tui/roblox_rows.rs
 msgid "close roblox to change these, it overwrites its settings while it runs."
-msgstr ""
+msgstr "chiudi roblox per modificare queste impostazioni. durante l’esecuzione roblox le sovrascrive."
 
 #: src/tui/roblox_rows.rs
 msgid "the settings roblox keeps in its globalbasicsettings file"
-msgstr ""
+msgstr "le impostazioni che roblox salva nel file globalbasicsettings"
 
 #: src/tui/roblox_rows.rs
 msgid "roblox settings"
-msgstr ""
+msgstr "impostazioni di roblox"
 
 #: src/tui/roblox_rows.rs
 msgid "graphics and display"
-msgstr ""
+msgstr "grafica e schermo"
 
 #: src/tui/roblox_rows.rs
 msgid "graphics quality"
-msgstr ""
+msgstr "qualità grafica"
 
 #: src/tui/roblox_rows.rs
 msgid "manual quality preference"
-msgstr ""
+msgstr "qualità manuale preferita"
 
 #: src/tui/roblox_rows.rs
 msgid "current quality level"
-msgstr ""
+msgstr "livello di qualità attuale"
 
 #: src/tui/roblox_rows.rs
 msgid "fullscreen"
-msgstr ""
+msgstr "schermo intero"
 
 #: src/tui/roblox_rows.rs
 msgid "show performance stats"
-msgstr ""
+msgstr "mostra statistiche sulle prestazioni"
 
 #: src/tui/roblox_rows.rs
 msgid "audio"
-msgstr ""
+msgstr "audio"
 
 #: src/tui/roblox_rows.rs
 msgid "volume (%)"
-msgstr ""
+msgstr "volume (%)"
 
 #: src/tui/roblox_rows.rs
 msgid "voice chat volume (%)"
-msgstr ""
+msgstr "volume della chat vocale (%)"
 
 #: src/tui/roblox_rows.rs
 msgid "party voice volume (%)"
-msgstr ""
+msgstr "volume della chat vocale del gruppo (%)"
 
 #: src/tui/roblox_rows.rs
 msgid "camera and movement"
-msgstr ""
+msgstr "visuale e movimento"
 
 #: src/tui/roblox_rows.rs
 msgid "camera mode"
-msgstr ""
+msgstr "modalità visuale"
 
 #: src/tui/roblox_rows.rs
 msgid "custom camera mode"
-msgstr ""
+msgstr "modalità visuale personalizzata"
 
 #: src/tui/roblox_rows.rs
 msgid "movement mode"
-msgstr ""
+msgstr "modalità di movimento"
 
 #: src/tui/roblox_rows.rs
 msgid "control mode"
-msgstr ""
+msgstr "modalità di controllo"
 
 #: src/tui/roblox_rows.rs
 msgid "invert vertical camera"
-msgstr ""
+msgstr "inverti l’asse verticale della visuale"
 
 #: src/tui/roblox_rows.rs
 msgid "camera sensitivity"
-msgstr ""
+msgstr "sensibilità della visuale"
 
 #: src/tui/roblox_rows.rs
 msgid "first person sensitivity (x)"
-msgstr ""
+msgstr "sensibilità in prima persona (x)"
 
 #: src/tui/roblox_rows.rs
 msgid "first person sensitivity (y)"
-msgstr ""
+msgstr "sensibilità in prima persona (y)"
 
 #: src/tui/roblox_rows.rs
 msgid "third person sensitivity (x)"
-msgstr ""
+msgstr "sensibilità in terza persona (x)"
 
 #: src/tui/roblox_rows.rs
 msgid "third person sensitivity (y)"
-msgstr ""
+msgstr "sensibilità in terza persona (y)"
 
 #: src/tui/roblox_rows.rs
 msgid "gamepad"
-msgstr ""
+msgstr "gamepad"
 
 #: src/tui/roblox_rows.rs
 msgid "gamepad camera sensitivity"
-msgstr ""
+msgstr "sensibilità della visuale con il gamepad"
 
 #: src/tui/roblox_rows.rs
 msgid "vibration strength (%)"
-msgstr ""
+msgstr "intensità della vibrazione (%)"
 
 #: src/tui/roblox_rows.rs
 msgid "interface and chat"
-msgstr ""
+msgstr "interfaccia e chat"
 
 #: src/tui/roblox_rows.rs
 msgid "show chat"
-msgstr ""
+msgstr "mostra chat"
 
 #: src/tui/roblox_rows.rs
 msgid "show the player list"
-msgstr ""
+msgstr "mostra elenco giocatori"
 
 #: src/tui/roblox_rows.rs
 msgid "show player names"
-msgstr ""
+msgstr "mostra nomi dei giocatori"
 
 #: src/tui/roblox_rows.rs
 msgid "show badge notifications"
-msgstr ""
+msgstr "mostra notifiche dei distintivi"
 
 #: src/tui/roblox_rows.rs
 msgid "people page layout"
-msgstr ""
+msgstr "layout della pagina persone"
 
 #: src/tui/roblox_rows.rs
 msgid "chat translation"
-msgstr ""
+msgstr "traduzione della chat"
 
 #: src/tui/roblox_rows.rs
 msgid "chat translation toggle"
-msgstr ""
+msgstr "interruttore per la traduzione della chat"
 
 #: src/tui/roblox_rows.rs
 msgid "ui navigation key"
-msgstr ""
+msgstr "tasto di navigazione nell’interfaccia"
 
 #: src/tui/roblox_rows.rs
 msgid "disable all tutorials"
-msgstr ""
+msgstr "disattiva tutti i tutorial"
 
 #: src/tui/roblox_rows.rs
 msgid "accessibility"
-msgstr ""
+msgstr "accessibilità"
 
 #: src/tui/roblox_rows.rs
 msgid "text size"
-msgstr ""
+msgstr "dimensione del testo"
 
 #: src/tui/roblox_rows.rs
 msgid "background transparency (%)"
-msgstr ""
+msgstr "trasparenza dello sfondo (%)"
 
 #: src/tui/roblox_rows.rs
 msgid "reduce motion"
-msgstr ""
+msgstr "riduci animazioni"
 
 #: src/tui/roblox_rows.rs
 msgid "read aloud"
-msgstr ""
+msgstr "leggi ad alta voce"
 
 #: src/tui/roblox_rows.rs
 msgid "vr comfort"
-msgstr ""
+msgstr "comfort in vr"
 
 #: src/tui/roblox_rows.rs
 msgid "comfort preset"
-msgstr ""
+msgstr "profilo comfort"
 
 #: src/tui/roblox_rows.rs
 msgid "vignette"
-msgstr ""
+msgstr "vignettatura"
 
 #: src/tui/roblox_rows.rs
 msgid "smooth rotation"
-msgstr ""
+msgstr "rotazione fluida"
 
 #: src/tui/roblox_rows.rs
 msgid "third person follow camera"
-msgstr ""
+msgstr "visuale a inseguimento in terza persona"
 
 #: src/tui/roblox_rows.rs
 msgid "custom preset: vignette"
-msgstr ""
+msgstr "profilo personalizzato: vignettatura"
 
 #: src/tui/roblox_rows.rs
 msgid "custom preset: smooth rotation"
-msgstr ""
+msgstr "profilo personalizzato: rotazione fluida"
 
 #: src/tui/roblox_rows.rs
 msgid "custom preset: third person follow camera"
-msgstr ""
+msgstr "profilo personalizzato: visuale a inseguimento in terza persona"
 
 #: src/tui/roblox_rows.rs
 msgid "microprofiler"
-msgstr ""
+msgstr "microprofiler"
 
 #: src/tui/roblox_rows.rs
 msgid "on-screen profiler"
-msgstr ""
+msgstr "profiler a schermo"
 
 #: src/tui/roblox_rows.rs
 msgid "profiler web server"
-msgstr ""
+msgstr "server web del profiler"
 
 #: src/tui/rosemary_rows.rs
 #: src/tui/sections.rs
 msgid "rosemary"
-msgstr ""
+msgstr "rosemary"
 
 #: src/tui/rosemary_rows.rs
 msgid "install rosemary"
-msgstr ""
+msgstr "installa rosemary"
 
 #: src/tui/rosemary_rows.rs
 msgid "update rosemary"
-msgstr ""
+msgstr "aggiorna rosemary"
 
 #: src/tui/rosemary_rows.rs
 msgid "{to_lowercase} is available"
-msgstr ""
+msgstr "è disponibile {to_lowercase}"
 
 #: src/tui/rosemary_rows.rs
 msgid "use a runner file"
-msgstr ""
+msgstr "usa un file come runner"
 
 #: src/tui/rosemary_rows.rs
 msgid "path to a rosemary executable or appimage"
-msgstr ""
+msgstr "percorso di un eseguibile o di un’appimage di rosemary"
 
 #: src/tui/rosemary_rows.rs
 msgid "picks any rosemary build or appimage on disk as the runner"
-msgstr ""
+msgstr "scegli come runner una build o un’appimage di rosemary presente sul disco"
 
 #: src/tui/rosemary_rows.rs
 msgid "versions"
-msgstr ""
+msgstr "versioni"
 
 #: src/tui/rosemary_rows.rs
 msgid "package"
-msgstr ""
+msgstr "pacchetto"
 
 #: src/tui/rosemary_rows.rs
 msgid "appimages"
-msgstr ""
+msgstr "appimage"
 
 #: src/tui/rosemary_rows.rs
 msgid "prefixes"
+msgstr "prefissi"
+
+#: src/tui/rosemary_rows.rs
+msgid "enter uses this version, d removes it"
 msgstr ""
 
 #: src/tui/rosemary_rows.rs
 msgid "enter stays on this version, d removes it"
-msgstr ""
+msgstr "invio mantieni questa versione, d rimuovila"
 
 #: src/tui/rosemary_rows.rs
 msgid "remove rosemary {label}? you can install it again while it's in the list of releases."
-msgstr ""
+msgstr "rimuovere rosemary {label}? puoi reinstallarlo finché compare nell’elenco delle versioni disponibili."
 
 #: src/tui/rosemary_rows.rs
 msgid "enter installs this version"
-msgstr ""
+msgstr "premi invio per installare questa versione"
 
 #: src/tui/rosemary_rows.rs
 msgid "enter downloads this version again as the chosen package"
-msgstr ""
+msgstr "premi invio per scaricare di nuovo questa versione nel formato scelto"
 
 #: src/tui/rosemary_rows.rs
 msgid "enter uses this appimage, d removes it"
-msgstr ""
+msgstr "invio usa questa appimage, d rimuovila"
 
 #: src/tui/rosemary_rows.rs
 msgid "remove {label}? only quadra's unpacked copy is removed, not the appimage you chose."
-msgstr ""
+msgstr "rimuovere {label}? verrà rimossa solo la copia estratta da quadra. l’appimage scelta resterà intatta."
 
 #: src/tui/rosemary_rows.rs
 msgid "in use"
-msgstr ""
+msgstr "in uso"
 
 #: src/tui/rosemary_rows.rs
 msgid "enter uses this prefix"
-msgstr ""
+msgstr "premi invio per usare questo prefisso"
 
 #: src/tui/rosemary_rows.rs
 msgid "enter uses this prefix, d deletes it"
-msgstr ""
+msgstr "invio usa questo prefisso, d eliminalo"
 
 #: src/tui/rosemary_rows.rs
 msgid "delete the prefix {label}? the roblox sign-in, settings and files inside it are deleted."
-msgstr ""
+msgstr "eliminare il prefisso {label}? i dati di accesso a roblox, le impostazioni e i file al suo interno verranno eliminati."
 
 #: src/tui/rosemary_rows.rs
 msgid "create a prefix"
-msgstr ""
+msgstr "crea un prefisso"
 
 #: src/tui/rosemary_rows.rs
 msgid "name of the new prefix"
-msgstr ""
+msgstr "nome del nuovo prefisso"
 
 #: src/tui/rosemary_rows.rs
 msgid "a prefix has its own roblox sign-in, settings and files"
-msgstr ""
+msgstr "ogni prefisso ha dati di accesso a roblox, impostazioni e file propri"
 
 #: src/tui/rosemary_rows.rs
 msgid "darwin base not installed, enter installs it"
-msgstr ""
+msgstr "base darwin non installata, premi invio per installarla"
 
 #: src/tui/rosemary_rows.rs
 msgid "darwin base {to_lowercase} is available, enter updates it"
-msgstr ""
+msgstr "base darwin {to_lowercase} disponibile, premi invio per aggiornarla"
 
 #: src/tui/rosemary_rows.rs
 msgid "darwin base installed, enter repairs it"
-msgstr ""
+msgstr "base darwin installata, premi invio per ripararla"
 
 #: src/tui/rosemary_rows.rs
 msgid "prefix status"
-msgstr ""
+msgstr "stato del prefisso"
 
 #: src/tui/rows.rs
 msgid "enter a whole number"
-msgstr ""
+msgstr "inserisci un numero intero"
 
 #: src/tui/rows.rs
 msgid "enter a number from {start} to {end}"
-msgstr ""
+msgstr "inserisci un numero da {start} a {end}"
 
 #: src/tui/rows.rs
 #: src/tui/sections.rs
 msgid "none"
-msgstr ""
+msgstr "nessuno"
 
 #: src/tui/rows.rs
 msgid "{label} (a path, empty to clear)"
-msgstr ""
+msgstr "{label} (inserisci un percorso o lascia vuoto per cancellarlo)"
 
 #: src/tui/rows.rs
 msgid "that path doesn't exist"
-msgstr ""
+msgstr "il percorso non esiste"
 
 #: src/tui/sections.rs
 msgid "general"
+msgstr "generali"
+
+#: src/tui/sections.rs
+#: src/tui/tetra_rows.rs
+msgid "tetra"
 msgstr ""
 
 #: src/tui/sections.rs
 msgid "mods"
-msgstr ""
+msgstr "mod"
 
 #: src/tui/sections.rs
 msgid "integration"
-msgstr ""
+msgstr "integrazione"
 
 #: src/tui/sections.rs
 msgid "advanced"
-msgstr ""
+msgstr "avanzate"
 
 #: src/tui/sections.rs
 msgid "quadra"
-msgstr ""
+msgstr "quadra"
 
 #: src/tui/sections.rs
 msgid "launcher version"
-msgstr ""
+msgstr "versione del launcher"
 
 #: src/tui/sections.rs
 msgid "check for updates"
-msgstr ""
+msgstr "cerca aggiornamenti"
 
 #: src/tui/sections.rs
 msgid "install the update"
-msgstr ""
+msgstr "installa l’aggiornamento"
 
 #: src/tui/sections.rs
 msgid "when quadra starts"
-msgstr ""
+msgstr "all’avvio di quadra"
 
 #: src/tui/sections.rs
 msgid "run in the background"
-msgstr ""
+msgstr "esegui in background"
 
 #: src/tui/sections.rs
 msgid "advanced settings"
-msgstr ""
+msgstr "impostazioni avanzate"
 
 #: src/tui/sections.rs
 msgid "shows the advanced category"
-msgstr ""
+msgstr "mostra la categoria delle impostazioni avanzate"
 
 #: src/tui/sections.rs
 msgid "discord"
-msgstr ""
+msgstr "discord"
 
 #: src/tui/sections.rs
 msgid "show what you are playing"
-msgstr ""
+msgstr "mostra a cosa stai giocando"
 
 #: src/tui/sections.rs
 msgid "graphics"
-msgstr ""
+msgstr "grafica"
 
 #: src/tui/sections.rs
 msgid "renderer"
-msgstr ""
+msgstr "motore di rendering"
 
 #: src/tui/sections.rs
 msgid "gpu"
-msgstr ""
+msgstr "gpu"
 
 #: src/tui/sections.rs
 msgid "vulkan presentation mode"
-msgstr ""
+msgstr "modalità di presentazione vulkan"
 
 #: src/tui/sections.rs
 msgid "limit fps to the refresh rate"
-msgstr ""
+msgstr "limita gli fps alla frequenza di aggiornamento"
 
 #: src/tui/sections.rs
 msgid "one frame per refresh, at the refresh rate below or the monitor's. less gpu load"
-msgstr ""
+msgstr "un fotogramma per aggiornamento alla frequenza indicata sotto o a quella del monitor. riduce il carico sulla gpu"
 
 #: src/tui/sections.rs
 msgid "fast color blending"
-msgstr ""
+msgstr "fusione rapida dei colori"
 
 #: src/tui/sections.rs
 msgid "faster shaders, but fog and colors can look slightly different"
-msgstr ""
+msgstr "shader più veloci, ma la nebbia e i colori potrebbero apparire leggermente diversi"
 
 #: src/tui/sections.rs
 msgid "opengl swap interval"
+msgstr "intervallo di scambio opengl"
+
+#: src/tui/sections.rs
+msgid "virtual desktop"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "shows every window inside one, which can be slower. only with vulkan"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "run under x11"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "uses x11 instead of wayland"
 msgstr ""
 
 #: src/tui/sections.rs
 msgid "mangohud overlay"
-msgstr ""
+msgstr "overlay di mangohud"
 
 #: src/tui/sections.rs
 msgid "input and windows"
-msgstr ""
+msgstr "input e finestre"
 
 #: src/tui/sections.rs
 msgid "title bar"
+msgstr "barra del titolo"
+
+#: src/tui/sections.rs
+msgid "show the menu bar"
 msgstr ""
 
 #: src/tui/sections.rs
 msgid "show roblox's menus"
-msgstr ""
+msgstr "mostra i menu di roblox"
 
 #: src/tui/sections.rs
 msgid "command key"
-msgstr ""
+msgstr "tasto comando"
 
 #: src/tui/sections.rs
 msgid "ctrl for editing shortcuts"
-msgstr ""
+msgstr "ctrl per le scorciatoie di modifica"
 
 #: src/tui/sections.rs
 msgid "plain ctrl+click"
-msgstr ""
+msgstr "ctrl+clic normale"
 
 #: src/tui/sections.rs
 msgid "open web pages in a separate window"
-msgstr ""
+msgstr "apri le pagine web in una finestra separata"
 
 #: src/tui/sections.rs
 msgid "force web page compositing"
+msgstr "forza il compositing delle pagine web"
+
+#: src/tui/sections.rs
+msgid "same as your system"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "language"
 msgstr ""
 
 #: src/tui/sections.rs
 msgid "while playing"
+msgstr "durante il gioco"
+
+#: src/tui/sections.rs
+msgid "close roblox after leaving a game"
 msgstr ""
 
 #: src/tui/sections.rs
 msgid "hide quadra while playing"
-msgstr ""
+msgstr "nascondi quadra durante il gioco"
 
 #: src/tui/sections.rs
 msgid "open quadra after roblox exits"
-msgstr ""
+msgstr "apri quadra alla chiusura di roblox"
 
 #: src/tui/sections.rs
 msgid "show playtime"
-msgstr ""
+msgstr "mostra tempo di gioco"
 
 #: src/tui/sections.rs
 msgid "notify of server location"
-msgstr ""
+msgstr "notifica la posizione del server"
 
 #: src/tui/sections.rs
 msgid "limit cpu cores"
-msgstr ""
+msgstr "limita i core della cpu"
 
 #: src/tui/sections.rs
 msgid "video memory"
-msgstr ""
+msgstr "memoria video"
 
 #: src/tui/sections.rs
 msgid "detect"
-msgstr ""
+msgstr "rileva"
 
 #: src/tui/sections.rs
 msgid "privacy"
-msgstr ""
+msgstr "privacy"
 
 #: src/tui/sections.rs
 msgid "block roblox telemetry"
-msgstr ""
+msgstr "blocca la telemetria di roblox"
 
 #: src/tui/sections.rs
 msgid "account"
-msgstr ""
+msgstr "account"
 
 #: src/tui/sections.rs
 msgid "support"
-msgstr ""
+msgstr "assistenza"
 
 #: src/tui/sections.rs
 msgid "collect diagnostics"
-msgstr ""
+msgstr "raccogli dati di diagnostica"
 
 #: src/tui/sections.rs
 msgid "saved the diagnostics to {archive}"
-msgstr ""
+msgstr "dati di diagnostica salvati in {archive}"
 
 #: src/tui/sections.rs
 msgid "clear the roblox cache"
-msgstr ""
+msgstr "svuota la cache di roblox"
 
 #: src/tui/sections.rs
 msgid "cleared {bytes_per_megabyte} mb"
-msgstr ""
+msgstr "liberati {bytes_per_megabyte} mb"
 
 #: src/tui/sections.rs
 msgid "your sign-in is kept, the next launch downloads the assets again"
-msgstr ""
+msgstr "l’accesso viene mantenuto e le risorse verranno scaricate di nuovo al prossimo avvio"
 
 #: src/tui/sections.rs
 msgid "use the graphical interface"
-msgstr ""
+msgstr "usa l’interfaccia grafica"
 
 #: src/tui/sections.rs
 msgid "the shortcut opens the terminal"
-msgstr ""
+msgstr "il collegamento apre il terminale"
 
 #: src/tui/sections.rs
 msgid "switch back to the graphical launcher? your quadra shortcut will open the window again."
-msgstr ""
+msgstr "tornare al launcher grafico? il collegamento di quadra aprirà di nuovo la finestra."
 
 #: src/tui/sections.rs
 msgid "use tui launcher"
-msgstr ""
+msgstr "usa il launcher testuale"
 
 #: src/tui/sections.rs
 msgid "the shortcut opens the window"
-msgstr ""
+msgstr "il collegamento apre la finestra"
 
 #: src/tui/sections.rs
 msgid "use the tui launcher? your quadra shortcut will open it in a terminal, and you can switch back here."
-msgstr ""
+msgstr "usare il launcher testuale? il collegamento di quadra lo aprirà nel terminale. potrai ripristinare il launcher grafico da qui."
 
 #: src/tui/sections.rs
 msgid "not available in the flatpak"
-msgstr ""
+msgstr "non disponibile nella versione flatpak"
 
 #: src/tui/sections.rs
 msgid "the monitor's"
-msgstr ""
+msgstr "quella del monitor"
 
 #: src/tui/sections.rs
 msgid "refresh rate"
-msgstr ""
+msgstr "frequenza di aggiornamento"
 
 #: src/tui/sections.rs
 msgid "refresh rate in hz (empty for the monitor's)"
-msgstr ""
+msgstr "frequenza di aggiornamento in hz (lascia vuoto per usare quella del monitor)"
 
 #: src/tui/sections.rs
 msgid "enter a whole number of hz"
-msgstr ""
+msgstr "inserisci un numero intero di hz"
 
 #: src/tui/sections.rs
 msgid "the refresh rate roblox is told the display has"
-msgstr ""
+msgstr "la frequenza di aggiornamento dello schermo comunicata a roblox"
 
 #: src/tui/sections.rs
 msgid "signed in"
-msgstr ""
+msgstr "accesso effettuato"
 
 #: src/tui/sections.rs
 msgid "not signed in"
-msgstr ""
+msgstr "accesso non effettuato"
 
 #: src/tui/sections.rs
 msgid "sign out of roblox"
-msgstr ""
+msgstr "disconnettiti da roblox"
 
 #: src/tui/sections.rs
 msgid "sign out of roblox? quadra deletes the saved session."
-msgstr ""
+msgstr "disconnettersi da roblox? quadra eliminerà la sessione salvata."
 
 #: src/tui/sections.rs
 msgid "sounds"
-msgstr ""
+msgstr "suoni"
 
 #: src/tui/sections.rs
 msgid "custom death sound"
-msgstr ""
+msgstr "suono di morte personalizzato"
 
 #: src/tui/sections.rs
 msgid "cursors"
-msgstr ""
+msgstr "cursori"
 
 #: src/tui/sections.rs
 msgid "cursor style"
-msgstr ""
+msgstr "stile del cursore"
 
 #: src/tui/sections.rs
 msgid "custom cursor"
-msgstr ""
+msgstr "cursore personalizzato"
 
 #: src/tui/sections.rs
 msgid "typography"
-msgstr ""
+msgstr "tipografia"
 
 #: src/tui/sections.rs
 msgid "font"
-msgstr ""
+msgstr "carattere"
 
 #: src/tui/sections.rs
 msgid "custom font"
-msgstr ""
+msgstr "carattere personalizzato"
 
 #: src/tui/sections.rs
 msgid "user modifications"
-msgstr ""
+msgstr "modifiche dell’utente"
 
 #: src/tui/sections.rs
 msgid "use the modifications folder"
-msgstr ""
+msgstr "usa la cartella delle modifiche"
 
 #: src/tui/sections.rs
 msgid "show the modifications folder"
-msgstr ""
+msgstr "mostra la cartella delle modifiche"
 
 #: src/tui/sections.rs
 msgid "drop files in {directory}"
-msgstr ""
+msgstr "trascina i file in {directory}"
 
 #: src/tui/sections.rs
 msgid "couldn't open the modifications folder: {error}"
-msgstr ""
+msgstr "impossibile aprire la cartella delle modifiche: {error}"
 
 #: src/tui/sections.rs
 msgid "set aside by the crash guard"
-msgstr ""
+msgstr "mod disattivate dalla protezione contro i crash"
 
 #: src/tui/sections.rs
 msgid "couldn't re-enable {name}: {error}"
-msgstr ""
+msgstr "impossibile riattivare {name}: {error}"
 
 #: src/tui/sections.rs
 msgid "roblox studio"
+msgstr "roblox studio"
+
+#: src/tui/sections.rs
+msgid "mcp server command"
 msgstr ""
 
 #: src/tui/sections.rs
 msgid "launch wrapper"
-msgstr ""
+msgstr "wrapper di avvio"
 
 #: src/tui/sections.rs
 msgid "custom flags"
+msgstr "flag personalizzati"
+
+#: src/tui/sections.rs
+msgid "graphics same as roblox"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "input same as roblox"
 msgstr ""
 
 #: src/tui/sections.rs
 msgid "{count} set"
-msgstr ""
+msgstr "impostati: {count}"
 
 #: src/tui/sections.rs
 msgid "launch wrapper, like gamemoderun or gamescope -f --"
+msgstr "wrapper di avvio, ad esempio gamemoderun o gamescope -f --"
+
+#: src/tui/sections.rs
+msgid "programs that start roblox, they can be chained"
 msgstr ""
 
 #: src/tui/sections.rs
 msgid "programs that start rosemary, they can be chained"
-msgstr ""
+msgstr "programmi che avviano rosemary. puoi concatenarne più di uno"
 
 #: src/tui/sections.rs
 msgid "app menu"
-msgstr ""
+msgstr "menu delle applicazioni"
 
 #: src/tui/sections.rs
 msgid "added"
-msgstr ""
+msgstr "aggiunto"
 
 #: src/tui/sections.rs
 msgid "not added"
-msgstr ""
+msgstr "non aggiunto"
 
 #: src/tui/sections.rs
 msgid "links and files"
-msgstr ""
+msgstr "link e file"
 
 #: src/tui/sections.rs
 msgid "warning"
-msgstr ""
+msgstr "attenzione"
 
 #: src/tui/sections.rs
 msgid "these can break quadra or roblox if misconfigured"
-msgstr ""
+msgstr "una configurazione errata può impedire il funzionamento di quadra o roblox"
 
 #: src/tui/sections.rs
 msgid "default"
+msgstr "predefinito"
+
+#: src/tui/sections.rs
+msgid "different"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "fps limit"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "fps limit (empty for the default)"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "sets the refresh rate below and roblox's frame rate limit together"
+msgstr ""
+
+#: src/tui/sections.rs
+msgid "empty follows your monitor"
 msgstr ""
 
 #: src/tui/sections.rs
 msgid "enter a whole number, or leave it empty for the default"
-msgstr ""
+msgstr "inserisci un numero intero o lascia il campo vuoto per usare il valore predefinito"
 
 #: src/tui/sections.rs
 msgid "{title} (empty for the default)"
-msgstr ""
+msgstr "{title} (lascia vuoto per usare il valore predefinito)"
 
 #: src/tui/servers.rs
 msgid "no servers yet"
-msgstr ""
+msgstr "ancora nessun server"
 
 #: src/tui/servers.rs
 msgid "games you join will show up here"
-msgstr ""
+msgstr "qui vedrai i giochi a cui partecipi"
 
 #: src/tui/servers.rs
 msgid "server history"
-msgstr ""
+msgstr "cronologia dei server"
 
 #: src/tui/servers.rs
 msgid "clear history"
-msgstr ""
+msgstr "cancella cronologia"
 
 #: src/tui/servers.rs
 msgid "clear the server history? this can't be undone."
-msgstr ""
+msgstr "cancellare la cronologia dei server? l’operazione è irreversibile."
 
 #: src/tui/servers.rs
 msgid "place {place_id}"
-msgstr ""
+msgstr "luogo {place_id}"
 
 #: src/tui/servers.rs
 msgid "enter joins any server, right shows the servers you joined, left hides them"
-msgstr ""
+msgstr "invio entra in un server qualsiasi, → mostra i server visitati, ← nascondili"
 
 #: src/tui/servers.rs
 msgid "unknown location"
-msgstr ""
+msgstr "posizione sconosciuta"
 
 #: src/tui/servers.rs
 msgid "enter rejoins this server, roblox picks a new one if it has closed"
-msgstr ""
+msgstr "premi invio per rientrare in questo server. se è stato chiuso, roblox ne sceglierà un altro"
 
 #: src/tui/targets.rs
 msgid "quadra is busy, try again when it is idle."
-msgstr ""
+msgstr "quadra è occupato. riprova al termine delle operazioni in corso."
 
 #: src/tui/targets.rs
 msgid "{name} is already running."
-msgstr ""
+msgstr "{name} è già in esecuzione."
 
 #: src/tui/targets.rs
 msgid "enter a roblox link"
-msgstr ""
+msgstr "inserisci un link di roblox"
 
 #: src/tui/targets.rs
 msgid "enter a place id or a roblox.com game link"
-msgstr ""
+msgstr "inserisci l’id di un luogo o il link di roblox.com a un gioco"
 
 #: src/tui/targets.rs
 msgid "enter a studio link or the path of a place file"
-msgstr ""
+msgstr "inserisci un link di studio o il percorso del file di un luogo"
 
 #: src/tui/targets.rs
 msgid "that file doesn't exist"
+msgstr "il file non esiste"
+
+#: src/tui/tetra_rows.rs
+msgid "run roblox with"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "tetra runs roblox for android, rosemary runs roblox for macos"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "roblox for android"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "get roblox from"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "meta quest needs a meta account that has roblox, which is free"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "sign out of meta"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "sign out of meta? you'll sign in again to download roblox."
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "play in vr"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "experimental. needs a connected headset"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "open tetra's own settings"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "graphics, mods, fast flags and in-game settings for tetra"
+msgstr ""
+
+#: src/tui/tetra_rows.rs
+msgid "quadra runs as a flatpak, so it can't reach this computer's vr software yet. run this in a terminal to let it find wivrn or monado and talk to it, then restart quadra:"
 msgstr ""
 
 #: src/tui/ui.rs
 msgid "home"
-msgstr ""
+msgstr "home"
 
 #: src/tui/ui.rs
 msgid "servers"
-msgstr ""
+msgstr "server"
 
 #: src/tui/ui.rs
 msgid "settings"
-msgstr ""
+msgstr "impostazioni"
 
 #: src/tui/ui.rs
 msgid "appearance"
-msgstr ""
+msgstr "aspetto"
 
 #: src/tui/ui.rs
 msgid "log"
-msgstr ""
+msgstr "registro"
 
 #: src/tui/ui.rs
 msgid " notice "
-msgstr ""
+msgstr " avviso "
 
 #: src/tui/ui.rs
 msgid "press esc to dismiss"
-msgstr ""
+msgstr "premi esc per chiudere"
 
 #: src/tui/ui.rs
 msgid " are you sure "
-msgstr ""
+msgstr " confermi? "
 
 #: src/tui/ui.rs
 msgid "press y to confirm, n to cancel"
-msgstr ""
+msgstr "premi y per confermare, n per annullare"
 
 #: src/tui/ui.rs
 msgid "nothing here yet. press a to add one."
-msgstr ""
+msgstr "nessuna voce. premi a per aggiungerne una."
 
 #: src/tui/ui.rs
 msgid "{title} (scrolled)"
-msgstr ""
+msgstr "{title} (scorrimento)"
 
 #: src/tui/ui.rs
 msgid "nothing here yet. start it from the home screen."
-msgstr ""
+msgstr "ancora niente da mostrare. avvia il programma dalla schermata iniziale."
 
 #: src/tui/ui.rs
 msgid "enter to confirm, esc to cancel"
+msgstr "invio per confermare, esc per annullare"
+
+#: src/tui.rs
+msgid "press enter to go back to quadra"
+msgstr ""
+
+#: src/components/close_roblox_dialog.rs
+msgid "Close Roblox too?"
+msgstr "Chiudere anche Roblox?"
+
+#: src/components/close_roblox_dialog.rs
+msgid "Roblox is still running. Quitting Quadra closes Roblox as well."
+msgstr "Roblox è ancora in esecuzione. Se esci da Quadra, si chiuderà anche Roblox."
+
+#: src/components/close_roblox_dialog.rs
+msgid "Keep playing"
+msgstr "Continua a giocare"
+
+#: src/components/close_roblox_dialog.rs
+msgid "Close Roblox"
+msgstr "Chiudi Roblox"
+
+#: src/components/color_choice.rs
+#: src/pages/theme/animations_group.rs
+#: src/pages/theme/mod.rs
+msgid "Background"
+msgstr ""
+
+#: src/components/color_choice.rs
+msgid "Panels"
+msgstr ""
+
+#: src/components/color_choice.rs
+msgid "Accent"
+msgstr ""
+
+#: src/components/command_dialog.rs
+#: src/pages/settings/mangohud.rs
+msgid "Copy command"
+msgstr "Copia comando"
+
+#: src/components/command_dialog.rs
+#: src/components/error_dialog.rs
+#: src/pages/settings/custom_flags/transfer.rs
+#: src/pages/settings/mangohud.rs
+msgid "Close"
+msgstr "Chiudi"
+
+#: src/components/confirm_dialog.rs
+#: src/pages/settings/account.rs
+#: src/pages/settings/custom_flags/transfer.rs
+#: src/pages/settings/interface.rs
+msgid "Cancel"
+msgstr "Annulla"
+
+#: src/components/error_dialog.rs
+msgid "Something went wrong"
+msgstr "Qualcosa è andato storto"
+
+#: src/components/file_row.rs
+msgid "Nothing chosen"
+msgstr "Nessuna selezione"
+
+#: src/components/file_row.rs
+#: src/pages/settings/support.rs
+msgid "Clear"
+msgstr "Cancella"
+
+#: src/components/file_row.rs
+msgid "Choose…"
+msgstr ""
+
+#: src/components/file_row.rs
+msgid "Choose file…"
+msgstr ""
+
+#: src/components/file_row.rs
+msgid "Choose folder…"
+msgstr ""
+
+#: src/components/finder/entries.rs
+#: src/pages/theme/themes_group.rs
+msgid "Adaptive"
+msgstr ""
+
+#: src/components/finder/entries.rs
+msgid "Turn off"
+msgstr ""
+
+#: src/components/finder/entries.rs
+msgid "Turn on"
+msgstr ""
+
+#: src/components/file_row.rs
+msgid "Choose a file"
+msgstr "Scegli un file"
+
+#: src/components/file_row.rs
+msgid "Choose a folder"
+msgstr "Scegli una cartella"
+
+#: src/components/ignored_flag_icon.rs
+msgid "Roblox ignores this FastFlag, so it has no effect"
+msgstr "Roblox ignora questo FastFlag, quindi non ha alcun effetto"
+
+#: src/components/language_row.rs
+msgid "Same as your system"
+msgstr ""
+
+#: src/components/language_row.rs
+msgid "Language"
+msgstr ""
+
+#: src/components/launch_window.rs
+msgid "Starting {name}"
+msgstr "Avvio di {name}"
+
+#: src/components/launch_wrapper.rs
+msgid "Programs that start Roblox, like gamemoderun."
+msgstr ""
+
+#: src/components/logs_dialog.rs
+msgid "No Logs Yet"
+msgstr "Ancora nessun registro"
+
+#: src/components/logs_dialog.rs
+msgid "Roblox's output shows up here while it runs."
+msgstr "Qui vedrai l’output di Roblox durante l’esecuzione."
+
+#: src/components/logs_dialog.rs
+msgid "Logs"
+msgstr "Registri"
+
+#: src/components/play_action.rs
+msgid "The selected runner isn't installed. Choose another one in Settings."
+msgstr "Il runner selezionato non è installato. Scegline un altro nelle impostazioni."
+
+#: src/components/play_action.rs
+msgid "Install Roblox"
+msgstr "Installa Roblox"
+
+#: src/components/play_action.rs
+msgid "Install Roblox Studio"
+msgstr "Installa Roblox Studio"
+
+#: src/components/play_action.rs
+#: src/pages/servers/history_group.rs
+msgid "Play"
+msgstr "Gioca"
+
+#: src/components/cover.rs
+#: src/pages/games/details_box.rs
+#: src/pages/play/moment.rs
+msgid "Playing now"
+msgstr ""
+
+#: src/components/play_action.rs
+msgid "Opening…"
+msgstr "Apertura…"
+
+#: src/components/play_action.rs
+msgid "Stop"
+msgstr "Arresta"
+
+#: src/components/play_action.rs
+msgid "Stopping…"
+msgstr "Arresto…"
+
+#: src/components/reset_tab_button.rs
+msgid "Reset settings in this tab"
+msgstr ""
+
+#: src/components/reset_tab_button.rs
+msgid "Reset the settings in {tab}?"
+msgstr ""
+
+#: src/components/reset_tab_button.rs
+msgid "Every setting on this tab goes back to what Quadra starts with."
+msgstr ""
+
+#: src/components/reset_tab_button.rs
+msgid "Reset"
+msgstr ""
+
+#: src/components/roblox_edition_choice.rs
+msgid "Which Roblox to play"
+msgstr ""
+
+#: src/components/roblox_edition_choice.rs
+msgid "Let Quadra reach your headset"
+msgstr ""
+
+#: src/components/roblox_edition_choice.rs
+msgid "Quadra runs as a Flatpak, so it can't reach this computer's VR software yet. Run this in a terminal to let it find WiVRn or Monado and talk to it, then restart Quadra:"
+msgstr ""
+
+#: src/components/roblox_status.rs
+msgid "Starting…"
+msgstr "Avvio…"
+
+#: src/components/roblox_status.rs
+msgid "Opening {name}…"
+msgstr "Apertura di {name}…"
+
+#: src/components/roblox_status.rs
+msgid "{name} isn't installed"
+msgstr "{name} non è installato"
+
+#: src/components/scene_backdrop.rs
+msgid "there is no animation called \"{name}\""
+msgstr "non esiste un’animazione chiamata «{name}»"
+
+#: src/components/scene_backdrop.rs
+msgid "the {label} shader didn't compile:\n{log}"
+msgstr "compilazione dello shader {label} non riuscita:\n{log}"
+
+#: src/components/scene_backdrop.rs
+msgid "the animation didn't link:\n{log}"
+msgstr "collegamento dell’animazione non riuscito:\n{log}"
+
+#: src/components/tray.rs
+#: src/state/launch_mode.rs
+msgid "Open Quadra"
+msgstr "Apri Quadra"
+
+#: src/components/tray.rs
+#: src/quadra.rs
+msgid "Settings"
+msgstr "Impostazioni"
+
+#: src/components/finder/matches.rs
+#: src/pages/theme/themes_group.rs
+msgid "Themes"
+msgstr ""
+
+#: src/components/finder/matches.rs
+msgid "Actions"
+msgstr ""
+
+#: src/components/finder/matches.rs
+#: src/pages/theme/appearance.rs
+msgid "Places"
+msgstr ""
+
+#: src/components/finder/mod.rs
+msgid "Search games, settings and actions"
+msgstr ""
+
+#: src/components/finder/mod.rs
+msgid "Nothing matches. Try a game, a setting or an action."
+msgstr ""
+
+#: src/components/finder/mod.rs
+#: src/components/title_bar.rs
+#: src/pages/onboarding/tour.rs
+msgid "Search"
+msgstr ""
+
+#: src/components/fps_limit_entry.rs
+#: src/pages/onboarding/frame_rate.rs
+#: src/pages/settings/fps_limit.rs
+msgid "FPS limit"
+msgstr ""
+
+#: src/components/fps_limit_entry.rs
+msgid "Different"
+msgstr ""
+
+#: src/components/tray.rs
+msgid "Quit"
+msgstr "Esci"
+
+#: src/components/update_banner.rs
+#: src/pages/settings/rosemary/prefixes.rs
+#: src/pages/settings/rosemary/runtime.rs
+#: src/pages/settings/updates.rs
+msgid "Update"
+msgstr "Aggiorna"
+
+#: src/components/update_banner.rs
+msgid "Quadra {version} is available"
+msgstr "È disponibile Quadra {version}"
+
+#: src/components/window_buttons.rs
+msgid "Minimize"
+msgstr ""
+
+#: src/components/window_buttons.rs
+msgid "Maximize"
+msgstr ""
+
+#: src/pages/games/details_box.rs
+#: src/pages/play/moment.rs
+msgid "Played {when}"
+msgstr ""
+
+#: src/pages/games/details_box.rs
+msgid "Roblox picks a new server if the old one has closed."
+msgstr ""
+
+#: src/pages/games/details_box.rs
+msgid "Show fewer"
+msgstr ""
+
+#: src/pages/games/details_box.rs
+msgid "Show all {count}"
 msgstr ""
